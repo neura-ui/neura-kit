@@ -523,6 +523,7 @@ class NeuraKitConfig
             ],
             'packs' => [
                 'variants' => Packs\Tabs\Variant::class,
+                'indicators' => Packs\Tabs\Indicator::class,
                 'rounders' => Packs\Rounded::class,
             ],
         ], $options);

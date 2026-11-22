@@ -1,0 +1,27 @@
+/*
+ * The tab indicator's box (tabs/list.blade.php). Registered as lengths so the
+ * glide from one tab to the next can interpolate them; unregistered, they jump.
+ */
+@property --nk-tab-x {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --nk-tab-y {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --nk-tab-w {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --nk-tab-h {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}

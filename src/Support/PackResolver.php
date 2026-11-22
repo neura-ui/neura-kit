@@ -714,6 +714,20 @@ class PackResolver
         return $variants[$variant] ?? $variants['line'];
     }
 
+    /**
+     * Null when the variant has no indicator, or when `packs.indicators` is
+     * set to null so the triggers keep their own active look.
+     */
+    public static function tabsIndicator(?string $variant): ?string
+    {
+        $variant = $variant ?: self::componentDefault('tabs', 'variant') ?: 'line';
+        $indicators = Config::has('neura-kit.tabs.packs.indicators')
+            ? self::packAll('tabs', 'indicators')
+            : Tabs\Indicator::all();
+
+        return $indicators[$variant] ?? null;
+    }
+
     public static function linkVariant(?string $variant, bool $primary = true): array
     {
         $variant = $variant ?: self::componentDefault('link', 'variant') ?: 'default';

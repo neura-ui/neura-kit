@@ -5,8 +5,9 @@
 
 <div
     x-data="{
-        activeTab: @entangle('activeTab').live ?? @js($defaultTab),
+        activeTab: @if (filled($defaultTab)) @js($defaultTab) @else @entangle('activeTab').live @endif,
         tabs: [],
+        direction: 1,
         init() {
             this.$nextTick(() => {
                 this.tabs = Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).map(el => el.dataset.tabTrigger);
@@ -14,8 +15,19 @@
                     this.activeTab = this.tabs[0];
                 }
             });
+
+            {{-- tabs.content brings the next panel in from this side (--nk-tab-dir). --}}
+            this.$watch('activeTab', (tab, previous) => {
+                const from = this.trigger(previous)?.getBoundingClientRect();
+                const to = this.trigger(tab)?.getBoundingClientRect();
+                if (from && to) this.direction = Math.sign((to.left - from.left) || (to.top - from.top)) || 1;
+            });
+        },
+        trigger(value) {
+            return Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).find(el => el.dataset.tabTrigger === String(value));
         }
     }"
+    :style="{ '--nk-tab-dir': direction }"
     {{ $attributes->merge(['class' => 'w-full']) }}
     data-slot="tabs"
 >

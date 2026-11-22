@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-11-22
+### Changed
+- **Tabs: the underline and the pill glide from tab to tab**: the active tab's underline (`line`) or pill (`pills`) is now one indicator that slides and resizes to the tab picked, on the snappy spring of the calendar's day highlight, and stays under its tab when the list resizes or its fonts load. The next panel fades in from the side of the tab picked, 8px away; the panel left behind goes at once — it used to fade out while the next one was already shown under it, so everything below jumped. Reduced motion keeps the end state without the travel. The indicator's look is a new `indicators` pack (`line`, `pills`), placed from the active tab's box in `--nk-tab-x`, `--nk-tab-y`, `--nk-tab-w` and `--nk-tab-h`; `variants` now only colours the labels. A `variants` pack of your own keeps its active background or border under the indicator: drop them, or set `packs.indicators` to `null` to leave the triggers as they were
+
+### Fixed
+- **Tabs: `variant` on `neura::tabs` did not reach its list and triggers**: `variant="pills"` on the tabs left them in `line`. They now take it from the tabs, and the list follows `config('neura-kit.tabs.default.variant')` as the triggers did
+- **Tabs: every tabs on a Livewire page switched together**: the tabs followed the component's `activeTab` even with `defaultTab`, which was then ignored, so a click on one moved them all — and outside a Livewire component they did not render. With `defaultTab` they now keep their own tab; to follow `activeTab`, leave `defaultTab` out
+- **Tabs: every panel showed before Alpine started**: with `defaultTab`, the other panels are hidden and the default tab marked active in the HTML itself
+
 ## [3.2.2] - 2026-11-10
 ### Fixed
 - **Recurrence: the end not chosen looked chosen**: "Pick a date" and the count (`10 times`) showed at full strength while the rule never ended, so the count read as part of the rule. The date and count of the end not chosen are now dimmed; picking a date or stepping the count still chooses that end, and hovering or focusing them brings them back
