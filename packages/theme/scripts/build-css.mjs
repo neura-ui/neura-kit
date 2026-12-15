@@ -42,10 +42,11 @@ writeFileSync(join(dist, 'index.css'), `${banner}@import "./theme.css";
 
 // The compiled sheet: Tailwind's own base and utilities, the kit CSS, and every class the
 // Blade views, the token packs and the PHP side use (PackResolver builds some classes the
-// tokens do not list): what a Laravel app scans. Plus the React components, so an app can
-// use them with this sheet alone. source(none) keeps Tailwind off the rest.
+// tokens do not list): what a Laravel app scans. Plus the React and Vue components and the
+// code they share, so an app can use them with this sheet alone. source(none) keeps
+// Tailwind off the rest.
 const entry = join(dist, '.compile.css');
-const sources = [join(kit, 'packages/tokens/src/generated'), join(kit, 'resources/views'), join(kit, 'src'), join(kit, 'packages/react/src')]
+const sources = [join(kit, 'packages/tokens/src/generated'), join(kit, 'resources/views'), join(kit, 'src'), join(kit, 'packages/shared/src'), join(kit, 'packages/react/src'), join(kit, 'packages/vue/src')]
     .map((dir) => `@source "${relative(dist, dir).replace(/\\/g, '/')}";`)
     .join('\n');
 writeFileSync(entry, `@import "tailwindcss" source(none);

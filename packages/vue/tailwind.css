@@ -1,0 +1,9 @@
+/*
+ * The classes the Vue components write, for Tailwind to generate. The theme's Vite plugin
+ * adds this source on its own; without the plugin, import this after the theme:
+ *
+ *     @import "tailwindcss";
+ *     @import "@neura-kit/theme";
+ *     @import "@neura-kit/vue/tailwind.css";
+ */
+@source "./dist";

@@ -15,8 +15,12 @@ Neura Kit ships two ways:
 | `@neura-kit/tokens` | Phase 1 | Class lists and defaults generated from `src/Packs` and `config/neura-kit.php`, plus class resolvers (button so far) |
 | `@neura-kit/theme` | Phase 3 | The theme CSS: Tailwind 4 source, a compiled sheet, and a Vite plugin for colours, radii, font and surfaces |
 | `@neura-kit/react` | Phase 4 | React components on the tokens and the core: Button, Spinner, Slider, Modal, Dialog, toasts and dialogs from code. Tested on React 18.3 and 19.3 |
+| `@neura-kit/vue` | Phase 5 | The same components for Vue 3, with `v-model`, slots and composables. Tested on Vue 3.5.0 and 3.5.47 |
 
-Vue and HTML packages are added in their own phases. The packages run in a
+`packages/shared` is not a package: it holds the framework-free page code React and Vue
+share (the toast view, the dialog queue, the slider model, the class tables, the icon paths
+and the test helpers), bundled into each one's build. HTML packages are added in their own
+phase. The packages run in a
 JavaScript app without Laravel or PHP: generated files are committed, and the CSS and
 strings are bundled from `resources/` when a package is built.
 
@@ -52,15 +56,17 @@ strings are bundled from `resources/` when a package is built.
    refactor that loses reactivity fails it. Core's tsconfig has no DOM library: a stray
    `window` or `HTMLElement` in a controller fails `npm run typecheck:packages`.
 8. **A component renders what its Blade view renders.** `tests/fixtures/markup.json` holds
-   the markup of the views the React package ports (`MarkupFixturesTest`, rewritten the
-   same way). `packages/react/test/markup.test.mjs` compares the React components to it
-   element by element: tags, classes, every attribute Blade writes outright, and for the
+   the markup of the views the component packages port (`MarkupFixturesTest`, rewritten the
+   same way). `packages/shared/test/markup.mjs` compares the React and the Vue components to
+   it element by element: tags, classes, every attribute Blade writes outright, and for the
    slider the values Alpine would bind, from the core controller. Change a view on purpose:
-   rewrite the fixture, then bring the component in line.
+   rewrite the fixture, then bring both components in line.
 9. **Classes are written out in full.** Tailwind finds a class only as a whole string in a
    scanned file. The theme's Vite plugin scans the component packages an app installs, and
-   `packages/react/test/classes.test.mjs` checks that every class the components write has
-   a rule in the compiled sheet.
+   `packages/shared/test/classes.mjs` checks that every class either package writes has a
+   rule in the compiled sheet.
+10. **What React and Vue both need goes in `packages/shared`, once.** Only the rendering is
+    written twice. Shared code takes no framework import; each package's build bundles it.
 
 ## Headless status
 
@@ -73,7 +79,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Model, big adapter | time-grid | Pure model in core, but its 537-line adapter still holds selection and drag logic: needs a controller |
 | A: logic first | rating, number-field, date-reel, time-dial, mention-input, rule-builder, tree, json-viewer, todo-list, thinking-state, web-search, activity-rings | State, parsing and stepping extract cleanly; any `$wire` sync stays in the adapter |
 | B: mostly page | button-group, split-button, expanding-button-group, confirm-morph, action-button, hover (tooltip, hover card), context-menu, signature-pad, orb, pullcord, chart, map, editor menubar | Little logic beyond geometry and animation; extract only the maths, the rest is per-framework |
-| C: Livewire or global | modal, sideover, spotlight, translations | Built around `Livewire.find`, `$wire` or `window.t`. React has a client API for the modal, dialogs and toasts (phase 4); sideover and spotlight are next |
+| C: Livewire or global | modal, sideover, spotlight, translations | Built around `Livewire.find`, `$wire` or `window.t`. React and Vue have a client API for the modal, dialogs and toasts (phases 4 and 5); sideover and spotlight are next |
 | D: large | editor (native), flow | Their own effort |
 
 ## Commands
@@ -86,7 +92,7 @@ npm test                 # existing node:test suite in tests/js
 npm run build            # build every package
 npm run test:packages    # test every package against its build
 npm run typecheck:packages
-npm pack -w packages/core -w packages/tokens -w packages/theme -w packages/react   # tarballs, to try the packages as an app installs them
+npm pack -w packages/core -w packages/tokens -w packages/theme -w packages/react -w packages/vue   # tarballs, to try the packages as an app installs them
 php scripts/export-tokens.php          # regenerate packages/tokens/src/generated
 php scripts/export-tokens.php --check  # fail if it is out of date
 ```
@@ -239,7 +245,72 @@ function App() {
   Livewire modal manager's `x-trap` is not ported).
 - Server rendering works (no `window` at import); the bundle is marked `"use client"`.
 - CI runs the suite on React 19 and again on React 18. Tried in a Vite 7 + Tailwind 4.3
-  app from the tarballs, on both, in Chromium.
+  app from the tarballs, on both, in Chromium (again after phase 5 moved the shared code).
+
+## Vue without Laravel (`@neura-kit/vue`)
+
+```bash
+npm install @neura-kit/vue   # brings @neura-kit/core, @neura-kit/tokens and @neura-kit/theme
+```
+
+Until the packages are on npm, install the four tarballs from `npm pack` together. The CSS
+works as for React: the theme's Vite plugin finds `@neura-kit/vue` on its own; without it,
+`@import "@neura-kit/vue/tailwind.css"`; or the compiled sheet.
+
+```js
+// main.js
+import { createApp } from 'vue';
+import { createNeuraKit } from '@neura-kit/vue';
+import fr from '@neura-kit/core/lang/fr';
+
+createApp(App).use(createNeuraKit({ config: { style: { rounded: 'xl' } }, locale: 'fr', messages: fr })).mount('#app');
+```
+
+```vue
+<script setup>
+import { ref } from 'vue';
+import { Button, Slider, Modal, ModalHeader, ModalBody, useModal, useToast, useDialog } from '@neura-kit/vue';
+import { TrashIcon } from '@heroicons/vue/24/outline'; // or any icon set
+
+const toast = useToast();
+const dialog = useDialog();
+const { open, show } = useModal();
+const price = ref([50, 200]);
+
+async function remove() {
+    if (await dialog.confirm({ title: 'Delete?', type: 'danger' })) toast.success('Deleted');
+}
+</script>
+
+<template>
+    <Button variant="danger-outline" @click="remove">
+        <template #icon><TrashIcon /></template>
+        Delete
+    </Button>
+    <Slider v-model="price" range label="Price" :min="0" :max="500" />
+    <Button @click="show">Open</Button>
+    <Modal v-model:open="open"><ModalHeader>Title</ModalHeader><ModalBody>…</ModalBody></Modal>
+</template>
+```
+
+`useToast()` and `useDialog()` need a `<ToastProvider>` and a `<DialogProvider>` around the
+component that calls them (in `App.vue`, around the rest of the app).
+
+- The same components as React, rendering the same Blade markup, with Vue's idioms:
+  `v-model` on the slider (written when a thumb is released or stepped, or on every move
+  with `live`; `change` fires with it), `v-model:open` on `Modal` and `Dialog` (a request to
+  close emits `update:open` with false, then `close`), and `useModal()` returning
+  `{ open, show, hide, toggle }` with `open` a ref.
+- Config and strings: `app.use(createNeuraKit(...))` for the app, or `<NeuraKitProvider>`
+  for part of the page; `useNeuraKit()` gives them back as a computed ref.
+- **Icons:** the `#icon` and `#icon-after` slots, or the `icon` and `icon-after` props (a
+  component or a vnode). The kit's own icon set is not ported.
+- Dialog `title`, `message` and the button texts take a string or a render function.
+- The same differences from Blade as React, and the same note on focus. Overlays teleport
+  to `body` once mounted; on the server only `inline` ones render.
+- Vue 3.5 at least (`useId`). CI runs the suite on the newest 3.5 and again on 3.5.0.
+  Tried in a Vite 7 + `@vitejs/plugin-vue` + Tailwind 4.3 app from the tarballs, with SFC
+  templates, in Chromium; its CSS built with the theme plugin and with the manual import.
 
 Every other component is still Blade only. The headless status above says which factories
 are ready for the next ones.

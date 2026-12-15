@@ -106,10 +106,15 @@ test('the component packages an app installs become sources, found from its root
         mkdirSync(react, { recursive: true });
         writeFileSync(join(react, 'package.json'), JSON.stringify({ name: '@neura-kit/react', exports: { './package.json': './package.json' } }));
         assert.deepEqual(componentSources(root), [join(react, 'dist')]);
+        const vue = join(root, 'node_modules/@neura-kit/vue');
+        mkdirSync(vue, { recursive: true });
+        writeFileSync(join(vue, 'package.json'), JSON.stringify({ name: '@neura-kit/vue', exports: { './package.json': './package.json' } }));
+        assert.deepEqual(componentSources(root), [join(react, 'dist'), join(vue, 'dist')], 'React and Vue, when both are there');
 
         const css = themeCSS({}, { tokens: '/t', sources: componentSources(root) });
         assert.ok(css.includes('@source "/t";'));
         assert.ok(css.includes(`@source "${join(react, 'dist')}";`));
+        assert.ok(css.includes(`@source "${join(vue, 'dist')}";`));
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

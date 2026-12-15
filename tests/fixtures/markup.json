@@ -68,5 +68,50 @@
         "name": "toast region",
         "blade": "<x-neura::toast position=\"top-left\" />",
         "html": "<div class=\"nk-toast\" data-position=\"top-left\" data-edge=\"top\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:false,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
+    },
+    {
+        "name": "spinner: default",
+        "blade": "<x-neura::spinner />",
+        "html": "<div class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: svg, large, success",
+        "blade": "<x-neura::spinner variant=\"default\" size=\"lg\" color=\"success\" />",
+        "html": "<svg class=\"inline-block size-8 text-green-500 animate-spin shrink-0 align-middle\"\n                xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <circle class=\"opacity-25\" cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" stroke-width=\"4\"></circle>\n        <path class=\"opacity-75\" fill=\"currentColor\"\n            d=\"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z\">\n        </path>\n    </svg>"
+    },
+    {
+        "name": "spinner: dual ring, slow",
+        "blade": "<x-neura::spinner variant=\"dual-ring\" speed=\"slow\" color=\"black\" />",
+        "html": "<div class=\"inline-block size-6 relative shrink-0 align-middle\"\n        >\n        <div class=\"absolute inset-0 rounded-full border-2 border-current border-t-transparent text-black dark:text-white animate-[spin_1.5s_linear_infinite]\"></div>\n        <div class=\"absolute inset-1 rounded-full border-2 border-current border-b-transparent text-black dark:text-white animate-[spin_0.8s_linear_infinite_reverse]\"></div>\n    </div>"
+    },
+    {
+        "name": "spinner: dots",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"sm\" color=\"danger\" />",
+        "html": "<div class=\"inline-flex items-center gap-1 text-red-500 align-middle\"\n        >\n                <span class=\"size-1.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-1.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-1.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: pulse",
+        "blade": "<x-neura::spinner variant=\"pulse\" size=\"2xl\" />",
+        "html": "<div class=\"inline-flex size-12 text-primary-500 relative shrink-0 align-middle\"\n        >\n        <span class=\"absolute inset-0 rounded-full bg-current opacity-75 animate-ping\"></span>\n        <span class=\"relative block rounded-full bg-current size-12\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"xs\" color=\"white\" />",
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-white align-middle\"\n        >\n                <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: square, fast",
+        "blade": "<x-neura::spinner variant=\"square\" speed=\"fast\" />",
+        "html": "<div class=\"inline-block size-6 text-primary-500 shrink-0 align-middle bg-current animate-[spin_1.2s_ease-in-out_infinite] rounded-sm\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: label on top",
+        "blade": "<x-neura::spinner label=\"Loading\" label-position=\"top\" size=\"xl\" color=\"info\" />",
+        "html": "<div class=\"inline-flex flex-col items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-10 text-blue-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-lg text-blue-500\">Loading</span>\n    </div>"
+    },
+    {
+        "name": "spinner: label on the left",
+        "blade": "<x-neura::spinner variant=\"dots\" label=\"Wait\" label-position=\"left\" />",
+        "html": "<div class=\"inline-flex flex-row-reverse items-center gap-2\">\n\n    \n    <div \n         class=\"inline-flex items-center gap-1 text-primary-500 align-middle\" >\n                <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Wait</span>\n    </div>"
     }
 ]
