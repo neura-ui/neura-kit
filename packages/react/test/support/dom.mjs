@@ -1,53 +1,16 @@
 /**
- * React 19 in a happy-dom document, against the built package, the way an app imports it.
- * node:test runs each file in its own process: each file gets a fresh document.
- *
- * The page globals go in before React DOM and the package load, as in a browser.
+ * React in a happy-dom page (shared/test/dom.mjs), against the built package, the way an
+ * app imports it. The page globals go in before React DOM and the package load.
  */
-import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { closePage, errors, ignore, pendingFrames, setValue } from '../../../shared/test/dom.mjs';
 
-GlobalRegistrator.register({ url: 'http://localhost/' });
-
-// happy-dom runs animation frames back to back, which turns the toast's frame loop into a
-// busy loop. Give frames a real cadence.
-const frames = new Map();
-let frameId = 0;
-globalThis.requestAnimationFrame = window.requestAnimationFrame = (callback) => {
-    const id = ++frameId;
-    frames.set(id, setTimeout(() => {
-        frames.delete(id);
-        callback(performance.now());
-    }, 16));
-    return id;
-};
-globalThis.cancelAnimationFrame = window.cancelAnimationFrame = (id) => {
-    clearTimeout(frames.get(id));
-    frames.delete(id);
-};
-
-// The Web Animations spec marks an animation's `finished` promise as handled, so cancelling
-// one is not an error; happy-dom rejects it unhandled. Do as browsers do.
-const animate = window.Element.prototype.animate;
-window.Element.prototype.animate = function (...args) {
-    const animation = animate.apply(this, args);
-    animation.finished?.catch(() => {});
-    return animation;
-};
+export { errors, pendingFrames };
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-/** Errors the page threw, and what React reported, for tests to assert there are none. */
-export const errors = [];
-window.addEventListener('error', (event) => errors.push(event.error ?? event.message));
-const consoleError = console.error;
-console.error = (...args) => {
-    const text = args.map(String).join(' ');
-    // The overlays move through their transition on frames and timers, which can fire between
-    // two test steps, outside act(). That is the test's timing, not a fault of the component.
-    if (/not wrapped in act\(/.test(text)) return;
-    errors.push(text);
-    consoleError(...args);
-};
+// The overlays move through their transition on frames and timers, which can fire between
+// two test steps, outside act(). That is the test's timing, not a fault of the component.
+ignore(/not wrapped in act\(/);
 
 export const React = await import('react');
 export const { createRoot } = await import('react-dom/client');
@@ -84,10 +47,7 @@ export async function cleanup() {
 
 export async function teardown() {
     await cleanup();
-    for (const timer of frames.values()) clearTimeout(timer);
-    frames.clear();
-    console.error = consoleError;
-    await GlobalRegistrator.unregister();
+    await closePage();
 }
 
 /**
@@ -104,10 +64,6 @@ export async function until(check, ms = 1000) {
     return check();
 }
 
-export function pendingFrames() {
-    return frames.size;
-}
-
 /** Fire a DOM event the way a browser would, inside act(). */
 export async function fire(target, event) {
     await act(async () => {
@@ -118,7 +74,7 @@ export async function fire(target, event) {
 /** Set an input's value past React's value tracker, then send `type` (input or change). */
 export async function type(input, value, ...events) {
     await act(async () => {
-        Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, String(value));
+        setValue(input, value);
         for (const name of events.length ? events : ['input']) {
             input.dispatchEvent(new window.Event(name, { bubbles: true }));
         }
