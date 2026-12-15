@@ -19,5 +19,18 @@
     ],
     "peerDependencies": {
         "vite": "^5.0.0"
+    },
+    "workspaces": [
+        "packages/*"
+    ],
+    "scripts": {
+        "test": "node --test \"tests/js/**/*.test.ts\"",
+        "build": "npm run build --workspaces --if-present",
+        "test:packages": "npm run test --workspaces --if-present",
+        "typecheck:packages": "npm run typecheck --workspaces --if-present"
+    },
+    "devDependencies": {
+        "tsup": "^9.0.0",
+        "typescript": "^5.9.0"
     }
 }
