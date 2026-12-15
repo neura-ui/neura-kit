@@ -2,7 +2,7 @@
     "name": "@neura-kit/core",
     "version": "0.0.0",
     "private": true,
-    "description": "Framework-agnostic behaviour of Neura Kit components, shared by the Alpine, React and Vue adapters.",
+    "description": "Framework-agnostic behaviour of Neura Kit components, shared by the Alpine, React and Vue adapters, and their strings.",
     "license": "MIT",
     "type": "module",
     "sideEffects": false,
@@ -13,6 +13,14 @@
         ".": {
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
+        },
+        "./lang/en": {
+            "types": "./dist/lang/en.d.ts",
+            "import": "./dist/lang/en.js"
+        },
+        "./lang/fr": {
+            "types": "./dist/lang/fr.d.ts",
+            "import": "./dist/lang/fr.js"
         }
     },
     "scripts": {
