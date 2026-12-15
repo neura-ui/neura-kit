@@ -184,6 +184,20 @@ $this->toast('Something went wrong')->error();
 $this->toast('Processing…')->duration(6000)->info();
 ```
 
+### Toasts from a controller
+
+Outside Livewire, the toast goes to the session and the next page shows it (`@neuraKit` in
+Blade; the `ShareWithInertia` middleware for React and Vue pages, see
+[packages/README.md](packages/README.md#from-a-laravel-server-toasts-and-tables)):
+
+```php
+use Neura\Kit\Facades\NeuraKit;
+use Neura\Kit\Facades\NeuraToast;
+
+NeuraKit::toast('Saved!')->success();
+NeuraToast::error('Something went wrong');
+```
+
 ### Toasts (JavaScript)
 
 ```html

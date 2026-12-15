@@ -1,0 +1,153 @@
+[
+    {
+        "name": "nothing asked",
+        "request": {},
+        "query": "",
+        "state": {
+            "search": "",
+            "filters": {},
+            "sort": null,
+            "direction": "asc",
+            "page": 1,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "search",
+        "request": {
+            "search": "par"
+        },
+        "query": "search=par",
+        "state": {
+            "search": "par",
+            "filters": {},
+            "sort": null,
+            "direction": "asc",
+            "page": 1,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "sort, descending",
+        "request": {
+            "sort": "name",
+            "direction": "desc"
+        },
+        "query": "sort=name&direction=desc",
+        "state": {
+            "search": "",
+            "filters": {},
+            "sort": "name",
+            "direction": "desc",
+            "page": 1,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "a page and its size",
+        "request": {
+            "page": 3,
+            "perPage": 2
+        },
+        "query": "page=3&perPage=2",
+        "state": {
+            "search": "",
+            "filters": {},
+            "sort": null,
+            "direction": "asc",
+            "page": 3,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "filters: text, boolean, date",
+        "request": {
+            "filters": {
+                "status": "act",
+                "is_active": true,
+                "joined_on": "2026-04-20"
+            }
+        },
+        "query": "filters%5Bstatus%5D=act&filters%5Bis_active%5D=1&filters%5Bjoined_on%5D=2026-04-20",
+        "state": {
+            "search": "",
+            "filters": {
+                "status": "act",
+                "is_active": "1",
+                "joined_on": "2026-04-20"
+            },
+            "sort": null,
+            "direction": "asc",
+            "page": 1,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "a boolean filter set to false",
+        "request": {
+            "filters": {
+                "is_active": false
+            }
+        },
+        "query": "filters%5Bis_active%5D=0",
+        "state": {
+            "search": "",
+            "filters": {
+                "is_active": "0"
+            },
+            "sort": null,
+            "direction": "asc",
+            "page": 1,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "a select with several options",
+        "request": {
+            "filters": {
+                "city": [
+                    "Paris",
+                    "Lyon"
+                ]
+            }
+        },
+        "query": "filters%5Bcity%5D%5B0%5D=Paris&filters%5Bcity%5D%5B1%5D=Lyon",
+        "state": {
+            "search": "",
+            "filters": {
+                "city": [
+                    "Paris",
+                    "Lyon"
+                ]
+            },
+            "sort": null,
+            "direction": "asc",
+            "page": 1,
+            "perPage": 2
+        }
+    },
+    {
+        "name": "everything, with spaces and accents",
+        "request": {
+            "search": "Saint Étienne & co",
+            "filters": {
+                "city": "Paris"
+            },
+            "sort": "joined_on",
+            "direction": "asc",
+            "page": 2,
+            "perPage": 3
+        },
+        "query": "search=Saint+%C3%89tienne+%26+co&filters%5Bcity%5D=Paris&sort=joined_on&direction=asc&page=2&perPage=3",
+        "state": {
+            "search": "Saint Étienne & co",
+            "filters": {
+                "city": "Paris"
+            },
+            "sort": "joined_on",
+            "direction": "asc",
+            "page": 2,
+            "perPage": 3
+        }
+    }
+]

@@ -24,7 +24,8 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 interface ToastConfig {
   maxToasts?: number;
   fromBottom?: boolean;
-  session?: ToastInput | null;
+  /** The toasts the server queued for this page (one, as before, or a list). */
+  session?: ToastInput | ToastInput[] | null;
 }
 
 if (typeof window !== 'undefined') {
@@ -114,7 +115,9 @@ onAlpineInit(() => {
         onHotkey = (event: KeyboardEvent) => this.onHotkey(event);
         document.addEventListener('visibilitychange', onVisibility);
         window.addEventListener('keydown', onHotkey);
-        if (config.session?.content) this.addToast(config.session);
+        for (const queued of ([] as Array<ToastInput | null | undefined>).concat(config.session)) {
+          if (queued?.content) this.addToast(queued);
+        }
         this.loop();
       },
 

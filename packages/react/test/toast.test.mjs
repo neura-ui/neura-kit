@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { act, click, cleanup, errors, fire, h, key, kit, pendingFrames, render, teardown, wait } from './support/dom.mjs';
 import fr from '@neura-kit/core/lang/fr';
 
-const { NeuraKitProvider, ToastProvider, useToast } = kit;
+const { NeuraKitProvider, ServerToasts, ToastProvider, useServerToasts, useToast } = kit;
 
 let api = null;
 function Probe() {
@@ -121,6 +121,55 @@ test('maxToasts keeps the newest ones', async () => {
         api.info('c', 0);
     });
     assert.deepEqual(cards().map((card) => card.querySelector('.nk-toast-copy').textContent), ['c', 'b']);
+});
+
+test('server toasts show once each, even when the page props come back', async () => {
+    const page = (toasts) => h(NeuraKitProvider, null, h(ToastProvider, null, h(ServerToasts, { toasts })));
+    const texts = () => cards().map((card) => card.querySelector('.nk-toast-copy').textContent);
+    const saved = { id: 'a1', content: 'Saved', type: 'success', duration: 0 };
+    const { rerender } = await render(page([saved, { id: 'a2', content: 'Mail sent', type: 'info', duration: 0 }]));
+    await wait(40);
+    assert.deepEqual(texts(), ['Mail sent', 'Saved'], 'oldest first, so the newest is in front (StrictMode runs the effect twice)');
+    assert.equal(cards()[1].dataset.type, 'success');
+
+    // The same toasts in a new array, as Inertia hands them back on a history visit.
+    await rerender(page([{ ...saved }, { id: 'a2', content: 'Mail sent', type: 'info', duration: 0 }]));
+    await wait(40);
+    assert.deepEqual(texts(), ['Mail sent', 'Saved']);
+
+    await rerender(page([{ id: 'b1', content: 'Deleted', type: 'error', duration: 0 }, null, { id: 'b2', content: '' }, 'junk']));
+    await wait(40);
+    assert.deepEqual(texts(), ['Deleted', 'Mail sent', 'Saved'], 'a new id shows; what is not a toast is skipped');
+
+    await rerender(page(undefined));
+    await wait(40);
+    assert.equal(cards().length, 3);
+});
+
+test('a new provider, as a layout mounts on each visit, does not show them again', async () => {
+    const list = () => [{ id: 'r1', content: 'Once per page load', type: 'info', duration: 0 }];
+    const page = () => h(ToastProvider, null, h(ServerToasts, { toasts: list() }));
+    await render(page());
+    await wait(40);
+    assert.equal(cards().length, 1);
+    await cleanup();
+
+    // Back: Inertia restores the old props into a freshly mounted layout.
+    await render(page());
+    await wait(40);
+    assert.equal(cards().length, 0);
+});
+
+test('useServerToasts() and fromServer() share the record of what was shown', async () => {
+    const list = [{ id: 'x', content: 'Once', type: 'info', duration: 0 }];
+    function Layout() {
+        useServerToasts(list);
+        return h(Probe);
+    }
+    await render(h(ToastProvider, null, h(Layout)));
+    await wait(40);
+    await act(async () => api.fromServer([{ id: 'x', content: 'Once', type: 'info', duration: 0 }]));
+    assert.equal(cards().length, 1);
 });
 
 test('hovering the pile holds the countdown, leaving lets it run', async () => {
