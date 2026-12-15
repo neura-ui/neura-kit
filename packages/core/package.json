@@ -1,0 +1,23 @@
+{
+    "name": "@neura-kit/core",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Framework-agnostic behaviour of Neura Kit components, shared by the Alpine, React and Vue adapters.",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": false,
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "tsup",
+        "typecheck": "tsc --noEmit -p tsconfig.json",
+        "test": "node --test \"test/**/*.test.mjs\""
+    }
+}

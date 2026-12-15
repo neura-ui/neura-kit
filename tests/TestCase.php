@@ -68,6 +68,28 @@ abstract class TestCase extends OrchestraTestCase
         }
     }
 
+    /**
+     * Render non-ASCII characters the way Laravel 13 prints them inside `Js::from()`.
+     *
+     * Laravel 13 encodes with JSON_UNESCAPED_UNICODE, Laravel 11 and 12 do not: there "é" comes
+     * out as a JSON escape (a backslash, "u", four hex digits), with the backslash doubled once
+     * the JSON sits inside `JSON.parse('...')`. The browser reads both the same, so tests compare
+     * the decoded text. Escapes below 0x80 (quotes, apostrophes, tags) are left alone, since every
+     * supported version prints those.
+     */
+    protected function unescapeUnicode(string $html): string
+    {
+        $slashes = '\\\\{1,2}';
+        $pair = $slashes.'u[dD][89abAB][0-9a-fA-F]{2}'.$slashes.'u[dD][c-fC-F][0-9a-fA-F]{2}';
+        $single = $slashes.'u(?:00[89a-fA-F][0-9a-fA-F]|0[1-9a-fA-F][0-9a-fA-F]{2}|[1-9a-fA-F][0-9a-fA-F]{3})';
+
+        return preg_replace_callback(
+            '/'.$pair.'|'.$single.'/',
+            static fn (array $match): string => json_decode('"'.str_replace('\\\\', '\\', $match[0]).'"') ?? $match[0],
+            $html
+        );
+    }
+
     protected function loadRoutesFrom(): void
     {
         \Illuminate\Support\Facades\Route::get('/neura-kit/lang/{locale}.json', \Neura\Kit\Actions\Translation\GetTranslations::class)

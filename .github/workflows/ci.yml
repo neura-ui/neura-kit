@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }} · Laravel ${{ matrix.laravel }} · Livewire ${{ matrix.livewire }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.4'
+            laravel: '12.*'
+            testbench: '10.*'
+            livewire: '^3.0'
+          - php: '8.4'
+            laravel: '13.*'
+            testbench: '11.*'
+            livewire: '^4.0'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          # gd: editor image uploads · intl: number, date and week-start formatting
+          extensions: gd, intl, mbstring, fileinfo
+          coverage: none
+
+      # composer.lock is not committed, so each run resolves the matrix versions fresh.
+      - name: Pin Laravel ${{ matrix.laravel }} and Livewire ${{ matrix.livewire }}
+        run: |
+          composer require "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
+          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: PHPUnit
+        run: vendor/bin/phpunit
+
+  js:
+    name: JS · Node 24
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          # node:test runs tests/js/*.test.ts with Node's built-in type stripping.
+          node-version: 24
+
+      # package-lock.json is not committed, so `npm ci` is not available.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Existing JS tests
+        run: npm test
+
+      - name: Build packages
+        run: npm run build
+
+      - name: Typecheck packages
+        run: npm run typecheck:packages
+
+      - name: Test packages
+        run: npm run test:packages

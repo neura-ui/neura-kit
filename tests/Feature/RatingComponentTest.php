@@ -42,7 +42,7 @@ class RatingComponentTest extends TestCase
         $html = Blade::render('<x-neura::rating :max="10" labels />');
 
         $this->assertSame(10, substr_count($html, 'class="nk-rating-star"'));
-        $this->assertStringContainsString('Très mauvais', html_entity_decode($html));
+        $this->assertStringContainsString('Très mauvais', $this->unescapeUnicode(html_entity_decode($html)));
     }
 
     public function test_config_sets_size_colour_and_icon()
