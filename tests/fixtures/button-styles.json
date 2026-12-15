@@ -1,0 +1,491 @@
+[
+    {
+        "name": "default",
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "primary",
+        "props": {
+            "variant": "primary"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "secondary",
+        "props": {
+            "variant": "secondary"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-secondary-900 text-white [&_svg]:text-white dark:bg-secondary-100 dark:text-secondary-900 dark:[&_svg]:text-secondary-900 hover:bg-secondary-800 dark:hover:bg-secondary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "secondary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "danger-outline",
+        "props": {
+            "variant": "danger-outline"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm border border-danger-300 dark:border-danger-700 bg-white dark:bg-white/[0.03] text-danger-600 [&_svg]:text-danger-600 dark:text-danger-400 dark:[&_svg]:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "danger",
+            "style": "outline"
+        }
+    },
+    {
+        "name": "success-soft",
+        "props": {
+            "variant": "success-soft"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-success-100 dark:bg-success-500/10 text-success-700 [&_svg]:text-success-700 dark:text-success-400 dark:[&_svg]:text-success-400 hover:bg-success-200 dark:hover:bg-success-500/15",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "success",
+            "style": "soft"
+        }
+    },
+    {
+        "name": "outline style",
+        "props": {
+            "variant": "outline"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm border border-primary-300 dark:border-primary-700 bg-white dark:bg-white/[0.03] text-primary-600 [&_svg]:text-primary-600 dark:text-primary-400 dark:[&_svg]:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "outline"
+        }
+    },
+    {
+        "name": "ghost style",
+        "props": {
+            "variant": "ghost"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-transparent text-primary-600 [&_svg]:text-primary-600 dark:text-primary-400 dark:[&_svg]:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "ghost"
+        }
+    },
+    {
+        "name": "soft style",
+        "props": {
+            "variant": "soft"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-100 dark:bg-primary-500/10 text-primary-700 [&_svg]:text-primary-700 dark:text-primary-400 dark:[&_svg]:text-primary-400 hover:bg-primary-200 dark:hover:bg-primary-500/15",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "soft"
+        }
+    },
+    {
+        "name": "solid style",
+        "props": {
+            "variant": "solid"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-600 text-white [&_svg]:text-white hover:bg-primary-700 dark:hover:bg-primary-500",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "solid"
+        }
+    },
+    {
+        "name": "tailwind colour",
+        "props": {
+            "variant": "red"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-red-600 text-white [&_svg]:text-white hover:bg-red-700 dark:hover:bg-red-500",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "red",
+            "style": "solid"
+        }
+    },
+    {
+        "name": "tailwind colour with style",
+        "props": {
+            "variant": "indigo-ghost"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-transparent text-indigo-600 [&_svg]:text-indigo-600 dark:text-indigo-400 dark:[&_svg]:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "indigo",
+            "style": "ghost"
+        }
+    },
+    {
+        "name": "unknown variant",
+        "props": {
+            "variant": "sparkly"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "unknown colour in variant",
+        "props": {
+            "variant": "sparkly-outline"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm border border-primary-300 dark:border-primary-700 bg-white dark:bg-white/[0.03] text-primary-600 [&_svg]:text-primary-600 dark:text-primary-400 dark:[&_svg]:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "sparkly",
+            "style": "outline"
+        }
+    },
+    {
+        "name": "explicit colour",
+        "props": {
+            "variant": "outline",
+            "color": "danger"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm border border-danger-300 dark:border-danger-700 bg-white dark:bg-white/[0.03] text-danger-600 [&_svg]:text-danger-600 dark:text-danger-400 dark:[&_svg]:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "danger",
+            "style": "outline"
+        }
+    },
+    {
+        "name": "explicit colour over variant colour",
+        "props": {
+            "variant": "success-soft",
+            "color": "warning"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-warning-100 dark:bg-warning-500/10 text-warning-700 [&_svg]:text-warning-700 dark:text-warning-400 dark:[&_svg]:text-warning-400 hover:bg-warning-200 dark:hover:bg-warning-500/15",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "warning",
+            "style": "soft"
+        }
+    },
+    {
+        "name": "size xs",
+        "props": {
+            "size": "xs"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-2 py-1 h-6 text-xs bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "micro",
+            "orbSize": 18,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "size xl",
+        "props": {
+            "size": "xl"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-6 py-3 h-14 text-lg bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "outline",
+            "orbSize": 28,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "unknown size",
+        "props": {
+            "size": "huge"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 16,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "rounded full",
+        "props": {
+            "rounded": "full"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-full shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "unknown rounded",
+        "props": {
+            "rounded": "blobby"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "shadow lg",
+        "props": {
+            "shadow": "lg"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-lg [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "shadow on ghost",
+        "props": {
+            "variant": "ghost",
+            "shadow": "lg"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-transparent text-primary-600 [&_svg]:text-primary-600 dark:text-primary-400 dark:[&_svg]:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "ghost"
+        }
+    },
+    {
+        "name": "icon",
+        "props": {
+            "icon": "check"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": "size-4",
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "icon after",
+        "props": {
+            "icon-after": "arrow-right"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 ps-3 pe-2 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "icon and icon after",
+        "props": {
+            "icon": "check",
+            "icon-after": "arrow-right"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": "size-4",
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "icon only",
+        "props": {
+            "icon": "check"
+        },
+        "slot": "",
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 w-8 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": "size-4",
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "icon classes",
+        "props": {
+            "icon": "check",
+            "icon-classes": "text-amber-500"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": "text-amber-500 size-4",
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "icon size xl",
+        "props": {
+            "icon": "check",
+            "size": "xl"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 ps-5 pe-6 h-14 text-lg bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": "size-6",
+        "resolved": {
+            "iconVariant": "outline",
+            "orbSize": 28,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "empty variant",
+        "props": {
+            "variant": ""
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "empty slot",
+        "slot": "",
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 w-8 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "user class",
+        "props": {
+            "class": "w-full"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200 w-full",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "primary",
+            "style": "dark"
+        }
+    },
+    {
+        "name": "config defaults",
+        "config": {
+            "variant": "soft",
+            "size": "md",
+            "rounded": "full",
+            "shadow": "none"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-full shadow-none [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-4 py-2 h-10 text-sm bg-primary-100 dark:bg-primary-500/10 text-primary-700 [&_svg]:text-primary-700 dark:text-primary-400 dark:[&_svg]:text-primary-400 hover:bg-primary-200 dark:hover:bg-primary-500/15",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 22,
+            "color": "primary",
+            "style": "soft"
+        }
+    },
+    {
+        "name": "config colour with style variant",
+        "config": {
+            "color": "danger"
+        },
+        "props": {
+            "variant": "outline"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm border border-danger-300 dark:border-danger-700 bg-white dark:bg-white/[0.03] text-danger-600 [&_svg]:text-danger-600 dark:text-danger-400 dark:[&_svg]:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-500/10",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "danger",
+            "style": "outline"
+        }
+    },
+    {
+        "name": "global style",
+        "style": {
+            "rounded": "xl",
+            "shadow": "md",
+            "color": "success"
+        },
+        "props": {
+            "variant": "solid"
+        },
+        "class": "relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-xl shadow-md [&>[data-loading=true]:first-child]:flex [&>[data-loading=true]:first-child~*]:opacity-0 [&_[data-slot=left-icon]]:shrink-0 [&_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-success-600 text-white [&_svg]:text-white hover:bg-success-700 dark:hover:bg-success-500",
+        "iconClass": null,
+        "resolved": {
+            "iconVariant": "mini",
+            "orbSize": 20,
+            "color": "success",
+            "style": "solid"
+        }
+    }
+]

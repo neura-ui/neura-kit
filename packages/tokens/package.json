@@ -1,0 +1,23 @@
+{
+    "name": "@neura-kit/tokens",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Neura Kit class lists, defaults and class resolvers, generated from the PHP packs. Runs in any JavaScript app; the theme CSS is not part of it yet.",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": false,
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "tsup",
+        "typecheck": "tsc --noEmit -p tsconfig.json",
+        "test": "node --test \"test/**/*.test.mjs\""
+    }
+}
