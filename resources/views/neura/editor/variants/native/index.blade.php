@@ -38,8 +38,8 @@
     $placeholder ??= $t('Placeholder', 'Start writing…');
     $documentTitle ??= $t('Untitled', 'Untitled document');
 
-    $wireModel = $attributes->wire('model');
-    $entangle = $wireModel->value();
+    // wire:model binds the document to a Livewire property, inside a Livewire component only.
+    $entangle = isset($__livewire) ? $attributes->whereStartsWith('wire:model')->first() : null;
     $initialValue = $mode === 'json' && is_array($value) ? json_encode($value) : $value;
 
     $pageSize = $pageSize ?? config('neura-kit.editor.page_size', 'a4');

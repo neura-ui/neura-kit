@@ -7,7 +7,10 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Neura\Kit\Support\Dropzone\ChunkedTemporaryFile;
 use Neura\Kit\Tests\TestCase;
+use Livewire\LivewireManager;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
+#[RequiresMethod(LivewireManager::class, 'component')]
 class ChunkedTemporaryFileTest extends TestCase
 {
     protected function setUp(): void

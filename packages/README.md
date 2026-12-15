@@ -4,8 +4,8 @@ Neura Kit ships two ways:
 
 - **Composer** (`neura-ui/neura-kit`): Blade components, Livewire integration and the
   raw TypeScript in `resources/js`, compiled by the app's own Vite through the kit's plugin.
-- **npm** (`packages/*`): built packages for stacks that do not render Blade
-  (React, Vue, plain HTML).
+- **npm** (`packages/*`): built packages for stacks that do not render Blade: React and
+  Vue components, and the theme's compiled CSS, which plain HTML can link.
 
 ## Layout
 
@@ -34,8 +34,12 @@ strings are bundled from `resources/` when a package is built.
    from `vite.config.js` and `@source` in their CSS.
 3. **Only DOM-free code goes into `@neura-kit/core`.** No `window`, `document`, Alpine,
    `$wire` or Livewire. Anything that touches the page belongs in an adapter.
-4. **Packages stay `private` until release.** The `@neura-kit` npm scope is not yet
-   reserved.
+4. **Packages stay `private` until the first publish.** They carry the Composer version
+   (`tests/Unit/VersionsTest.php` fails when one drifts, or pins another kit package to a
+   different version) and what npm needs to publish them: `repository`, `publishConfig`,
+   a README and the kit's LICENSE. Publishing is a separate step: reserve the `@neura-kit`
+   scope, drop `private`, then publish `core` and `tokens`, `theme`, and `react` and `vue`,
+   in that order.
 5. **Styles live in PHP and are generated into `@neura-kit/tokens`.** Edit `src/Packs`,
    `config/neura-kit.php` or `src/Support/Styles`, then run `php scripts/export-tokens.php`.
    `tests/Unit/TokensExportTest.php` fails when the generated files fall behind. Class
@@ -256,7 +260,8 @@ function App() {
   `confirm`, `alert`, `prompt`, `open`, all promises) replace `$this->toast()` and
   `$this->dialog()`; an async `onConfirm` keeps the dialog busy until it settles.
 - **Icons:** `icon` and `iconAfter` take an element from any set; the button sizes it as
-  Blade sizes `<neura::icon>`. The kit's own icon set is not ported.
+  Blade sizes `<neura::icon>`. The kit's own icon set is not ported. An icon-only button
+  needs `aria-label`: Blade names it after its Heroicon, but here the icon has no name.
 - Differences from Blade, on purpose: overlays render into `document.body` (`inline` keeps
   them in place) with `role="dialog"` and `aria-modal`; the dialog manager's Escape cancels
   only the dialog in front, and its dialogs fade in and out; the header's close button
@@ -325,7 +330,8 @@ component that calls them (in `App.vue`, around the rest of the app).
 - Config and strings: `app.use(createNeuraKit(...))` for the app, or `<NeuraKitProvider>`
   for part of the page; `useNeuraKit()` gives them back as a computed ref.
 - **Icons:** the `#icon` and `#icon-after` slots, or the `icon` and `icon-after` props (a
-  component or a vnode). The kit's own icon set is not ported.
+  component or a vnode). The kit's own icon set is not ported. An icon-only button needs
+  `aria-label`, as in React.
 - Dialog `title`, `message` and the button texts take a string or a render function.
 - The same differences from Blade as React, and the same note on focus. Overlays teleport
   to `body` once mounted; on the server only `inline` ones render.
