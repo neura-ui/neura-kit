@@ -30,14 +30,14 @@ class EditorReviewTest extends TestCase
 
     public function test_the_author_signs_comments_and_suggestions()
     {
-        $named = html_entity_decode(Blade::render('<x-neura::editor author="Zoé Martin" />'));
+        $named = $this->unescapeUnicode(html_entity_decode(Blade::render('<x-neura::editor author="Zoé Martin" />')));
         $this->assertStringContainsString('\\u0022author\\u0022:{\\u0022name\\u0022:\\u0022Zoé Martin\\u0022,\\u0022avatar\\u0022:null}', $named);
 
-        $array = html_entity_decode(Blade::render('<x-neura::editor :author="[\'name\' => \'Marc\', \'avatar\' => \'/m.png\']" />'));
+        $array = $this->unescapeUnicode(html_entity_decode(Blade::render('<x-neura::editor :author="[\'name\' => \'Marc\', \'avatar\' => \'/m.png\']" />')));
         $this->assertStringContainsString('\\u0022name\\u0022:\\u0022Marc\\u0022', $array);
 
         // Nobody signed in and no author given: the script says "You".
-        $anonymous = html_entity_decode(Blade::render('<x-neura::editor />'));
+        $anonymous = $this->unescapeUnicode(html_entity_decode(Blade::render('<x-neura::editor />')));
         $this->assertStringContainsString('\\u0022author\\u0022:null', $anonymous);
         $this->assertStringContainsString('\\u0022you\\u0022:\\u0022You\\u0022', $anonymous);
     }
