@@ -33,6 +33,7 @@ use Neura\Kit\Packs\Tabs;
 use Neura\Kit\Packs\TimeGrid;
 use Neura\Kit\Packs\TimePicker;
 use Neura\Kit\Packs\Wizard;
+use Neura\Kit\Support\Styles\ButtonStyles;
 
 class PackResolver
 {
@@ -321,10 +322,7 @@ class PackResolver
         $color = $color ?: self::globalStyle('color');
         $colors = Button\Color::all();
 
-        return $colors[$color][$variant] ?? $colors['primary'][$variant] ?? [
-            'base' => 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-sm',
-            'hover' => 'hover:bg-neutral-800 dark:hover:bg-neutral-200',
-        ];
+        return $colors[$color][$variant] ?? $colors['primary'][$variant] ?? ButtonStyles::FALLBACK_COLOR;
     }
 
     public static function badgeSize(?string $size, bool $pill = false): string
