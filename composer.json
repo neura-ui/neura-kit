@@ -1,6 +1,6 @@
 {
     "name": "neura-ui/neura-kit",
-    "version": "3.2.3",
+    "version": "4.0.0",
     "authors": [
         {
             "name": "Neura UI",
@@ -22,11 +22,10 @@
         "php": "^8.2",
         "illuminate/support": "^11.0|^12.0|^13.0",
         "illuminate/view": "^11.0|^12.0|^13.0",
-        "livewire/livewire": "^3.0|^4.0",
         "wireui/heroicons": "^2.0"
     },
     "suggest": {
-        "livewire/livewire": "^3.0|^4.0 Required for Livewire components (ModalManager, Table, ModalComponent)",
+        "livewire/livewire": "^3.0|^4.0 For the Livewire components (Table, ModalComponent, SideoverComponent, the modal, sideover and spotlight managers) and for wire:model and entangle bindings",
         "inertiajs/inertia-laravel": "^2.0|^3.0 To share server toasts with React and Vue pages (ShareWithInertia)",
         "wireui/heroicons": "^2.0 Required for icon components",
         "paperdoc-dev/paperdoc-lib": "^1.0 Required for native editor document export (PDF, DOCX) and import"
@@ -34,7 +33,8 @@
     "require-dev": {
         "orchestra/testbench": "^9.0|^10.0|^11.0",
         "phpunit/phpunit": "^11.0",
-        "inertiajs/inertia-laravel": "^2.0|^3.0"
+        "inertiajs/inertia-laravel": "^2.0|^3.0",
+        "livewire/livewire": "^3.0|^4.0"
     },
     "autoload": {
         "psr-4": {

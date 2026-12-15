@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - Unreleased
+### Upgrading from 3.x
+- **If you use Livewire with the kit, require it yourself**: `composer require livewire/livewire`. Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup as in 3.2.3, and the Livewire parts work as before once Livewire is installed
+- **If your app read the kit's toasts from `session('notify')`**, read `app(\Neura\Kit\Services\ToastService::class)->pending()` instead (see Changed)
+
+### Removed
+- **Livewire is no longer a dependency**: `livewire/livewire` moved from `require` to `suggest`, so a Blade, Inertia, React or Vue app does not install it. These parts need it: the `Table` component, `ModalComponent` and `SideoverComponent`, the modal, sideover and spotlight managers (`@neuraKit` renders them only when Livewire is installed), the chunked uploads of `WithDropzone`, and the props that bind to a Livewire property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`). An app that got Livewire through the kit must now require it. In the browser, Livewire still starts Alpine for the kit's interactive Blade components: without Livewire, the kit's script does not start it yet
+
+### Added
+- **React and Vue components**: `@neura-kit/react` (React 18 and 19) and `@neura-kit/vue` (Vue 3.5 and later) port `Button`, `Spinner`, `Slider`, `Modal` (with `ModalHeader`, `ModalBody` and `ModalFooter`) and `Dialog` with the markup and classes of their Blade views. They also bring toasts and confirm, alert and prompt dialogs from code (`useToast()`, `useDialog()`) and the kit's config and strings (`NeuraKitProvider`). They need no Laravel. Tests hold both to the Blade output, including what Alpine draws (toast cards, the dialog manager's dialogs). The other components are Blade only for now
+- **npm packages for apps without Laravel**: `@neura-kit/core` (the slider and toast controllers, the kit's strings in English and French), `@neura-kit/tokens` (class lists and resolvers generated from the PHP packs) and `@neura-kit/theme` (the theme CSS, a compiled stylesheet with every class the components write, and a Vite plugin). They carry this version too and are published separately from the Composer package
+- **Toasts from a controller**: `NeuraKit::toast('Saved')->success()` takes the calls of `$this->toast()` (`content()`, `duration()`, the four types), and `NeuraToast::success('Saved')` works statically. Several toasts survive one request; `<neura::toast>` shows each of them
+- **Inertia**: the `neura-kit.inertia` middleware (`Neura\Kit\Middleware\ShareWithInertia`) shares `NeuraKit::props()` as the `neuraKit` page prop, lazily and on partial reloads. React and Vue show its toasts once with `useServerToasts()` or `<ServerToasts>`. Without `inertiajs/inertia-laravel` installed, the middleware does nothing
+- **Tables as JSON**: `TableData::make($query, $columns)->fromRequest($request)` returns the columns, the rows (each cell's value and the text Blade prints), the search, filter and sort state and the pagination, from a controller or as an Inertia prop. The packages read it with `tableQuery()` and `nextSort()`. Column types JSON cannot carry (HTML, closures that return markup) are refused with the column's name
+
+### Changed
+- **The kit's toasts flash under `neura-kit.toasts`**: `ToastService` (behind `NeuraToast` and `NeuraKit::toast()`) queues a list there instead of one toast under `notify`, which a second toast used to overwrite. A `notify` flash an app writes itself still shows
+- **The `NeuraToast` alias is a facade**: it pointed at `Neura\Kit\Services\ToastService` itself, so `NeuraToast::success()` failed. It is now `Neura\Kit\Facades\NeuraToast`; code that resolved the alias to get the service resolves `ToastService::class`
+- **The Livewire table's search, filters and sorting run through `TableQuery`**, shared with `TableData`. A table that overrides `applySearch()`, `applyFilters()`, `applyFilter()` or `applySorting()` keeps its override
+- **Button classes come from `ButtonStyles`**, which `@neura-kit/tokens` mirrors; the markup is the same
+
+### Fixed
+- **The `NeuraKit` facade had no container binding**: any call through it failed
+- **Tabs without `default-tab`, outside a Livewire component**: they failed to render with Livewire installed, and printed a raw `@entangle` without it. They now start on their first tab; inside a Livewire component they still follow its `activeTab`
+- **Checkbox group outside a Livewire component or without `wire:model`**: it printed a raw `@entangle` or failed. It now keeps its own checked values; `wire:model` inside a Livewire component binds them as before
+- **Editor with `wire:model` outside a Livewire component**: it failed to render, and without Livewire installed it failed on `$attributes->wire()`. Outside a Livewire component it now ignores `wire:model`
+
 ## [3.2.3] - 2026-11-22
 ### Changed
 - **Tabs: the underline and the pill glide from tab to tab**: the active tab's underline (`line`) or pill (`pills`) is now one indicator that slides and resizes to the tab picked, on the snappy spring of the calendar's day highlight, and stays under its tab when the list resizes or its fonts load. The next panel fades in from the side of the tab picked, 8px away; the panel left behind goes at once — it used to fade out while the next one was already shown under it, so everything below jumped. Reduced motion keeps the end state without the travel. The indicator's look is a new `indicators` pack (`line`, `pills`), placed from the active tab's box in `--nk-tab-x`, `--nk-tab-y`, `--nk-tab-w` and `--nk-tab-h`; `variants` now only colours the labels. A `variants` pack of your own keeps its active background or border under the indicator: drop them, or set `packs.indicators` to `null` to leave the triggers as they were

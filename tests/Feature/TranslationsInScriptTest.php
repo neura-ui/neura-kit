@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Neura\Kit\Components\Atoms\SpotlightManager;
 use Neura\Kit\Tests\TestCase;
+use Livewire\LivewireManager;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
 /**
  * A translation echoed into an Alpine expression goes through `@js()`, never between quotes:
@@ -16,6 +18,7 @@ use Neura\Kit\Tests\TestCase;
  */
 class TranslationsInScriptTest extends TestCase
 {
+    #[RequiresMethod(LivewireManager::class, 'component')]
     public function test_the_spotlight_label_keeps_an_apostrophe()
     {
         $this->translate(['askAi' => "Demander à l'IA", 'search' => "Chercher dans l'app"]);
