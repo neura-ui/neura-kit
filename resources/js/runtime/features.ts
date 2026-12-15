@@ -8,7 +8,7 @@
  * the entry chunk.
  *
  * The overlay managers, the orb and the rule builder are not listed either:
- * app.ts imports them eagerly, so their factories exist before Alpine starts.
+ * kit.ts imports them eagerly, so their factories exist before Alpine starts.
  *
  * `tokens` are matched against the text of `x-data` attributes, which is how
  * Alpine-driven components announce themselves. `selector` covers the features

@@ -44,7 +44,7 @@ The README covers a quick start. For installation steps, component props, layout
 
 | Target | What works | Read |
 |--------|-----------|------|
-| **Blade** (Laravel, no Livewire) | Every `<neura::…>` component renders, and toasts from a controller (`NeuraToast::success()`) reach `<neura::toast>`. In the browser, the interactive components need Alpine, which Livewire starts: the kit's script does not start it without Livewire yet, so such a page is not interactive | [Quick start](#quick-start) |
+| **Blade** (Laravel, no Livewire) | Every `<neura::…>` component, interactive once the app starts Alpine ([step 3](#3-without-livewire-start-alpine)), toasts and confirm dialogs from JavaScript (`window.NeuraKit`), and toasts from a controller (`NeuraToast::success()`) | [Quick start](#quick-start) |
 | **Livewire** | All of the above, plus the `Table` component, `ModalComponent` and `SideoverComponent` with their managers, the spotlight, chunked uploads (`WithDropzone`), `$this->toast()` and `$this->dialog()`, and the props that bind to a property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`) | [Modals (Livewire)](#modals-livewire) |
 | **Inertia** (React or Vue on Laravel) | Toasts from a controller shown by React or Vue (`neura-kit.inertia` middleware), tables as JSON (`TableData`), and the React and Vue components below | [packages/README.md](packages/README.md#from-a-laravel-server-toasts-and-tables) |
 | **React** or **Vue**, without Laravel | `Button`, `Spinner`, `Slider`, `Modal` (with its header, body and footer), `Dialog`, toasts and confirm, alert and prompt dialogs from code, the theme and the kit's strings. Same markup and classes as Blade, held to it by tests | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
@@ -59,6 +59,7 @@ The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`) carry th
 ## Upgrading to 4.0
 
 - **Using Livewire with the kit?** Require it yourself: `composer require livewire/livewire`. 4.0 no longer installs it.
+- **Using the kit without Livewire?** Start Alpine in `resources/js/app.js`, with five plugins: see [step 3](#3-without-livewire-start-alpine).
 - **Reading the kit's toasts from `session('notify')`?** They are a list under `neura-kit.toasts` now: read `app(\Neura\Kit\Services\ToastService::class)->pending()`.
 - Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [changelog](CHANGELOG.md) lists every change.
 
@@ -90,13 +91,29 @@ export default defineConfig({
 
 Import Neura Kit styles in your main CSS (see [Installation](https://docs.neuraui.dev/getting-started/installation) for the full `app.css` setup).
 
-### 3. Optional PHP dependencies
+### 3. Without Livewire: start Alpine
 
-For Editor.js, charts, kanban, and other optional features:
+With Livewire, skip this step: Livewire starts Alpine, with the plugins the kit uses.
+
+Without it, the app starts Alpine. Install it with the plugins the kit's views use (or run `php artisan neura-kit:install-deps`, which installs the same):
 
 ```bash
-php artisan neura-kit:install-deps
+npm install alpinejs @alpinejs/anchor @alpinejs/collapse @alpinejs/focus @alpinejs/intersect @alpinejs/persist
 ```
+
+Then start it in `resources/js/app.js`. `alpine.ts` registers the plugins and sets `window.Alpine`:
+
+```js
+import Alpine from '../../vendor/neura-ui/neura-kit/resources/js/alpine.ts';
+
+// Register your own Alpine.data(), stores and plugins here.
+
+Alpine.start();
+```
+
+An `app.js` that already starts Alpine, like Breeze's, works too: it just needs the five plugins. The Vite plugin puts the kit's script first in `app.js`, so the kit is ready before Alpine starts. Start Alpine in `app.js` rather than in `bootstrap.js` or a `<script>` tag, which run before the kit: the browser console says so if it happens, and also if nothing starts Alpine on a page that needs it.
+
+The Vite plugin chooses by looking for `vendor/livewire/livewire`. To choose yourself, pass `neuraKit({ livewire: true })` or `neuraKit({ livewire: false })`.
 
 ### 4. Enable managers in your layout
 
