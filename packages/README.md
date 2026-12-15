@@ -61,6 +61,27 @@ strings are bundled from `resources/` when a package is built.
    it element by element: tags, classes, every attribute Blade writes outright, and for the
    slider the values Alpine would bind, from the core controller. Change a view on purpose:
    rewrite the fixture, then bring both components in line.
+   - **Cases described by props.** Most cases are a component, its props and its slot
+     (`MarkupFixturesTest::described()`). PHP builds the Blade tag from them and keeps them
+     in the fixture; `packages/shared/test/described.mjs` builds the React element and the
+     Vue vnode from the same entry. A new case is written once, in PHP.
+   - **What Alpine draws.** Toast cards and the dialog manager's dialogs live in
+     `<template>`s, which the static walk skips. `tests/js/parity/live-markup.test.ts` runs
+     the Blade HTML from `markup.json` under a real Alpine, scripts a few states (a card per
+     type, the timer, a stack, a dialog per type and size, with a field, without cancel,
+     busy) and freezes them in `tests/fixtures/live-markup.json`, failing when they drift.
+     It reads `markup.json`, so rewrite in this order:
+     `NEURA_KIT_UPDATE_FIXTURES=1 vendor/bin/phpunit --filter MarkupFixturesTest`, then
+     `NEURA_KIT_UPDATE_FIXTURES=1 npm test`. The package
+     `live.test.mjs` files replay each state from its input and compare in live mode: text
+     Alpine writes and bound values count too, and a node `x-show` hides may be left out.
+   - **When there are enough cases.** `packages/shared/test/coverage.mjs` fails when an
+     exported component names no Blade view, or when a key of a shared class table (sizes,
+     colours, positions, alignments, dialog types) has no case.
+   - **Differences are named, not loosened.** Each one is an exemption in the case that
+     needs it (`OVERLAY`, `MANAGED`, `BUSY`, the button's in `described.mjs`). React's
+     `live.test.mjs` checks that each rule still fails on the fault it could hide. Blade
+     bugs found this way are reported, and the components do not copy them.
 9. **Classes are written out in full.** Tailwind finds a class only as a whole string in a
    scanned file. The theme's Vite plugin scans the component packages an app installs, and
    `packages/shared/test/classes.mjs` checks that every class either package writes has a

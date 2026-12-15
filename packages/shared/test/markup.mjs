@@ -23,19 +23,40 @@ export const OVERLAY = { bladeOnly: { root: ['style'] }, ownOnly: ['role', 'aria
 
 const ALPINE = /^(x-|@|:|wire:)/;
 
-function attributes(el) {
+/**
+ * Live mode (tests/fixtures/live-markup.json): the Blade side is what Alpine drew, so a bound
+ * attribute is there with its value, or gone when Alpine bound it to false. Nothing is left
+ * to Alpine: every attribute is compared, and an empty class or style counts as none.
+ */
+const blank = (name, value) => (name === 'class' || name === 'style') && !String(value ?? '').replace(/[\s;]/g, '');
+
+/** Blade and Alpine write a boolean attribute as disabled="disabled", React and Vue as disabled="". */
+const BOOLEAN = new Set(['disabled', 'readonly', 'required', 'checked', 'hidden', 'inert', 'multiple', 'selected', 'open', 'autofocus']);
+const flag = (name, value) => (BOOLEAN.has(name) && (value === '' || value === name) ? '' : value);
+
+function attributes(el, live) {
     const statics = new Map();
     const dynamic = new Set();
     for (const { name, value } of el.attributes) {
         if (ALPINE.test(name)) {
             const bound = /^(?:x-bind:|:)(.+)$/.exec(name);
-            if (bound) dynamic.add(bound[1]);
+            if (bound && !live) dynamic.add(bound[1]);
             continue;
         }
-        statics.set(name, value);
+        if (live && blank(name, value)) continue;
+        statics.set(name, flag(name, value));
     }
     return { statics, dynamic };
 }
+
+/**
+ * Options of compare(), each an exemption a case names: `bladeOnly.root` and `ownOnly`, the
+ * attributes only one side writes (any element); `ownAt`, the same at one path; `expect`,
+ * the value the component writes at a path where the Blade view writes another.
+ */
+
+/** In live mode: a node Blade keeps but x-show hides, which React and Vue need not render. */
+const shownOff = (el) => el.hasAttribute('x-show') && styleMap(el.getAttribute('style')).display === 'none';
 
 export const styleMap = (text) => Object.fromEntries(
     String(text ?? '').split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
@@ -64,33 +85,43 @@ function read(el, name) {
 export function compare(blade, mine, options = {}, path = 'root', pairs = []) {
     pairs.push([blade, mine]);
     assert.equal(mine.tagName, blade.tagName, `${path}: tag`);
-    const svg = blade.tagName.toLowerCase() === 'svg';
-    const inSvg = blade.closest('svg') !== null && !svg;
-    const { statics, dynamic } = attributes(blade);
+    const live = options.live === true;
+    // An icon is compared on its class: the Blade icon set and the packages' draw the same
+    // shapes in other path data. `svg: 'exact'` compares all of it, for an svg the view inlines.
+    const exactSvg = options.svg === 'exact';
+    const svg = blade.tagName.toLowerCase() === 'svg' && !exactSvg;
+    const inSvg = blade.closest('svg') !== null && !svg && !exactSvg;
+    const { statics, dynamic } = attributes(blade, live);
     const skipBlade = path === 'root' ? (options.bladeOnly?.root ?? []) : [];
+    const ownOnly = [...(options.ownOnly ?? []), ...(options.ownAt?.[path] ?? [])];
 
     if (!inSvg) {
         for (const [name, value] of statics) {
             if (skipBlade.includes(name) || (svg && name !== 'class')) continue;
             assert.ok(has(mine, name), `${path}: ${name} missing (Blade: ${value})`);
-            const actual = read(mine, name);
-            if (name === 'class') assert.equal(classes(actual), classes(value), `${path}: class`);
+            const actual = flag(name, read(mine, name));
+            const instead = options.expect?.[path]?.[name];
+            if (instead !== undefined) assert.equal(actual, instead, `${path}: ${name} (where Blade writes ${value})`);
+            else if (name === 'class') assert.equal(classes(actual), classes(value), `${path}: class`);
             else if (name === 'style') assert.deepEqual(styleMap(actual), styleMap(value), `${path}: style`);
             else assert.equal(actual, value, `${path}: ${name}`);
         }
         if (!svg) {
-            for (const { name } of mine.attributes) {
-                if (statics.has(name) || dynamic.has(name) || (options.ownOnly ?? []).includes(name)) continue;
-                assert.fail(`${path}: the component writes ${name}="${mine.getAttribute(name)}", Blade does not`);
+            for (const { name, value } of mine.attributes) {
+                if (statics.has(name) || dynamic.has(name) || ownOnly.includes(name)) continue;
+                if (live && blank(name, value)) continue;
+                assert.fail(`${path}: the component writes ${name}="${value}", Blade does not`);
             }
         }
-        if (!blade.hasAttribute('x-text') && !svg) {
+        if ((live || !blade.hasAttribute('x-text')) && !svg) {
             assert.equal(ownText(mine), ownText(blade), `${path}: text`);
         }
     }
 
-    const a = children(blade);
+    let a = children(blade);
     const b = children(mine);
+    // A node x-show hides may be left out, all of it or none: what Blade shows is never skipped.
+    if (live && b.length < a.length) a = a.filter((el) => !shownOff(el));
     assert.deepEqual(b.map((el) => el.tagName), a.map((el) => el.tagName), `${path}: children`);
     a.forEach((child, index) => compare(child, b[index], options, `${path} > ${child.tagName.toLowerCase()}${child.className && typeof child.className === 'string' ? '.' + child.className.split(/\s+/)[0] : ''}[${index}]`, pairs));
 

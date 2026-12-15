@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 
 import { h, kit, render, cleanup, teardown, errors } from './support/dom.mjs';
 import { OVERLAY, bladeRoot, byName, checkSlider, compare } from '../../shared/test/markup.mjs';
+import { adapt, described } from '../../shared/test/described.mjs';
 
 /** The React components against the Blade markup, with the walker the Vue package uses too. */
 
-const { Slider, Spinner, Modal, ModalHeader, ModalBody, ModalFooter, Dialog, ToastProvider } = kit;
+const { Button, Slider, Spinner, Modal, ModalHeader, ModalBody, ModalFooter, Dialog, ToastProvider } = kit;
 
 /** The React side of each case, and what the React component adds on purpose. */
 const cases = {
@@ -34,6 +35,8 @@ const cases = {
         ...OVERLAY,
     },
     'toast region': { element: h(ToastProvider, { position: 'top-left' }) },
+    // Nothing but a <template> until a dialog opens: live.test.mjs compares it drawn.
+    'dialog manager': { live: true },
     'spinner: default': { element: h(Spinner) },
     'spinner: svg, large, success': { element: h(Spinner, { variant: 'default', size: 'lg', color: 'success' }) },
     'spinner: dual ring, slow': { element: h(Spinner, { variant: 'dual-ring', speed: 'slow', color: 'black' }) },
@@ -46,10 +49,27 @@ const cases = {
 };
 
 test('every fixture case has a React counterpart', () => {
-    assert.deepEqual(Object.keys(cases).sort(), Object.keys(byName).sort());
+    assert.deepEqual(Object.keys(cases).sort(), Object.keys(byName).filter((name) => !byName[name].component).sort());
 });
 
+/** The cases PHP describes by props: built from the fixture entry. */
+const COMPONENTS = { button: Button, toast: ToastProvider, modal: Modal, 'modal.footer': ModalFooter, spinner: Spinner };
+const icon = () => h('svg', null, h('path'));
+
+for (const entry of described) {
+    test(`markup: ${entry.name}`, async () => {
+        const component = COMPONENTS[entry.component];
+        assert.ok(component, `no React component for ${entry.component}`);
+        const { props, options } = adapt(entry, icon);
+        const { host } = await render(h(component, props, entry.slot ?? undefined));
+        assert.ok(host.firstElementChild, 'React rendered nothing');
+        compare(bladeRoot(entry.html), host.firstElementChild, options);
+        await cleanup();
+    });
+}
+
 for (const [name, options] of Object.entries(cases)) {
+    if (options.live) continue;
     test(`markup: ${name}`, async () => {
         const blade = bladeRoot(byName[name].html);
         const { host } = await render(options.element);
