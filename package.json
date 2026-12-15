@@ -24,12 +24,14 @@
         "packages/*"
     ],
     "scripts": {
-        "test": "node --test \"tests/js/**/*.test.ts\"",
+        "test": "node --import ./tests/js/support/resolve-ts.mjs --test \"tests/js/**/*.test.ts\"",
         "build": "npm run build --workspaces --if-present",
         "test:packages": "npm run test --workspaces --if-present",
         "typecheck:packages": "npm run typecheck --workspaces --if-present"
     },
     "devDependencies": {
+        "@happy-dom/global-registrator": "^21.0.4",
+        "alpinejs": "^3.17.6",
         "tsup": "^9.0.0",
         "typescript": "^5.9.0"
     }
