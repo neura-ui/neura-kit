@@ -2,7 +2,7 @@
     "name": "@neura-kit/tokens",
     "version": "0.0.0",
     "private": true,
-    "description": "Neura Kit class lists, defaults and class resolvers, generated from the PHP packs. Runs in any JavaScript app; the theme CSS is not part of it yet.",
+    "description": "Neura Kit class lists, defaults and class resolvers, generated from the PHP packs. Runs in any JavaScript app; the CSS behind the classes is @neura-kit/theme.",
     "license": "MIT",
     "type": "module",
     "sideEffects": false,

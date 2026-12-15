@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 
 // Runs against the built package, the way an npm consumer would import it.
 import * as core from '../dist/index.js';
+import en from '../dist/lang/en.js';
+import fr from '../dist/lang/fr.js';
+import { readFileSync } from 'node:fs';
 
 test('every shared module is exposed as a namespace', () => {
-    for (const name of ['slider', 'timeGrid', 'recurrence', 'recurrenceLanguage', 'naturalDate', 'breadcrumbs', 'toast']) {
+    for (const name of ['slider', 'timeGrid', 'recurrence', 'recurrenceLanguage', 'naturalDate', 'breadcrumbs', 'toast', 'i18n']) {
         assert.equal(typeof core[name], 'object', name);
     }
 });
@@ -53,4 +56,13 @@ test('the toast stack runs without a page', () => {
     assert.deepEqual(stack.tick().map((toast) => toast.content), ['Saved']);
     assert.equal(core.toast.swipeOutcome(90, 400), 'dismiss');
     assert.deepEqual(core.toast.layout([40, 40], { expanded: false, fromBottom: true }).cards.map((c) => c.y), [0, -14]);
+});
+
+test('the strings ship per locale and translate without a server', () => {
+    const source = JSON.parse(readFileSync(new URL('../../../resources/lang/fr.json', import.meta.url), 'utf8'));
+    assert.deepEqual(fr, source, 'bundled from resources/lang, not copied');
+    assert.equal(Object.keys(en).length, Object.keys(source).length);
+
+    const { t } = core.i18n.createTranslator({ locale: 'fr', messages: fr, fallback: en });
+    assert.equal(t('closeNotification', { type: 'info' }), 'Fermer la notification info');
 });
