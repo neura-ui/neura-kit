@@ -9,12 +9,13 @@
     $positions = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
     $position = in_array($position, $positions, true) ? $position : 'bottom-right';
     $isAlignmentsToBottom = str_starts_with($position, 'bottom');
-    $sessionToast = session()->pull('notify');
+    // The toasts queued with NeuraKit::toast() or NeuraToast (and a `notify` flash), taken here.
+    $sessionToasts = app(\Neura\Kit\Services\ToastService::class)->pull();
 
     $config = [
         'maxToasts' => max(1, (int) $maxToasts),
         'fromBottom' => $isAlignmentsToBottom,
-        'session' => is_array($sessionToast) ? $sessionToast : null,
+        'session' => $sessionToasts ?: null,
     ];
 
     $root = [
