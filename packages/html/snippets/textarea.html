@@ -1,0 +1,64 @@
+<!--
+  Rendered by Neura Kit from:
+
+  <neura::textarea name="notes" rows="3" />
+
+  Regenerate with NEURA_KIT_UPDATE_FIXTURES=1 (tests/Feature/HtmlSnippetsTest.php).
+-->
+<textarea
+    x-data="{
+        initialHeight: 5.25 + 'rem',
+        height: 5.25 + 'rem',
+        name: 'notes',
+        state: '',
+        resize() {
+            if (!this.$el) return;
+            this.$el.style.height = 'auto';
+            let newHeight = this.$el.scrollHeight + 'px';
+
+            if (this.$el.scrollHeight < parseFloat(this.initialHeight)) {
+                this.$el.style.height = this.initialHeight;
+            } else {
+                this.$el.style.height = newHeight;
+            }
+        }
+    }"
+    x-init="
+        $nextTick(() => {
+            // Initialize state from x-model or wire:model binding
+            this.state = this.$root?._x_model?.get();
+        })
+
+        // Two-way data binding: sync internal state back to Alpine/Livewire
+        $watch('state', (value) => {
+            // Sync with Alpine.js x-model
+            this.$root?._x_model?.set(value);
+
+            // Sync with Livewire wire:model (if present)
+            let wireModel = this?.$root.getAttributeNames().find(n => n.startsWith('wire:model'))
+
+            if(this.$wire && wireModel){
+                let prop = this.$root.getAttribute(wireModel)
+                this.$wire.set(prop, value, wireModel?.includes('.live'));
+            }
+        });
+
+        if(!this.$el) return;
+
+        // give our textarea initial height based on the provided rows
+        this.$el.style.height = this.initialHeight;
+
+        const observer = new ResizeObserver(() => {
+            this.resize();
+        });
+
+        observer.observe(this.$el);
+    "
+    class="inline-block px-3 py-2 w-full text-sm text-fg disabled:text-fg-muted placeholder-neutral-400 disabled:placeholder-neutral-400/70 dark:placeholder-neutral-500 dark:disabled:placeholder-neutral-600 bg-surface disabled:bg-neutral-50 dark:disabled:bg-neutral-900 disabled:cursor-not-allowed transition-colors duration-fast ease-standard shadow-sm disabled:shadow-none border rounded-lg focus:ring-offset-0 focus:outline-none border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25 resize-y" name="notes"
+            data-slot="textarea"
+    x-intersect.once="resize()"
+    rows=3
+    x-on:input.stop="resize()"
+    x-on:resize.window="resize()"
+    x-on:keydown="resize()"
+></textarea>

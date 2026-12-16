@@ -376,4 +376,30 @@ class ComponentRenderingTest extends TestCase
         $this->assertStringContainsString('Invalid value', $html);
         $this->assertStringContainsString('text-red-600', $html);
     }
+
+    public function test_an_accordion_item_with_a_trigger_keeps_the_html_of_its_content()
+    {
+        $html = Blade::render('<x-neura::accordion><x-neura::accordion.item trigger="Shipping">Ships in <strong>two</strong> days</x-neura::accordion.item></x-neura::accordion>');
+
+        $this->assertStringContainsString('Ships in <strong>two</strong> days', $html);
+        $this->assertStringNotContainsString('&lt;strong&gt;', $html);
+    }
+
+    public function test_a_textarea_writes_the_name_it_is_given()
+    {
+        // The view renders the <textarea> alone, and its x-init holds `>`: read the attribute from the whole output.
+        $textarea = fn (string $blade) => preg_match('/\sname="([^"]*)"/', Blade::render($blade), $m) ? $m[1] : null;
+
+        $this->assertSame('notes', $textarea('<x-neura::textarea name="notes" />'));
+        $this->assertSame('notes', $textarea('<x-neura::textarea name="notes" wire:model="form.notes" />'));
+    }
+
+    public function test_a_textarea_bound_to_a_model_gets_no_name_of_its_own()
+    {
+        foreach (['<x-neura::textarea wire:model="form.notes" />', '<x-neura::textarea x-model="notes" />', '<x-neura::textarea />'] as $blade) {
+            $this->assertDoesNotMatchRegularExpression('/\sname="/', Blade::render($blade), $blade);
+        }
+
+        $this->assertStringContainsString("name: 'form.notes'", Blade::render('<x-neura::textarea wire:model="form.notes" />'));
+    }
 }

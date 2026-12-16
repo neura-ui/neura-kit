@@ -271,6 +271,8 @@ declare global {
         };
         NeuraKitModal?: ModalAPI;
         NeuraKitTranslations?: TranslationsAPI;
+        /** Strings a page hands the kit instead of the Laravel route (the plain HTML bundle). */
+        NeuraKitPreloadedTranslations?: { locale: string; messages: Record<string, string> };
         NeuraKitIcons?: { play: (el: Element) => void };
         NeuraKitPreloader?: Record<string, unknown>;
         neuraColorPicker?: (...args: any[]) => any;

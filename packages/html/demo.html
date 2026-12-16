@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neura Kit in plain HTML</title>
+    <!-- Paths for node_modules/@neura-kit/html, next to node_modules/@neura-kit/theme. -->
+    <link rel="stylesheet" href="../theme/dist/neura-kit.css">
+    <script defer src="dist/neura-kit.global.js"></script>
+</head>
+<body class="bg-surface text-fg p-8">
+    <main class="mx-auto max-w-2xl space-y-8">
+        <h1 class="text-lg font-semibold">Neura Kit in plain HTML</h1>
+
+        <section id="from-javascript" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">toasts and dialogs from JavaScript</h2>
+            <div class="flex gap-2">
+<button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200" data-slot="button" aria-busy="false" aria-disabled="false" id="toast-button" onclick="NeuraKit.toast('Saved').success()">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center">Show a toast</span>
+        </button>
+<button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm border border-danger-300 dark:border-danger-700 bg-white dark:bg-white/[0.03] text-danger-600 [&amp;_svg]:text-danger-600 dark:text-danger-400 dark:[&amp;_svg]:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-500/10" data-slot="button" aria-busy="false" aria-disabled="false" id="dialog-button" onclick="NeuraKit.dialog('Delete this file?').danger().show()">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center">Open a dialog</span>
+        </button>
+            </div>
+        </section>
+
+        <section id="button" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">button</h2>
+<button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200" data-slot="button" aria-busy="false" aria-disabled="false">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center">Save</span>
+        </button>
+<button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm border border-danger-300 dark:border-danger-700 bg-white dark:bg-white/[0.03] text-danger-600 [&amp;_svg]:text-danger-600 dark:text-danger-400 dark:[&amp;_svg]:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-500/10" data-slot="button" aria-busy="false" aria-disabled="false">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+            <svg data-slot="left-icon" class="size-4" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.75 1C7.23122 1 6 2.23122 6 3.75V4.1927C5.20472 4.26972 4.41602 4.36947 3.63458 4.49129C3.22531 4.5551 2.94525 4.9386 3.00906 5.34787C3.07286 5.75714 3.45637 6.0372 3.86564 5.97339L4.01355 5.95062L4.85504 16.4693C4.96938 17.8985 6.16254 19 7.59629 19H12.4035C13.8372 19 15.0304 17.8985 15.1447 16.4693L15.9862 5.95055L16.1346 5.97339C16.5438 6.0372 16.9274 5.75714 16.9912 5.34787C17.055 4.9386 16.7749 4.5551 16.3656 4.49129C15.5841 4.36946 14.7954 4.2697 14 4.19268V3.75C14 2.23122 12.7688 1 11.25 1H8.75ZM10.0001 4C10.8395 4 11.673 4.02523 12.5 4.07499V3.75C12.5 3.05964 11.9404 2.5 11.25 2.5H8.75C8.05964 2.5 7.5 3.05964 7.5 3.75V4.075C8.32707 4.02524 9.16068 4 10.0001 4ZM8.57948 7.72002C8.56292 7.30614 8.21398 6.98404 7.8001 7.0006C7.38622 7.01716 7.06412 7.36609 7.08068 7.77998L7.38069 15.28C7.39725 15.6939 7.74619 16.016 8.16007 15.9994C8.57395 15.9828 8.89605 15.6339 8.87949 15.22L8.57948 7.72002ZM12.9195 7.77998C12.936 7.36609 12.614 7.01715 12.2001 7.0006C11.7862 6.98404 11.4372 7.30614 11.4207 7.72002L11.1207 15.22C11.1041 15.6339 11.4262 15.9828 11.8401 15.9994C12.254 16.016 12.6029 15.6939 12.6195 15.28L12.9195 7.77998Z"/></svg>
+    
+            <span class="inline-flex items-center">Delete</span>
+        </button>
+        </section>
+
+        <section id="spinner" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">spinner</h2>
+<div class="inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent"
+        >
+    </div>
+        </section>
+
+        <section id="tabs" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">tabs</h2>
+<div
+    x-data="{
+        
+        activeTab:  null ,
+        tabs: [],
+        direction: 1,
+        init() {
+            this.$nextTick(() => {
+                this.tabs = Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).map(el => el.dataset.tabTrigger);
+                if (!this.activeTab && this.tabs.length > 0) {
+                    this.activeTab = this.tabs[0];
+                }
+            });
+
+            
+            this.$watch('activeTab', (tab, previous) => {
+                const from = this.trigger(previous)?.getBoundingClientRect();
+                const to = this.trigger(tab)?.getBoundingClientRect();
+                if (from && to) this.direction = Math.sign((to.left - from.left) || (to.top - from.top)) || 1;
+            });
+        },
+        trigger(value) {
+            return Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).find(el => el.dataset.tabTrigger === String(value));
+        }
+    }"
+    :style="{ '--nk-tab-dir': direction }"
+    class="w-full"
+    data-slot="tabs"
+>
+    <div
+    class="relative inline-flex h-10 items-center justify-start border-b border-edge w-full"
+    role="tablist"
+    data-slot="tab-list"
+        x-data="{
+        box: null,
+        observer: null,
+
+        init() {
+            this.$nextTick(() => this.sync(false));
+            this.$watch('activeTab', () => this.sync(true));
+            if (typeof ResizeObserver === 'undefined') return;
+            this.observer = new ResizeObserver(() => this.sync(false));
+            this.observer.observe(this.$el);
+            this.triggers().forEach((trigger) => this.observer.observe(trigger));
+        },
+
+        destroy() {
+            this.observer?.disconnect();
+        },
+
+        triggers() {
+            return [...this.$el.querySelectorAll('[data-tab-trigger]')].filter((node) => node.closest('[data-slot=tab-list]') === this.$el);
+        },
+
+        measure(trigger) {
+            const list = this.$el;
+            const outer = list.getBoundingClientRect();
+            const inner = trigger.getBoundingClientRect();
+            if (! outer.width || ! inner.width) return null;
+
+            
+            const scaleX = Math.abs(outer.width - list.offsetWidth) > 1 ? outer.width / list.offsetWidth : 1;
+            const scaleY = Math.abs(outer.height - list.offsetHeight) > 1 ? outer.height / list.offsetHeight : 1;
+
+            return {
+                x: (inner.left - outer.left) / scaleX - list.clientLeft + list.scrollLeft,
+                y: (inner.top - outer.top) / scaleY - list.clientTop + list.scrollTop,
+                w: inner.width / scaleX,
+                h: inner.height / scaleY,
+            };
+        },
+
+        sync(animate) {
+            const indicator = this.$refs.indicator;
+            const trigger = this.triggers().find((node) => node.dataset.tabTrigger === String(this.activeTab));
+            if (! trigger) {
+                this.box = null;
+                return;
+            }
+            this.observer?.observe(trigger);
+
+            const box = this.measure(trigger);
+            const last = this.box;
+            if (! box || (last && ['x', 'y', 'w', 'h'].every((key) => Math.abs(last[key] - box[key]) < 0.5))) return;
+
+            
+            const gliding = indicator._nkAnim?.playState === 'running';
+            const now = getComputedStyle(indicator);
+            const from = {};
+            const to = {};
+            ['x', 'y', 'w', 'h'].forEach((key) => {
+                from['--nk-tab-' + key] = now.getPropertyValue('--nk-tab-' + key);
+                to['--nk-tab-' + key] = box[key] + 'px';
+            });
+
+            this.box = box;
+            indicator._nkAnim?.cancel();
+            if (! last || ! (animate || gliding) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            indicator._nkAnim = indicator.animate([from, to], {
+                duration: 260,
+                easing: 'linear(0, 0.18 12%, 0.42 24%, 0.64 38%, 0.82 52%, 0.94 66%, 1.02 78%, 1.035 88%, 1.01 94%, 1)',
+            });
+        },
+    }"
+    >
+            <span
+            x-ref="indicator"
+            x-show="box"
+            :style="box ? { '--nk-tab-x': box.x + 'px', '--nk-tab-y': box.y + 'px', '--nk-tab-w': box.w + 'px', '--nk-tab-h': box.h + 'px' } : {}"
+            style="display: none"
+            aria-hidden="true"
+            data-slot="tab-indicator"
+            class="pointer-events-none absolute left-0 -bottom-px h-0.5 w-(--nk-tab-w) translate-x-(--nk-tab-x) bg-neutral-900 dark:bg-neutral-50"
+        ></span>
+        <button
+    type="button"
+    role="tab"
+    x-on:click="activeTab = 'account'"
+    data-state="inactive"
+    aria-selected="false"
+    :data-state="activeTab === 'account' ? 'active' : 'inactive'"
+    :aria-selected="activeTab === 'account'"
+    data-tab-trigger="account"
+    class="relative inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50  px-3 py-1.5 data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-50 text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
+>
+    Account
+</button>
+        <button
+    type="button"
+    role="tab"
+    x-on:click="activeTab = 'billing'"
+    data-state="inactive"
+    aria-selected="false"
+    :data-state="activeTab === 'billing' ? 'active' : 'inactive'"
+    :aria-selected="activeTab === 'billing'"
+    data-tab-trigger="billing"
+    class="relative inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50  px-3 py-1.5 data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-50 text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
+>
+    Billing
+</button>
+</div>
+    <div
+    x-show="activeTab === 'account'"
+    x-transition:enter="transition-[opacity,translate] duration-standard ease-enter motion-reduce:transition-none"
+    x-transition:enter-start="opacity-0 translate-x-[calc(var(--nk-tab-dir,1)*0.5rem)]"
+    x-transition:enter-end="opacity-100 translate-x-0"
+    role="tabpanel"
+    :aria-hidden="activeTab !== 'account'"
+    class="mt-6"
+    data-slot="tab-content"
+>
+    Account settings
+</div>
+    <div
+    x-show="activeTab === 'billing'"
+    x-transition:enter="transition-[opacity,translate] duration-standard ease-enter motion-reduce:transition-none"
+    x-transition:enter-start="opacity-0 translate-x-[calc(var(--nk-tab-dir,1)*0.5rem)]"
+    x-transition:enter-end="opacity-100 translate-x-0"
+    role="tabpanel"
+    :aria-hidden="activeTab !== 'billing'"
+    class="mt-6"
+    data-slot="tab-content"
+>
+    Billing details
+</div>
+</div>
+        </section>
+
+        <section id="dropdown" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">dropdown</h2>
+<div >
+    <div
+        x-data="{
+            open: false,
+            disabled: false,
+
+            init() {
+                this.$watch('disabled', (isDisabled) => {
+                    if (isDisabled && this.open) {
+                        this.close();
+                    }
+                });
+            },
+
+            toggle() {
+                if (this.disabled) return;
+                this.open = !this.open;
+            },
+
+            close(focusAfter) {
+                if (!this.open) return;
+
+                this.open = false;
+                focusAfter?.focus();
+            },
+
+            isOpen() {
+                return this.open;
+            },
+
+            handleFocusInOut(event) {
+                if (this.disabled || !this.open) return;
+
+                const panel = this.$refs.panel;
+                const button = this.$refs.button;
+                if (!panel || !button) return;
+
+                const target = event.target;
+                if (panel.contains(target) || button.contains(target)) return;
+
+                const lastFocused = document.activeElement;
+
+                if (
+                    lastFocused &&
+                    !button.contains(lastFocused) &&
+                    !panel.contains(lastFocused)
+                ) {
+                    this.close(button);
+                }
+            }
+        }"
+        x-effect="
+            disabled = false;
+            if (disabled && open) close();
+        "
+        x-on:keydown.escape.prevent.stop="close($refs.button)"
+        x-on:focusin.window="handleFocusInOut($event)"
+        x-id="['dropdown-panel']"
+        class="relative"
+    >
+        
+        <div
+            x-ref="button"
+            x-bind:aria-disabled="disabled.toString()"
+            x-bind:tabindex="disabled ? -1 : 0"
+            x-on:click.prevent="toggle()"
+            x-on:keydown.enter.prevent="toggle()"
+            x-on:keydown.space.prevent="toggle()"
+            class="flex items-center rounded-field"
+        >
+            <button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200" data-slot="button" aria-busy="false" aria-disabled="false">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center">Options</span>
+        </button>
+        </div>
+
+        
+                
+                <div
+                    x-show="open"
+                    x-ref="panel"
+                    x-anchor.bottom-center.offset.6="$refs.button"
+                    x-on:keydown.down.prevent.stop="$focus.next()"
+                    x-on:keydown.up.prevent.stop="$focus.prev()"
+                    x-on:keydown.home.prevent.stop="$focus.first()"
+                    x-on:keydown.end.prevent.stop="$focus.last()"
+                    x-transition:enter="nk-menu-motion"
+                    x-transition:enter-start="nk-menu-from"
+                    x-transition:enter-end="nk-menu-to"
+                    x-transition:leave="nk-menu-leaving"
+                    x-transition:leave-start="nk-menu-to"
+                    x-transition:leave-end="nk-menu-out"
+                    data-side="bottom"
+                    data-align="center"
+                    x-on:click.away="close($refs.button)"
+                    x-bind:id="$id('dropdown-panel')"
+                    style="display: none; z-index: 9999; --dropdown-radius: var(--radius-lg)"
+                    role="menu"
+                    class="nk-menu-motion isolate z-50 grid [:where(&amp;)]:max-w-96 [:where(&amp;)]:min-w-44 text-start bg-surface-raised border border-black/[0.06] dark:border-white/[0.08] ring-1 ring-black/[0.02] dark:ring-white/[0.03] shadow-sm rounded-lg p-(--dropdown-padding) [--dropdown-padding:--spacing(1)]"
+                >
+                    <div data-slot="dropdown-item" class="group flex items-center gap-2 w-full px-2.5 py-1.5 text-[13px] leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-[max(0px,calc(var(--dropdown-radius,var(--radius-lg))_-_var(--dropdown-padding,0px)))] hover:bg-hover focus:bg-hover cursor-pointer" tabindex="0">
+            <span class="flex-1">
+            Rename
+        </span>
+        </div>
+                <div data-slot="dropdown-item" class="group flex items-center gap-2 w-full px-2.5 py-1.5 text-[13px] leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-[max(0px,calc(var(--dropdown-radius,var(--radius-lg))_-_var(--dropdown-padding,0px)))] hover:bg-hover focus:bg-hover cursor-pointer" tabindex="0">
+            <span class="flex-1">
+            Duplicate
+        </span>
+        </div>
+                </div>
+
+                    </div>
+</div>
+        </section>
+
+        <section id="accordion" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">accordion</h2>
+<div
+    x-data="{ active: null }"
+    class="w-full flex flex-col"
+>
+    <div role="region" x-data="{
+    id: $id('accordion'),
+    init() {
+        if(false) {
+            this.active = this.id;
+        }
+    },
+    toggle() {
+        this.isVisible = !this.isVisible;
+    },
+    get isVisible() {
+        return this.active === this.id && !false    },
+    set isVisible(value) {
+        this.active = value ? this.id : null
+    },
+}"
+    class="text-fg not-last:border-b border-edge text-start">
+
+            <button x-on:disabled($disabled)
+    class="flex w-full items-center gap-2 justify-start px-6 py-4 text-xl font-bold dark:text-white cursor-pointer"
+    x-on:click="toggle()" x-bind:aria-expanded="isVisible">
+    <span class="flex-1 text-start font-normal text-base">Shipping</span>
+    <span style="display: none" x-show="isVisible"><svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4.5 15.75L12 8.25L19.5 15.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+    <span x-show="!isVisible"> <svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M19.5 8.25L12 15.75L4.5 8.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+</button>
+        <div style="display: none" x-show="isVisible" x-collapse >
+    <div class="px-6 pb-4 pt-2">
+        Orders ship within two days.
+    </div>
+</div>
+    
+</div>
+    <div role="region" x-data="{
+    id: $id('accordion'),
+    init() {
+        if(false) {
+            this.active = this.id;
+        }
+    },
+    toggle() {
+        this.isVisible = !this.isVisible;
+    },
+    get isVisible() {
+        return this.active === this.id && !false    },
+    set isVisible(value) {
+        this.active = value ? this.id : null
+    },
+}"
+    class="text-fg not-last:border-b border-edge text-start">
+
+            <button x-on:disabled($disabled)
+    class="flex w-full items-center gap-2 justify-start px-6 py-4 text-xl font-bold dark:text-white cursor-pointer"
+    x-on:click="toggle()" x-bind:aria-expanded="isVisible">
+    <span class="flex-1 text-start font-normal text-base">Returns</span>
+    <span style="display: none" x-show="isVisible"><svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4.5 15.75L12 8.25L19.5 15.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+    <span x-show="!isVisible"> <svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M19.5 8.25L12 15.75L4.5 8.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+</button>
+        <div style="display: none" x-show="isVisible" x-collapse >
+    <div class="px-6 pb-4 pt-2">
+        Returns are free for thirty days.
+    </div>
+</div>
+    
+</div>
+</div>
+        </section>
+
+        <section id="select" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">select</h2>
+<div x-data="{
+    search: '',
+    open: false,
+    isTyping: false,
+    activeIndex: null,
+    activePanel: null,
+    anchorWidth: null,
+    options: [],
+    filteredOptions: [],
+    optionsVersion: 0,
+    isMultiple: false,
+    isDisabled: false,
+    isSearchable: false,
+    searchPlaceholder: 'Search...',
+    placeholder: 'Pick a fruit',
+    state: null,
+    valueReady: false,
+    rollDir: 1,
+    chipCount: 0,
+    maxVisible: 2,
+
+    init() {
+        // Global click handler to close when clicking outside
+        const handleClickOutside = (event) => {
+            if (!this.open) return;
+            
+            const target = event.target;
+            if (!target) return;
+            
+            // Check if click is inside this component
+            if (!this.$el.contains(target)) {
+                this.close();
+            }
+        };
+        
+        document.addEventListener('click', handleClickOutside, true);
+
+        // Keep the popup width matched to the control (input + actions) while open
+        const handleResize = () => {
+            if (this.open) this.syncAnchorWidth();
+        };
+        window.addEventListener('resize', handleResize);
+
+        // Store cleanup function
+        this.__cleanup = () => {
+            document.removeEventListener('click', handleClickOutside, true);
+            window.removeEventListener('resize', handleResize);
+        };
+        
+        // Initial options build with a small delay to ensure DOM is ready
+        this.$nextTick(() => {
+            setTimeout(() => {
+                this.rebuildOptions();
+            }, 50);
+        });
+
+        // Rebuild when bound state changes (wire:model / x-model via x-modelable)
+        this.$watch('state', (next, prev) => {
+            this.rollDir = this.valueDirection(prev, next);
+            this.$nextTick(() => {
+                this.rebuildOptions();
+            });
+        });
+
+        // Rebuild when the options change: a Livewire morph adds, removes or relabels them. The
+        // observer sees the DOM after the morph, so no Livewire hook is needed (one per select,
+        // never removed, used to pile up and fire before the morph anyway).
+        const isOption = (node) => node.nodeType === 1 && node.getAttribute('data-slot') === 'option';
+        const observer = new MutationObserver((mutations) => {
+            const optionsChanged = mutations.some((mutation) => mutation.type === 'attributes'
+                ? isOption(mutation.target)
+                : [...mutation.addedNodes, ...mutation.removedNodes].some(isOption));
+
+            if (optionsChanged) {
+                this.$nextTick(() => this.rebuildOptions());
+            }
+        });
+
+        observer.observe(this.$el, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['data-value', 'data-label', 'hidden'],
+        });
+
+        this.__cleanup = ((cleanup) => () => {
+            cleanup();
+            observer.disconnect();
+        })(this.__cleanup);
+
+        // Filter options based on search
+        this.$watch('search', (val) => {
+            if (val.trim() === '') {
+                this.filteredOptions = this.options;
+            } else {
+                const searchTerm = val.toLowerCase().trim();
+                this.filteredOptions = this.options.filter(option => {
+                    const valueMatch = option.value?.toLowerCase().includes(searchTerm) ?? false;
+                    const labelMatch = option.label?.toLowerCase().includes(searchTerm) ?? false;
+                    return valueMatch || labelMatch;
+                });
+            }
+        });
+    },
+
+    destroy() {
+        this.__cleanup?.();
+    },
+
+    rebuildOptions() {
+        const newOptions = Array
+            .from(this.$el.querySelectorAll('[data-slot=option]:not([hidden])'))
+            .map((option) => ({
+                value: option.dataset.value,
+                label: option.dataset.label,
+                element: option
+            }));
+
+        // Always update and increment version to trigger reactivity
+        this.options = newOptions;
+        this.filteredOptions = newOptions;
+        this.optionsVersion++; // Force reactivity update
+        this.syncValueLabel(this.valueReady);
+        this.valueReady = true;
+    },
+
+    valueDirection(prev, next) {
+        const indexOf = (value) => this.options.findIndex((option) => String(option.value) === String(value));
+
+        if (this.isMultiple) {
+            const prevLen = Array.isArray(prev) ? prev.length : 0;
+            const nextLen = Array.isArray(next) ? next.length : 0;
+            return nextLen >= prevLen ? 1 : -1;
+        }
+
+        if (prev == null || prev === '') return 1;
+        if (next == null || next === '') return -1;
+
+        const prevIndex = indexOf(prev);
+        const nextIndex = indexOf(next);
+        if (prevIndex < 0 || nextIndex < 0 || prevIndex === nextIndex) return 1;
+        return nextIndex > prevIndex ? 1 : -1;
+    },
+
+    valueChip(text) {
+        const chip = document.createElement('span');
+        chip.className = 'nk-select-chip is-current';
+        chip.textContent = text;
+        return chip;
+    },
+
+    syncValueLabel(animate) {
+        if (this.isMultiple) {
+            this.syncMultiChips(animate);
+            return;
+        }
+
+        const reel = this.$refs.valueReel;
+        if (!reel) return;
+
+        const next = String(this.label ?? '');
+        const chips = Array.from(reel.querySelectorAll('.nk-select-chip'));
+        const current = chips.find((chip) => chip.classList.contains('is-current')) || chips[0] || null;
+        chips.forEach((chip) => {
+            if (chip !== current) chip.remove();
+        });
+
+        if (current && current.textContent === next) return;
+
+        if (!animate || !current) {
+            reel.replaceChildren(this.valueChip(next));
+            return;
+        }
+
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const dir = this.rollDir || 1;
+        const outgoing = current;
+        const incoming = this.valueChip(next);
+        outgoing.classList.remove('is-current');
+        reel.append(incoming);
+
+        const duration = reduced ? 120 : 220;
+        const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        const distance = reduced ? 0 : 12;
+        const blur = reduced ? 'blur(0px)' : 'blur(4px)';
+
+        outgoing.animate([
+            { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+            { transform: 'translateY(' + (-dir * distance) + 'px)', opacity: 0, filter: blur },
+        ], { duration, easing, fill: 'forwards' }).finished.then(() => outgoing.remove()).catch(() => outgoing.remove());
+
+        incoming.animate([
+            { transform: 'translateY(' + (dir * distance) + 'px)', opacity: 0, filter: blur },
+            { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+        ], { duration, easing, fill: 'both' });
+    },
+
+    selectedItems() {
+        const values = Array.isArray(this.state) ? this.state.map((value) => String(value)) : [];
+        const known = new Set();
+        const items = [];
+
+        this.options.forEach((option) => {
+            const value = String(option.value);
+            if (!values.includes(value) || known.has(value)) return;
+            known.add(value);
+            items.push({ value, label: option.label || value });
+        });
+
+        values.forEach((value) => {
+            if (known.has(value)) return;
+            items.push({ value, label: value });
+        });
+
+        return items;
+    },
+
+    makeChip(item) {
+        const slot = document.createElement('span');
+        slot.className = 'nk-multi-slot';
+        slot.dataset.value = item.value;
+        const chip = document.createElement('span');
+        chip.className = 'nk-multi-chip';
+        const label = document.createElement('span');
+        label.className = 'nk-multi-label';
+        label.textContent = item.label;
+        chip.append(label);
+        slot.append(chip);
+        return slot;
+    },
+
+    makeOverflow(text) {
+        const slot = document.createElement('span');
+        slot.className = 'nk-multi-slot nk-multi-more';
+        const chip = document.createElement('span');
+        chip.className = 'nk-multi-chip';
+        const count = document.createElement('span');
+        count.className = 'nk-multi-count';
+        const current = document.createElement('span');
+        current.className = 'is-current';
+        current.textContent = text;
+        count.append(current);
+        chip.append(count);
+        slot.append(chip);
+        return slot;
+    },
+
+    chipWidth(chip) {
+        const probe = chip.cloneNode(true);
+        const anchor = this.$refs.selectTrigger?.querySelector('[data-slot=select-control]') || document.body;
+        probe.style.position = 'absolute';
+        probe.style.left = '-9999px';
+        probe.style.top = '0';
+        probe.style.visibility = 'hidden';
+        probe.style.width = 'max-content';
+        probe.style.maxWidth = '9rem';
+        anchor.append(probe);
+        const width = Math.ceil(probe.getBoundingClientRect().width);
+        probe.remove();
+        return Math.max(width, 1);
+    },
+
+    presentChip(slot, live) {
+        const chip = slot.querySelector('.nk-multi-chip');
+        const target = this.chipWidth(chip) + 'px';
+        slot.style.width = target;
+        if (!live) return;
+
+        slot.animate([
+            { width: '0px' },
+            { width: target },
+        ], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
+
+        chip.animate([
+            { opacity: 0, transform: 'scale(0.9)', filter: 'blur(4px)' },
+            { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+        ], { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
+    },
+
+    dismissChip(slot, live) {
+        if (slot.dataset.leaving) return;
+        slot.dataset.leaving = '1';
+        if (!live) {
+            slot.remove();
+            return;
+        }
+
+        const chip = slot.querySelector('.nk-multi-chip');
+        const from = slot.getBoundingClientRect().width || this.chipWidth(chip);
+        chip?.animate([
+            { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+            { opacity: 0, transform: 'scale(0.9)', filter: 'blur(4px)' },
+        ], { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+
+        const motion = slot.animate([
+            { width: from + 'px', marginLeft: getComputedStyle(slot).marginLeft },
+            { width: '0px', marginLeft: '0px' },
+        ], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+        motion.finished.then(() => slot.remove()).catch(() => slot.remove());
+    },
+
+    rollCount(reel, text, dir, live) {
+        const current = reel.querySelector('.is-current');
+        if (current && current.textContent === text) return;
+        const incoming = document.createElement('span');
+        incoming.className = 'is-current';
+        incoming.textContent = text;
+
+        if (!live || !current) {
+            reel.replaceChildren(incoming);
+            return;
+        }
+
+        current.classList.remove('is-current');
+        reel.append(incoming);
+        const distance = 10;
+        const duration = 220;
+        const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        current.animate([
+            { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+            { transform: 'translateY(' + (-dir * distance) + 'px)', opacity: 0, filter: 'blur(3px)' },
+        ], { duration, easing, fill: 'forwards' }).finished.then(() => current.remove()).catch(() => current.remove());
+        incoming.animate([
+            { transform: 'translateY(' + (dir * distance) + 'px)', opacity: 0, filter: 'blur(3px)' },
+            { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+        ], { duration, easing, fill: 'both' });
+    },
+
+    syncOverflow(host, count, live) {
+        let slot = host.querySelector('.nk-multi-more');
+        if (count <= 0) {
+            if (slot) this.dismissChip(slot, live);
+            return;
+        }
+
+        const text = '+' + count;
+        if (!slot || slot.dataset.leaving) {
+            if (slot) slot.remove();
+            slot = this.makeOverflow(text);
+            host.append(slot);
+            this.presentChip(slot, live);
+            return;
+        }
+
+        const current = slot.querySelector('.is-current');
+        const prev = Number(String(current?.textContent || '0').replace('+', '')) || 0;
+        if (current && current.textContent === text) return;
+        this.rollCount(slot.querySelector('.nk-multi-count'), text, count >= prev ? 1 : -1, live);
+        const nextWidth = this.chipWidth(slot.querySelector('.nk-multi-chip')) + 'px';
+        if (live) {
+            slot.animate([
+                { width: (slot.getBoundingClientRect().width || 0) + 'px' },
+                { width: nextWidth },
+            ], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
+        }
+        slot.style.width = nextWidth;
+    },
+
+    syncMultiChips(animate) {
+        if (!this.$refs.multiChips) return;
+        if (this.selectedItems().length) this.chipCount = this.selectedItems().length;
+
+        this.$nextTick(() => {
+            const host = this.$refs.multiChips;
+            if (!host) return;
+            this.paintMultiChips(animate);
+            if (this.selectedItems().length) return;
+
+            const slots = Array.from(host.querySelectorAll('.nk-multi-slot'));
+            if (!animate || !slots.length) {
+                host.replaceChildren();
+                this.chipCount = 0;
+                return;
+            }
+
+            Promise.all(slots.map((slot) => {
+                const motion = slot.getAnimations()[0];
+                return motion ? motion.finished.catch(() => {}) : Promise.resolve();
+            })).then(() => {
+                if (!this.selectedItems().length) this.chipCount = 0;
+            });
+        });
+    },
+
+    paintMultiChips(animate) {
+        const host = this.$refs.multiChips;
+        if (!host) return;
+
+        const items = this.selectedItems();
+        const visible = items.slice(0, this.maxVisible);
+        const overflow = Math.max(0, items.length - visible.length);
+        const live = !!animate;
+        const keep = new Set(visible.map((item) => item.value));
+
+        host.querySelectorAll('.nk-multi-slot:not(.nk-multi-more)').forEach((slot) => {
+            if (!keep.has(slot.dataset.value)) this.dismissChip(slot, live);
+        });
+
+        visible.forEach((item) => {
+            let slot = Array.from(host.querySelectorAll('.nk-multi-slot:not(.nk-multi-more)')).find((node) => node.dataset.value === item.value) || null;
+            if (slot?.dataset.leaving) {
+                slot.remove();
+                slot = null;
+            }
+            if (!slot) {
+                slot = this.makeChip(item);
+                host.insertBefore(slot, host.querySelector('.nk-multi-more'));
+                this.presentChip(slot, live);
+                return;
+            }
+            const label = slot.querySelector('.nk-multi-label');
+            if (label && label.textContent !== item.label) label.textContent = item.label;
+            host.insertBefore(slot, host.querySelector('.nk-multi-more'));
+        });
+
+        this.syncOverflow(host, overflow, live);
+        if (items.length) this.chipCount = items.length;
+    },
+
+    isSelected(value) {
+        const currentState = this.state;
+
+        if (this.isMultiple) {
+            // For multiple select, check if the array includes this value
+            return Array.isArray(currentState) && currentState.some(v => String(v) === String(value));
+        }
+
+        // For single select, do a string comparison to handle type coercion properly
+        return String(currentState) === String(value);
+    },
+
+    select(value) {
+        if (!this.isMultiple) {
+            this.isTyping = false;
+            this.search = '';
+            this.open = false;
+            this.activePanel = null;
+            this.state = value; // Store the value directly
+            return;
+        }
+
+        // Keep the current search in multiple mode so the user can keep picking
+        // from the filtered list without retyping.
+        const currentState = Array.isArray(this.state) ? [...this.state] : [];
+        const itemIndex = currentState.findIndex(item => String(item) === String(value));
+
+        if (itemIndex === -1) {
+            this.state = [...currentState, value];
+        } else {
+            this.state = currentState.filter((_, index) => index !== itemIndex);
+        }
+    },
+
+    syncAnchorWidth() {
+        // Measure the whole control (input + action buttons) so the dropdown
+        // opens at exactly that width, aligned to both edges.
+        this.anchorWidth = this.$refs.selectAnchor?.offsetWidth ?? null;
+    },
+
+    openPanel(name) {
+        if (this.isDisabled) return;
+
+        this.open = true;
+        this.syncAnchorWidth();
+        this.activePanel = name;
+        this.search = '';
+        this.isTyping = false;
+        this.activeIndex = null;
+
+        this.$nextTick(() => {
+            const panel = this.$el.querySelector(`[data-panel='${name}']`);
+            const focusable = panel?.querySelector(
+                'input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([data-slot=select-panel-back])'
+            );
+            focusable?.focus({ preventScroll: true });
+        });
+    },
+
+    backPanel() {
+        this.activePanel = null;
+
+        this.$nextTick(() => {
+            if (this.isSearchable) {
+                this.$refs.searchControl?.focus({ preventScroll: true });
+            }
+            this.scrollSelectionIntoView();
+        });
+    },
+
+    scrollSelectionIntoView() {
+        const selected = this.$el.querySelector('[data-slot=option][data-selected]');
+        selected?.scrollIntoView({ block: 'nearest' });
+    },
+
+    // Arrow-key navigation that jumps from option to option, skipping
+    // any focusable suffix actions inside the rows.
+    focusOption(direction, event) {
+        const items = Array
+            .from(this.$el.querySelectorAll('[data-slot=option]'))
+            .filter(el => el.offsetParent !== null);
+
+        if (!items.length) return;
+
+        const current = event.target.closest('[data-slot=option]');
+        const index = items.indexOf(current);
+
+        let next;
+        if (index === -1) {
+            next = direction > 0 ? items[0] : items[items.length - 1];
+        } else {
+            next = items[(index + direction + items.length) % items.length];
+        }
+
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: 'nearest' });
+        this.activeIndex = this.getFilteredIndex(next.dataset.value);
+    },
+
+    clear() {
+        this.state = this.isMultiple ? [] : null;
+        this.open = false;
+    },
+
+    isItemShown(value) {
+        if (!this.isSearchable || !this.isTyping || !this.search.trim()) return true;
+        const option = this.options.find(opt => String(opt.value) === String(value));
+        if (!option) return false;
+        const searchTerm = this.search.toLowerCase().trim();
+        const valueStr = String(option.value || '').toLowerCase();
+        const labelStr = String(option.label || '').toLowerCase();
+        return valueStr.includes(searchTerm) || labelStr.includes(searchTerm);
+    },
+
+    clearSearch() {
+        this.search = '';
+        this.isTyping = false;
+        this.$refs.searchControl?.focus();
+    },
+
+    close() {
+        this.open = false;
+        this.search = '';
+        this.isTyping = false;
+        this.activeIndex = null;
+        this.activePanel = null;
+    },
+
+    toggle() {
+        if (this.isDisabled) return;
+
+        if (this.open) {
+            this.close();
+            return;
+        }
+
+        this.open = true;
+        this.syncAnchorWidth();
+
+        if (!this.hasSelection && this.isSearchable) {
+            this.activeIndex = 0;
+        }
+
+        this.$nextTick(() => {
+            if (this.isSearchable) {
+                this.$refs.searchControl?.focus({ preventScroll: true });
+            }
+
+            // Start keyboard navigation from the current selection
+            if (!this.isMultiple && this.hasSelection) {
+                const index = this.getFilteredIndex(this.state);
+                if (index >= 0) this.activeIndex = index;
+            }
+
+            this.scrollSelectionIntoView();
+        });
+    },
+
+    handleKeydown(event) {
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (this.activeIndex === null || this.activeIndex >= this.filteredOptions.length - 1) {
+                this.activeIndex = 0;
+            } else {
+                this.activeIndex++;
+            }
+        }
+
+        if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (this.activeIndex === null || this.activeIndex <= 0) {
+                this.activeIndex = this.filteredOptions.length - 1;
+            } else {
+                this.activeIndex--;
+            }
+        }
+
+        if (event.key === 'Enter' && this.activeIndex !== null) {
+            event.preventDefault();
+            let option = this.filteredOptions[this.activeIndex];
+            if (option) this.select(option.value);
+        }
+
+        if (event.key === 'Home') {
+            event.preventDefault();
+            this.activeIndex = 0;
+            return;
+        }
+
+        if (event.key === 'End') {
+            event.preventDefault();
+            this.activeIndex = this.filteredOptions.length - 1;
+            return;
+        }
+    },
+
+    getFilteredIndex(value) {
+        return this.filteredOptions.findIndex(option => String(option.value) === String(value));
+    },
+
+    handleMouseEnter(value) {
+        this.activeIndex = this.getFilteredIndex(value);
+    },
+
+    handleMouseLeave(el) {
+        if (this.isSearchable) {
+            el.blur();
+        }
+    },
+
+    isFocused(value) {
+        return this.activeIndex !== null && this.getFilteredIndex(value) === this.activeIndex;
+    },
+
+    get hasFilteredResults() {
+        return this.filteredOptions.length > 0;
+    },
+
+    get label() {
+        // Force reactivity by referencing optionsVersion
+        const _ = this.optionsVersion;
+        const currentState = this.state;
+
+        if (!this.hasSelection) {
+            return this.placeholder;
+        }
+
+        if (!this.isMultiple) {
+            // Convert both to strings for proper comparison
+            const option = this.options.find(opt => String(opt.value) === String(currentState));
+            return option?.label ?? this.placeholder;
+        }
+
+        const names = this.selectedItems().map((item) => item.label);
+        return names.length ? names.join(', ') : this.placeholder;
+    },
+
+    get hasSelection() {
+        const currentState = this.state;
+        return this.isMultiple ?
+            (Array.isArray(currentState) && currentState.length > 0) :
+            (currentState !== null && currentState !== '' && currentState !== undefined);
+    },
+
+    contains(str, substring) {
+        if (!str || !substring) return false;
+        return str.toLowerCase().trim().includes(substring.toLowerCase().trim());
+    },
+
+    get hasSearchValue() {
+        return this.search && this.search.trim().length > 0;
+    }
+}"
+    x-modelable="state"
+    x-on:keydown.escape="open && (activePanel ? backPanel() : close())"
+    x-bind:style="'--select-popup-w: ' + (anchorWidth ? anchorWidth + 'px' : '100%')"
+    x-bind:class="open ? 'z-50' : ''"
+    class="relative [--popup-round:var(--radius-box)] [--popup-padding:--spacing(1)]">
+
+            <input type="hidden" name="fruit"
+            x-bind:value="isMultiple ? (Array.isArray(state) ? state.join(',') : '') : (state ?? '')" />
+    
+    <div>
+        <div class="relative" x-ref="selectAnchor">
+                            <div
+    x-ref="selectTrigger"
+    data-slot="trigger"
+    role="combobox"
+    class="relative grid place-items-center grid-cols-[40px_1fr_26px_35px] [&amp;&gt;[data-slot=icon]+[data-slot=select-control]]:pl-10 [&amp;:has([data-slot=select-control]+[data-slot=icon])&gt;[data-slot=select-control]]:pr-7 [&amp;:has([data-slot=select-control]+[data-slot=icon]+[data-slot=select-clear])&gt;[data-slot=select-control]]:pr-14"
+>
+    
+    <button
+        x-on:click="toggle()"
+        x-on:keydown.down.prevent.stop="open ? handleKeydown($event) : toggle()"
+        x-on:keydown.up.prevent.stop="open ? handleKeydown($event) : toggle()"
+        x-on:keydown.enter.prevent.stop="open ? (activeIndex !== null ? handleKeydown($event) : close()) : toggle()"
+        x-bind:aria-expanded="open"
+        x-bind:data-open="open ? true : null"
+        type="button"
+        aria-haspopup="listbox"
+        data-slot="select-control"
+        class="border bg-surface truncate text-fg disabled:text-fg-muted disabled:bg-neutral-50 dark:disabled:bg-neutral-900/60 disabled:shadow-none text-start transition-colors duration-fast ease-standard col-span-4 col-start-1 row-start-1 justify-self-stretch disabled:opacity-50 disabled:cursor-not-allowed flex cursor-pointer overflow-hidden whitespace-nowrap focus:ring-offset-0 focus:outline-none h-10 text-sm px-3 py-2 shadow-sm rounded-lg border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25"
+
+        x-bind:aria-activedescendant="!isSearchable && activeIndex !== null ? 'option-' + activeIndex : null"
+            >
+                    
+            <span
+                class="nk-select-value truncate block w-full text-fg-muted"
+                x-bind:class="{ 'text-fg': hasSelection, 'text-fg-muted': !hasSelection }"
+            >
+                <span class="sr-only" x-text="label">Pick a fruit</span>
+                
+                <span class="nk-select-reel" x-ref="valueReel" aria-hidden="true" wire:ignore>
+                    <span class="nk-select-chip is-current">Pick a fruit</span>
+                </span>
+            </span>
+            </button>
+
+            <svg data-slot="icon" class="col-span-1 row-start-1 text-fg-muted [&amp;:has(+[data-slot=select-clear])]:col-start-3 [&amp;:not(:has(+[data-slot=select-clear]))]:col-start-4 size-[1.15rem]!" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M8.25 15L12 18.75L15.75 15M8.25 9L12 5.25L15.75 9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    
+    </div>
+                    </div>
+
+        <div
+        class="nk-menu-motion absolute z-50  left-0 p-1.5 min-w-56 max-h-80 overflow-y-auto overscroll-contain bg-surface-raised backdrop-blur-xl rounded-lg border border-edge shadow-sm text-sm text-neutral-950 dark:text-neutral-50 ring-1 ring-black/[0.03] dark:ring-white/[0.04] scrollbar-thin scrollbar-thumb-neutral-200 dark:scrollbar-thumb-neutral-700 scrollbar-track-transparent min-w-0! w-[var(--select-popup-w)]!" x-show="open" x-on:click.away="close()" x-on:keydown.escape.stop="activePanel ? backPanel() : close()" x-anchor.offset.3="$refs.selectAnchor"
+    data-side="bottom"
+    data-align="start"
+        x-transition:enter="nk-menu-motion"
+    x-transition:enter-start="nk-menu-from"
+    x-transition:enter-end="nk-menu-to"
+    x-transition:leave="nk-menu-leaving"
+    x-transition:leave-start="nk-menu-to"
+    x-transition:leave-end="nk-menu-out"
+    style="display:none;"
+    x-cloak
+>
+    <div
+        x-show="activePanel === null"
+        x-transition:enter="transition ease-enter duration-standard"
+        x-transition:enter-start="opacity-0 -translate-x-2"
+        x-transition:enter-end="opacity-100 translate-x-0"
+        data-slot="select-list"
+        class="min-w-0"
+    >
+        
+        <ul
+            role="listbox"
+                        x-on:keydown.enter="if ($event.target.dataset?.value !== undefined) { $event.preventDefault(); $event.stopPropagation(); select($event.target.dataset.value); }"
+            x-on:keydown.up.prevent.stop="focusOption(-1, $event)"
+            x-on:keydown.down.prevent.stop="focusOption(1, $event)"
+            class="grid grid-cols-[1fr_auto] gap-y-0.5 gap-x-1.5 overflow-y-auto max-h-60 overscroll-contain scroll-py-1"
+        >
+            <li tabindex="0" x-bind:data-value="'apple'" x-bind:data-label="'Apple'"
+    x-show="isItemShown('apple')" x-on:mouseleave="handleMouseLeave($el)"
+            x-on:mouseover="$focus.focus($el); handleMouseEnter('apple')"
+        x-bind:id="'option-' + getFilteredIndex('apple')"
+    x-on:click="select('apple')"
+    x-bind:data-selected="isSelected('apple') ? true : null"
+    x-bind:aria-selected="isSelected('apple') ? 'true' : 'false'"
+    x-bind:class="{
+        'bg-active': isFocused('apple'),
+    }"
+    role="option" data-slot="option"
+    class="
+        rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center
+        focus:bg-active w-full px-2.5 py-1.5 text-sm
+        self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard
+    ">
+    <div class="flex items-center gap-1.5 min-w-0">
+        
+        
+        <span class="text-start text-fg truncate min-w-0">Apple</span>
+    </div>
+
+    </li>
+    <li tabindex="0" x-bind:data-value="'pear'" x-bind:data-label="'Pear'"
+    x-show="isItemShown('pear')" x-on:mouseleave="handleMouseLeave($el)"
+            x-on:mouseover="$focus.focus($el); handleMouseEnter('pear')"
+        x-bind:id="'option-' + getFilteredIndex('pear')"
+    x-on:click="select('pear')"
+    x-bind:data-selected="isSelected('pear') ? true : null"
+    x-bind:aria-selected="isSelected('pear') ? 'true' : 'false'"
+    x-bind:class="{
+        'bg-active': isFocused('pear'),
+    }"
+    role="option" data-slot="option"
+    class="
+        rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center
+        focus:bg-active w-full px-2.5 py-1.5 text-sm
+        self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard
+    ">
+    <div class="flex items-center gap-1.5 min-w-0">
+        
+        
+        <span class="text-start text-fg truncate min-w-0">Pear</span>
+    </div>
+
+    </li>
+        </ul>
+
+        <template x-if="isSearchable && isTyping && !hasFilteredResults">
+            <div class="h-16 flex flex-col items-center justify-center gap-1 text-fg-muted">
+                <svg data-slot="icon" class="size-4 opacity-60" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M21 21L15.8033 15.8033M15.8033 15.8033C17.1605 14.4461 18 12.5711 18 10.5C18 6.35786 14.6421 3 10.5 3C6.35786 3 3 6.35786 3 10.5C3 14.6421 6.35786 18 10.5 18C12.5711 18 14.4461 17.1605 15.8033 15.8033Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div
+    class="text-neutral-700 dark:text-neutral-300 [:where(&amp;)]:leading-relaxed text-base  text-sm" x-text="window.t('noResultsFound')"
+    data-slot="text"
+>
+    
+</div>            </div>
+        </template>
+    </div>
+</div>
+    </div>
+</div>
+        </section>
+
+        <section id="slider" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">slider</h2>
+<div
+    x-data="neuraSlider(JSON.parse('{\u0022value\u0022:40,\u0022min\u0022:0,\u0022max\u0022:100,\u0022step\u0022:1,\u0022steps\u0022:null,\u0022range\u0022:false,\u0022minGap\u0022:0,\u0022live\u0022:false,\u0022disabled\u0022:false,\u0022locale\u0022:\u0022en\u0022,\u0022decimals\u0022:0,\u0022prefix\u0022:\u0022\u0022,\u0022suffix\u0022:\u0022\u0022}'))"
+    x-modelable="value"
+    x-id="['nk-slider']"
+    style="--nk-slider-track: 0.375rem; --nk-slider-thumb: 1.125rem; --nk-slider-radius: calc(infinity * 1px); --nk-slider-tone: var(--color-primary-500, var(--color-primary));" class="nk-slider text-sm"
+    wire:key="slider-c204fe5d6536cdc7a49b936a16c26c91"
+    data-slot="slider"
+    data-bubble="active"
+            
+    >
+    <div wire:ignore class="nk-slider-body" x-bind:style="vars">
+        
+        
+        <div
+            class="nk-slider-track"
+            x-on:pointerdown="trackDown($event)"
+            x-on:pointermove="trackMove($event)"
+            x-on:pointerup="trackUp($event)"
+            x-on:pointercancel="trackUp($event)"
+            x-on:lostpointercapture="trackUp($event)"
+        >
+            <span class="nk-slider-rail" aria-hidden="true"></span>
+            <span class="nk-slider-fill" aria-hidden="true"></span>
+
+            
+                                                <span
+                        class="nk-slider-bubble"
+                        aria-hidden="true"
+                        x-bind:style="at(0)"
+                        x-bind:data-active="active === 0 ? '' : null"
+                        x-text="text(0)"
+                    ></span>
+                
+                <input
+                    type="range"
+                    class="nk-slider-input"
+                    x-bind:id="$id('nk-slider', 0)"
+                    min="0"
+                    max="100"
+                    step="1"
+                    x-bind:value="slot(0)"
+                    x-bind:aria-valuetext="text(0)"
+                    x-bind:data-top="top(0) ? '' : null"
+                                            aria-label="Value"
+                                                            x-on:input="onInput(0, $event)"
+                    x-on:change="commit()"
+                    x-on:focus="active = 0"
+                    x-on:blur="active = -1"
+                                    />
+                    </div>
+
+        
+        
+                                    <input type="hidden" name="price" x-bind:value="ends[0]" />
+                        </div>
+</div>
+        </section>
+
+        <section id="checkbox-group" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">checkbox-group</h2>
+<div
+    x-data="{
+        
+        state:  []     }"
+    class="[&amp;&gt;[data-slot=checkbox-wrapper]:not(:first-child)]:mt-3 [&amp;&gt;[data-slot=checkbox-wrapper]:has([data-slot=checkbox-description])+[data-slot=checkbox-wrapper]]:mt-4"
+    data-slot="checkbox-group"
+>
+    <div data-slot="checkbox-wrapper" x-data="{
+    value: 'monthly',
+    _checked: false,
+    _indeterminate: false,
+    get groupState() {
+        let el = this.$el.closest('[data-slot=checkbox-group]');
+        if (!el) return undefined;
+        return Alpine.$data(el)?.state;
+    },
+    init() {
+        this.$nextTick(() => {
+            if (this.hasGroupState()) {
+                this._checked = this.groupState.includes(this.value);
+            } else {
+                const modelValue = this.$root._x_model?.get();
+                if (this.value !== null) {
+                    this._checked = modelValue === this.value;
+                } else {
+                    this._checked = Boolean(modelValue);
+                }
+            }
+        });
+
+        this.$watch('groupState', (newState) => {
+            if (Array.isArray(newState)) {
+                this._checked = newState.includes(this.value);
+            }
+        });
+
+        this.$watch('_checked', (checked) => {
+            if (this.hasGroupState()) {
+                let state = this.groupState;
+
+                if (checked) {
+                    // Add if not present
+                    if (!state.includes(this.value)) {
+                        state.push(this.value);
+                    }
+                } else {
+                    const newState = state.filter(v => v !== this.value);
+
+                    let parent = this.$el.closest('[data-slot=checkbox-group]');
+                    if (parent && parent._x_dataStack) {
+                        parent._x_dataStack[0].state = newState;
+                    }
+                }
+                return;
+            }
+
+            let newValue = this.value !== null ?
+                (checked ? this.value : null) :
+                checked;
+            this.$root?._x_model?.set(newValue);
+            const wireModel = this.findWireModelAttribute();
+            if (this.$wire && wireModel) {
+                const path = this.$root.getAttribute(wireModel);
+                this.$wire.set(path, newValue, wireModel.includes('.live'));
+            }
+        });
+    },
+    toggle() {
+        this._indeterminate = false;
+        this._checked = !this._checked;
+    },
+    hasGroupState() {
+        return Array.isArray(this.groupState);
+    },
+    findWireModelAttribute() {
+        return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
+    }
+}" @click="toggle" >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="monthly"          />
+                <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+    <div class="grid grid-cols-subgrid col-span-2 items-center  ">
+        <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
+    x-bind:aria-checked="_indeterminate ? 'mixed' : (_checked ? 'true' : 'false')"
+    x-bind:aria-invalid="false ? 'true' : null" x-ref="checkboxControl"
+     x-on:click.stop="toggle()"
+        x-on:keydown.space.prevent="toggle()"
+        x-on:keydown.enter.prevent="toggle()"     tabindex="0" type="button" role="checkbox"
+     data-slot="checkbox-indicator"
+    class="flex items-center justify-center border overflow-hidden appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-fast ease-standard shadow-none disabled:shadow-none focus:ring-offset-0 focus:outline-none size-5 rounded-sm border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25 hover:border-neutral-400 dark:hover:border-white/30 data-[checked]:bg-primary-500 data-[checked]:border-primary-500 data-[checked]:shadow-sm dark:data-[checked]:bg-primary-500 dark:data-[checked]:border-primary-500 data-[indeterminate]:bg-primary-500 data-[indeterminate]:border-primary-500 data-[indeterminate]:shadow-sm dark:data-[indeterminate]:bg-primary-500 dark:data-[indeterminate]:border-primary-500 col-start-1">
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_checked &amp;&amp; !_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.416 3.37592C12.7607 3.60568 12.8538 4.07134 12.624 4.41598L7.62404 11.916C7.4994 12.1029 7.2975 12.2242 7.0739 12.2463C6.8503 12.2684 6.62855 12.1892 6.46967 12.0303L3.46967 9.03029C3.17678 8.73739 3.17678 8.26252 3.46967 7.96963C3.76256 7.67673 4.23744 7.67673 4.53033 7.96963L6.88343 10.3227L11.376 3.58393C11.6057 3.23929 12.0714 3.14616 12.416 3.37592Z"/></svg>
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
+</div>
+
+                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+    Monthly
+</label>
+            </div>
+
+    </div>
+    </div>
+    <div data-slot="checkbox-wrapper" x-data="{
+    value: 'yearly',
+    _checked: false,
+    _indeterminate: false,
+    get groupState() {
+        let el = this.$el.closest('[data-slot=checkbox-group]');
+        if (!el) return undefined;
+        return Alpine.$data(el)?.state;
+    },
+    init() {
+        this.$nextTick(() => {
+            if (this.hasGroupState()) {
+                this._checked = this.groupState.includes(this.value);
+            } else {
+                const modelValue = this.$root._x_model?.get();
+                if (this.value !== null) {
+                    this._checked = modelValue === this.value;
+                } else {
+                    this._checked = Boolean(modelValue);
+                }
+            }
+        });
+
+        this.$watch('groupState', (newState) => {
+            if (Array.isArray(newState)) {
+                this._checked = newState.includes(this.value);
+            }
+        });
+
+        this.$watch('_checked', (checked) => {
+            if (this.hasGroupState()) {
+                let state = this.groupState;
+
+                if (checked) {
+                    // Add if not present
+                    if (!state.includes(this.value)) {
+                        state.push(this.value);
+                    }
+                } else {
+                    const newState = state.filter(v => v !== this.value);
+
+                    let parent = this.$el.closest('[data-slot=checkbox-group]');
+                    if (parent && parent._x_dataStack) {
+                        parent._x_dataStack[0].state = newState;
+                    }
+                }
+                return;
+            }
+
+            let newValue = this.value !== null ?
+                (checked ? this.value : null) :
+                checked;
+            this.$root?._x_model?.set(newValue);
+            const wireModel = this.findWireModelAttribute();
+            if (this.$wire && wireModel) {
+                const path = this.$root.getAttribute(wireModel);
+                this.$wire.set(path, newValue, wireModel.includes('.live'));
+            }
+        });
+    },
+    toggle() {
+        this._indeterminate = false;
+        this._checked = !this._checked;
+    },
+    hasGroupState() {
+        return Array.isArray(this.groupState);
+    },
+    findWireModelAttribute() {
+        return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
+    }
+}" @click="toggle" >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="yearly"          />
+                <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+    <div class="grid grid-cols-subgrid col-span-2 items-center  ">
+        <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
+    x-bind:aria-checked="_indeterminate ? 'mixed' : (_checked ? 'true' : 'false')"
+    x-bind:aria-invalid="false ? 'true' : null" x-ref="checkboxControl"
+     x-on:click.stop="toggle()"
+        x-on:keydown.space.prevent="toggle()"
+        x-on:keydown.enter.prevent="toggle()"     tabindex="0" type="button" role="checkbox"
+     data-slot="checkbox-indicator"
+    class="flex items-center justify-center border overflow-hidden appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-fast ease-standard shadow-none disabled:shadow-none focus:ring-offset-0 focus:outline-none size-5 rounded-sm border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25 hover:border-neutral-400 dark:hover:border-white/30 data-[checked]:bg-primary-500 data-[checked]:border-primary-500 data-[checked]:shadow-sm dark:data-[checked]:bg-primary-500 dark:data-[checked]:border-primary-500 data-[indeterminate]:bg-primary-500 data-[indeterminate]:border-primary-500 data-[indeterminate]:shadow-sm dark:data-[indeterminate]:bg-primary-500 dark:data-[indeterminate]:border-primary-500 col-start-1">
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_checked &amp;&amp; !_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.416 3.37592C12.7607 3.60568 12.8538 4.07134 12.624 4.41598L7.62404 11.916C7.4994 12.1029 7.2975 12.2242 7.0739 12.2463C6.8503 12.2684 6.62855 12.1892 6.46967 12.0303L3.46967 9.03029C3.17678 8.73739 3.17678 8.26252 3.46967 7.96963C3.76256 7.67673 4.23744 7.67673 4.53033 7.96963L6.88343 10.3227L11.376 3.58393C11.6057 3.23929 12.0714 3.14616 12.416 3.37592Z"/></svg>
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
+</div>
+
+                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+    Yearly
+</label>
+            </div>
+
+    </div>
+    </div>
+</div>
+        </section>
+
+        <section id="textarea" class="space-y-3">
+            <h2 class="text-sm font-medium text-fg-muted">textarea</h2>
+<textarea
+    x-data="{
+        initialHeight: 5.25 + 'rem',
+        height: 5.25 + 'rem',
+        name: 'notes',
+        state: '',
+        resize() {
+            if (!this.$el) return;
+            this.$el.style.height = 'auto';
+            let newHeight = this.$el.scrollHeight + 'px';
+
+            if (this.$el.scrollHeight < parseFloat(this.initialHeight)) {
+                this.$el.style.height = this.initialHeight;
+            } else {
+                this.$el.style.height = newHeight;
+            }
+        }
+    }"
+    x-init="
+        $nextTick(() => {
+            // Initialize state from x-model or wire:model binding
+            this.state = this.$root?._x_model?.get();
+        })
+
+        // Two-way data binding: sync internal state back to Alpine/Livewire
+        $watch('state', (value) => {
+            // Sync with Alpine.js x-model
+            this.$root?._x_model?.set(value);
+
+            // Sync with Livewire wire:model (if present)
+            let wireModel = this?.$root.getAttributeNames().find(n => n.startsWith('wire:model'))
+
+            if(this.$wire && wireModel){
+                let prop = this.$root.getAttribute(wireModel)
+                this.$wire.set(prop, value, wireModel?.includes('.live'));
+            }
+        });
+
+        if(!this.$el) return;
+
+        // give our textarea initial height based on the provided rows
+        this.$el.style.height = this.initialHeight;
+
+        const observer = new ResizeObserver(() => {
+            this.resize();
+        });
+
+        observer.observe(this.$el);
+    "
+    class="inline-block px-3 py-2 w-full text-sm text-fg disabled:text-fg-muted placeholder-neutral-400 disabled:placeholder-neutral-400/70 dark:placeholder-neutral-500 dark:disabled:placeholder-neutral-600 bg-surface disabled:bg-neutral-50 dark:disabled:bg-neutral-900 disabled:cursor-not-allowed transition-colors duration-fast ease-standard shadow-sm disabled:shadow-none border rounded-lg focus:ring-offset-0 focus:outline-none border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25 resize-y" name="notes"
+            data-slot="textarea"
+    x-intersect.once="resize()"
+    rows=3
+    x-on:input.stop="resize()"
+    x-on:resize.window="resize()"
+    x-on:keydown="resize()"
+></textarea>
+        </section>
+
+    </main>
+</body>
+</html>
