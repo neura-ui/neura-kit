@@ -1,7 +1,7 @@
 @props([
     'disabled' => false,
     'resize' => 'vertical',
-    'name' => $attributes->whereStartsWith('wire:model')->first() ?? $attributes->whereStartsWith('x-model')->first(),
+    'name' => null,
     'rows' => null,
     'invalid' => null,
     ])
@@ -12,6 +12,10 @@
     $roundedClass = PackResolver::rounded(neura_config('textarea', 'rounded'));
     $shadowClass = PackResolver::shadow(neura_config('textarea', 'shadow'));
     $rows ??= 3;
+
+    // A name passed to the tag goes on the field, so a form submits it. Without one, the
+    // Alpine state is named after the property it binds to, and the field gets no name.
+    $stateName = $name ?? $attributes->whereStartsWith('wire:model')->first() ?? $attributes->whereStartsWith('x-model')->first();
 
     $initialHeight = (($rows) * 1.5) + 0.75;
 
@@ -39,7 +43,7 @@
     x-data="{
         initialHeight: @js($initialHeight) + 'rem',
         height: @js($initialHeight) + 'rem',
-        name: @js($name),
+        name: @js($stateName),
         state: '',
         resize() {
             if (!this.$el) return;
@@ -84,7 +88,7 @@
 
         observer.observe(this.$el);
     "
-    {{ $attributes->merge(['class' => Arr::toCssClasses($classes)]) }}
+    {{ $attributes->merge(['class' => Arr::toCssClasses($classes), 'name' => $name]) }}
     @disabled($disabled)
     @if ($invalid) aria-invalid="true" data-slot="invalid" @endif
     data-slot="textarea"

@@ -1,0 +1,354 @@
+<!--
+  Rendered by Neura Kit from:
+
+  <neura::dialog-manager/>
+  <neura::toast/>
+
+  Regenerate with NEURA_KIT_UPDATE_FIXTURES=1 (tests/Feature/HtmlSnippetsTest.php).
+-->
+<div
+    x-data="{
+        dialogs: [],
+        loading: {},
+
+        typeConfig: {
+            info: {
+                iconName: 'information-circle',
+                iconColor: 'text-blue-500 dark:text-blue-400',
+                iconBg: 'bg-blue-100 dark:bg-blue-900/30',
+            },
+            success: {
+                iconName: 'check-circle',
+                iconColor: 'text-green-500 dark:text-green-400',
+                iconBg: 'bg-green-100 dark:bg-green-900/30',
+            },
+            warning: {
+                iconName: 'exclamation-triangle',
+                iconColor: 'text-amber-500 dark:text-amber-400',
+                iconBg: 'bg-amber-100 dark:bg-amber-900/30',
+            },
+            danger: {
+                iconName: 'exclamation-circle',
+                iconColor: 'text-red-500 dark:text-red-400',
+                iconBg: 'bg-red-100 dark:bg-red-900/30',
+            },
+        },
+
+        showDialog(options) {
+            const dialog = {
+                id: Date.now() + Math.random(),
+                type: options.type || 'info',
+                title: options.title || '',
+                message: options.message || '',
+                confirmText: options.confirmText || window.t('confirm'),
+                cancelText: options.cancelText || window.t('cancel'),
+                showCancel: options.showCancel !== false,
+                confirmVariant: options.confirmVariant || (options.type === 'danger' ? 'danger' : 'primary'),
+                wireId: options.wireId || null,
+                onConfirm: options.onConfirm || null,
+                onConfirmParams: options.onConfirmParams || [],
+                onCancel: options.onCancel || null,
+                onCancelParams: options.onCancelParams || [],
+                inputValue: options.inputValue || '',
+                inputPlaceholder: options.inputPlaceholder || '',
+                showInput: options.showInput || false,
+                size: options.size || 'md',
+            };
+
+            this.dialogs.push(dialog);
+            this.loading[dialog.id] = false;
+            document.body.style.overflow = 'hidden';
+
+            return dialog.id;
+        },
+
+        async confirm(id) {
+            const dialog = this.dialogs.find(d => d.id === id);
+            if (!dialog) return;
+
+            // Set loading state
+            this.loading[id] = true;
+
+            try {
+                if (dialog.onConfirm && dialog.wireId) {
+                    const $wire = window.Livewire?.find(dialog.wireId);
+                    if ($wire) {
+                        const params = dialog.showInput 
+                            ? [dialog.inputValue, ...dialog.onConfirmParams]
+                            : dialog.onConfirmParams;
+                        
+                        await $wire.call(dialog.onConfirm, ...params);
+                    }
+                }
+
+                window.dispatchEvent(new CustomEvent('dialog-confirmed', {
+                    detail: { id, value: dialog.showInput ? dialog.inputValue : true }
+                }));
+            } catch (e) {
+                console.error('Error executing dialog onConfirm callback:', e);
+            } finally {
+                this.loading[id] = false;
+                this.close(id);
+            }
+        },
+
+        async cancel(id) {
+            const dialog = this.dialogs.find(d => d.id === id);
+            if (!dialog) return;
+
+            try {
+                if (dialog.onCancel && dialog.wireId) {
+                    const $wire = window.Livewire?.find(dialog.wireId);
+                    if ($wire) {
+                        await $wire.call(dialog.onCancel, ...dialog.onCancelParams);
+                    }
+                }
+
+                window.dispatchEvent(new CustomEvent('dialog-cancelled', { detail: { id } }));
+            } catch (e) {
+                console.error('Error executing dialog onCancel callback:', e);
+            } finally {
+                this.close(id);
+            }
+        },
+
+        close(id) {
+            delete this.loading[id];
+            this.dialogs = this.dialogs.filter(d => d.id !== id);
+            if (this.dialogs.length === 0) {
+                document.body.style.overflow = '';
+            }
+        },
+
+        getConfig(type) {
+            return this.typeConfig[type] || this.typeConfig.info;
+        },
+
+        getSizeClass(size) {
+            return {
+                'xs': 'max-w-xs',
+                'sm': 'max-w-sm',
+                'md': 'max-w-md',
+                'lg': 'max-w-lg',
+                'xl': 'max-w-xl',
+            }[size] || 'max-w-md';
+        }
+    }"
+    x-on:dialog.window="showDialog($event.detail)"
+    class="relative z-9999"
+>
+    <template x-for="dialog in dialogs" :key="dialog.id">
+        <div
+            class="fixed inset-0 overflow-y-auto"
+            x-transition:enter="ease-enter duration-standard"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="ease-standard duration-fast"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+        >
+            <div
+                class="fixed inset-0 bg-surface-overlay"
+                x-on:click="cancel(dialog.id)"
+            ></div>
+
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div
+                    class="relative bg-surface-raised backdrop-blur-xl w-full border border-edge overflow-hidden rounded-lg shadow-sm"
+                    :class="getSizeClass(dialog.size)"
+                    x-on:click.stop
+                    x-on:keydown.escape.window="cancel(dialog.id)"
+                    x-transition:enter="ease-enter duration-standard"
+                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave="ease-standard duration-fast"
+                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                >
+                    <div class="p-6">
+                        <div class="flex items-start gap-4">
+                            <div
+                                class="shrink-0 size-10 rounded-full flex items-center justify-center"
+                                :class="getConfig(dialog.type).iconBg"
+                            >
+                                <template x-if="dialog.type === 'info'">
+                                    <svg data-slot="icon" class="size-5 text-blue-500 dark:text-blue-400" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M11.25 11.25L11.2915 11.2293C11.8646 10.9427 12.5099 11.4603 12.3545 12.082L11.6455 14.918C11.4901 15.5397 12.1354 16.0573 12.7085 15.7707L12.75 15.75M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12ZM12 8.25H12.0075V8.2575H12V8.25Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </template>
+                                <template x-if="dialog.type === 'success'">
+                                    <svg data-slot="icon" class="size-5 text-green-500 dark:text-green-400" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 12.75L11.25 15L15 9.75M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </template>
+                                <template x-if="dialog.type === 'warning'">
+                                    <svg data-slot="icon" class="size-5 text-amber-500 dark:text-amber-400" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M11.9998 9.00006V12.7501M2.69653 16.1257C1.83114 17.6257 2.91371 19.5001 4.64544 19.5001H19.3541C21.0858 19.5001 22.1684 17.6257 21.303 16.1257L13.9487 3.37819C13.0828 1.87736 10.9167 1.87736 10.0509 3.37819L2.69653 16.1257ZM11.9998 15.7501H12.0073V15.7576H11.9998V15.7501Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </template>
+                                <template x-if="dialog.type === 'danger'">
+                                    <svg data-slot="icon" class="size-5 text-red-500 dark:text-red-400" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 9V12.75M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12ZM12 15.75H12.0075V15.7575H12V15.75Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </template>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <h3
+                                    class="text-lg font-semibold text-fg mb-2"
+                                    x-text="dialog.title"
+                                ></h3>
+                                <p
+                                    class="text-sm text-fg-secondary mb-6"
+                                    x-show="dialog.message"
+                                    x-text="dialog.message"
+                                ></p>
+
+                                <div x-show="dialog.showInput" class="mb-6">
+                                    <input
+                                        type="text"
+                                        x-model="dialog.inputValue"
+                                        :placeholder="dialog.inputPlaceholder"
+                                        class="w-full px-3 py-2 text-sm bg-surface-raised border border-edge-hover text-fg placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-transparent rounded-lg"
+                                        x-on:keydown.enter="confirm(dialog.id)"
+                                        :disabled="loading[dialog.id]"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3">
+                            <template x-if="dialog.showCancel">
+                                <button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-100 dark:bg-primary-500/10 text-primary-700 [&amp;_svg]:text-primary-700 dark:text-primary-400 dark:[&amp;_svg]:text-primary-400 hover:bg-primary-200 dark:hover:bg-primary-500/15" data-slot="button" aria-busy="false" aria-disabled="false" x-on:click="cancel(dialog.id)" x-bind:disabled="loading[dialog.id]">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center"><span x-text="dialog.cancelText"></span></span>
+        </button>
+                            </template>
+
+                            <template x-if="dialog.confirmVariant === 'primary'">
+                                <button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200" data-slot="button" aria-busy="false" aria-disabled="false" x-on:click="confirm(dialog.id)" x-bind:disabled="loading[dialog.id]">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center"><span x-show="loading[dialog.id]" class="absolute inset-0 flex items-center justify-center">
+                                        <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent"
+        >
+    </div>
+
+
+                                    </span>
+                                    <span x-bind:class="loading[dialog.id] ? 'opacity-0' : ''" x-text="dialog.confirmText"></span></span>
+        </button>
+                            </template>
+
+                            <template x-if="dialog.confirmVariant === 'danger'">
+                                <button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-danger-600 text-white [&amp;_svg]:text-white hover:bg-danger-700 dark:hover:bg-danger-500" data-slot="button" aria-busy="false" aria-disabled="false" x-on:click="confirm(dialog.id)" x-bind:disabled="loading[dialog.id]">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center"><span x-show="loading[dialog.id]" class="absolute inset-0 flex items-center justify-center">
+                                        <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent"
+        >
+    </div>
+
+
+                                    </span>
+                                    <span x-bind:class="loading[dialog.id] ? 'opacity-0' : ''" x-text="dialog.confirmText"></span></span>
+        </button>
+                            </template>
+
+                            <template x-if="dialog.confirmVariant === 'success'">
+                                <button type="button" class="relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-success-600 text-white [&amp;_svg]:text-white hover:bg-success-700 dark:hover:bg-success-500" data-slot="button" aria-busy="false" aria-disabled="false" x-on:click="confirm(dialog.id)" x-bind:disabled="loading[dialog.id]">
+            <div class="absolute inset-0 hidden items-center justify-center" >
+                    <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent" data-slot="loading-indicator"
+        >
+    </div>
+
+
+            </div>
+
+    
+            <span class="inline-flex items-center"><span x-show="loading[dialog.id]" class="absolute inset-0 flex items-center justify-center">
+                                        <div class="inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent"
+        >
+    </div>
+
+
+                                    </span>
+                                    <span x-bind:class="loading[dialog.id] ? 'opacity-0' : ''" x-text="dialog.confirmText"></span></span>
+        </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>
+<div class="nk-toast" data-position="bottom-right" data-edge="bottom" x-data="neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:true,&quot;session&quot;:null})" x-on:notify.window="addToast($event.detail)" x-on:keydown="onKey($event)" role="region" aria-label="Notifications" aria-live="polite" aria-relevant="additions text">
+    <div
+        class="nk-toast-pile"
+        x-ref="pile"
+        x-on:mouseenter="expand(true)"
+        x-on:mouseleave="expand(false)"
+        x-on:focusin="expand(true)"
+        x-on:focusout="onFocusOut($event)"
+    >
+        <template x-for="toast in toasts" :key="toast.id">
+            <article
+    class="nk-toast-card rounded-lg shadow-sm"
+    data-toast
+    tabindex="-1"
+    x-bind:data-id="toast.id"
+    x-bind:data-type="toast.type"
+    x-init="mountCard($el)"
+    x-on:pointerdown="down($event, toast.id)"
+    x-on:pointermove="movePointer($event)"
+    x-on:pointerup="up($event)"
+    x-on:pointercancel="up($event)"
+>
+    <span class="sr-only" x-text="labelFor(toast.type) + ': '"></span>
+    <span class="nk-toast-icon" aria-hidden="true">
+        <svg x-show="toast.type === 'info'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+        </svg>
+        <svg x-show="toast.type === 'success'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <svg x-show="toast.type === 'error'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <svg x-show="toast.type === 'warning'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+        </svg>
+    </span>
+    <p class="nk-toast-copy" x-text="toast.content"></p>
+    <button
+        type="button"
+        class="nk-toast-close"
+        x-on:click.stop="dismiss(toast.id)"
+        x-bind:aria-label="(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')"
+    >
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+        </svg>
+    </button>
+    <div class="nk-toast-timer" x-show="toast.showProgress !== false && toast.duration > 0" aria-hidden="true">
+        <span></span>
+    </div>
+</article>
+        </template>
+    </div>
+</div>

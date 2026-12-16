@@ -193,7 +193,19 @@ interface TranslationsAPILocal {
     }
   }
 
-  if (document.readyState === 'loading') {
+  // A page without the kit's Laravel route (the plain HTML bundle) hands its
+  // strings over before this module runs: use them, and request nothing.
+  const preloaded = window.NeuraKitPreloadedTranslations;
+
+  if (preloaded) {
+    const api = window.NeuraKitTranslations as unknown as TranslationsAPILocal;
+    api.init(preloaded.messages, preloaded.locale);
+    window.dispatchEvent(
+      new CustomEvent<{ locale: string }>('neurakit-translations-loaded', {
+        detail: { locale: api.currentLocale },
+      })
+    );
+  } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeTranslations);
   } else {
     initializeTranslations();

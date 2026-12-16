@@ -1,0 +1,208 @@
+<!--
+  Rendered by Neura Kit from:
+
+  <neura::checkbox.group>
+      <neura::checkbox name="plan[]" value="monthly" label="Monthly" />
+      <neura::checkbox name="plan[]" value="yearly" label="Yearly" />
+  </neura::checkbox.group>
+
+  Regenerate with NEURA_KIT_UPDATE_FIXTURES=1 (tests/Feature/HtmlSnippetsTest.php).
+-->
+<div
+    x-data="{
+        
+        state:  []     }"
+    class="[&amp;&gt;[data-slot=checkbox-wrapper]:not(:first-child)]:mt-3 [&amp;&gt;[data-slot=checkbox-wrapper]:has([data-slot=checkbox-description])+[data-slot=checkbox-wrapper]]:mt-4"
+    data-slot="checkbox-group"
+>
+    <div data-slot="checkbox-wrapper" x-data="{
+    value: 'monthly',
+    _checked: false,
+    _indeterminate: false,
+    get groupState() {
+        let el = this.$el.closest('[data-slot=checkbox-group]');
+        if (!el) return undefined;
+        return Alpine.$data(el)?.state;
+    },
+    init() {
+        this.$nextTick(() => {
+            if (this.hasGroupState()) {
+                this._checked = this.groupState.includes(this.value);
+            } else {
+                const modelValue = this.$root._x_model?.get();
+                if (this.value !== null) {
+                    this._checked = modelValue === this.value;
+                } else {
+                    this._checked = Boolean(modelValue);
+                }
+            }
+        });
+
+        this.$watch('groupState', (newState) => {
+            if (Array.isArray(newState)) {
+                this._checked = newState.includes(this.value);
+            }
+        });
+
+        this.$watch('_checked', (checked) => {
+            if (this.hasGroupState()) {
+                let state = this.groupState;
+
+                if (checked) {
+                    // Add if not present
+                    if (!state.includes(this.value)) {
+                        state.push(this.value);
+                    }
+                } else {
+                    const newState = state.filter(v => v !== this.value);
+
+                    let parent = this.$el.closest('[data-slot=checkbox-group]');
+                    if (parent && parent._x_dataStack) {
+                        parent._x_dataStack[0].state = newState;
+                    }
+                }
+                return;
+            }
+
+            let newValue = this.value !== null ?
+                (checked ? this.value : null) :
+                checked;
+            this.$root?._x_model?.set(newValue);
+            const wireModel = this.findWireModelAttribute();
+            if (this.$wire && wireModel) {
+                const path = this.$root.getAttribute(wireModel);
+                this.$wire.set(path, newValue, wireModel.includes('.live'));
+            }
+        });
+    },
+    toggle() {
+        this._indeterminate = false;
+        this._checked = !this._checked;
+    },
+    hasGroupState() {
+        return Array.isArray(this.groupState);
+    },
+    findWireModelAttribute() {
+        return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
+    }
+}" @click="toggle" >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="monthly"          />
+                <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+    <div class="grid grid-cols-subgrid col-span-2 items-center  ">
+        <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
+    x-bind:aria-checked="_indeterminate ? 'mixed' : (_checked ? 'true' : 'false')"
+    x-bind:aria-invalid="false ? 'true' : null" x-ref="checkboxControl"
+     x-on:click.stop="toggle()"
+        x-on:keydown.space.prevent="toggle()"
+        x-on:keydown.enter.prevent="toggle()"     tabindex="0" type="button" role="checkbox"
+     data-slot="checkbox-indicator"
+    class="flex items-center justify-center border overflow-hidden appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-fast ease-standard shadow-none disabled:shadow-none focus:ring-offset-0 focus:outline-none size-5 rounded-sm border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25 hover:border-neutral-400 dark:hover:border-white/30 data-[checked]:bg-primary-500 data-[checked]:border-primary-500 data-[checked]:shadow-sm dark:data-[checked]:bg-primary-500 dark:data-[checked]:border-primary-500 data-[indeterminate]:bg-primary-500 data-[indeterminate]:border-primary-500 data-[indeterminate]:shadow-sm dark:data-[indeterminate]:bg-primary-500 dark:data-[indeterminate]:border-primary-500 col-start-1">
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_checked &amp;&amp; !_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.416 3.37592C12.7607 3.60568 12.8538 4.07134 12.624 4.41598L7.62404 11.916C7.4994 12.1029 7.2975 12.2242 7.0739 12.2463C6.8503 12.2684 6.62855 12.1892 6.46967 12.0303L3.46967 9.03029C3.17678 8.73739 3.17678 8.26252 3.46967 7.96963C3.76256 7.67673 4.23744 7.67673 4.53033 7.96963L6.88343 10.3227L11.376 3.58393C11.6057 3.23929 12.0714 3.14616 12.416 3.37592Z"/></svg>
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
+</div>
+
+                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+    Monthly
+</label>
+            </div>
+
+    </div>
+    </div>
+    <div data-slot="checkbox-wrapper" x-data="{
+    value: 'yearly',
+    _checked: false,
+    _indeterminate: false,
+    get groupState() {
+        let el = this.$el.closest('[data-slot=checkbox-group]');
+        if (!el) return undefined;
+        return Alpine.$data(el)?.state;
+    },
+    init() {
+        this.$nextTick(() => {
+            if (this.hasGroupState()) {
+                this._checked = this.groupState.includes(this.value);
+            } else {
+                const modelValue = this.$root._x_model?.get();
+                if (this.value !== null) {
+                    this._checked = modelValue === this.value;
+                } else {
+                    this._checked = Boolean(modelValue);
+                }
+            }
+        });
+
+        this.$watch('groupState', (newState) => {
+            if (Array.isArray(newState)) {
+                this._checked = newState.includes(this.value);
+            }
+        });
+
+        this.$watch('_checked', (checked) => {
+            if (this.hasGroupState()) {
+                let state = this.groupState;
+
+                if (checked) {
+                    // Add if not present
+                    if (!state.includes(this.value)) {
+                        state.push(this.value);
+                    }
+                } else {
+                    const newState = state.filter(v => v !== this.value);
+
+                    let parent = this.$el.closest('[data-slot=checkbox-group]');
+                    if (parent && parent._x_dataStack) {
+                        parent._x_dataStack[0].state = newState;
+                    }
+                }
+                return;
+            }
+
+            let newValue = this.value !== null ?
+                (checked ? this.value : null) :
+                checked;
+            this.$root?._x_model?.set(newValue);
+            const wireModel = this.findWireModelAttribute();
+            if (this.$wire && wireModel) {
+                const path = this.$root.getAttribute(wireModel);
+                this.$wire.set(path, newValue, wireModel.includes('.live'));
+            }
+        });
+    },
+    toggle() {
+        this._indeterminate = false;
+        this._checked = !this._checked;
+    },
+    hasGroupState() {
+        return Array.isArray(this.groupState);
+    },
+    findWireModelAttribute() {
+        return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
+    }
+}" @click="toggle" >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="yearly"          />
+                <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+    <div class="grid grid-cols-subgrid col-span-2 items-center  ">
+        <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
+    x-bind:aria-checked="_indeterminate ? 'mixed' : (_checked ? 'true' : 'false')"
+    x-bind:aria-invalid="false ? 'true' : null" x-ref="checkboxControl"
+     x-on:click.stop="toggle()"
+        x-on:keydown.space.prevent="toggle()"
+        x-on:keydown.enter.prevent="toggle()"     tabindex="0" type="button" role="checkbox"
+     data-slot="checkbox-indicator"
+    class="flex items-center justify-center border overflow-hidden appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-fast ease-standard shadow-none disabled:shadow-none focus:ring-offset-0 focus:outline-none size-5 rounded-sm border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25 hover:border-neutral-400 dark:hover:border-white/30 data-[checked]:bg-primary-500 data-[checked]:border-primary-500 data-[checked]:shadow-sm dark:data-[checked]:bg-primary-500 dark:data-[checked]:border-primary-500 data-[indeterminate]:bg-primary-500 data-[indeterminate]:border-primary-500 data-[indeterminate]:shadow-sm dark:data-[indeterminate]:bg-primary-500 dark:data-[indeterminate]:border-primary-500 col-start-1">
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_checked &amp;&amp; !_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.416 3.37592C12.7607 3.60568 12.8538 4.07134 12.624 4.41598L7.62404 11.916C7.4994 12.1029 7.2975 12.2242 7.0739 12.2463C6.8503 12.2684 6.62855 12.1892 6.46967 12.0303L3.46967 9.03029C3.17678 8.73739 3.17678 8.26252 3.46967 7.96963C3.76256 7.67673 4.23744 7.67673 4.53033 7.96963L6.88343 10.3227L11.376 3.58393C11.6057 3.23929 12.0714 3.14616 12.416 3.37592Z"/></svg>
+
+    <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
+</div>
+
+                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+    Yearly
+</label>
+            </div>
+
+    </div>
+    </div>
+</div>

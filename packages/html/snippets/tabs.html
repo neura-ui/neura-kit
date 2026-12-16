@@ -1,0 +1,181 @@
+<!--
+  Rendered by Neura Kit from:
+
+  <neura::tabs>
+      <neura::tabs.list>
+          <neura::tabs.trigger value="account">Account</neura::tabs.trigger>
+          <neura::tabs.trigger value="billing">Billing</neura::tabs.trigger>
+      </neura::tabs.list>
+      <neura::tabs.content value="account">Account settings</neura::tabs.content>
+      <neura::tabs.content value="billing">Billing details</neura::tabs.content>
+  </neura::tabs>
+
+  Regenerate with NEURA_KIT_UPDATE_FIXTURES=1 (tests/Feature/HtmlSnippetsTest.php).
+-->
+<div
+    x-data="{
+        
+        activeTab:  null ,
+        tabs: [],
+        direction: 1,
+        init() {
+            this.$nextTick(() => {
+                this.tabs = Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).map(el => el.dataset.tabTrigger);
+                if (!this.activeTab && this.tabs.length > 0) {
+                    this.activeTab = this.tabs[0];
+                }
+            });
+
+            
+            this.$watch('activeTab', (tab, previous) => {
+                const from = this.trigger(previous)?.getBoundingClientRect();
+                const to = this.trigger(tab)?.getBoundingClientRect();
+                if (from && to) this.direction = Math.sign((to.left - from.left) || (to.top - from.top)) || 1;
+            });
+        },
+        trigger(value) {
+            return Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).find(el => el.dataset.tabTrigger === String(value));
+        }
+    }"
+    :style="{ '--nk-tab-dir': direction }"
+    class="w-full"
+    data-slot="tabs"
+>
+    <div
+    class="relative inline-flex h-10 items-center justify-start border-b border-edge w-full"
+    role="tablist"
+    data-slot="tab-list"
+        x-data="{
+        box: null,
+        observer: null,
+
+        init() {
+            this.$nextTick(() => this.sync(false));
+            this.$watch('activeTab', () => this.sync(true));
+            if (typeof ResizeObserver === 'undefined') return;
+            this.observer = new ResizeObserver(() => this.sync(false));
+            this.observer.observe(this.$el);
+            this.triggers().forEach((trigger) => this.observer.observe(trigger));
+        },
+
+        destroy() {
+            this.observer?.disconnect();
+        },
+
+        triggers() {
+            return [...this.$el.querySelectorAll('[data-tab-trigger]')].filter((node) => node.closest('[data-slot=tab-list]') === this.$el);
+        },
+
+        measure(trigger) {
+            const list = this.$el;
+            const outer = list.getBoundingClientRect();
+            const inner = trigger.getBoundingClientRect();
+            if (! outer.width || ! inner.width) return null;
+
+            
+            const scaleX = Math.abs(outer.width - list.offsetWidth) > 1 ? outer.width / list.offsetWidth : 1;
+            const scaleY = Math.abs(outer.height - list.offsetHeight) > 1 ? outer.height / list.offsetHeight : 1;
+
+            return {
+                x: (inner.left - outer.left) / scaleX - list.clientLeft + list.scrollLeft,
+                y: (inner.top - outer.top) / scaleY - list.clientTop + list.scrollTop,
+                w: inner.width / scaleX,
+                h: inner.height / scaleY,
+            };
+        },
+
+        sync(animate) {
+            const indicator = this.$refs.indicator;
+            const trigger = this.triggers().find((node) => node.dataset.tabTrigger === String(this.activeTab));
+            if (! trigger) {
+                this.box = null;
+                return;
+            }
+            this.observer?.observe(trigger);
+
+            const box = this.measure(trigger);
+            const last = this.box;
+            if (! box || (last && ['x', 'y', 'w', 'h'].every((key) => Math.abs(last[key] - box[key]) < 0.5))) return;
+
+            
+            const gliding = indicator._nkAnim?.playState === 'running';
+            const now = getComputedStyle(indicator);
+            const from = {};
+            const to = {};
+            ['x', 'y', 'w', 'h'].forEach((key) => {
+                from['--nk-tab-' + key] = now.getPropertyValue('--nk-tab-' + key);
+                to['--nk-tab-' + key] = box[key] + 'px';
+            });
+
+            this.box = box;
+            indicator._nkAnim?.cancel();
+            if (! last || ! (animate || gliding) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            indicator._nkAnim = indicator.animate([from, to], {
+                duration: 260,
+                easing: 'linear(0, 0.18 12%, 0.42 24%, 0.64 38%, 0.82 52%, 0.94 66%, 1.02 78%, 1.035 88%, 1.01 94%, 1)',
+            });
+        },
+    }"
+    >
+            <span
+            x-ref="indicator"
+            x-show="box"
+            :style="box ? { '--nk-tab-x': box.x + 'px', '--nk-tab-y': box.y + 'px', '--nk-tab-w': box.w + 'px', '--nk-tab-h': box.h + 'px' } : {}"
+            style="display: none"
+            aria-hidden="true"
+            data-slot="tab-indicator"
+            class="pointer-events-none absolute left-0 -bottom-px h-0.5 w-(--nk-tab-w) translate-x-(--nk-tab-x) bg-neutral-900 dark:bg-neutral-50"
+        ></span>
+        <button
+    type="button"
+    role="tab"
+    x-on:click="activeTab = 'account'"
+    data-state="inactive"
+    aria-selected="false"
+    :data-state="activeTab === 'account' ? 'active' : 'inactive'"
+    :aria-selected="activeTab === 'account'"
+    data-tab-trigger="account"
+    class="relative inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50  px-3 py-1.5 data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-50 text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
+>
+    Account
+</button>
+        <button
+    type="button"
+    role="tab"
+    x-on:click="activeTab = 'billing'"
+    data-state="inactive"
+    aria-selected="false"
+    :data-state="activeTab === 'billing' ? 'active' : 'inactive'"
+    :aria-selected="activeTab === 'billing'"
+    data-tab-trigger="billing"
+    class="relative inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50  px-3 py-1.5 data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-50 text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
+>
+    Billing
+</button>
+</div>
+    <div
+    x-show="activeTab === 'account'"
+    x-transition:enter="transition-[opacity,translate] duration-standard ease-enter motion-reduce:transition-none"
+    x-transition:enter-start="opacity-0 translate-x-[calc(var(--nk-tab-dir,1)*0.5rem)]"
+    x-transition:enter-end="opacity-100 translate-x-0"
+    role="tabpanel"
+    :aria-hidden="activeTab !== 'account'"
+    class="mt-6"
+    data-slot="tab-content"
+>
+    Account settings
+</div>
+    <div
+    x-show="activeTab === 'billing'"
+    x-transition:enter="transition-[opacity,translate] duration-standard ease-enter motion-reduce:transition-none"
+    x-transition:enter-start="opacity-0 translate-x-[calc(var(--nk-tab-dir,1)*0.5rem)]"
+    x-transition:enter-end="opacity-100 translate-x-0"
+    role="tabpanel"
+    :aria-hidden="activeTab !== 'billing'"
+    class="mt-6"
+    data-slot="tab-content"
+>
+    Billing details
+</div>
+</div>
