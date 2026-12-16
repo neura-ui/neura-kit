@@ -14,7 +14,7 @@ const errors: string[] = [];
 const { error } = console;
 console.error = (...args: unknown[]) => { errors.push(String(args[0])); };
 
-const { deferStart, whenLivewire } = await import('../../../resources/js/runtime/start.ts');
+const { deferStart, startWithoutLivewireBuild, whenLivewire } = await import('../../../resources/js/runtime/start.ts');
 
 after(async () => {
     console.error = error;
@@ -69,4 +69,33 @@ test('the kit reports a Livewire that never loads', async () => {
 
     assert.equal(found, false);
     assert.deepEqual(errors, ['[neura-kit] Livewire failed to load before start']);
+});
+
+test("a Livewire the build missed still starts Alpine, held like app.ts holds it", async () => {
+    // standalone.ts was built (no vendor/livewire/livewire at build time), but the page has Livewire.
+    const hooks: string[] = [];
+    const livewire = { ...fakeLivewire(), hook(name: string) { hooks.push(name); } };
+    (window as any).Livewire = livewire;
+
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => { release = resolve; });
+
+    assert.equal(startWithoutLivewireBuild(ready, 10), livewire);
+    assert.deepEqual(hooks, ['payload.intercept'], 'the loader scans its responses');
+
+    livewire.start();
+    await Promise.resolve();
+    assert.equal(livewire.starts, 0, 'held until the features are ready');
+
+    release();
+    await ready;
+    await Promise.resolve();
+    assert.equal(livewire.starts, 1);
+});
+
+test('without Livewire on the page, the standalone entry hands over to nobody', () => {
+    delete (window as any).Livewire;
+    document.body.innerHTML = '';
+
+    assert.equal(startWithoutLivewireBuild(Promise.resolve(), 10), undefined);
 });

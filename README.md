@@ -113,7 +113,7 @@ Alpine.start();
 
 An `app.js` that already starts Alpine, like Breeze's, works too: it just needs the five plugins. The Vite plugin puts the kit's script first in `app.js`, so the kit is ready before Alpine starts. Start Alpine in `app.js` rather than in `bootstrap.js` or a `<script>` tag, which run before the kit: the browser console says so if it happens, and also if nothing starts Alpine on a page that needs it.
 
-The Vite plugin chooses by looking for `vendor/livewire/livewire`. To choose yourself, pass `neuraKit({ livewire: true })` or `neuraKit({ livewire: false })`.
+The Vite plugin chooses by looking for `vendor/livewire/livewire`. To choose yourself, pass `neuraKit({ livewire: true })` or `neuraKit({ livewire: false })`: do so when the build cannot see `vendor/`, such as a Docker stage that copies only part of it. A Livewire page built without it still works, since the kit hands the start to the Livewire it finds on the page.
 
 ### 4. Enable managers in your layout
 

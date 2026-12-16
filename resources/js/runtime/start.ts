@@ -14,6 +14,7 @@
  */
 
 import { alpineWalked, hasAlpineStarted } from './alpine';
+import { watchLivewire } from './loader';
 
 type LivewireGlobal = NonNullable<Window['Livewire']>;
 
@@ -100,6 +101,27 @@ export function expectAlpine(graceMs = 2_000): void {
     } else {
         window.addEventListener('load', later, { once: true });
     }
+}
+
+/**
+ * standalone.ts: the build found no vendor/livewire/livewire. A Livewire that is
+ * on the page anyway (a build that could not see vendor/, such as a Docker stage
+ * that copies part of it) still starts Alpine, held as app.ts holds it.
+ * Otherwise the app starts Alpine, and the kit says so if nobody does.
+ *
+ * Returns the Livewire it handed over to, for the entry to start once ready.
+ */
+export function startWithoutLivewireBuild(ready: Promise<unknown>, graceMs?: number): LivewireGlobal | undefined {
+    const livewire = typeof window === 'undefined' ? undefined : window.Livewire;
+
+    if (livewire?.start) {
+        watchLivewire(livewire);
+        deferStart(livewire, ready);
+        return livewire;
+    }
+
+    expectAlpine(graceMs);
+    return undefined;
 }
 
 export const ALPINE_STARTED_AHEAD =

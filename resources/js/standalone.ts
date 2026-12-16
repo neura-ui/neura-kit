@@ -5,12 +5,16 @@
  * The app starts Alpine, in resources/js/app.js (alpine.ts gives it Alpine with
  * the plugins the kit's views use). This module comes first in that file and
  * awaits the features, so the app's code runs after their factories are
- * registered, and Alpine's first walk finds them. Nothing waits for Livewire.
+ * registered, and Alpine's first walk finds them. Nothing waits for Livewire,
+ * but a Livewire that the build missed and the page has is handed the start.
  */
 
 import { featuresReady } from './kit';
-import { expectAlpine } from './runtime/start';
+import { startWithoutLivewireBuild } from './runtime/start';
 
-expectAlpine();
+// A Livewire already on the page still starts Alpine (see runtime/start).
+const livewire = startWithoutLivewireBuild(featuresReady);
 
 await featuresReady;
+
+livewire?.start();
