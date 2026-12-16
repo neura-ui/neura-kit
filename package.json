@@ -15,6 +15,9 @@
     "sideEffects": [
         "./resources/js/features/**/*.ts",
         "./resources/js/app.ts",
+        "./resources/js/standalone.ts",
+        "./resources/js/kit.ts",
+        "./resources/js/alpine.ts",
         "./resources/js/components/index.ts"
     ],
     "peerDependencies": {

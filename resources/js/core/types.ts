@@ -101,7 +101,14 @@ export type NeuraKitConfig = Partial<{
   appearance: NeuraKitAppearance;
 }>;
 
-export type NeuraKitUserConfig = NeuraKitConfig;
+export type NeuraKitUserConfig = NeuraKitConfig & {
+  /**
+   * Whether the app runs Livewire, which decides who starts Alpine. Defaults to whether
+   * vendor/livewire/livewire exists. With Livewire, Livewire starts it; without, the app
+   * does, in resources/js/app.js.
+   */
+  livewire?: boolean;
+};
 
 export interface CSSVars {
   readonly [key: string]: string;

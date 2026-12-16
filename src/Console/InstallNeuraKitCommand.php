@@ -25,6 +25,7 @@ class InstallNeuraKitCommand extends Command
 
         if (str_contains($viteConfig, 'neuraKit()')) {
             $this->info("Neura Kit is already configured in {$viteConfigName}");
+            $this->explainAlpine();
 
             return self::SUCCESS;
         }
@@ -79,7 +80,22 @@ class InstallNeuraKitCommand extends Command
         $this->line('');
         $this->info('💡 Next step: Run "php artisan neura-kit:install-deps" to install JavaScript dependencies');
 
+        $this->explainAlpine();
+
         return self::SUCCESS;
+    }
+
+    /** Without Livewire, nothing starts Alpine unless the app does (README, quick start step 3). */
+    private function explainAlpine(): void
+    {
+        if (class_exists(\Livewire\Livewire::class)) {
+            return;
+        }
+
+        $this->line('');
+        $this->info('💡 Without Livewire, the app starts Alpine. In resources/js/app.js:');
+        $this->line("   import Alpine from '../../vendor/neura-ui/neura-kit/resources/js/alpine.ts';");
+        $this->line('   Alpine.start();');
     }
 
     private function configureTailwindSource(): void
