@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { SPINNER_PATH, spinnerClasses } from '../../shared/src/classes';
 import { cx } from './utils';
 
-/** resources/views/neura/spinner/index.blade.php in React; the classes are in shared/src/classes.ts. */
+/** packages/laravel/resources/views/neura/spinner/index.blade.php in React; the classes are in shared/src/classes.ts. */
 
 export type SpinnerSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
 export type SpinnerVariant = 'default' | 'ring' | 'dual-ring' | 'dots' | 'pulse' | 'bars' | 'square';

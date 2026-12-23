@@ -1,0 +1,607 @@
+{
+    "floats": [
+        {
+            "input": "0.125",
+            "fixed": "0.12",
+            "text": "0.125",
+            "format0": "0",
+            "format1": "0.1"
+        },
+        {
+            "input": "0.375",
+            "fixed": "0.38",
+            "text": "0.375",
+            "format0": "0",
+            "format1": "0.4"
+        },
+        {
+            "input": "0.625",
+            "fixed": "0.62",
+            "text": "0.625",
+            "format0": "1",
+            "format1": "0.6"
+        },
+        {
+            "input": "2.675",
+            "fixed": "2.67",
+            "text": "2.675",
+            "format0": "3",
+            "format1": "2.7"
+        },
+        {
+            "input": "1.005",
+            "fixed": "1.00",
+            "text": "1.005",
+            "format0": "1",
+            "format1": "1.0"
+        },
+        {
+            "input": "2.5",
+            "fixed": "2.50",
+            "text": "2.5",
+            "format0": "3",
+            "format1": "2.5"
+        },
+        {
+            "input": "-0.125",
+            "fixed": "-0.12",
+            "text": "-0.125",
+            "format0": "0",
+            "format1": "-0.1"
+        },
+        {
+            "input": "-2.5",
+            "fixed": "-2.50",
+            "text": "-2.5",
+            "format0": "-3",
+            "format1": "-2.5"
+        },
+        {
+            "input": "0.0",
+            "fixed": "0.00",
+            "text": "0",
+            "format0": "0",
+            "format1": "0.0"
+        },
+        {
+            "input": "-0.0",
+            "fixed": "0.00",
+            "text": "-0",
+            "format0": "0",
+            "format1": "0.0"
+        },
+        {
+            "input": "1.0",
+            "fixed": "1.00",
+            "text": "1",
+            "format0": "1",
+            "format1": "1.0"
+        },
+        {
+            "input": "0.30000000000000004",
+            "fixed": "0.30",
+            "text": "0.3",
+            "format0": "0",
+            "format1": "0.3"
+        },
+        {
+            "input": "0.3333333333333333",
+            "fixed": "0.33",
+            "text": "0.33333333333333",
+            "format0": "0",
+            "format1": "0.3"
+        },
+        {
+            "input": "0.6666666666666666",
+            "fixed": "0.67",
+            "text": "0.66666666666667",
+            "format0": "1",
+            "format1": "0.7"
+        },
+        {
+            "input": "100000000000000.0",
+            "fixed": "100000000000000.00",
+            "text": "1.0E+14",
+            "format0": "100,000,000,000,000",
+            "format1": "100,000,000,000,000.0"
+        },
+        {
+            "input": "1000000000000000.0",
+            "fixed": "1000000000000000.00",
+            "text": "1.0E+15",
+            "format0": "1,000,000,000,000,000",
+            "format1": "1,000,000,000,000,000.0"
+        },
+        {
+            "input": "123456789012345.0",
+            "fixed": "123456789012345.00",
+            "text": "1.2345678901234E+14",
+            "format0": "123,456,789,012,345",
+            "format1": "123,456,789,012,345.0"
+        },
+        {
+            "input": "1234.56",
+            "fixed": "1234.56",
+            "text": "1234.56",
+            "format0": "1,235",
+            "format1": "1,234.6"
+        },
+        {
+            "input": "0.05",
+            "fixed": "0.05",
+            "text": "0.05",
+            "format0": "0",
+            "format1": "0.1"
+        },
+        {
+            "input": "0.15",
+            "fixed": "0.15",
+            "text": "0.15",
+            "format0": "0",
+            "format1": "0.2"
+        },
+        {
+            "input": "0.25",
+            "fixed": "0.25",
+            "text": "0.25",
+            "format0": "0",
+            "format1": "0.3"
+        },
+        {
+            "input": "0.35",
+            "fixed": "0.35",
+            "text": "0.35",
+            "format0": "0",
+            "format1": "0.4"
+        },
+        {
+            "input": "0.45",
+            "fixed": "0.45",
+            "text": "0.45",
+            "format0": "0",
+            "format1": "0.5"
+        },
+        {
+            "input": "-0.05",
+            "fixed": "-0.05",
+            "text": "-0.05",
+            "format0": "0",
+            "format1": "-0.1"
+        },
+        {
+            "input": "1.45",
+            "fixed": "1.45",
+            "text": "1.45",
+            "format0": "1",
+            "format1": "1.5"
+        },
+        {
+            "input": "5.055",
+            "fixed": "5.05",
+            "text": "5.055",
+            "format0": "5",
+            "format1": "5.1"
+        },
+        {
+            "input": "0.0001",
+            "fixed": "0.00",
+            "text": "0.0001",
+            "format0": "0",
+            "format1": "0.0"
+        },
+        {
+            "input": "1.0E-5",
+            "fixed": "0.00",
+            "text": "1.0E-5",
+            "format0": "0",
+            "format1": "0.0"
+        },
+        {
+            "input": "1.0E-7",
+            "fixed": "0.00",
+            "text": "1.0E-7",
+            "format0": "0",
+            "format1": "0.0"
+        },
+        {
+            "input": "99.995",
+            "fixed": "100.00",
+            "text": "99.995",
+            "format0": "100",
+            "format1": "100.0"
+        },
+        {
+            "input": "999999.95",
+            "fixed": "999999.95",
+            "text": "999999.95",
+            "format0": "1,000,000",
+            "format1": "1,000,000.0"
+        },
+        {
+            "input": "1.0E+20",
+            "fixed": "100000000000000000000.00",
+            "text": "1.0E+20",
+            "format0": "100,000,000,000,000,000,000",
+            "format1": "100,000,000,000,000,000,000.0"
+        },
+        {
+            "input": "12.5",
+            "fixed": "12.50",
+            "text": "12.5",
+            "format0": "13",
+            "format1": "12.5"
+        },
+        {
+            "input": "7.0",
+            "fixed": "7.00",
+            "text": "7",
+            "format0": "7",
+            "format1": "7.0"
+        },
+        {
+            "input": "33.333333333333336",
+            "fixed": "33.33",
+            "text": "33.333333333333",
+            "format0": "33",
+            "format1": "33.3"
+        },
+        {
+            "input": "2.8333333333333335",
+            "fixed": "2.83",
+            "text": "2.8333333333333",
+            "format0": "3",
+            "format1": "2.8"
+        },
+        {
+            "input": "4.166666666666667",
+            "fixed": "4.17",
+            "text": "4.1666666666667",
+            "format0": "4",
+            "format1": "4.2"
+        },
+        {
+            "input": "22.000000000000004",
+            "fixed": "22.00",
+            "text": "22",
+            "format0": "22",
+            "format1": "22.0"
+        },
+        {
+            "input": "0.24300155520995",
+            "fixed": "0.24",
+            "text": "0.24300155520995",
+            "format0": "0",
+            "format1": "0.2"
+        },
+        {
+            "input": "1000000.0",
+            "fixed": "1000000.00",
+            "text": "1000000",
+            "format0": "1,000,000",
+            "format1": "1,000,000.0"
+        },
+        {
+            "input": "0.5",
+            "fixed": "0.50",
+            "text": "0.5",
+            "format0": "1",
+            "format1": "0.5"
+        },
+        {
+            "input": "1.5",
+            "fixed": "1.50",
+            "text": "1.5",
+            "format0": "2",
+            "format1": "1.5"
+        },
+        {
+            "input": "3.5",
+            "fixed": "3.50",
+            "text": "3.5",
+            "format0": "4",
+            "format1": "3.5"
+        },
+        {
+            "input": "-1.5",
+            "fixed": "-1.50",
+            "text": "-1.5",
+            "format0": "-2",
+            "format1": "-1.5"
+        },
+        {
+            "input": "1.0E+21",
+            "fixed": "1000000000000000000000.00",
+            "text": "1.0E+21",
+            "format0": "1,000,000,000,000,000,000,000",
+            "format1": "1,000,000,000,000,000,000,000.0"
+        }
+    ],
+    "casts": [
+        {
+            "text": "3",
+            "int": 3,
+            "float": 3.0,
+            "numeric": true
+        },
+        {
+            "text": "3.7",
+            "int": 3,
+            "float": 3.7,
+            "numeric": true
+        },
+        {
+            "text": " 12 ",
+            "int": 12,
+            "float": 12.0,
+            "numeric": true
+        },
+        {
+            "text": "12abc",
+            "int": 12,
+            "float": 12.0,
+            "numeric": false
+        },
+        {
+            "text": "abc",
+            "int": 0,
+            "float": 0.0,
+            "numeric": false
+        },
+        {
+            "text": "",
+            "int": 0,
+            "float": 0.0,
+            "numeric": false
+        },
+        {
+            "text": "1e3",
+            "int": 1000,
+            "float": 1000.0,
+            "numeric": true
+        },
+        {
+            "text": ".5",
+            "int": 0,
+            "float": 0.5,
+            "numeric": true
+        },
+        {
+            "text": "-2",
+            "int": -2,
+            "float": -2.0,
+            "numeric": true
+        },
+        {
+            "text": "+4",
+            "int": 4,
+            "float": 4.0,
+            "numeric": true
+        },
+        {
+            "text": "0x1A",
+            "int": 0,
+            "float": 0.0,
+            "numeric": false
+        },
+        {
+            "text": "1,5",
+            "int": 1,
+            "float": 1.0,
+            "numeric": false
+        },
+        {
+            "text": "  ",
+            "int": 0,
+            "float": 0.0,
+            "numeric": false
+        },
+        {
+            "text": "5 ",
+            "int": 5,
+            "float": 5.0,
+            "numeric": true
+        },
+        {
+            "text": " -0.5e1",
+            "int": -5,
+            "float": -5.0,
+            "numeric": true
+        }
+    ],
+    "months": {
+        "en": [
+            {
+                "M": "Jan",
+                "day": "5 Jan 2024"
+            },
+            {
+                "M": "Feb",
+                "day": "5 Feb 2024"
+            },
+            {
+                "M": "Mar",
+                "day": "5 Mar 2024"
+            },
+            {
+                "M": "Apr",
+                "day": "5 Apr 2024"
+            },
+            {
+                "M": "May",
+                "day": "5 May 2024"
+            },
+            {
+                "M": "Jun",
+                "day": "5 Jun 2024"
+            },
+            {
+                "M": "Jul",
+                "day": "5 Jul 2024"
+            },
+            {
+                "M": "Aug",
+                "day": "5 Aug 2024"
+            },
+            {
+                "M": "Sep",
+                "day": "5 Sep 2024"
+            },
+            {
+                "M": "Oct",
+                "day": "5 Oct 2024"
+            },
+            {
+                "M": "Nov",
+                "day": "5 Nov 2024"
+            },
+            {
+                "M": "Dec",
+                "day": "5 Dec 2024"
+            }
+        ],
+        "fr": [
+            {
+                "M": "janv.",
+                "day": "5 janv. 2024"
+            },
+            {
+                "M": "févr.",
+                "day": "5 févr. 2024"
+            },
+            {
+                "M": "mars",
+                "day": "5 mars 2024"
+            },
+            {
+                "M": "avr.",
+                "day": "5 avr. 2024"
+            },
+            {
+                "M": "mai",
+                "day": "5 mai 2024"
+            },
+            {
+                "M": "juin",
+                "day": "5 juin 2024"
+            },
+            {
+                "M": "juil.",
+                "day": "5 juil. 2024"
+            },
+            {
+                "M": "août",
+                "day": "5 août 2024"
+            },
+            {
+                "M": "sept.",
+                "day": "5 sept. 2024"
+            },
+            {
+                "M": "oct.",
+                "day": "5 oct. 2024"
+            },
+            {
+                "M": "nov.",
+                "day": "5 nov. 2024"
+            },
+            {
+                "M": "déc.",
+                "day": "5 déc. 2024"
+            }
+        ]
+    },
+    "titles": [
+        {
+            "text": "first_name",
+            "title": "First_Name"
+        },
+        {
+            "text": "due-date",
+            "title": "Due-Date"
+        },
+        {
+            "text": "order.total",
+            "title": "Order.total"
+        },
+        {
+            "text": "don't stop",
+            "title": "Don't Stop"
+        },
+        {
+            "text": "x1y",
+            "title": "X1Y"
+        },
+        {
+            "text": "1abc",
+            "title": "1Abc"
+        },
+        {
+            "text": "fooBAR",
+            "title": "Foobar"
+        },
+        {
+            "text": "USER id",
+            "title": "User Id"
+        },
+        {
+            "text": "éclair été",
+            "title": "Éclair Été"
+        },
+        {
+            "text": "straße",
+            "title": "Straße"
+        },
+        {
+            "text": "a:b",
+            "title": "A:b"
+        },
+        {
+            "text": "a^b",
+            "title": "A^b"
+        },
+        {
+            "text": "ǆemal",
+            "title": "ǅemal"
+        },
+        {
+            "text": "ﬁle",
+            "title": "File"
+        },
+        {
+            "text": "ΣΙΣΥΦΟΣ",
+            "title": "Σισυφος"
+        },
+        {
+            "text": "a·b",
+            "title": "A·b"
+        },
+        {
+            "text": "créé_le",
+            "title": "Créé_Le"
+        },
+        {
+            "text": "ID",
+            "title": "Id"
+        },
+        {
+            "text": "snake_Case_KEY",
+            "title": "Snake_Case_Key"
+        },
+        {
+            "text": "a2b_c3",
+            "title": "A2B_C3"
+        },
+        {
+            "text": "l'été",
+            "title": "L'été"
+        },
+        {
+            "text": "ŉ",
+            "title": "ʼN"
+        },
+        {
+            "text": "",
+            "title": ""
+        }
+    ]
+}

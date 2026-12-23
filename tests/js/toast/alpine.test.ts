@@ -4,7 +4,7 @@ import { cleanup, data, errors, mount, settle, start, teardown } from '../suppor
 
 /**
  * The toast stack as the page sees it: a real Alpine runs `neuraToast` on markup that copies
- * the bindings of resources/views/neura/toast/{index,item}.blade.php. Assertions read the
+ * the bindings of packages/laravel/resources/views/neura/toast/{index,item}.blade.php. Assertions read the
  * rendered cards and the attributes `place()` writes, not return values.
  *
  * Public contract (views and apps call these): toasts, addToast(), dismiss(), mountCard(),
@@ -28,7 +28,7 @@ Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
 };
 (Element.prototype as any).getAnimations = () => [];
 
-await import('../../../resources/js/features/system/toast.ts');
+await import('../../../packages/laravel/resources/js/features/system/toast.ts');
 start();
 
 // Each stack runs a frame loop until destroy(): take it off the page after every test.

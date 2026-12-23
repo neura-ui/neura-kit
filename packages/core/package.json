@@ -1,7 +1,6 @@
 {
     "name": "@neura-kit/core",
-    "version": "4.0.0",
-    "private": true,
+    "version": "4.0.0-beta.1",
     "description": "Framework-agnostic behaviour of Neura Kit components, shared by the Alpine, React and Vue adapters, and their strings.",
     "license": "MIT",
     "repository": {

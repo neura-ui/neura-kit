@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decorate, extensionOf, formatDuration, relativeDate } from '../../../resources/js/features/forms/file-manager/model.ts';
+import { decorate, extensionOf, formatDuration, relativeDate } from '../../../packages/laravel/resources/js/features/forms/file-manager/model.ts';
 
 /**
  * The file manager's entries, worked out from the nodes the app gives: kind, group,

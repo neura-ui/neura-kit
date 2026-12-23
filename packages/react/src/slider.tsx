@@ -17,7 +17,7 @@ import { cx } from './utils';
 
 /**
  * <neura::slider> in React: a value, or a range, on a linear scale or a list of `steps`.
- * Same markup and classes as resources/views/neura/slider/index.blade.php; the behaviour
+ * Same markup and classes as packages/laravel/resources/views/neura/slider/index.blade.php; the behaviour
  * is the core's slider controller, the one the Alpine slider runs on.
  *
  * `onChange` gets the value when a thumb is released or stepped with the keyboard, or on

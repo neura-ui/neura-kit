@@ -1,0 +1,37 @@
+/*
+ * The kit's text standard. Tailwind's sizes, weights and line heights, and what the kit's design
+ * adds to them: four sizes between Tailwind's, and a family and a spacing for the headings.
+ *
+ *   micro 10px · mini 11px · xs 12px · ui 13px · sm 14px · lead 15px · base 16px · lg … 9xl
+ *
+ * A component names a step (`text-ui`, `var(--text-ui)`), never a size: that is how the settings of
+ * js/core/typography.ts reach all of them. The four have no line height of their own, and take
+ * that of their place. `default`: an app's own @theme wins, wherever it stands.
+ */
+@theme default {
+  --text-micro: 0.625rem;
+  --text-mini: 0.6875rem;
+  --text-ui: 0.8125rem;
+  --text-lead: 0.9375rem;
+  --tracking-heading: -0.025em;
+}
+
+/* The family of the headings, or that of the text around them. */
+@utility font-heading {
+  font-family: var(--font-heading, inherit);
+}
+
+/*
+ * The text with no style of its own, once the settings change it. Weaker than any rule an app
+ * writes for its <body>.
+ */
+@layer base {
+  :where(body) {
+    font-size: var(--nk-page-size, inherit);
+    font-weight: var(--nk-page-weight, inherit);
+    letter-spacing: var(--nk-page-tracking, inherit);
+    font-feature-settings: var(--nk-page-features, inherit);
+    -webkit-font-smoothing: var(--nk-page-smoothing, inherit);
+    -moz-osx-font-smoothing: var(--nk-page-smoothing-moz, inherit);
+  }
+}

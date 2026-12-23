@@ -13,8 +13,8 @@ const { warn } = console;
 console.warn = (...args: unknown[]) => { warnings.push(String(args[0])); };
 
 const dom = await import('../support/alpine-dom.ts');
-const { ALPINE_STARTED_AHEAD, warnIfStartedAhead } = await import('../../../resources/js/runtime/start.ts');
-const { hasAlpineStarted } = await import('../../../resources/js/runtime/alpine.ts');
+const { ALPINE_STARTED_AHEAD, warnIfStartedAhead } = await import('../../../packages/laravel/resources/js/runtime/start.ts');
+const { hasAlpineStarted } = await import('../../../packages/laravel/resources/js/runtime/alpine.ts');
 
 after(async () => {
     console.warn = warn;

@@ -1,24 +1,25 @@
 {
     "name": "neura-kit",
     "version": "0.1.0",
+    "private": true,
     "type": "module",
     "files": [
-        "resources"
+        "packages/laravel/resources"
     ],
     "exports": {
         ".": {
-            "import": "./resources/js/index.ts"
+            "import": "./packages/laravel/resources/js/index.ts"
         },
-        "./resources/js/*": "./resources/js/*"
+        "./resources/js/*": "./packages/laravel/resources/js/*"
     },
-    "main": "./resources/js/index.ts",
+    "main": "./packages/laravel/resources/js/index.ts",
     "sideEffects": [
-        "./resources/js/features/**/*.ts",
-        "./resources/js/app.ts",
-        "./resources/js/standalone.ts",
-        "./resources/js/kit.ts",
-        "./resources/js/alpine.ts",
-        "./resources/js/components/index.ts"
+        "./packages/laravel/resources/js/features/**/*.ts",
+        "./packages/laravel/resources/js/app.ts",
+        "./packages/laravel/resources/js/standalone.ts",
+        "./packages/laravel/resources/js/kit.ts",
+        "./packages/laravel/resources/js/alpine.ts",
+        "./packages/laravel/resources/js/components/index.ts"
     ],
     "peerDependencies": {
         "vite": "^5.0.0"
@@ -30,7 +31,8 @@
         "test": "node --import ./tests/js/support/resolve-ts.mjs --test \"tests/js/**/*.test.ts\"",
         "build": "npm run build --workspaces --if-present",
         "test:packages": "npm run test --workspaces --if-present",
-        "typecheck:packages": "npm run typecheck --workspaces --if-present"
+        "typecheck:packages": "npm run typecheck --workspaces --if-present",
+        "release": "npm run build && npm publish -w packages/core -w packages/tokens -w packages/theme -w packages/react -w packages/vue -w packages/html"
     },
     "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",

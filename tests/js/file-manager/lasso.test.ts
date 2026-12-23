@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boxFrom, hits } from '../../../resources/js/features/forms/file-manager/lasso.ts';
+import { boxFrom, hits } from '../../../packages/laravel/resources/js/features/forms/file-manager/lasso.ts';
 
 /** The lasso: the box a drag draws, and the entries it touches. */
 

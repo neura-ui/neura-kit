@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { folderRows, pathTo } from '../../../resources/js/features/forms/file-manager/tree.ts';
+import { folderRows, pathTo } from '../../../packages/laravel/resources/js/features/forms/file-manager/tree.ts';
 
 /** The side panel's folder tree: which rows show, and the path down to a folder. */
 
@@ -37,7 +37,7 @@ test('the path to a folder lists the folders from the top down to it', () => {
   assert.equal(pathTo(tree, 'nowhere'), null);
 });
 
-import { allFolderIds } from '../../../resources/js/features/forms/file-manager/tree.ts';
+import { allFolderIds } from '../../../packages/laravel/resources/js/features/forms/file-manager/tree.ts';
 
 test('every folder of the tree, top down, for the "Move to" list', () => {
   assert.deepEqual(allFolderIds(tree), ['projects', 'campaign', 'brand', 'logos', 'media']);

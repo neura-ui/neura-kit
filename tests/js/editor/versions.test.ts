@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffWords, pairBlocks } from '../../../resources/js/features/editor/native/textdiff.ts';
-import { authorColor, dayGroups, planSnapshot, prune } from '../../../resources/js/features/editor/native/versioning.ts';
+import { diffWords, pairBlocks } from '../../../packages/laravel/resources/js/features/editor/native/textdiff.ts';
+import { authorColor, dayGroups, planSnapshot, prune } from '../../../packages/laravel/resources/js/features/editor/native/versioning.ts';
 
 const show = (ops: ReturnType<typeof diffWords>) => ops.map((op) => (op.kind === 'same' ? op.text : op.kind === 'ins' ? `+[${op.text}]` : `-[${op.text}]`)).join('');
 

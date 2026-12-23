@@ -30,7 +30,7 @@ import { useNeuraKit } from './provider';
  * The queue, countdown, layout and swipe rule are the core's (createToastStack), shared with
  * the Alpine stack; the page side (shared/src/toast-view.ts) follows the Alpine adapter, as
  * in the React package. Vue renders the cards, with the markup and classes of
- * resources/views/neura/toast/item.blade.php; the view moves them.
+ * packages/laravel/resources/views/neura/toast/item.blade.php; the view moves them.
  */
 
 export type ToastType = core.ToastType;
@@ -51,7 +51,7 @@ export interface ToastApi {
     fromServer(toasts: ServerToast[] | null | undefined): void;
 }
 
-const ToastKey: InjectionKey<ToastApi> = Symbol('neura-kit-toast');
+export const ToastKey: InjectionKey<ToastApi> = Symbol('neura-kit-toast');
 
 /** Adds toasts to the nearest <ToastProvider>. */
 export function useToast(): ToastApi {

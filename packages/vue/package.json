@@ -1,7 +1,6 @@
 {
     "name": "@neura-kit/vue",
-    "version": "4.0.0",
-    "private": true,
+    "version": "4.0.0-beta.1",
     "description": "Neura Kit components for Vue 3, with or without Laravel.",
     "license": "MIT",
     "repository": {
@@ -19,6 +18,7 @@
         "components",
         "tailwindcss"
     ],
+    "preferUnplugged": true,
     "publishConfig": {
         "access": "public"
     },
@@ -45,9 +45,11 @@
         "test": "node --test \"test/**/*.test.mjs\""
     },
     "dependencies": {
-        "@neura-kit/core": "4.0.0",
-        "@neura-kit/theme": "4.0.0",
-        "@neura-kit/tokens": "4.0.0"
+        "@floating-ui/dom": "^1.5.3",
+        "@neura-kit/core": "4.0.0-beta.1",
+        "@neura-kit/theme": "4.0.0-beta.1",
+        "@neura-kit/tokens": "4.0.0-beta.1",
+        "focus-trap": "^8.0.0"
     },
     "peerDependencies": {
         "vue": "^3.5.0"

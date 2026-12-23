@@ -4,8 +4,8 @@
  * loads Alpine (this bundle brings its own, which then replaces it).
  */
 
-import en from '../../../resources/lang/en.json';
-import fr from '../../../resources/lang/fr.json';
+import en from '../../laravel/resources/lang/en.json';
+import fr from '../../laravel/resources/lang/fr.json';
 
 const MESSAGES: Record<string, Record<string, string>> = { en, fr };
 

@@ -10,4 +10,6 @@ import { buttonClasses } from '@neura-kit/tokens';
 const { class: className } = buttonClasses({ variant: 'danger-outline', size: 'sm' });
 ```
 
+`badgeClasses()` and `linkClasses()` do the same for the badge and the link.
+
 Full guide: [Using @neura-kit/tokens without Laravel](https://github.com/neura-ui/neura-kit/blob/main/packages/README.md#using-neura-kittokens-without-laravel).

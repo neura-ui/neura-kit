@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultRule, iso, occurrences, parseRRule, toRRule } from '../../../resources/js/features/forms/recurrence/model.ts';
+import { defaultRule, iso, occurrences, parseRRule, toRRule } from '../../../packages/laravel/resources/js/features/forms/recurrence/model.ts';
 
 /**
  * The recurrence editor holds a rule it reads from and writes to an RRULE (RFC 5545) string,

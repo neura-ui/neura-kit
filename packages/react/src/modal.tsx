@@ -21,7 +21,7 @@ import { cx } from './utils';
 
 /**
  * <neura::modal> (with its header, body and footer) and <neura::dialog> in React: same
- * markup, classes and transitions as resources/views/neura/{modal,dialog}. Controlled:
+ * markup, classes and transitions as packages/laravel/resources/views/neura/{modal,dialog}. Controlled:
  * the app holds `open` and closes on `onClose`. useModal() holds it for you.
  *
  * Rendered into document.body (pass `inline` to keep it in place), with role="dialog"
@@ -60,11 +60,12 @@ function useEscape(active: boolean, handler: () => void) {
     }, [active]);
 }
 
-interface ModalContextValue {
+/** What a header closes: the modal it is in. The modal manager gives its panels one, too. */
+export interface ModalContextValue {
     close(): void;
 }
 
-const ModalContext = createContext<ModalContextValue | null>(null);
+export const ModalContext = createContext<ModalContextValue | null>(null);
 
 export interface ModalProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
     open: boolean;
@@ -245,7 +246,7 @@ export function Dialog({ open, onClose, title, description, inline, className, c
                         className={cx(dialogPanelClass(config), transitionClasses(presence.stage, RISE), className)}
                         onClick={(event) => event.stopPropagation()}
                     >
-                        {title ? <h3 className="text-lg font-semibold text-fg mb-2">{title}</h3> : null}
+                        {title ? <h3 className="text-lg font-heading font-semibold text-fg mb-2">{title}</h3> : null}
                         {description ? <p className="text-sm text-fg-secondary mb-6">{description}</p> : null}
                         {children}
                     </div>

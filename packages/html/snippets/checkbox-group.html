@@ -25,10 +25,12 @@
         return Alpine.$data(el)?.state;
     },
     init() {
+        if (this.hasGroupState()) this._checked = false;
+
         this.$nextTick(() => {
             if (this.hasGroupState()) {
                 this._checked = this.groupState.includes(this.value);
-            } else {
+            } else if (false) {
                 const modelValue = this.$root._x_model?.get();
                 if (this.value !== null) {
                     this._checked = modelValue === this.value;
@@ -85,8 +87,8 @@
     findWireModelAttribute() {
         return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
     }
-}" @click="toggle" >
-    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="monthly"          />
+}"  @click="toggle"  >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="monthly"          x-bind:checked="_checked"                  />
                 <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
     <div class="grid grid-cols-subgrid col-span-2 items-center  ">
         <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
@@ -103,7 +105,7 @@
     <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
 </div>
 
-                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+                    <label class="text-sm select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
     Monthly
 </label>
             </div>
@@ -120,10 +122,12 @@
         return Alpine.$data(el)?.state;
     },
     init() {
+        if (this.hasGroupState()) this._checked = false;
+
         this.$nextTick(() => {
             if (this.hasGroupState()) {
                 this._checked = this.groupState.includes(this.value);
-            } else {
+            } else if (false) {
                 const modelValue = this.$root._x_model?.get();
                 if (this.value !== null) {
                     this._checked = modelValue === this.value;
@@ -180,8 +184,8 @@
     findWireModelAttribute() {
         return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
     }
-}" @click="toggle" >
-    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="yearly"          />
+}"  @click="toggle"  >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="yearly"          x-bind:checked="_checked"                  />
                 <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
     <div class="grid grid-cols-subgrid col-span-2 items-center  ">
         <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
@@ -198,7 +202,7 @@
     <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
 </div>
 
-                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+                    <label class="text-sm select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
     Yearly
 </label>
             </div>

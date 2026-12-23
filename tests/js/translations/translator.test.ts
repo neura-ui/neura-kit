@@ -2,15 +2,15 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { teardown } from '../support/alpine-dom.ts';
-import { createTranslator, interpolate } from '../../../resources/js/features/system/translator.ts';
+import { createTranslator, interpolate } from '../../../packages/laravel/resources/js/features/system/translator.ts';
 
-const en = JSON.parse(readFileSync(new URL('../../../resources/lang/en.json', import.meta.url), 'utf8'));
-const fr = JSON.parse(readFileSync(new URL('../../../resources/lang/fr.json', import.meta.url), 'utf8'));
+const en = JSON.parse(readFileSync(new URL('../../../packages/laravel/resources/lang/en.json', import.meta.url), 'utf8'));
+const fr = JSON.parse(readFileSync(new URL('../../../packages/laravel/resources/lang/fr.json', import.meta.url), 'utf8'));
 
 // window.t, as the Alpine side runs it. Its first load fetches /neura-kit/lang/<locale>.json
 // from the Laravel route: answer 404 so no request leaves the test, then hand it the messages.
 (globalThis as any).fetch = async () => new Response('{}', { status: 404 });
-await import('../../../resources/js/features/system/translations.ts');
+await import('../../../packages/laravel/resources/js/features/system/translations.ts');
 await new Promise((resolve) => setTimeout(resolve, 0));
 after(teardown);
 

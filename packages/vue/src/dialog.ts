@@ -28,7 +28,7 @@ import { canUseDOM, cx } from './utils';
  *     const dialog = useDialog();
  *     if (await dialog.confirm({ title: 'Delete?', type: 'danger' })) …
  *
- * Same markup and classes as resources/views/neura/dialog-manager/index.blade.php; the
+ * Same markup and classes as packages/laravel/resources/views/neura/dialog-manager/index.blade.php; the
  * queue and the promises are shared/src/dialog-queue.ts, as in the React package. While an
  * `onConfirm` promise runs, the buttons wait and the confirm button spins. Unlike the
  * Blade manager, Escape cancels only the dialog in front, and the dialogs fade in and out.
@@ -61,7 +61,7 @@ export interface DialogOptions {
 
 export type DialogApi = SharedDialogApi<DialogOptions>;
 
-const DialogKey: InjectionKey<DialogApi> = Symbol('neura-kit-dialog');
+export const DialogKey: InjectionKey<DialogApi> = Symbol('neura-kit-dialog');
 
 export function useDialog(): DialogApi {
     const api = inject(DialogKey, null);
@@ -114,7 +114,7 @@ const DialogItem = defineComponent({
                                         h(OutlineIcon, { name: type.icon, class: type.color, 'data-slot': 'icon' }),
                                     ]),
                                     h('div', { class: 'flex-1 min-w-0' }, [
-                                        h('h3', { class: 'text-lg font-semibold text-fg mb-2' }, show(options.title) ?? ''),
+                                        h('h3', { class: 'text-lg font-heading font-semibold text-fg mb-2' }, show(options.title) ?? ''),
                                         options.message ? h('p', { class: 'text-sm text-fg-secondary mb-6' }, show(options.message)) : null,
                                         options.showInput
                                             ? h('div', { class: 'mb-6' }, [

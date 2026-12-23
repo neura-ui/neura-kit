@@ -70,7 +70,10 @@
             this.loading[id] = true;
 
             try {
-                if (dialog.onConfirm && dialog.wireId) {
+                
+                if (typeof dialog.onConfirm === 'function') {
+                    await dialog.onConfirm(dialog.showInput ? dialog.inputValue : true);
+                } else if (dialog.onConfirm && dialog.wireId) {
                     const $wire = window.Livewire?.find(dialog.wireId);
                     if ($wire) {
                         const params = dialog.showInput 
@@ -94,10 +97,13 @@
 
         async cancel(id) {
             const dialog = this.dialogs.find(d => d.id === id);
-            if (!dialog) return;
+            
+            if (!dialog || this.loading[id]) return;
 
             try {
-                if (dialog.onCancel && dialog.wireId) {
+                if (typeof dialog.onCancel === 'function') {
+                    await dialog.onCancel();
+                } else if (dialog.onCancel && dialog.wireId) {
                     const $wire = window.Livewire?.find(dialog.wireId);
                     if ($wire) {
                         await $wire.call(dialog.onCancel, ...dialog.onCancelParams);
@@ -187,7 +193,7 @@
 
                             <div class="flex-1 min-w-0">
                                 <h3
-                                    class="text-lg font-semibold text-fg mb-2"
+                                    class="text-lg font-heading font-semibold text-fg mb-2"
                                     x-text="dialog.title"
                                 ></h3>
                                 <p

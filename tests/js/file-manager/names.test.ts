@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameError, stemRange } from '../../../resources/js/features/forms/file-manager/names.ts';
+import { nameError, stemRange } from '../../../packages/laravel/resources/js/features/forms/file-manager/names.ts';
 
 /** Renaming in place: the part selected first, and the names refused. */
 

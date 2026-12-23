@@ -51,7 +51,7 @@ test('a toast shows the card the Blade item renders, in the provider locale', as
     assert.equal(card.querySelector('.nk-toast-copy').textContent, 'Enregistré');
     assert.equal(card.querySelector('.nk-toast-close').getAttribute('aria-label'), 'Fermer la notification succès');
     // A toast that stays has no timer bar.
-    assert.equal(card.querySelector('.nk-toast-timer'), null);
+    assert.equal(card.querySelector('.nk-toast-timer') === null, true);
     // Placed by the view: depth, stacking, interactivity.
     assert.equal(card.dataset.y, '0');
     assert.ok(card.style.zIndex);
@@ -80,7 +80,7 @@ test('the countdown runs the bar down and closes the toast', async () => {
 test('showProgress: false hides the bar', async () => {
     await mount();
     await add(() => api.add({ content: 'Quiet', duration: 5000, showProgress: false }));
-    assert.equal(cards()[0].querySelector('.nk-toast-timer'), null);
+    assert.equal(cards()[0].querySelector('.nk-toast-timer') === null, true);
 });
 
 test('the close button and dismiss() take a toast away after its leave animation', async () => {

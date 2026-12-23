@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellsBetween, coverage, paint, parse, serialize, toClock, toMinutes } from '../../../resources/js/features/forms/time-grid/model.ts';
+import { cellsBetween, coverage, paint, parse, serialize, toClock, toMinutes } from '../../../packages/laravel/resources/js/features/forms/time-grid/model.ts';
 
 /**
  * The time grid keeps minute-precise spans per column and reads and writes both value

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARACTERS, findCharacters } from '../../../resources/js/features/editor/native/characters.ts';
-import { joinDictation, parseDictation } from '../../../resources/js/features/editor/native/dictation.ts';
+import { CHARACTERS, findCharacters } from '../../../packages/laravel/resources/js/features/editor/native/characters.ts';
+import { joinDictation, parseDictation } from '../../../packages/laravel/resources/js/features/editor/native/dictation.ts';
 
 const THIN = ' ';
 

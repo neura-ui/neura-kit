@@ -4,7 +4,7 @@ import { componentDefault, globalStyle, type NeuraKitStyleConfig } from './confi
 import { lookup, truthy, type Value } from './php';
 
 /**
- * The classes of a Neura Kit button, step for step as src/Support/Styles/ButtonStyles.php
+ * The classes of a Neura Kit button, step for step as packages/laravel/src/Support/Styles/ButtonStyles.php
  * resolves them for `<neura::button>`. tests/fixtures/button-styles.json holds both to the
  * same output; change one, change the other and rewrite the fixture.
  */

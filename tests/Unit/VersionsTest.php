@@ -44,12 +44,26 @@ class VersionsTest extends TestCase
         }
     }
 
+    /** Yarn's Plug'n'Play leaves a package zipped, where Tailwind finds no class, unless it asks not to be. */
+    public function test_the_packages_tailwind_reads_are_never_left_zipped(): void
+    {
+        foreach (['tokens', 'react', 'vue'] as $name) {
+            $this->assertTrue($this->json("packages/{$name}/package.json")['preferUnplugged'] ?? false, "@neura-kit/{$name}");
+        }
+    }
+
+    public function test_the_root_is_never_published(): void
+    {
+        $this->assertTrue($this->json('package.json')['private'] ?? false);
+    }
+
     public function test_the_changelog_and_the_readme_badge_have_the_version(): void
     {
         $version = $this->json('composer.json')['version'];
 
         $this->assertStringContainsString("## [{$version}]", (string) file_get_contents(self::ROOT.'/CHANGELOG.md'));
-        $this->assertStringContainsString("badge/version-{$version}-", (string) file_get_contents(self::ROOT.'/README.md'));
+        // shields.io reads one dash as the end of the text, and two as a dash.
+        $this->assertStringContainsString('badge/version-'.str_replace('-', '--', $version).'-', (string) file_get_contents(self::ROOT.'/README.md'));
     }
 
     private function json(string $path): array

@@ -7,7 +7,7 @@ import {
     layout,
     swipeOutcome,
     toastType,
-} from '../../../resources/js/features/system/toast-stack.ts';
+} from '../../../packages/laravel/resources/js/features/system/toast-stack.ts';
 
 function clock(start = 1000) {
     let time = start;
