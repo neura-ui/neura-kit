@@ -1,9 +1,9 @@
 /**
  * The day a locale's week starts on (Support\TimeGrid\Layout::localeFirstDay(), which asks ICU):
- * CLDR's table, held here so that a server and every browser say the same (Intl's own
+ * CLDR's table (edition 48), held here so that a server and every browser say the same (Intl's own
  * getWeekInfo() is missing from some of them). Monday where a region is not listed.
  */
-const SUNDAY = 'AG AS BD BR BS BT BU BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY RH SA SG SV TH TT TW UM US VE VI WS YD YE ZA ZW'.split(' ');
+const SUNDAY = 'AG AS BD BR BS BT BU BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY RH SA SG SV TH TT TW UM US VE VI WS YD YE ZA ZW'.split(' ');
 const SATURDAY = 'AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' ');
 const FRIDAY = 'MV'.split(' ');
 
