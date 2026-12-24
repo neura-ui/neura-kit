@@ -748,8 +748,14 @@ export function formMethod(method: string): { method: 'GET' | 'POST'; spoofed: b
 // packages/laravel/resources/views/neura/brand/index.blade.php
 export const BRAND_ALIGN: Record<string, string> = { center: 'justify-center', right: 'justify-end' };
 export const brandClass = (align: string) =>
-    cx('group', 'flex items-center gap-x-3', 'transition-opacity hover:opacity-80', 'text-black dark:text-white', own(BRAND_ALIGN, align, 'justify-start'), 'in-[:has([data-collapsed]_&)]:justify-center');
-export const BRAND_NAME_CLASS = 'font-semibold text-lg whitespace-nowrap transition-opacity in-[:has([data-collapsed]_&)]:hidden';
+    cx('group', 'flex items-center gap-x-3', 'transition-opacity hover:opacity-80', 'text-fg', own(BRAND_ALIGN, align, 'justify-start'), 'in-[[data-collapsed]_[data-slot=sidebar]]:justify-center');
+/** Only the sidebar folds: a brand in the header keeps its name. */
+export const BRAND_NAME_CLASS = 'font-medium text-lg tracking-heading whitespace-nowrap transition-opacity in-[[data-collapsed]_[data-slot=sidebar]]:sr-only';
+/** Without a logo, the collapsed rail shows the name's first letter. */
+export const BRAND_INITIAL_CLASS = 'hidden font-medium text-lg uppercase in-[[data-collapsed]_[data-slot=sidebar]]:block';
+export const brandInitial = (name: string): string => [...name.trim()][0] ?? '';
+/** Beside a name the image adds nothing to read: it is silent unless it was given an `alt`. */
+export const brandLogoAlt = (alt: string | undefined, named: boolean): string => (alt?.trim() ? `${alt} Logo` : named ? '' : 'Logo');
 
 // packages/laravel/resources/views/neura/bars/index.blade.php, packages/laravel/resources/views/neura/sparkline/index.blade.php
 export const BARS_GAPS: Record<string, string> = { none: 'gap-0', xs: 'gap-0.5', sm: 'gap-1.5', md: 'gap-2.5', lg: 'gap-4' };

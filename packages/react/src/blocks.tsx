@@ -1,8 +1,11 @@
 import { forwardRef, type AnchorHTMLAttributes, type FormHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import {
+    BRAND_INITIAL_CLASS,
     BRAND_NAME_CLASS,
     boxClass,
     brandClass,
+    brandInitial,
+    brandLogoAlt,
     colAttributes,
     formMethod,
     gridClass,
@@ -86,14 +89,14 @@ export interface BrandProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
     /** The logo in dark mode, in place of `logo`. */
     logoDark?: ReactNode;
     name?: ReactNode;
-    /** The image's alt, before " Logo". */
+    /** The image's alt, before " Logo"; without one, the image is silent beside a name. */
     alt?: string;
     align?: 'left' | 'center' | 'right';
 }
 
 /** Your class goes on the link and on each logo image, as in Blade. */
 export const Brand = forwardRef<HTMLAnchorElement, BrandProps>(function Brand({ href = '#', target = '_self', logo, logoLight, logoDark, name, alt = '', align = 'left', className, ...rest }, ref) {
-    const draw = (source: ReactNode) => (typeof source === 'string' ? <img src={source} alt={`${alt} Logo`} className={cx('h-8 w-auto', className)} /> : filled(source) ? source : null);
+    const draw = (source: ReactNode) => (typeof source === 'string' ? <img src={source} alt={brandLogoAlt(alt, Boolean(name))} className={cx('h-8 w-auto', className)} /> : filled(source) ? source : null);
     const light = logoLight ?? logo;
     const dark = logoDark ?? logo;
     const any = Boolean(logo || logoLight || logoDark);
@@ -105,6 +108,11 @@ export const Brand = forwardRef<HTMLAnchorElement, BrandProps>(function Brand({ 
                     {logoLight || logo ? <div className="dark:hidden">{draw(light)}</div> : null}
                     {logoDark || logo ? <div className="hidden dark:block">{draw(dark)}</div> : null}
                 </div>
+            ) : null}
+            {!any && typeof name === 'string' && name ? (
+                <span data-slot="brand-initial" aria-hidden="true" className={BRAND_INITIAL_CLASS}>
+                    {brandInitial(name)}
+                </span>
             ) : null}
             {name ? (
                 <div data-slot="brand-name" className={BRAND_NAME_CLASS}>

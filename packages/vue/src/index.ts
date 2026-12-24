@@ -161,6 +161,7 @@ export type {
 } from '../../shared/src/editor';
 export { Chart, type ChartData, type ChartDataset, type ChartHandle, type ChartInstance, type ChartOptions, type ChartType } from './chart';
 export { NeuraMap as Map, type MapDetail, type MapDrilled, type MapEvents, type MapGeoData, type MapHandle, type MapMarker, type MapSource, type MapView } from './map';
+export { NetworkMap, type NetworkCompany, type NetworkContact, type NetworkEvents, type NetworkMapHandle, type NetworkScale, type NetworkTeamMember } from './network-map';
 export { Dropzone } from './dropzone';
 export type { DropzoneFile, DropzoneResult, DropzoneUpload, DropzoneUploadOptions, DropzoneValue } from '../../shared/src/dropzone';
 export { FileManager, type FileManagerShortcut } from './file-manager';

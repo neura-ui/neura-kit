@@ -21,11 +21,11 @@ const mouse = (type, el, bubbles) => el.dispatchEvent(new window.MouseEvent(type
 // React reads mouseover and mouseout, the views mouseenter and mouseleave.
 const enter = (el) => act(async () => (mouse('mouseover', el, true), mouse('mouseenter', el, false)));
 const leave = (el) => act(async () => (mouse('mouseout', el, true), mouse('mouseleave', el, false)));
-const sidebar = (collapsed, extra = {}) =>
+const sidebar = (collapsed, extra = {}, slot = 'sidebar') =>
     h(
         'div',
         collapsed ? { 'data-collapsed': '' } : null,
-        h(Navlist, extra, h(NavlistItem, { key: 1, href: '/inbox', label: 'Inbox', icon: stand() }), h(NavlistItem, { key: 2, href: '/drafts', label: 'Drafts', icon: stand() })),
+        h('div', { 'data-slot': slot }, h(Navlist, extra, h(NavlistItem, { key: 1, href: '/inbox', label: 'Inbox', icon: stand() }), h(NavlistItem, { key: 2, href: '/drafts', label: 'Drafts', icon: stand() }))),
     );
 const boxes = (host) => [...host.querySelectorAll('div.inline-flex')];
 
@@ -229,6 +229,14 @@ test('navlist: a tooltip goes with its item, and one on its delay never comes (t
     // The skip window shuts as the tooltip goes.
     await wait(350);
     assert.equal(window.NeuraKitTooltipWarm.warm, false);
+});
+
+test('navlist: in the page beside a collapsed sidebar, a list is as it always is: no tooltip', async () => {
+    const { host } = await render(sidebar(true, {}, 'main'));
+    await enter(boxes(host)[0]);
+    await wait(300);
+    assert.equal(tips().length, 0);
+    await leave(boxes(host)[0]);
 });
 
 test('navlist: `collapsible` false, no tooltip box; the list\'s name is Navigation unless given', async () => {

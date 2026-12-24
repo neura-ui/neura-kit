@@ -247,6 +247,10 @@ export const components = {
         "color": "neutral",
         "rounded": "global"
     },
+    "network-map": {
+        "rounded": "global",
+        "shadow": "global"
+    },
     "number-field": {
         "color": "global",
         "rounded": "global",

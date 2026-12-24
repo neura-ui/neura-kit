@@ -34,11 +34,11 @@ npm install @neura-kit/html@next   # brings @neura-kit/theme
 `demo.html`, in the package, is that page with every snippet on it: open it from the
 installed package, over HTTP or straight from disk.
 
-Once the packages are published, the same files will come from a CDN:
+The same files come from a CDN:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0/dist/html.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@neura-kit/html@4.0.0/dist/neura-kit.global.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0-beta.1/dist/html.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@neura-kit/html@4.0.0-beta.1/dist/neura-kit.global.js"></script>
 ```
 
 ## Short classes

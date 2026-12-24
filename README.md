@@ -54,16 +54,17 @@ The README covers a quick start. For installation steps, component props, layout
 
 The kit's icons (`<neura::icon>`) stay in Blade: the React and Vue components take icons from any set. An icon-only React or Vue `Button` needs an `aria-label` from the app: Blade names it after its Heroicon, but the packages take any icon.
 
-The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version and are not on npm yet.
+The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version. They are on npm as a beta, under the `next` tag: `npm install @neura-kit/react@next @neura-kit/theme@next`, or `yarn add`.
 
 ---
 
 ## Upgrading to 4.0
 
+- **The Laravel package moved to `packages/laravel`.** Run `php artisan neura-kit:install` again: it corrects the addresses in your Vite config, `app.css` and `app.js`. Then build your assets again.
 - **Using Livewire with the kit?** Require it yourself: `composer require livewire/livewire`. 4.0 no longer installs it.
 - **Using the kit without Livewire?** Start Alpine in `resources/js/app.js`, with five plugins: see [step 3](#3-without-livewire-start-alpine).
 - **Reading the kit's toasts from `session('notify')`?** They are a list under `neura-kit.toasts` now: read `app(\Neura\Kit\Services\ToastService::class)->pending()`.
-- Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [changelog](CHANGELOG.md) lists every change.
+- Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [upgrade guide](https://docs.neuraui.dev/getting-started/upgrade) goes step by step, and the [changelog](CHANGELOG.md) lists every change.
 
 ---
 

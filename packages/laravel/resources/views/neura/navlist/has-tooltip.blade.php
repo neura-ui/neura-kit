@@ -9,7 +9,7 @@
 
         showTooltip() {
             if (this.tooltipEl || this.showTimer) return;
-            if (!this.$data.collapsedSidebar) return;
+            if (!this.$data.collapsedSidebar || !this.$el.closest('[data-slot=sidebar]')) return;
 
             const warm = !!window.NeuraKitTooltipWarm?.warm;
             this.showTimer = setTimeout(() => {

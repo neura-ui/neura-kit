@@ -36,14 +36,6 @@ afterEach(async () => {
 });
 after(teardown);
 
-/**
- * Where the packages part from Blade on purpose. A layout not given `collapsable` does not
- * fold, but its sidebar takes Blade's default and shows a toggle, which flips a state nothing
- * shows: Blade's rail tooltips read that state and show in the open sidebar; the packages'
- * read the sidebar folded (data-collapsed) and do not.
- */
-const PARTS = { 'shell, not collapsable: toggle pressed, an icon hovered': 'tooltip' };
-
 for (const state of states) {
     test(`shell: ${state.name.replace(/^shell(, )?:?\s*/, '')}`, async () => {
         if (state.storage !== undefined) localStorage.setItem(KEY, state.storage);
@@ -52,17 +44,13 @@ for (const state of states) {
         const mine = host.firstElementChild;
         await play(mine, state.steps, { wrap: (fn) => act(fn), wait: pause });
         await pause(30);
-        const body = PARTS[state.name] === 'tooltip' ? {} : { bladeTeleported: (state.body ?? []).map(bladeRoot), teleported: teleported(document, host).map(freeze) };
+        const body = { bladeTeleported: (state.body ?? []).map(bladeRoot), teleported: teleported(document, host).map(freeze) };
         compare(bladeRoot(state.html), freeze(mine), { live: true, ...options, ...body });
         assert.equal(localStorage.getItem(KEY), state.stored, 'what it left in storage');
-        if (PARTS[state.name] === 'tooltip') {
-            assert.equal(state.body.length, 1, 'Blade shows the rail tooltip');
-            assert.equal(tips().length, 0, 'the open sidebar shows none');
-        }
     });
 }
 
-test('a page served folded hydrates without a mismatch, from its first paint; a phone unfolds it, a tablet folds it', async () => {
+test('a page served folded hydrates without a mismatch, from its first paint, on a phone and a tablet too; what is remembered stays', async () => {
     // The server's HTML from a process with no page, as a real server has none.
     const html = execFileSync(process.execPath, [fileURLToPath(new URL('./support/hydrated-trail.mjs', import.meta.url)), 'shell'], { encoding: 'utf8' });
     assert.match(html, /<script>/, 'the runtime script is served');
@@ -73,8 +61,8 @@ test('a page served folded hydrates without a mismatch, from its first paint; a 
     for (const { width, stored, script, hydrated, after: kept } of [
         { width: 1280, stored: 'true', script: { 'data-collapsed': 'true' }, hydrated: { 'data-collapsed': 'true' }, after: 'true' },
         { width: 1280, stored: 'false', script: {}, hydrated: {}, after: 'false' },
-        { width: 500, stored: 'true', script: { 'data-collapsed': 'true', 'data-in-mobile': 'true' }, hydrated: { 'data-in-mobile': 'true' }, after: 'false' },
-        { width: 900, stored: null, script: { 'data-in-tablet': 'true' }, hydrated: { 'data-in-tablet': 'true', 'data-collapsed': 'true' }, after: 'true' },
+        { width: 500, stored: 'true', script: { 'data-in-mobile': 'true' }, hydrated: { 'data-in-mobile': 'true' }, after: 'true' },
+        { width: 900, stored: null, script: { 'data-in-tablet': 'true', 'data-collapsed': 'true' }, hydrated: { 'data-in-tablet': 'true', 'data-collapsed': 'true' }, after: 'false' },
     ]) {
         localStorage.clear();
         if (stored !== null) localStorage.setItem(KEY, stored);
@@ -106,7 +94,7 @@ test('a page served folded hydrates without a mismatch, from its first paint; a 
     assert.deepEqual(errors, []);
 });
 
-test('the header layout not given collapsable still opens its drawer on a phone (Blade’s has no state at all)', async () => {
+test('the header layout not given collapsable still opens its drawer on a phone', async () => {
     media.reset({ width: 500 });
     const { Layout, LayoutHeader, Sidebar } = kit;
     const { host } = await render(h(Layout, { variant: 'with-sidebar-header' }, h(LayoutHeader, null, 'T'), h(Sidebar, null, h('a', { href: '#x' }, 'X'))));
@@ -126,7 +114,7 @@ test('the header layout not given collapsable still opens its drawer on a phone 
     assert.equal(layout.hasAttribute('data-collapsed'), false);
 });
 
-test('a sidebar that cannot fold does not fold on a touch screen (Blade’s does)', async () => {
+test('a sidebar that cannot fold does not fold on a touch screen', async () => {
     media.reset({ width: 1280, coarse: true });
     const { Layout, Sidebar } = kit;
     const { host } = await render(h(Layout, { collapsable: true }, h(Sidebar, { collapsable: false }, h('p', null, 'Menu'))));
@@ -146,6 +134,33 @@ test('a mouse click in a sidebar that folds does not fold it; a tap does', async
     const tapped = await render(h(Layout, { collapsable: true }, h(Sidebar, null, h('p', null, 'Menu'))));
     await act(async () => tapped.host.querySelector('p').click());
     assert.equal(tapped.host.firstElementChild.getAttribute('data-collapsed'), 'true', 'a finger');
+});
+
+test('a finger on a link or a control of the sidebar does only what it does: the sidebar stays as it is', async () => {
+    media.reset({ width: 900, coarse: true });
+    const { Layout, Sidebar } = kit;
+    const { host } = await render(h(Layout, { collapsable: true }, h(Sidebar, null, h('a', { href: '#x' }, 'X'), h('button', { type: 'button' }, 'B'))));
+    for (const el of ['[data-slot=sidebar] a', '[data-slot=sidebar] button']) await act(async () => host.querySelector(el).click());
+    assert.equal(host.firstElementChild.getAttribute('data-collapsed'), 'true');
+});
+
+test('Escape shuts the drawer, on a phone; the toggles say what they opened', async () => {
+    media.reset({ width: 500 });
+    const { host } = await render(CASES['layout: an app']());
+    const layout = host.firstElementChild;
+    const toggle = host.querySelector('[data-slot=header] [data-slot=sidebar-toggle]');
+    // jsdom lays nothing out: this one is the button in sight.
+    Object.defineProperty(toggle, 'offsetParent', { value: layout });
+    const escape = () => act(async () => window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' })));
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    await escape();
+    assert.ok(document.activeElement !== toggle, 'nothing to shut: the focus stays where it is');
+    await act(async () => toggle.click());
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    await escape();
+    assert.equal(layout.hasAttribute('data-sidebar-open'), false);
+    assert.ok(document.activeElement === toggle, 'the focus is back on its button');
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
 });
 
 test('the overlay fades in and out with the x-transition classes of Blade’s', async () => {

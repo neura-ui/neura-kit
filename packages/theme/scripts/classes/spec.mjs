@@ -86,7 +86,10 @@ const ICONS = "svg,[class^=icon-],[class*='_icon-']";
 const ICON = `:is(${ICONS})`;
 /** What a view aims by its data-slot, aimed by the short class as well. */
 /** In a folded sidebar only the icon shows; the text, which has no element of its own, is still read aloud. */
-const FOLDED = 'in-data-collapsed:justify-center in-data-collapsed:gap-0 in-data-collapsed:text-[0px] in-data-collapsed:leading-none';
+const RAIL = 'in-[[data-collapsed]_[data-slot=sidebar]]';
+const FOLDED = `${RAIL}:justify-center ${RAIL}:gap-0 ${RAIL}:text-[0px] ${RAIL}:leading-none`;
+/** A brand without a logo shows its first letter there. */
+const INITIAL = `${RAIL}:[&:not(:has(img,svg))]:block ${RAIL}:[&:not(:has(img,svg))]:text-center ${RAIL}:[&:not(:has(img,svg))]:first-letter:text-lg`;
 const SLOTS = { label: '.label', description: '.description', error: '.error', field: '.field', control: '.input,.textarea,.select', avatar: '.avatar', icon: ICONS };
 const slots = (classes) => classes.replace(/\[data-slot=(\w+)\](\[disabled\])?/g, (whole, slot, state = '') => (SLOTS[slot] ? `:is([data-slot=${slot}],${SLOTS[slot]})${state}` : whole));
 
@@ -346,7 +349,7 @@ const display = [
     }),
     ...each(ui.SPINNER_SPEEDS, (speed) => (speed === 'normal' ? [] : one(`spinner-${speed}`, ui.SPINNER_SPEEDS[speed]))),
 
-    ...one('brand', `${FOLDED} flex items-center gap-x-3 transition-opacity font-semibold text-lg whitespace-nowrap no-underline text-fg [&>img]:h-8 [&>img]:w-auto [&>svg]:h-8 [&>svg]:w-auto`),
+    ...one('brand', `${FOLDED} ${INITIAL} flex items-center gap-x-3 transition-opacity font-medium text-lg tracking-heading whitespace-nowrap no-underline text-fg [&>img]:h-8 [&>img]:w-auto [&>svg]:h-8 [&>svg]:w-auto`),
 ];
 
 // ─── Navigation ─────────────────────────────────────────────────────────────
@@ -357,7 +360,7 @@ const NAVLIST_SIZES = Object.keys(tokens.navlist.size);
 const item = ({ size, variant, color }) => {
     const styles = navlist.navlistItemClass({ size, variant, color }, {});
 
-    return join(current(drop(styles.className, /data-collapsed/)), styles.text, inside(`>${ICON}`, styles.icon), 'no-underline [&>:last-child:not(:first-child)[class^=badge]]:ms-auto', FOLDED, 'in-data-collapsed:[&>[class^=badge]]:hidden');
+    return join(current(drop(styles.className, /data-collapsed/)), styles.text, inside(`>${ICON}`, styles.icon), 'no-underline [&>:last-child:not(:first-child)[class^=badge]]:ms-auto', FOLDED, `${RAIL}:[&>[class^=badge]]:hidden`);
 };
 
 const navigation = [

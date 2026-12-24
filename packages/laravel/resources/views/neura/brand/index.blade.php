@@ -1,14 +1,3 @@
-@aware([
-    'href' => '#',
-    'logo' => null,
-    'logoLight' => null,
-    'logoDark' => null,
-    'name' => '',
-    'alt' => '',
-    'target' => '_self',
-    'align' => 'left', // left | center | right
-])
-
 @props([
     'href' => '#',
     'logo' => null,
@@ -24,13 +13,16 @@
     use Illuminate\Support\Arr;
 
     /**
-     * Normalize logo rendering with merged attributes
+     * Normalize logo rendering with merged attributes. Beside a name the image adds
+     * nothing to read, so it is silent unless it was given an `alt`.
      */
-    $renderLogo = function ($logo, $alt, $logoAttributes) {
+    $logoAlt = filled($alt) ? $alt.' Logo' : (filled($name) ? '' : 'Logo');
+
+    $renderLogo = function ($logo, $logoAttributes) use ($logoAlt) {
         if (is_string($logo)) {
             $logoClass = Arr::toCssClasses(['h-8 w-auto', $logoAttributes]);
 
-            return '<img src="' . e($logo) . '" alt="' . e($alt) . ' Logo" class="' . $logoClass . '">';
+            return '<img src="' . e($logo) . '" alt="' . e($logoAlt) . '" class="' . $logoClass . '">';
         }
 
         return $logo?->isNotEmpty() ? $logo : null;
@@ -52,9 +44,10 @@
             'group',
             'flex items-center gap-x-3',
             'transition-opacity hover:opacity-80',
-            'text-black dark:text-white',
+            'text-fg',
             $alignClass,
-            'in-[:has([data-collapsed]_&)]:justify-center',
+            // Only the sidebar folds: a brand in the header keeps its name.
+            'in-[[data-collapsed]_[data-slot=sidebar]]:justify-center',
         ]),
     ]) }}>
     {{-- Logo --}}
@@ -63,26 +56,32 @@
             {{-- Light --}}
             @if ($logoLight || $logo)
                 <div class="dark:hidden">
-                    {!! $renderLogo($logoLight ?? $logo, $alt, $attributes->get('class', '')) !!}
+                    {!! $renderLogo($logoLight ?? $logo, $attributes->get('class', '')) !!}
                 </div>
             @endif
 
             {{-- Dark --}}
             @if ($logoDark || $logo)
                 <div class="hidden dark:block">
-                    {!! $renderLogo($logoDark ?? $logo, $alt, $attributes->get('class', '')) !!}
+                    {!! $renderLogo($logoDark ?? $logo, $attributes->get('class', '')) !!}
                 </div>
             @endif
         </div>
+    @endif
+
+    {{-- Without a logo, the collapsed rail shows the name's first letter --}}
+    @if ($name && ! $hasAnyLogo)
+        <span data-slot="brand-initial" aria-hidden="true"
+            class="hidden font-medium text-lg uppercase in-[[data-collapsed]_[data-slot=sidebar]]:block">{{ mb_substr(trim($name), 0, 1) }}</span>
     @endif
 
     {{-- Brand name --}}
     @if ($name)
         <div data-slot="brand-name"
             class="{{ Arr::toCssClasses([
-                'font-semibold text-lg whitespace-nowrap',
+                'font-medium text-lg tracking-heading whitespace-nowrap',
                 'transition-opacity',
-                'in-[:has([data-collapsed]_&)]:hidden',
+                'in-[[data-collapsed]_[data-slot=sidebar]]:sr-only',
             ]) }}">
             {{ $name }}
         </div>

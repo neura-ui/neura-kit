@@ -38,7 +38,7 @@
         x-collapse
     @endif
     role="list"
-    class="flex flex-col {{ $gapClass }} in-[:has([data-collapsed]_&)]:items-center"
+    class="flex flex-col {{ $gapClass }} in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:items-center"
 >
     {{ $slot }}
 </ul>

@@ -713,6 +713,20 @@ class NeuraKitConfig
      * `from` zoom. Natural Earth is public domain; the URLs may point at a copy the application
      * serves itself.
      */
+    public static function networkMap(array $options = []): array
+    {
+        return self::mix([
+            'default' => [
+                'rounded' => self::GLOBAL,
+                'shadow' => self::GLOBAL,
+            ],
+            'packs' => [
+                'rounders' => Packs\Rounded::class,
+                'shadows' => Packs\Shadow::class,
+            ],
+        ], $options);
+    }
+
     public static function map(array $options = []): array
     {
         $naturalEarth = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/%s.geojson';

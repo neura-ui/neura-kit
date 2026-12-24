@@ -4,8 +4,8 @@ import { renderToString } from 'react-dom/server';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stubContext2d, stubGeo } from '../../shared/test/graph-page.mjs';
-import { composerPage, galleryPage, colorPage, phonePage, autocompletePage, calendarPage, flowPage, timePage, filtersPage, emojiPage, actionsPage, aiPage, dataPage, dialPage, mentionPage, orbPage, signaturePage, themePage, reelPage, numberPage, rulesPage, ringsPage, treePage, choicesPage, disclosurePage, fieldsPage, groupsPage, menusPage, navlistPage, page, ratingPage, datePage, recurrencePage, selectPage, commandPage, managersPage, spotlightPage, editorPage, chartPage, mapPage, tablePage, eventCalendarPage, timeGridPage } from './support/hydrated-trail.mjs';
-import { checkServerComposer, checkHydratedComposer, checkServerGallery, checkHydratedGallery, checkServerColorPicker, checkHydratedColorPicker, checkServerPhoneInput, checkHydratedPhoneInput, checkServerAutocomplete, checkHydratedAutocomplete, checkServerCalendar, checkServerFlow, checkHydratedFlow, checkHydratedCalendar, checkServerTimePicker, checkHydratedTimePicker, checkServerFilters, checkHydratedFilters, checkServerEmojis, caretAsServed, checkHydratedEmojis, checkHydratedActions, checkHydratedAi, checkHydratedData, checkHydratedRings, checkHydratedTree, checkHydratedNumberField, checkHydratedTimeDial, checkHydratedDateReel, checkHydratedMentionInput, checkHydratedThemeSwitchers, checkServerThemeSwitchers, checkHydratedOrbs, checkServerOrbs, checkHydratedSignature, checkServerSignature, checkHydratedRuleBuilder, checkHydratedRuleIdsAgain, checkServerNumberFields, checkHydratedDisclosure, checkHydratedGroups, checkHydratedNavlist, checkHydratedRating, checkServerDatePicker, checkHydratedDatePicker, checkServerRecurrence, checkHydratedRecurrence, checkServerSelect, checkHydratedSelect, checkServerCommand, checkHydratedCommand, checkServerManagers, checkHydratedManagers, checkServerSpotlight, checkHydratedSpotlight, checkServerEditor, checkHydratedEditor, checkServerChart, checkHydratedChart, checkServerMap, checkHydratedMap, checkServerTable, checkHydratedTable, loadedTable, checkServerEventCalendar, checkHydratedEventCalendar, checkServerTimeGrid, checkHydratedTimeGrid } from '../../shared/test/ssr.mjs';
+import { composerPage, galleryPage, colorPage, phonePage, autocompletePage, calendarPage, flowPage, timePage, filtersPage, emojiPage, actionsPage, aiPage, dataPage, dialPage, mentionPage, orbPage, signaturePage, themePage, reelPage, numberPage, rulesPage, ringsPage, treePage, choicesPage, disclosurePage, fieldsPage, groupsPage, menusPage, navlistPage, page, ratingPage, datePage, recurrencePage, selectPage, commandPage, managersPage, spotlightPage, editorPage, chartPage, mapPage, networkPage, tablePage, eventCalendarPage, timeGridPage } from './support/hydrated-trail.mjs';
+import { checkServerComposer, checkHydratedComposer, checkServerGallery, checkHydratedGallery, checkServerColorPicker, checkHydratedColorPicker, checkServerPhoneInput, checkHydratedPhoneInput, checkServerAutocomplete, checkHydratedAutocomplete, checkServerCalendar, checkServerFlow, checkHydratedFlow, checkHydratedCalendar, checkServerTimePicker, checkHydratedTimePicker, checkServerFilters, checkHydratedFilters, checkServerEmojis, caretAsServed, checkHydratedEmojis, checkHydratedActions, checkHydratedAi, checkHydratedData, checkHydratedRings, checkHydratedTree, checkHydratedNumberField, checkHydratedTimeDial, checkHydratedDateReel, checkHydratedMentionInput, checkHydratedThemeSwitchers, checkServerThemeSwitchers, checkHydratedOrbs, checkServerOrbs, checkHydratedSignature, checkServerSignature, checkHydratedRuleBuilder, checkHydratedRuleIdsAgain, checkServerNumberFields, checkHydratedDisclosure, checkHydratedGroups, checkHydratedNavlist, checkHydratedRating, checkServerDatePicker, checkHydratedDatePicker, checkServerRecurrence, checkHydratedRecurrence, checkServerSelect, checkHydratedSelect, checkServerCommand, checkHydratedCommand, checkServerManagers, checkHydratedManagers, checkServerSpotlight, checkHydratedSpotlight, checkServerEditor, checkHydratedEditor, checkServerChart, checkHydratedChart, checkServerMap, checkHydratedMap, checkServerNetwork, checkHydratedNetwork, checkServerTable, checkHydratedTable, loadedTable, checkServerEventCalendar, checkHydratedEventCalendar, checkServerTimeGrid, checkHydratedTimeGrid } from '../../shared/test/ssr.mjs';
 import { play, stubEditing, stubLines } from '../../shared/test/live.mjs';
 import { fixture } from '../../shared/test/markup.mjs';
 import { paste as pasteEvent } from '../../shared/test/rating.mjs';
@@ -536,6 +536,25 @@ test('the charts hydrate without a mismatch, then draw', async () => {
     await act(async () => root.unmount());
     host.remove();
     window.HTMLCanvasElement.prototype.getContext = getContext;
+});
+
+test('the network map hydrates without a mismatch, then draws', async () => {
+    const html = execFileSync(process.execPath, [fileURLToPath(new URL('./support/hydrated-trail.mjs', import.meta.url)), 'network'], { encoding: 'utf8' });
+    checkServerNetwork(html);
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    const viewport = host.querySelector('.nk-network-viewport');
+    const recovered = [];
+    let root;
+    await act(async () => {
+        root = hydrateRoot(host, networkPage(h, kit), { onRecoverableError: (error) => recovered.push(String(error)) });
+    });
+    assert.deepEqual(recovered, [], 'no hydration mismatch');
+    assert.ok(host.querySelector('.nk-network-viewport') === viewport, "the server's viewport");
+    await checkHydratedNetwork(host, { call: (fn) => act(async () => fn()) });
+    await act(async () => root.unmount());
+    host.remove();
 });
 
 test('the map hydrates without a mismatch, then draws', async () => {

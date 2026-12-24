@@ -53,8 +53,14 @@
 <div {{ $attributes->class($headerClasses) }} data-slot="header">
     <div class="{{ $containerClasses }}">
         @if($withSidebarToggle)
-            <div class="md:hidden shrink-0 -ml-1">
+            {{-- On a phone, the drawer's. --}}
+            <div class="md:hidden shrink-0 -ml-1 in-[[data-slot=layout]:not(:has([data-slot=sidebar]))]:hidden">
                 <neura::sidebar.toggle :mobile="true" />
+            </div>
+
+            {{-- Wider, the fold's, for a sidebar whose brand row does not hold it already. --}}
+            <div class="hidden shrink-0 -ml-1 md:in-[[data-slot=layout][data-collapsable]:has([data-slot=sidebar]):not(:has([data-slot=sidebar-header]_[data-slot=sidebar-toggle]))]:flex">
+                <neura::sidebar.toggle />
             </div>
         @endif
 

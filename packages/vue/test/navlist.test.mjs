@@ -23,9 +23,9 @@ const tips = () => [...document.body.querySelectorAll(':scope > [role=tooltip]')
 const mouse = (type, el) => el.dispatchEvent(new window.MouseEvent(type, { bubbles: false, cancelable: true, relatedTarget: null }));
 const enter = async (el) => (mouse('mouseenter', el), settle());
 const leave = async (el) => (mouse('mouseleave', el), settle());
-const sidebar = (collapsed, extra = {}) => () =>
+const sidebar = (collapsed, extra = {}, slot = 'sidebar') => () =>
     h('div', collapsed ? { 'data-collapsed': '' } : null, [
-        h(Navlist, extra, () => [h(NavlistItem, { href: '/inbox', label: 'Inbox', icon: stand() }), h(NavlistItem, { href: '/drafts', label: 'Drafts', icon: stand() })]),
+        h('div', { 'data-slot': slot }, [h(Navlist, extra, () => [h(NavlistItem, { href: '/inbox', label: 'Inbox', icon: stand() }), h(NavlistItem, { href: '/drafts', label: 'Drafts', icon: stand() })])]),
     ]);
 const boxes = (host) => [...host.querySelectorAll('div.inline-flex')];
 
@@ -236,6 +236,14 @@ test('navlist: a tooltip goes with its item, and one on its delay never comes (t
     // The skip window shuts as the tooltip goes.
     await wait(350);
     assert.equal(window.NeuraKitTooltipWarm.warm, false);
+});
+
+test('navlist: in the page beside a collapsed sidebar, a list is as it always is: no tooltip', async () => {
+    const { host } = await render(sidebar(true, {}, 'main'));
+    await enter(boxes(host)[0]);
+    await wait(300);
+    assert.equal(tips().length, 0);
+    await leave(boxes(host)[0]);
 });
 
 test('navlist: `collapsible` false, no tooltip box; the list\'s name is Navigation unless given', async () => {

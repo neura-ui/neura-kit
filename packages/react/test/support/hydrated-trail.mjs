@@ -1,3 +1,4 @@
+import { SERVED_NETWORK } from '../../../shared/test/networks.mjs';
 import { spotlightApp, spotlightTranscripts } from '../../../shared/test/spotlight.mjs';
 
 /**
@@ -181,6 +182,11 @@ const MAP = {
 };
 export function mapPage(h, kit) {
     return h('div', null, h(kit.Map, { ...MAP, divisions: 'states', drillDown: 'adm2', divisionsUrl: '/divisions.json' }));
+}
+
+/** The network map (shared/test/ssr.mjs checkHydratedNetwork()). */
+export function networkPage(h, kit) {
+    return h('div', null, h(kit.NetworkMap, SERVED_NETWORK));
 }
 
 /** The date reel (shared/test/ssr.mjs checkHydratedDateReel()). */
@@ -396,7 +402,7 @@ export function emojiPage(h, kit, heard = () => {}) {
     return h('div', null, h(kit.EmojiPicker, { id: 'face', name: 'message', defaultValue: 'Hello', onChange: heard }));
 }
 
-const PAGES = { menus: menusPage, fields: fieldsPage, choices: choicesPage, disclosure: disclosurePage, rating: ratingPage, navlist: navlistPage, shell: shellPage, actions: actionsPage, groups: groupsPage, ai: aiPage, data: dataPage, rings: ringsPage, tree: treePage, number: numberPage, dial: dialPage, rules: rulesPage, reel: reelPage, mention: mentionPage, theme: themePage, orb: orbPage, signature: signaturePage, composer: composerPage, gallery: galleryPage, color: colorPage, phone: phonePage, autocomplete: autocompletePage, time: timePage, calendar: calendarPage, date: datePage, recurrence: recurrencePage, select: selectPage, command: commandPage, flow: flowPage, managers: managersPage, spotlight: spotlightPage, editor: editorPage, chart: chartPage, map: mapPage, table: tablePage, 'event-calendar': eventCalendarPage, 'time-grid': timeGridPage, filters: filtersPage, emojis: emojiPage };
+const PAGES = { menus: menusPage, fields: fieldsPage, choices: choicesPage, disclosure: disclosurePage, rating: ratingPage, navlist: navlistPage, shell: shellPage, actions: actionsPage, groups: groupsPage, ai: aiPage, data: dataPage, rings: ringsPage, tree: treePage, number: numberPage, dial: dialPage, rules: rulesPage, reel: reelPage, mention: mentionPage, theme: themePage, orb: orbPage, signature: signaturePage, composer: composerPage, gallery: galleryPage, color: colorPage, phone: phonePage, autocomplete: autocompletePage, time: timePage, calendar: calendarPage, date: datePage, recurrence: recurrencePage, select: selectPage, command: commandPage, flow: flowPage, managers: managersPage, spotlight: spotlightPage, editor: editorPage, chart: chartPage, map: mapPage, network: networkPage, table: tablePage, 'event-calendar': eventCalendarPage, 'time-grid': timeGridPage, filters: filtersPage, emojis: emojiPage };
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
     const { createElement: h } = await import('react');

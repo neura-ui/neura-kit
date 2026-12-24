@@ -134,7 +134,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Choices, ported | checkbox, radio, switch | No Alpine factory to extract: the state is a boolean or a value; the classes, the group's order and the card's description id are in `shared/src/choice.ts` |
 | Disclosure, ported | accordion, tabs, timeline | The views' inline Alpine, rewritten once in `shared/src/disclosure.ts`: x-collapse's moves (`createCollapse`), the tab indicator's measure and glide (`createTabIndicator`), the panel's side; the timeline is classes only |
 | Navigation list, ported | navlist | The view's inline Alpine (the collapsed sidebar's tooltip, the group's fold) and the item's current-page test, `url()` against `url()->current()` as Laravel works them out, in `shared/src/navlist.ts` |
-| App shell, ported | layout, sidebar | The views' x-data (the folded sidebar kept as `$persist` keeps it, a tablet's fold, a phone's drawer, a touch screen's tap, the scroll to the active link) in `shared/src/layout.ts`, and the script the layout writes after it, word for word |
+| App shell, ported | layout, sidebar | The views' x-data (the folded sidebar kept as `$persist` keeps it, a tablet's fold, a phone's drawer and its Escape, a touch screen's tap, the scroll to the active link) in `shared/src/layout.ts`, and the script the layout writes after it, word for word |
 | Rating and code, ported | rating, otp | The rating's rules (`packages/laravel/resources/js/features/forms/rating`) rewritten once in `shared/src/rating.ts`: the note kept to its step, the preview, the half under the pointer, the keys, the note the server draws; the code's inline Alpine in `shared/src/otp.ts`: the boxes open to the focus, the pattern, the arrows |
 | Actions, ported | action-button, split-button, confirm-morph | Their scripts (`packages/laravel/resources/js/features/actions`) rewritten once in `shared/src/actions.ts`: the letters' morph, the width's spring, the pending, done and error faces, the menu |
 | Button groups, ported | button-group, expanding-button-group | Their scripts in `shared/src/groups.ts`: the highlight, the counters' reel and morph, the folding labels, the menu, the expanding group's widths |
@@ -161,6 +161,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Spotlight, ported | spotlight-manager | Its server and its script in one, `shared/src/spotlight.ts`: the modes, the search, the commands, the AI's answer, what a result does. The icons and the answer's formatting are the script's own (`spotlight-content.ts`) |
 | Editor, ported | editor (native), editor menubar | The script itself: its object, moved out of `native.ts` into `native-factory.ts` (and the menus' out of `menubar.ts` into `menubar-panel.ts`), run by the Blade page, React and Vue alike. `shared/src/alpine-host.ts` gives it what Alpine did (reactive fields, `$refs`, `$nextTick`, `$watch`, `$dispatch`, x-show, x-transition, x-model), `shared/src/editor-view.ts` draws the view once for both, `shared/src/editor.ts` holds what PHP served (uploads, import, export, versions, people), now functions of the app |
 | Graphs, ported | chart, map | The kit's own drawing classes, not copies: `NativeChart` and `NativeMap` import no Alpine and run as they are. `shared/src/chart.ts` and `shared/src/map.ts` work out what the views do in PHP and what their adapters do: the theme followed, new data handed over, the state, the events |
+| Graphs, written once | network-map | `NativeNetwork` draws it in the four of them; `shared/src/network-map.ts` works out what the view does in PHP. Who stands where is a pure function, `layout.ts` |
 | Files, ported | dropzone, file-manager | Their scripts (`packages/laravel/resources/js/features/forms`) in `shared/src/dropzone.ts` and `shared/src/file-manager.ts`, their members kept and held to the scripts by `tests/js/parity/file-engines.test.ts`; `shared/src/files-host.ts` gives them what Alpine did; what a file or an entry is, the filters, the tree, the lasso, the names and the uploads' list come from the scripts' own modules, the same files; `dropzoneSize()`, `dropzoneVariant()` and `fileManagerSize()` in `@neura-kit/tokens` |
 | Table, ported | table | The Livewire component (`packages/laravel/src/Components/Atoms/Table.php`) and its views in `shared/src/table-view.ts`, over the JSON of `TableData`: what is asked and what goes back to page 1, the ticked rows and "every row", the columns shown, hidden and resized, the cells edited in place; the look in `tableStyles()` of `@neura-kit/tokens` |
 | Event calendar, ported | event-calendar | Its inline Alpine rewritten once in `shared/src/event-calendar.ts`: the month's weeks, the week's and the day's hours with their overlapping events, the agenda, the line of the hour, the list behind "+ N more"; what the view works out in PHP in `eventCalendarSettings()`, and `eventCalendarSize()` in `@neura-kit/tokens` |
@@ -199,9 +200,7 @@ const { class: className } = buttonClasses({ variant: 'danger-outline', icon: 'c
 
 ## Theme CSS without Laravel (`@neura-kit/theme`)
 
-Until the packages are on npm, install the three tarballs from `npm pack` together:
-`@neura-kit/theme` depends on `@neura-kit/tokens`, and a lone tarball would look for it on
-the registry. Tested with Vite 7 and Tailwind 4.1 and 4.3, `vite build` and the dev server.
+`npm install @neura-kit/theme@next` brings `@neura-kit/tokens` with it. Tested with Vite 7 and Tailwind 4.1 and 4.3, `vite build` and the dev server.
 
 **With Tailwind 4**, import the theme after Tailwind. It brings the stock theme, the kit
 CSS, the dark variant and an `@source` on `@neura-kit/tokens`, so the token classes are generated:
@@ -280,8 +279,6 @@ Laravel route, as soon as it is imported. Without Laravel that request gets a 40
 ```bash
 npm install @neura-kit/react@next @neura-kit/theme@next
 ```
-
-Until the packages are on npm, install the four tarballs from `npm pack` together.
 
 **CSS.** With the theme's Vite plugin, nothing more: it finds `@neura-kit/react` from the
 app's root and adds its classes as a source. Without the plugin, import them yourself; or
@@ -520,8 +517,8 @@ function App() {
   compares with the page's address once mounted, so the server's HTML and the hydration
   agree. A `NavlistGroup` with `collapsable` folds its items as x-collapse folds them, its
   label a button with its turning chevron; its four looks are `default`, `compact`,
-  `separated` and `card`. In a sidebar marked `data-collapsed` (the layouts mark it so when
-  collapsed), an item shows its icon only and its label in a tooltip after the kit's
+  `separated` and `card`. In the sidebar (`data-slot="sidebar"`) of a layout marked
+  `data-collapsed`, and nowhere else on the page, an item shows its icon only and its label in a tooltip after the kit's
   tooltip delay, at once within the skip window it shares with the other tooltips; the
   sidebar is read on each hover. `collapsible` false draws no tooltip. Where it departs
   from Blade: a group's size reaches its items but its look does not (Blade's `@aware`
@@ -534,40 +531,36 @@ function App() {
   (`tabindex="-1"`; Blade's is one more tab stop, in the link); `collapsable` may change
   after mount. As in Blade, a group sits in the list's `<ul>` without an `<li>`, an item
   draws no children, the list is named "Navigation" (in English, not one of the kit's
-  strings) unless `label` names it, and once one
-  sidebar on the page is collapsed, the classes that hide an item's text and a group's label
-  hide them in every list on the page.
+  strings) unless `label` names it.
 - **App shell:** `Layout` (`with-sidebar-only`, also `sidebar` and any unknown name;
   `with-sidebar-header`, also `full`; `without-sidebar`), `LayoutHeader`, `LayoutMain`,
   `Sidebar` (its `brand` in a `SidebarBrand` row), `SidebarToggle` and `SidebarPush`, with the
   views' markup and classes; `theme` (`contrast`, `muted`, `accent`) and `accentColor` set the
-  views' class and variables. The layout keeps the views' state. On a desktop a `collapsable`
-  layout folds its sidebar to a rail (`data-collapsed`), remembered in `localStorage` under
-  `_x_collapsedSidebar` as Alpine's `$persist` keeps it, so Blade pages and React or Vue pages
-  share it; a page opened on a tablet starts folded; on a phone the sidebar is a drawer behind
-  an overlay, shut by the overlay, by a link in the sidebar (not one in a popover's trigger)
-  or by leaving the phone's width; on a touch screen a tap in a sidebar that folds (outside
-  its brand and its toggle) folds or unfolds it. `useLayout()` gives an app the state, with
+  views' class and variables. The layout keeps the views' state, in three parts. On a
+  desktop, a `collapsable` layout folds its sidebar to a rail (`data-collapsed`), and only that
+  choice is remembered, in `localStorage` under `_x_collapsedSidebar` as Alpine's `$persist`
+  keeps it, so Blade pages and React or Vue pages share it. A tablet opens folded, and
+  unfolding it lasts for the page. On a phone the sidebar of any layout, `collapsable` or not,
+  is a drawer behind an overlay, shut by the overlay, by Escape, by a link in the sidebar (not
+  one in a popover's trigger) or by leaving the phone's width; shut, its links are out of the
+  tab order. On a touch screen a tap in the empty room of a sidebar that folds folds or
+  unfolds it; a tap on a link or a control does only what it does. There is one button for all
+  this wherever there is something to open, and none elsewhere: the header's, the brand row's,
+  or, in `with-sidebar-only` on a phone, that of a bar above the page
+  (`data-slot="layout-bar"`), which goes when the page has a header or a toggle of its own.
+  Each says whether it is open (`aria-expanded`). `useLayout()` gives an app the state, with
   `toggle` and `closeSidebar`. On the server the layout writes the view's script after it,
-  word for word: run as the page is read, it marks the remembered rail and the screen before
-  the framework hydrates, so the first paint is right (a tablet's fold comes just after, as in
-  Blade, whose script does not fold); hydration does not warn (React 18 and
-  19, Vue 3.5), the components then correct what it wrote (a phone never shows the rail), and
-  the script goes. A page the framework draws itself gets no script (React never runs one,
-  Vue would). `scrollToActive` brings the active link into view once the list has marked it,
-  after mount too. Where it departs from Blade: the header layout not given `collapsable`
-  opens its drawer on a phone (Blade's has no state, so its drawer never opens); a sidebar
-  that does not fold does not fold the layout on a touch screen (Blade's `x-init` does); the
-  rail's tooltips read the folded sidebar (`data-collapsed`), so after the toggle of a
-  layout that does not fold they stay away from the open sidebar (Blade's read a state
-  nothing shows, and show); the header's `brand` and `actions` may be text (Blade's crash
-  unless they are slots); a layout without a sidebar keeps no mark of the screen (Blade's
-  keeps what its script wrote, never updated). As in Blade: a layout not given `collapsable` does not fold, and
-  its sidebar takes `collapsable` from it only when it is given (Blade's `@aware`), so the
-  brand row shows a toggle that flips a state nothing shows; the toggle is named "Toggle
-  sidebar" in English and takes a `tooltip` it does not use; the header of a layout without
-  a sidebar still draws the phone's toggle; a click in a portal from the sidebar is not the
-  sidebar's.
+  word for word: run as the page is read, it marks the rail (the remembered one, or a tablet's)
+  and the screen before the framework hydrates, so the first paint is right; hydration does
+  not warn (React 18 and 19, Vue 3.5), and the script goes. A page the framework draws itself
+  gets no script (React never runs one, Vue would). `scrollToActive` brings the active link
+  into view once the list has marked it, after mount too. Where it departs from Blade: the
+  header's `brand` and `actions` may be text (Blade's crash unless they are slots); a layout
+  without a sidebar keeps no mark of the screen (Blade's keeps what its script wrote, never
+  updated). As in Blade: a layout not given `collapsable` does not fold; the toggle is named
+  "Toggle sidebar" in English and takes a `tooltip` it does not use; a click in a portal from
+  the sidebar is not the sidebar's. In the rail a `Brand` shows its logo, or the first letter
+  of its name when it has none.
 - **Action buttons:** `ActionButton`, `SplitButton` (with `SplitButtonItem`) and
   `ConfirmMorph`, with the views' markup and classes and their scripts' motion: the label
   morphs letter by letter, the letters kept slide to their new place and the width springs;
@@ -1162,6 +1155,13 @@ function App() {
   `Map` is also the name of a JavaScript class: `import { Map as WorldMap }` keeps both.
   Where it parts from Blade, on purpose: Enter and Space work on markers and cities, new
   values leave the open popup alone, a null is no value, and `style` adds to the height.
+- **Network map:** `NetworkMap`, who knows whom: the `team` in the middle, the `groups` around it
+  with their `people`, a line for each of a person's `links` and a ring for their `strength`
+  (`strengths` gives your own scale). Hovering, focusing or pressing someone lights who they are
+  tied to; pressing a group, or `focused`, shows it alone. `onNetworkSelect`, `onNetworkFocus` and
+  `onNetworkUnfocus` (Vue: `@network-select`…) say so, from the root as well. The ref has
+  `focusOn(id)`, `showAll()`, `zoomIn()`, `zoomOut()`, `zoomTo(zoom)`, `fit()`, `zoom` and `focused`. The wheel
+  scrolls the page unless Ctrl or ⌘ is held (`scrollZoom`).
 - **Dropzone:** `Dropzone`, files picked or dropped, shown as rows or tiles with their progress.
   `upload(file, { onProgress, signal })` sends one file and resolves with what the value then
   holds: `concurrency` at once, tried again after a failure of the network, aborted when the
@@ -1281,7 +1281,7 @@ function App() {
 npm install @neura-kit/vue@next @neura-kit/theme@next
 ```
 
-Until the packages are on npm, install the four tarballs from `npm pack` together. The CSS
+The CSS
 works as for React: the theme's Vite plugin finds `@neura-kit/vue` on its own; without it,
 `@import "@neura-kit/vue/tailwind.css"`; or the compiled sheet.
 

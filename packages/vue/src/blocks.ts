@@ -1,5 +1,5 @@
 import { defineComponent, h, normalizeClass, type PropType, type VNode } from 'vue';
-import { BRAND_NAME_CLASS, boxClass, brandClass, colAttributes, formMethod, gridClass, stackClass } from '../../shared/src/classes';
+import { BRAND_INITIAL_CLASS, BRAND_NAME_CLASS, boxClass, brandClass, brandInitial, brandLogoAlt, colAttributes, formMethod, gridClass, stackClass } from '../../shared/src/classes';
 import { cx } from '../../shared/src/utils';
 import { isBlank } from './utils';
 
@@ -137,23 +137,24 @@ export const Brand = defineComponent({
         logoLight: { type: String, default: undefined },
         logoDark: { type: String, default: undefined },
         name: { type: String, default: '' },
-        /** The image's alt, before " Logo". */
+        /** The image's alt, before " Logo"; without one, the image is silent beside a name. */
         alt: { type: String, default: '' },
         align: { type: String as PropType<'left' | 'center' | 'right'>, default: 'left' },
     },
     setup(props, { slots, attrs }) {
         return () => {
             const own = normalizeClass(attrs.class);
+            const name = slots.name?.() ?? props.name;
+            const named = typeof name === 'string' ? name !== '' : !isBlank(name);
             const slot = (name: 'logo' | 'logoLight' | 'logoDark') => {
                 const content = slots[name]?.();
                 return isBlank(content) ? undefined : content;
             };
             const draw = (source: string | VNode[] | undefined) =>
-                typeof source === 'string' ? h('img', { src: source, alt: `${props.alt} Logo`, class: cx('h-8 w-auto', own) }) : (source ?? null);
+                typeof source === 'string' ? h('img', { src: source, alt: brandLogoAlt(props.alt, named), class: cx('h-8 w-auto', own) }) : (source ?? null);
             const logo = props.logo || slot('logo');
             const logoLight = props.logoLight || slot('logoLight');
             const logoDark = props.logoDark || slot('logoDark');
-            const name = slots.name?.() ?? props.name;
 
             return h('a', { href: props.href, target: props.target, ...attrs, class: cx(brandClass(props.align), own) }, [
                 logo || logoLight || logoDark
@@ -162,7 +163,10 @@ export const Brand = defineComponent({
                           logoDark || logo ? h('div', { class: 'hidden dark:block' }, [draw(logoDark ?? logo)]) : null,
                       ])
                     : null,
-                (typeof name === 'string' ? name !== '' : !isBlank(name))
+                !logo && !logoLight && !logoDark && typeof name === 'string' && name
+                    ? h('span', { 'data-slot': 'brand-initial', 'aria-hidden': 'true', class: BRAND_INITIAL_CLASS }, brandInitial(name))
+                    : null,
+                named
                     ? typeof name === 'string'
                         ? h('div', { 'data-slot': 'brand-name', class: BRAND_NAME_CLASS }, name)
                         : h('div', { 'data-slot': 'brand-name', class: BRAND_NAME_CLASS }, name)

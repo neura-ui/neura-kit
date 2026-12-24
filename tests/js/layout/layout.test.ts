@@ -45,13 +45,13 @@ for (const state of states) {
         if (!state.held) return;
         media.reset({ width: state.width, coarse: !!state.coarse });
         const store = storage(state.storage);
-        const model = createLayoutModel({ storage: store, media: (query) => window.matchMedia(query) });
         // The Blade case on the page, for the clicks the sidebar reads.
         const host = document.createElement('div');
         host.innerHTML = blade(state.case);
         document.body.append(host);
+        const folds = host.querySelector('[data-slot=layout]')!.getAttribute('data-collapsable') === 'true';
+        const model = createLayoutModel({ folds, storage: store, media: (query) => window.matchMedia(query) });
         const stop = model.start();
-        const collapsable = !host.querySelector('[data-slot=sidebar][x-init]');
         try {
             for (const step of state.steps) {
                 if (step.resize) media.resize(step.resize);
@@ -60,7 +60,7 @@ for (const state of states) {
                 assert.ok(target, `${state.name}: ${step.click}`);
                 if (target.matches('[data-slot=sidebar-toggle]')) model.toggle();
                 else if (target.matches('.bg-surface-overlay')) model.closeSidebar();
-                else sidebarClick(target, model, { collapsable, coarse: !!state.coarse });
+                else sidebarClick(target, model, { collapsable: true, coarse: !!state.coarse });
             }
             assert.deepEqual({ ...model.state }, state.held);
             assert.equal(store.items.get(LAYOUT_STORAGE_KEY) ?? null, state.stored);
@@ -73,7 +73,7 @@ for (const state of states) {
 
 test('model: the media lists it follows are let go once stopped', () => {
     media.reset({ width: 1280 });
-    const model = createLayoutModel({ storage: storage(), media: (query) => window.matchMedia(query) });
+    const model = createLayoutModel({ folds: true, storage: storage(), media: (query) => window.matchMedia(query) });
     const stop = model.start();
     const seen: unknown[] = [];
     model.subscribe((state) => seen.push(state.isMobile));
@@ -86,7 +86,7 @@ test('model: the media lists it follows are let go once stopped', () => {
 });
 
 test('model: before start it is the server markup, and it works without storage or media', () => {
-    const model = createLayoutModel({ storage: null, media: null });
+    const model = createLayoutModel({ folds: true, storage: null, media: null });
     assert.deepEqual(model.state, LAYOUT_AT_REST);
     model.start();
     assert.deepEqual(model.state, LAYOUT_AT_REST);
@@ -99,7 +99,7 @@ test('model: before start it is the server markup, and it works without storage 
 test('model: storage it cannot read or write is no folded sidebar, and no error', () => {
     media.reset({ width: 1280 });
     const broken = { getItem: () => '{oops', setItem: () => { throw new Error('full'); } };
-    const model = createLayoutModel({ storage: broken, media: (query) => window.matchMedia(query) });
+    const model = createLayoutModel({ folds: true, storage: broken, media: (query) => window.matchMedia(query) });
     model.start();
     assert.equal(model.state.collapsedSidebar, false);
     model.toggle();
@@ -108,7 +108,7 @@ test('model: storage it cannot read or write is no folded sidebar, and no error'
 
 test('model: listeners hear each change once, and only changes', () => {
     media.reset({ width: 1280 });
-    const model = createLayoutModel({ storage: storage(), media: (query) => window.matchMedia(query) });
+    const model = createLayoutModel({ folds: true, storage: storage(), media: (query) => window.matchMedia(query) });
     model.start();
     let heard = 0;
     const off = model.subscribe(() => heard++);
@@ -120,6 +120,26 @@ test('model: listeners hear each change once, and only changes', () => {
     off();
     model.toggle();
     assert.equal(heard, 1);
+});
+
+test('model: a layout that does not fold remembers nothing, but opens its drawer; one made to fold reads what was left', () => {
+    media.reset({ width: 1280 });
+    const store = storage();
+    const model = createLayoutModel({ storage: store, media: (query) => window.matchMedia(query) });
+    model.start();
+    model.toggle();
+    assert.equal(model.state.collapsedSidebar, false);
+    assert.equal(store.items.size, 0);
+    media.resize(500);
+    model.toggle();
+    assert.equal(model.state.sidebarOpen, true);
+    media.resize(1280);
+    store.items.set(LAYOUT_STORAGE_KEY, 'true');
+    model.setFolds(true);
+    assert.equal(model.state.collapsedSidebar, true);
+    model.setFolds(false);
+    assert.equal(model.state.collapsedSidebar, false);
+    assert.equal(store.items.get(LAYOUT_STORAGE_KEY), 'true', 'kept');
 });
 
 test('variants, accents', () => {
@@ -138,7 +158,7 @@ test('variants, accents', () => {
 
 test('sidebar clicks: a link in a popover trigger leaves the drawer open, Blade’s or the packages’', () => {
     media.reset({ width: 500 });
-    const model = createLayoutModel({ storage: storage(), media: (query) => window.matchMedia(query) });
+    const model = createLayoutModel({ folds: true, storage: storage(), media: (query) => window.matchMedia(query) });
     model.start();
     const host = document.createElement('div');
     host.innerHTML = '<div x-ref="popoverTrigger"><a href="#a">A</a></div><div class="mine"><a href="#b"><span>B</span></a></div><a href="#c">C</a>';
@@ -156,9 +176,9 @@ test('sidebar clicks: a link in a popover trigger leaves the drawer open, Blade�
     sidebarClick(null, model, { collapsable: true, coarse: true });
 });
 
-test('sidebar clicks: a sidebar that cannot fold never folds on a touch screen (Blade’s x-init does)', () => {
+test('sidebar clicks: a sidebar that cannot fold never folds on a touch screen', () => {
     media.reset({ width: 1280, coarse: true });
-    const model = createLayoutModel({ storage: storage(), media: (query) => window.matchMedia(query) });
+    const model = createLayoutModel({ folds: true, storage: storage(), media: (query) => window.matchMedia(query) });
     model.start();
     const host = document.createElement('div');
     host.innerHTML = '<div><p>Menu</p></div>';
@@ -172,7 +192,7 @@ test('sidebar clicks: a sidebar that cannot fold never folds on a touch screen (
 
 test('sidebar clicks: on a touch screen the brand and the toggle are not taps that fold (the toggle folds once)', () => {
     media.reset({ width: 1280, coarse: true });
-    const model = createLayoutModel({ storage: storage(), media: (query) => window.matchMedia(query) });
+    const model = createLayoutModel({ folds: true, storage: storage(), media: (query) => window.matchMedia(query) });
     model.start();
     const host = document.createElement('div');
     host.innerHTML = '<div data-slot="sidebar-header"><div data-slot="sidebar-brand"><span>Acme</span></div><button data-slot="sidebar-toggle"><svg></svg></button></div><p>Menu</p>';

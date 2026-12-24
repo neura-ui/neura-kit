@@ -26,109 +26,59 @@
 <div
     {{ $attributes->merge(['class' => $sidebarClasses]) }}
     data-slot="sidebar"
-    @if ($collapsable || $scrollToActive)
-        x-data="{
-            collapsable: @js($collapsable),
-            scrollToActive: @js($scrollToActive),
-            get isMobile() {
-                const layoutEl = this.$el.closest('[data-slot=layout]');
-                return layoutEl ? Alpine.$data(layoutEl)?.isMobile ?? false : false;
-            },
-            closeSidebar() {
-                const layoutEl = this.$el.closest('[data-slot=layout]');
-                if (layoutEl && Alpine.$data(layoutEl)?.closeSidebar) {
-                    Alpine.$data(layoutEl).closeSidebar();
-                }
-            },
-            init() {
-                @if ($collapsable)
-                    if(window.matchMedia('(pointer: coarse)').matches) {
-                        $el.addEventListener('click', (event) => {
-                            // Don't toggle if clicking brand area
-                            if(event.target.closest('[data-slot=sidebar-brand]')) {
-                                return;
-                            }
+    x-data="{
+        press(event) {
+            const el = this.$root.closest('[data-slot=layout]');
+            const layout = el ? Alpine.$data(el) : null;
+            if (!layout?.toggle) return;
 
-                            // Don't toggle if clicking the toggle button
-                            if(event.target.closest('[data-slot=sidebar-toggle]')) {
-                                return;
-                            }
+            // On a phone, following a link shuts the drawer.
+            if (layout.isMobile) {
+                if (event.target.closest('a') && !event.target.closest('[x-ref=popoverTrigger]')) layout.closeSidebar?.();
+                return;
+            }
 
-                            // Don't toggle on mobile (uses overlay mode)
-                            if($data.isMobile) {
-                                return;
-                            }
+            // On a touch screen, the empty room folds and unfolds: never a link, a control or the brand.
+            if (
+                @js((bool) $collapsable)
+                && window.matchMedia('(pointer: coarse)').matches
+                && !event.target.closest('a, button, input, select, textarea, label, summary, [role=button], [data-slot=sidebar-brand]')
+            ) {
+                layout.toggle();
+            }
+        },
 
-                            // Toggle collapse state
-                            toggle();
-                        });
+        init() {
+            // On the element itself: a click in a teleported menu is not the sidebar's.
+            this.$el.addEventListener('click', (event) => this.press(event));
+
+            @if ($scrollToActive)
+                this.$nextTick(() => {
+                    const link = this.$el.querySelector('[data-active-link]');
+                    if (!link) return;
+
+                    // The nearest box that actually scrolls: the content
+                    // column, or the app's own scroller inside it.
+                    let scroller = link.parentElement;
+                    while (scroller && this.$el.contains(scroller)) {
+                        const overflow = getComputedStyle(scroller).overflowY;
+                        if ((overflow === 'auto' || overflow === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
+                        scroller = scroller.parentElement;
                     }
-                @endif
+                    if (!scroller || !this.$el.contains(scroller)) return;
 
-                @if ($scrollToActive)
-                    this.$nextTick(() => {
-                        const link = this.$el.querySelector('[data-active-link]');
-                        if (!link) return;
+                    const box = scroller.getBoundingClientRect();
+                    const rect = link.getBoundingClientRect();
 
-                        // The nearest box that actually scrolls: the content
-                        // column, or the app's own scroller inside it.
-                        let scroller = link.parentElement;
-                        while (scroller && this.$el.contains(scroller)) {
-                            const overflow = getComputedStyle(scroller).overflowY;
-                            if ((overflow === 'auto' || overflow === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
-                            scroller = scroller.parentElement;
-                        }
-                        if (!scroller || !this.$el.contains(scroller)) return;
+                    // Leave it alone when it is already fully visible.
+                    if (rect.top >= box.top && rect.bottom <= box.bottom) return;
 
-                        const box = scroller.getBoundingClientRect();
-                        const rect = link.getBoundingClientRect();
-
-                        // Leave it alone when it is already fully visible.
-                        if (rect.top >= box.top && rect.bottom <= box.bottom) return;
-
-                        // Bring it near the top, with a little room above.
-                        scroller.scrollTop = Math.max(0, scroller.scrollTop + rect.top - box.top - 20);
-                    });
-                @endif
-
-                $el.addEventListener('click', (event) => {
-                    if (event.target.closest('a') && this.isMobile && !event.target.closest('[x-ref=popoverTrigger]')) {
-                        this.closeSidebar();
-                    }
+                    // Bring it near the top, with a little room above.
+                    scroller.scrollTop = Math.max(0, scroller.scrollTop + rect.top - box.top - 20);
                 });
-            }
-        }"
-    @else
-    x-init="
-        if(window.matchMedia('(pointer: coarse)').matches) {
-            $el.addEventListener('click', (event) => {
-                // Don't toggle if clicking brand area
-                if(event.target.closest('[data-slot=sidebar-brand]')) {
-                    return;
-                }
-
-                // Don't toggle if clicking the toggle button
-                if(event.target.closest('[data-slot=sidebar-toggle]')) {
-                    return;
-                }
-
-                // Don't toggle on mobile (uses overlay mode)
-                if($data.isMobile) {
-                    return;
-                }
-
-                // Toggle collapse state
-                toggle();
-            });
+            @endif
         }
-
-        $el.addEventListener('click', (event) => {
-            if (event.target.closest('a') && $data.isMobile && $data.closeSidebar && !event.target.closest('[x-ref=popoverTrigger]')) {
-                $data.closeSidebar();
-            }
-        });
-    "
-    @endif
+    }"
 >
     @if ($hasBrand && $stickyHeader)
         <neura::sidebar.brand :collapsable="$collapsable">{{ $brand }}</neura::sidebar.brand>

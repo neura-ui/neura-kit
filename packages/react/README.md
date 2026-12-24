@@ -154,6 +154,9 @@ itself: 57 KB for `Button` alone, 98 KB for `Table`, 137 KB for `Editor`.
 - **Chart, map:** `Chart`, seven kinds of chart on a canvas from `{ labels, datasets }`; `Map`, a
   world, a country or its regions from open data, coloured by `values`, with `markers` and
   `onMapFeatureClick` (`import { Map as WorldMap }` keeps JavaScript's own `Map`).
+- **Network map:** `NetworkMap`, who knows whom: the `team` in the middle, the `groups` around it
+  with their people, a line for each of their `links`, a ring for the `strength`. Pressing a
+  group shows it alone; `onNetworkSelect` says what was pressed.
 - **Dropzone:** `Dropzone`, files picked or dropped, sent by your `upload` function with their
   progress; `value` and `onChange` hold what it resolved with, or the files without it.
 - **File manager:** `FileManager`, files and folders in a list or a grid; `items` is the tree,

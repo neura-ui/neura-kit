@@ -41,8 +41,8 @@
     class="
         flex flex-col {{ $gapClass }}
         ml-2 rtl:mr-2
-        in-[:has([data-collapsed]_&)]:ml-0
-        in-[:has([data-collapsed]_&)]:items-center
+        in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:ml-0
+        in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:items-center
     "
 >
     {{ $slot }}

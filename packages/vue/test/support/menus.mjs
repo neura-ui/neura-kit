@@ -11,7 +11,7 @@ export function menuCases(C, h, stand) {
     // The sidebar the layouts mark data-collapsed when it is collapsed.
     const sidebar = (collapsed) =>
         h('div', collapsed ? { 'data-collapsed': '' } : null, [
-            h(C.Navlist, { currentUrl: 'http://localhost' }, () => [h(C.NavlistItem, { href: '/inbox', label: 'Inbox', icon: stand(), badge: '3' }), h(C.NavlistItem, { href: '/drafts', label: 'Drafts', icon: stand() })]),
+            h('div', { 'data-slot': 'sidebar' }, [h(C.Navlist, { currentUrl: 'http://localhost' }, () => [h(C.NavlistItem, { href: '/inbox', label: 'Inbox', icon: stand(), badge: '3' }), h(C.NavlistItem, { href: '/drafts', label: 'Drafts', icon: stand() })])]),
         ]);
 
     return {

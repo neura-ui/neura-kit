@@ -175,6 +175,7 @@ export const REGISTRY: Record<string, Entry> = {
     flow: { load: () => import('../../../vue/src/flow'), name: 'Flow', names: true },
     chart: { load: () => import('../../../vue/src/chart'), name: 'Chart', data: 'data' },
     map: { load: () => import('../../../vue/src/map'), name: 'NeuraMap', data: 'markers' },
+    'network-map': { load: () => import('../../../vue/src/network-map'), name: 'NetworkMap', data: 'groups' },
     bars: { load: charts, name: 'Bars', data: 'data' },
     sparkline: { load: charts, name: 'Sparkline', data: 'data' },
     'contribution-graph': { load: charts, name: 'ContributionGraph', data: 'data' },

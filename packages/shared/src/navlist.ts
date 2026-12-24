@@ -9,12 +9,12 @@ import { cx, phpTruthy } from './utils';
  * works them out.
  */
 
-export const NAVLIST_CLASS = 'flex flex-col w-full [:has([data-collapsed]_&)_&]:items-center gap-y-1 py-1 px-2';
+export const NAVLIST_CLASS = 'flex flex-col w-full [:has([data-collapsed]_[data-slot=sidebar]_&)_&]:items-center gap-y-1 py-1 px-2';
 export const NAVLIST_LIST_CLASS = 'flex flex-col w-full gap-y-1';
 export const NAVLIST_SEPARATOR_CLASS = 'px-2 py-1.5';
 /** The text after an item's icon; hidden in a collapsed sidebar. */
-export const NAVLIST_TEXT_CLASS = 'flex-1 in-[:has([data-collapsed]_&)]:hidden';
-export const NAVLIST_BADGE_CLASS = 'ml-auto in-[:has([data-collapsed]_&)]:hidden';
+export const NAVLIST_TEXT_CLASS = 'flex-1 in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden';
+export const NAVLIST_BADGE_CLASS = 'ml-auto in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden';
 /** has-tooltip's box around an item's icon, where a collapsed sidebar shows the label. */
 export const NAVLIST_TIP_BOX_CLASS = 'inline-flex';
 
@@ -50,7 +50,7 @@ export function navlistItemClass({ size, variant, color }: NavlistItemLook, conf
             'transition-colors duration-fast ease-standard',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1',
             !colored && '[&_[data-slot=icon]]:text-fg-muted data-active-link:[&_[data-slot=icon]]:text-fg',
-            '[:has([data-collapsed]_&)_&]:justify-center',
+            '[:has([data-collapsed]_[data-slot=sidebar]_&)_&]:justify-center',
             !colored && name === 'rail' && 'relative z-0',
             ...(colored ? colors : navlistVariant(name, config)),
         ),
@@ -64,13 +64,13 @@ export const navlistItemLabel = (label: unknown, badge: unknown) => `${label ?? 
 export const navlistGroupClass = (variant: string) => (variant === 'separated' ? 'flex flex-col gap-y-1 mt-4 first:mt-0' : 'flex flex-col gap-y-1 mt-3 first:mt-0');
 
 export const NAVLIST_GROUP_CARD_CLASS = 'flex flex-col gap-y-1 rounded-lg border border-edge/70 bg-surface-inset/80 p-1.5';
-export const NAVLIST_GROUP_LABEL_BOX_CLASS = 'in-[:has([data-collapsed]_&)]:hidden';
+export const NAVLIST_GROUP_LABEL_BOX_CLASS = 'in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden';
 
 /** The group's list of items, by its look and size: the compact look indents it. */
 export function navlistGroupListClass(variant: string, size: string) {
     const gap = size === 'lg' ? 'gap-y-2' : 'gap-y-1';
 
-    return cx('flex flex-col', gap, variant === 'compact' && 'ml-2 rtl:mr-2 in-[:has([data-collapsed]_&)]:ml-0', 'in-[:has([data-collapsed]_&)]:items-center');
+    return cx('flex flex-col', gap, variant === 'compact' && 'ml-2 rtl:mr-2 in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:ml-0', 'in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:items-center');
 }
 
 /** A list no longer foldable shows its items again: what a fold left on it, taken off. */
@@ -279,7 +279,7 @@ export function navlistActive(href: string | null | undefined, pattern: string |
 export function createNavlistTip(box: HTMLElement, label: () => string) {
     let tip: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const collapsed = () => box.closest('[data-collapsed]') !== null;
+    const collapsed = () => box.closest('[data-collapsed] [data-slot=sidebar]') !== null;
 
     const mount = () => {
         if (tip || !collapsed()) return;

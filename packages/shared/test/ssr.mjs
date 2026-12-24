@@ -1128,6 +1128,30 @@ export function checkServerMap(html) {
     assert.deepEqual([...root.querySelectorAll('.nk-map-back, .nk-map-status')].map((el) => /display:\s?none/.test(el.getAttribute('style'))), [true, true], 'hidden, as Blade cloaks them');
 }
 
+/** The network map, as a server renders it: its frame, its bars, an empty viewport; no window. */
+export function checkServerNetwork(html) {
+    const host = document.createElement('template');
+    host.innerHTML = html;
+    const root = host.content.querySelector('[data-nk-network]');
+    assert.equal(root.className, 'nk-network border border-edge rounded-lg shadow-sm');
+    assert.match(root.getAttribute('style'), /^height:\s?320px;?$/);
+    const viewport = root.querySelector('.nk-network-viewport');
+    assert.equal(viewport.childNodes.length, 0, 'drawn in the browser');
+    assert.deepEqual(['tabindex', 'role', 'aria-label', 'style'].map((name) => viewport.getAttribute(name)), ['0', 'region', 'Network map', null]);
+    assert.deepEqual([...root.querySelectorAll('.nk-network-control')].map((el) => el.getAttribute('aria-label')), ['Zoom out', 'Zoom in', 'Show everything']);
+    assert.deepEqual([...root.querySelectorAll('.nk-network-legend li')].map((el) => el.textContent), ['Strong', 'Good', 'Weak', 'Cold', 'Your team']);
+    assert.match(root.querySelector('.nk-network-back').getAttribute('style'), /display:\s?none/, 'hidden, as Blade cloaks it');
+}
+
+/** Taken over by the client: the server's viewport, drawn in; then a group is shown alone. */
+export async function checkHydratedNetwork(host, { call }) {
+    const viewport = host.querySelector('.nk-network-viewport');
+    assert.deepEqual([...viewport.querySelectorAll('.nk-network-node')].map((el) => el.dataset.key), ['member:a', 'group:g', 'person:g:p', 'group:h']);
+    await call(() => viewport.querySelector('[data-key="group:g"]').click());
+    assert.equal(viewport.querySelector('[data-key="group:g"]').getAttribute('aria-pressed'), 'true');
+    assert.ok(viewport.querySelector('[data-key="group:h"]').hasAttribute('inert'));
+}
+
 /** Taken over by the client: the server's viewport, drawn in; then a button works. */
 export async function checkHydratedMap(host, { call, until }) {
     const viewport = host.querySelector('.nk-map-viewport');

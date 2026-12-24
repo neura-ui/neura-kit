@@ -131,6 +131,7 @@ export const NAMES: Record<string, string> = {
     flow: '',
     chart: 'minimal',
     map: '',
+    'network-map': '',
     bars: '',
     sparkline: '',
     'contribution-graph': '',

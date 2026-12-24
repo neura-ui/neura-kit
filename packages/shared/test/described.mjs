@@ -479,6 +479,10 @@ function adapted(entry, icon) {
     if (entry.component === 'sparkline') return { props, options: { svg: 'exact', ids: /nk-spark-[\w-]+/g } };
     if (entry.component === 'file-diff') return { props, options: { svg: 'exact' } };
     if (entry.component === 'map') return { props, options: mapCaseOptions(props) };
+    // The people, and the way back from the group shown alone, are its script's: the live states (tests/fixtures/network-states.json).
+    // React takes no style written as a string; both take an object.
+    if (entry.component === 'network-map' && typeof props.style === 'string') props.style = styleMap(props.style);
+    if (entry.component === 'network-map') return { props, options: { svg: 'exact', bladeOnly: { root: ['data-network'] }, drawnInto: '.nk-network-viewport', ownAt: { 'root > div.nk-network-viewport[0]': ['style', 'data-far', 'data-focused'] } } };
     if (entry.component === 'chart') return { props, options: chartCaseOptions(props) };
     // The AI widgets' svgs are the views' own: compared exactly. What their templates draw
     // once Alpine runs is left to the live states (tests/fixtures/ai-states.json).
@@ -555,7 +559,7 @@ export function navlistOptions(entry) {
     return options;
 }
 function navlistFold(variant) {
-    const box = 'div.in-[:has([data-collapsed]_&)]:hidden[0] > button.[0]';
+    const box = 'div.in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden[0] > button.[0]';
     const button = variant === 'separated' ? `root > div.pb-2[0] > ${box}` : variant === 'card' ? `root > div.flex[0] > ${box}` : `root > ${box}`;
     const chevron = variant === 'compact' ? 'size-3' : 'size-3.5';
 

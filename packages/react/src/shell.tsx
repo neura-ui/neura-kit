@@ -13,8 +13,11 @@ import {
 } from 'react';
 import {
     LAYOUT_AT_REST,
+    LAYOUT_BAR_CLASS,
+    LAYOUT_BAR_TOGGLE_CLASS,
     LAYOUT_HEADER_ACTIONS_CLASS,
     LAYOUT_HEADER_BRAND_CLASS,
+    LAYOUT_HEADER_FOLD_CLASS,
     LAYOUT_HEADER_TOGGLE_CLASS,
     LAYOUT_MAIN_CLASS,
     LAYOUT_OVERLAY_CLASSES,
@@ -29,6 +32,7 @@ import {
     applyLayoutAttributes,
     coarsePointer,
     createLayoutModel,
+    dismissOnEscape,
     layoutAccentStyle,
     layoutClass,
     layoutHeaderBodyClass,
@@ -40,6 +44,7 @@ import {
     sidebarBrandClass,
     sidebarClick,
     sidebarContentClass,
+    sidebarExpanded,
     type LayoutAccent,
     type LayoutModel,
     type LayoutState,
@@ -99,19 +104,22 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
     const drawer = kind !== 'without-sidebar';
     const folds = drawer && !!collapsable;
     const root = useRef<HTMLDivElement | null>(null);
-    const [model] = useState(() => createLayoutModel());
+    const [model] = useState(() => createLayoutModel({ folds }));
     const [state, setState] = useState<LayoutState>(LAYOUT_AT_REST);
 
+    useIsomorphicLayoutEffect(() => model.setFolds(folds), [model, folds]);
     // The page read before the first paint: what the server's script already showed.
     useIsomorphicLayoutEffect(() => {
         if (!drawer) return;
         const off = model.subscribe(setState);
         const stop = model.start();
+        const deaf = root.current ? dismissOnEscape(root.current, model) : null;
         setState(model.state);
 
         return () => {
             off();
             stop();
+            deaf?.();
         };
     }, [drawer, model]);
     // The state's attributes are the shell's to write, not React's: the server's script may
@@ -129,7 +137,14 @@ export const Layout = forwardRef<HTMLDivElement, LayoutProps>(function Layout({ 
 
     return (
         <ShellContext.Provider value={shell}>
-            <div {...rest} ref={mergeRefs(root, ref)} className={layoutClass(kind, theme, className)} style={merged} data-slot="layout" suppressHydrationWarning>
+            <div {...rest} ref={mergeRefs(root, ref)} className={layoutClass(kind, theme, className)} style={merged} data-collapsable={folds ? 'true' : undefined} data-slot="layout" suppressHydrationWarning>
+                {kind === 'with-sidebar-only' ? (
+                    <div className={LAYOUT_BAR_CLASS} data-slot="layout-bar">
+                        <div className={LAYOUT_BAR_TOGGLE_CLASS}>
+                            <SidebarToggle mobile />
+                        </div>
+                    </div>
+                ) : null}
                 {children}
                 {drawer ? (
                     <div
@@ -151,7 +166,7 @@ export interface LayoutHeaderProps extends HTMLAttributes<HTMLDivElement> {
     brandProps?: HTMLAttributes<HTMLDivElement>;
     actions?: ReactNode;
     actionsProps?: HTMLAttributes<HTMLDivElement>;
-    /** The drawer's toggle, on a phone. */
+    /** The sidebar's toggle: the drawer's on a phone, the fold's elsewhere when the sidebar has no brand row. */
     withSidebarToggle?: boolean;
     /** The row's width: xs … 9xl, or full. */
     size?: string;
@@ -167,9 +182,14 @@ export const LayoutHeader = forwardRef<HTMLDivElement, LayoutHeaderProps>(functi
         <div {...rest} ref={ref} className={cx(layoutHeaderClass(sticky), className)} data-slot="header">
             <div className={layoutHeaderContainerClass(size, centered)}>
                 {withSidebarToggle ? (
-                    <div className={LAYOUT_HEADER_TOGGLE_CLASS}>
-                        <SidebarToggle mobile />
-                    </div>
+                    <>
+                        <div className={LAYOUT_HEADER_TOGGLE_CLASS}>
+                            <SidebarToggle mobile />
+                        </div>
+                        <div className={LAYOUT_HEADER_FOLD_CLASS}>
+                            <SidebarToggle />
+                        </div>
+                    </>
                 ) : null}
                 {filled(brand) ? (
                     <div data-slot="header-brand" {...brandProps} className={cx(LAYOUT_HEADER_BRAND_CLASS, brandProps?.className)}>
@@ -217,8 +237,7 @@ export const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(function Sidebar
     useEffect(() => {
         const el = root.current;
         if (!el) return;
-        const coarse = coarsePointer();
-        const click = (event: MouseEvent) => sidebarClick(event.target, model, { collapsable: folds, coarse });
+        const click = (event: MouseEvent) => sidebarClick(event.target, model, { collapsable: folds, coarse: coarsePointer() });
         el.addEventListener('click', click);
 
         return () => el.removeEventListener('click', click);
@@ -271,6 +290,7 @@ export const SidebarToggle = forwardRef<HTMLButtonElement, SidebarToggleProps>(f
         <button
             type="button"
             aria-label={SIDEBAR_TOGGLE_LABEL}
+            aria-expanded={sidebarExpanded(shell?.state)}
             {...rest}
             ref={ref}
             className={cx(mobile ? SIDEBAR_TOGGLE_MOBILE_CLASS : SIDEBAR_TOGGLE_CLASS, className)}

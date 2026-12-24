@@ -82,8 +82,8 @@ class MarkupFixturesTest extends TestCase
             'icon stack: badge' => '<x-neura::icon-stack color="primary">7<x-slot:badge><span>New</span></x-slot:badge></x-neura::icon-stack>',
             ...self::calloutVariants(),
             // A collapsed sidebar, as the layouts mark it: the icons show their label in a tooltip.
-            'navlist: in a collapsed sidebar' => '<div x-data="{ collapsedSidebar: true }" data-collapsed><x-neura::navlist><x-neura::navlist.item href="/inbox" label="Inbox" icon="inbox" badge="3" /><x-neura::navlist.item href="/drafts" label="Drafts" icon="pencil" /></x-neura::navlist></div>',
-            'navlist: in an open sidebar' => '<div x-data="{ collapsedSidebar: false }"><x-neura::navlist><x-neura::navlist.item href="/inbox" label="Inbox" icon="inbox" badge="3" /><x-neura::navlist.item href="/drafts" label="Drafts" icon="pencil" /></x-neura::navlist></div>',
+            'navlist: in a collapsed sidebar' => '<div x-data="{ collapsedSidebar: true }" data-collapsed><div data-slot="sidebar"><x-neura::navlist><x-neura::navlist.item href="/inbox" label="Inbox" icon="inbox" badge="3" /><x-neura::navlist.item href="/drafts" label="Drafts" icon="pencil" /></x-neura::navlist></div></div>',
+            'navlist: in an open sidebar' => '<div x-data="{ collapsedSidebar: false }"><div data-slot="sidebar"><x-neura::navlist><x-neura::navlist.item href="/inbox" label="Inbox" icon="inbox" badge="3" /><x-neura::navlist.item href="/drafts" label="Drafts" icon="pencil" /></x-neura::navlist></div></div>',
             'layout: default' => '<x-neura::layout>Hi</x-neura::layout>',
             'layout: collapsable' => '<x-neura::layout collapsable>Hi</x-neura::layout>',
             'layout: not collapsable' => '<x-neura::layout :collapsable="false">Hi</x-neura::layout>',
@@ -605,7 +605,7 @@ class MarkupFixturesTest extends TestCase
             $cases["spinner: {$variant}, size 3xl"] = ['spinner', ['variant' => $variant, 'size' => '3xl']];
         }
 
-        return [...$cases, ...self::blocks(), ...self::charts(), ...self::tooltips(), ...self::trails(), ...self::floating(), ...self::menus(), ...self::fields(), ...self::choices(), ...self::disclosure(), ...self::ratings(), ...self::navlists(), ...self::nativeCharts(), ...self::maps()];
+        return [...$cases, ...self::blocks(), ...self::charts(), ...self::tooltips(), ...self::trails(), ...self::floating(), ...self::menus(), ...self::fields(), ...self::choices(), ...self::disclosure(), ...self::ratings(), ...self::navlists(), ...self::nativeCharts(), ...self::maps(), ...self::networks()];
     }
 
     /** The accordion, the tabs and the timeline, with their parts. */
@@ -2594,6 +2594,44 @@ class MarkupFixturesTest extends TestCase
             'map: no controls, minimal' => ['map', [...$own, 'controls' => false, 'variant' => 'minimal', 'height' => '20rem', 'label' => 'Our offices']],
             'map: its attributes' => ['map', [...$own, 'id' => 'offices', 'data-test' => 'map', 'class' => 'w-96']],
             'map: its style' => ['map', [...$own, 'style' => 'margin: 4px', 'height' => '320px']],
+        ];
+    }
+
+    /**
+     * The network map (<neura::network-map>): its frame, its bars and the empty viewport its script
+     * draws in (the live states: tests/fixtures/network-states.json).
+     */
+    private static function networks(): array
+    {
+        $team = [
+            ['id' => 'ines', 'name' => 'Inès Roche'],
+            ['id' => 2, 'name' => 'Tom Adler', 'short' => 'T. A.', 'color' => 'success', 'avatar' => ''],
+            ['id' => 'mina', 'name' => 'Mina', 'avatar' => 'https://img.test/mina.png', 'color' => '#7c3aed'],
+        ];
+        $groups = [
+            ['id' => 'blue', 'name' => 'Blue Works', 'logo' => 'https://img.test/blue.svg', 'people' => [
+                ['id' => 'ada', 'name' => 'Ada Berg', 'role' => 'CEO', 'strength' => 'strong', 'note' => 'Met last week', 'links' => ['ines', 2]],
+                ['id' => 'noe', 'name' => 'Noé Costa', 'role' => 'Buyer', 'strength' => 'weak', 'links' => ['ines', 'ines', 'nobody']],
+                ['id' => 'lina', 'name' => 'Lina', 'strength' => 'unknown', 'links' => ['mina']],
+            ]],
+            ['id' => 7, 'name' => 'North Bank', 'color' => 'orange-600', 'people' => [
+                ['id' => 'ada', 'name' => 'Omar Diallo', 'strength' => 'cold', 'links' => [2]],
+            ]],
+            ['id' => 'quiet', 'name' => 'Quiet Labs'],
+        ];
+        $own = ['team' => $team, 'groups' => $groups];
+
+        return [
+            'network map: default' => ['network-map', []],
+            'network map: a team, its groups' => ['network-map', $own],
+            'network map: one group alone' => ['network-map', [...$own, 'focused' => 'blue', 'height' => '400px']],
+            'network map: a group that is not there' => ['network-map', [...$own, 'focused' => 'nope']],
+            'network map: its own strengths' => ['network-map', [...$own, 'strengths' => [['id' => 'strong', 'label' => 'Client', 'color' => 'success'], ['id' => 'weak', 'label' => 'Prospect', 'color' => 'orange-600'], ['id' => 'cold', 'color' => '#123456'], ['id' => 1, 'label' => 'None']], 'teamLabel' => 'Sales']],
+            'network map: no bars, minimal' => ['network-map', [...$own, 'controls' => false, 'legend' => false, 'variant' => 'minimal', 'height' => '20rem', 'label' => 'Our contacts']],
+            'network map: its zooms' => ['network-map', [...$own, 'minZoom' => 0.5, 'maxZoom' => 4, 'scrollZoom' => true, 'height' => 320]],
+            'network map: odd data' => ['network-map', ['team' => [['name' => 'No id'], ['id' => 'x']], 'groups' => [['id' => 'g', 'people' => [['id' => 'p'], ['name' => 'No id'], ['id' => '']]], ['id' => null]]]],
+            'network map: its attributes' => ['network-map', [...$own, 'id' => 'contacts', 'data-test' => 'network', 'class' => 'w-96']],
+            'network map: its style' => ['network-map', [...$own, 'style' => 'margin: 4px', 'height' => '320px']],
         ];
     }
 

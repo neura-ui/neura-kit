@@ -1,7 +1,7 @@
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanup, errors, h, kit, render, settle, teardown, until, Vue } from './support/dom.mjs';
-import { checkServerComposer, checkHydratedComposer, checkServerGallery, checkHydratedGallery, checkServerColorPicker, checkHydratedColorPicker, checkServerPhoneInput, checkHydratedPhoneInput, checkServerAutocomplete, checkHydratedAutocomplete, checkServerCalendar, checkServerFlow, checkHydratedFlow, checkHydratedCalendar, checkServerTimePicker, checkHydratedTimePicker, checkServerFilters, checkHydratedFilters, checkServerEmojis, caretAsServed, checkHydratedEmojis, checkHydratedActions, checkHydratedAi, checkHydratedData, checkHydratedRings, checkHydratedTree, checkHydratedNumberField, checkHydratedTimeDial, checkHydratedDateReel, checkHydratedMentionInput, checkHydratedThemeSwitchers, checkServerThemeSwitchers, checkHydratedOrbs, checkServerOrbs, checkHydratedSignature, checkServerSignature, checkHydratedRuleBuilder, checkHydratedRuleIdsAgain, checkServerNumberFields, checkHydratedDisclosure, checkHydratedGroups, checkHydratedNavlist, checkHydratedRating, checkServerDatePicker, checkHydratedDatePicker, checkServerRecurrence, checkHydratedRecurrence, checkServerSelect, checkHydratedSelect, checkServerCommand, checkHydratedCommand, checkServerManagers, checkHydratedManagers, checkServerSpotlight, checkHydratedSpotlight, checkServerEditor, checkHydratedEditor, checkServerChart, checkHydratedChart, checkServerMap, checkHydratedMap, checkServerTable, checkHydratedTable, loadedTable, checkServerEventCalendar, checkHydratedEventCalendar, checkServerTimeGrid, checkHydratedTimeGrid } from '../../shared/test/ssr.mjs';
+import { checkServerComposer, checkHydratedComposer, checkServerGallery, checkHydratedGallery, checkServerColorPicker, checkHydratedColorPicker, checkServerPhoneInput, checkHydratedPhoneInput, checkServerAutocomplete, checkHydratedAutocomplete, checkServerCalendar, checkServerFlow, checkHydratedFlow, checkHydratedCalendar, checkServerTimePicker, checkHydratedTimePicker, checkServerFilters, checkHydratedFilters, checkServerEmojis, caretAsServed, checkHydratedEmojis, checkHydratedActions, checkHydratedAi, checkHydratedData, checkHydratedRings, checkHydratedTree, checkHydratedNumberField, checkHydratedTimeDial, checkHydratedDateReel, checkHydratedMentionInput, checkHydratedThemeSwitchers, checkServerThemeSwitchers, checkHydratedOrbs, checkServerOrbs, checkHydratedSignature, checkServerSignature, checkHydratedRuleBuilder, checkHydratedRuleIdsAgain, checkServerNumberFields, checkHydratedDisclosure, checkHydratedGroups, checkHydratedNavlist, checkHydratedRating, checkServerDatePicker, checkHydratedDatePicker, checkServerRecurrence, checkHydratedRecurrence, checkServerSelect, checkHydratedSelect, checkServerCommand, checkHydratedCommand, checkServerManagers, checkHydratedManagers, checkServerSpotlight, checkHydratedSpotlight, checkServerEditor, checkHydratedEditor, checkServerChart, checkHydratedChart, checkServerMap, checkHydratedMap, checkServerNetwork, checkHydratedNetwork, checkServerTable, checkHydratedTable, loadedTable, checkServerEventCalendar, checkHydratedEventCalendar, checkServerTimeGrid, checkHydratedTimeGrid } from '../../shared/test/ssr.mjs';
 import { play, stubEditing, stubLines } from '../../shared/test/live.mjs';
 import { actionsPage } from './support/actions.mjs';
 import { groupsPage } from './support/groups.mjs';
@@ -9,6 +9,7 @@ import { stubContext2d, stubGeo } from '../../shared/test/graph-page.mjs';
 import { composerPage, composerDefaultPage, galleryPage, colorPage, phonePage, autocompletePage, calendarPage, flowPage, timePage, filtersPage, emojiPage, aiPage, dataPage, dialPage, mentionPage, orbPage, signaturePage, themePage, reelPage, rulesPage, numberPage, ringsPage, treePage, datePage, recurrencePage, selectPage, commandPage, managersPage, spotlightPage, editorPage, chartPage, mapPage, tablePage, eventCalendarPage, timeGridPage } from './support/ai.mjs';
 import { paste as pasteEvent } from '../../shared/test/rating.mjs';
 import { fixture } from '../../shared/test/markup.mjs';
+import { SERVED_NETWORK } from '../../shared/test/networks.mjs';
 
 /** What the static components do past their markup: the avatar's image, the navbar's current page, the graph's day. */
 
@@ -782,6 +783,35 @@ test('the map hydrates without a mismatch, then draws', async () => {
     client.unmount();
     host.remove();
     window.fetch = globalThis.fetch = fetch;
+});
+
+test('the network map hydrates without a mismatch, then draws', async () => {
+    const problems = [];
+    const app = () => {
+        const made = Vue.createSSRApp({ render: () => h('div', null, [h(kit.NetworkMap, SERVED_NETWORK)]) });
+        made.config.warnHandler = (message) => problems.push(message);
+        made.config.errorHandler = (error) => problems.push(String(error));
+        return made;
+    };
+    const html = await renderToString(app());
+    checkServerNetwork(html);
+    const host = document.createElement('div');
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    const viewport = host.querySelector('.nk-network-viewport');
+    const client = app();
+    client.mount(host);
+    await settle();
+    assert.deepEqual(problems, [], 'no hydration mismatch');
+    assert.ok(host.querySelector('.nk-network-viewport') === viewport, "the server's viewport");
+    await checkHydratedNetwork(host, {
+        call: async (fn) => {
+            fn();
+            await settle();
+        },
+    });
+    client.unmount();
+    host.remove();
 });
 
 for (const [name, draw] of [['its v-model', composerPage], ['its default text', composerDefaultPage]])

@@ -188,6 +188,7 @@ const VIEWS = {
     XMarkIcon: 'modal.header',
     Chart: 'chart',
     Map: 'map',
+    NetworkMap: 'network-map',
     Filters: 'filters', EmojiPicker: 'emoji-picker',
 };
 

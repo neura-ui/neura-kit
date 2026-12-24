@@ -192,6 +192,11 @@ export const FEATURES: readonly Feature[] = [
         load: () => import('../features/data/map'),
     },
     {
+        name: 'network-map',
+        tokens: ['neuraNetworkMap'],
+        load: () => import('../features/data/network-map'),
+    },
+    {
         name: 'editor',
         tokens: ['nativeEditor'],
         load: () => import('../features/editor'),

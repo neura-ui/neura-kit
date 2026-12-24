@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`network-map`**: who knows whom. The `team` stands in the middle, the `groups` (companies, clubs, classes) around it with their people, and a curved line goes from each teammate to everyone they are in touch with; the ring around a person is the strength of the relationship. Hovering, focusing or pressing someone lights who they are tied to, and pressing a group shows it alone, with its people and the teammates who know them. It pans, zooms (by its buttons, a list, Ctrl and the wheel, or two fingers), is worked from the keyboard, and fits a phone. Whoever has no picture gets a gradient of their own, always the same for the same name. The same drawing in Blade, React (`NetworkMap`), Vue and HTML (`class="network-map"`), with no dependency
+- **Layout: a way to the menu on a phone for `with-sidebar-only`**: the layout had none, so a page without its own button could not open its sidebar. A bar above the page holds it, and hides when the page has a header or a toggle in its main pane
+- **Layout header: the fold's button**: in a layout that folds, the header holds it from 768px when the sidebar has no brand row to do so. `with-sidebar-header` had no way to fold on a desktop, nor to unfold on a tablet with a mouse
+- **Brand: the first letter of its name in the folded sidebar**, when it has no logo: the rail was empty there
+- **Layout: Escape shuts the drawer** and hands the focus back to its button, and the toggles say whether they are open (`aria-expanded`)
+
+### Changed
+- **Layout: only a fold made on a desktop is remembered.** Opening a page on a tablet, or narrowing the window, used to write over the visitor's choice. A tablet opens folded, and unfolding it lasts for that page
+- **Layout: a layout that is not `collapsable` no longer reads or writes `localStorage`**, nor shows a fold button that did nothing
+- **Brand: its name is lighter**, `font-medium` with the headings' letter spacing: at `font-semibold` with none it looked heavier than the titles and the menu beside it
+- **Brand: its text is `text-fg`**, as everything else, and follows the layout's theme: it was black on the dark sidebar of `theme="contrast"`
+- **Brand: a logo beside a name has an empty `alt`** unless it is given one (it was read as “ Logo”); alone and without one, it is “Logo”
+
+### Fixed
+- **Layout: the phone's menu button did nothing in `with-sidebar-header` without `collapsable`**: the layout had no state at all
+- **Layout header: no menu button without a sidebar**: `without-sidebar` showed one that opened nothing
+- **Sidebar: a finger on a link folded or unfolded it** on a tablet or a touch desktop. Only its empty room does now
+- **Sidebar: the folded rail could not be unfolded with the keyboard**, and the fold's button is no longer only for a pointer that hovers
+- **Sidebar: the links of a shut drawer were still reached with Tab**
+- **Brand and navlist: only the sidebar folds.** A brand in the header lost its name, and a `neura::navlist` in the page its labels, when the sidebar folded
+- **Brand: it no longer takes the `name`, `href` or `align` of the component around it**
+- **Layout: a tablet drew the sidebar open, then folded it**: it is folded from the first paint
+
 ## [4.0.0-beta.1] - Unreleased
 ### Upgrading from 3.x
 - **The Laravel package moved to `packages/laravel`**: run `php artisan neura-kit:install`, which corrects the addresses in `vite.config.js`, `resources/css/app.css` and `resources/js/app.js`. By hand, and in any other file: `vendor/neura-ui/neura-kit/resources/…` is now `vendor/neura-ui/neura-kit/packages/laravel/resources/…`, and `…/neura-kit/src/…` is `…/neura-kit/packages/laravel/src/…`. PHP classes, components, config and Artisan commands keep their names

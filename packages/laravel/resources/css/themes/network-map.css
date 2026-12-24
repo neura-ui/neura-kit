@@ -1,0 +1,541 @@
+/**
+ * Network map: who knows whom, on a light canvas of fine dots.
+ *
+ * The world is one layer, moved and scaled as a whole. What must be read at any zoom (the names,
+ * the rings, the members) is scaled back by `--nk-network-zoom`, which the script keeps.
+ */
+.nk-network {
+  --nk-network-strong: var(--color-success-500, var(--color-green-500));
+  --nk-network-good: var(--color-info-500, var(--color-sky-500));
+  --nk-network-weak: var(--color-warning-500, var(--color-amber-500));
+  --nk-network-cold: var(--nk-fg-muted);
+  --nk-network-canvas: var(--color-surface-raised);
+  --nk-network-dots: color-mix(in oklch, var(--color-fg-muted) 30%, transparent);
+  --nk-network-line: color-mix(in oklch, var(--color-fg-muted) 36%, transparent);
+  --nk-network-lit: color-mix(in oklch, var(--color-fg) 82%, var(--nk-network-canvas));
+  position: relative;
+  overflow: hidden;
+  container: nk-network / inline-size;
+  isolation: isolate;
+}
+
+/* The palette's own hues, light enough for a thin ring around a picture. */
+@supports (color: oklch(from red l c h)) {
+  .nk-network {
+    --nk-network-strong: oklch(from var(--color-success-500, var(--color-green-500)) max(l, 0.7) c h);
+    --nk-network-good: oklch(from var(--color-info-500, var(--color-sky-500)) max(l, 0.7) c h);
+    --nk-network-weak: oklch(from var(--color-warning-500, var(--color-amber-500)) max(l, 0.76) c h);
+  }
+}
+
+.dark .nk-network {
+  --nk-network-dots: color-mix(in oklch, var(--color-fg) 16%, transparent);
+  --nk-network-line: color-mix(in oklch, var(--color-fg-secondary) 34%, transparent);
+}
+
+.nk-network-viewport {
+  --nk-network-zoom: 1;
+  --nk-network-grown: 1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  background-color: var(--nk-network-canvas);
+  background-image: radial-gradient(var(--nk-network-dots) 0.9px, transparent 0.9px);
+  background-size: 18px 18px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+}
+
+.nk-network-viewport:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nk-edge-focus);
+}
+
+.nk-network-viewport.is-dragging,
+.nk-network-viewport.is-dragging .nk-network-node {
+  cursor: grabbing;
+}
+
+/* Pulled as one picture; not kept so at rest, where a zoom would leave it blurred. */
+.is-dragging > .nk-network-world {
+  will-change: transform;
+}
+
+.nk-network-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+/* Lines: from a member to everyone they are in touch with, and from a group to its people. */
+.nk-network-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nk-network-link,
+.nk-network-spoke {
+  fill: none;
+  stroke: var(--nk-network-line);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.is-lit .nk-network-link,
+.is-lit .nk-network-spoke {
+  opacity: 0.3;
+}
+
+[data-focused] .nk-network-link,
+.is-lit .nk-network-link.is-on {
+  stroke: var(--nk-network-lit);
+  stroke-width: 1.5;
+}
+
+.is-lit .nk-network-link.is-on {
+  opacity: 1;
+}
+
+.is-lit .nk-network-spoke.is-on {
+  opacity: 1;
+}
+
+/* Nodes: each stands on its own middle. */
+.nk-network-node {
+  --nk-network-face: 28px;
+  position: absolute;
+  top: calc(var(--nk-network-face) / -2);
+  left: calc(var(--nk-network-face) / -2);
+  width: var(--nk-network-face);
+  height: var(--nk-network-face);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-fg);
+  cursor: pointer;
+  outline: none;
+  transition: opacity var(--nk-duration-fast) linear, visibility var(--nk-duration-fast);
+}
+
+.nk-network-node.is-on {
+  z-index: 2;
+}
+
+.is-lit .nk-network-node:not(.is-on) {
+  opacity: 0.2;
+}
+
+.is-lit .nk-network-member:not(.is-on) {
+  opacity: 0.38;
+}
+
+.nk-network-node.is-away,
+.nk-network-link.is-away,
+.nk-network-spoke.is-away {
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The colours of a name, two lights over a ground: what a picture covers when there is one. */
+.nk-network-face {
+  --light: oklch(0.95 0.06 var(--nk-network-light, 215));
+  --deep: oklch(0.7 0.17 var(--nk-network-deep, 300));
+  --base: oklch(0.85 0.1 var(--nk-network-base, 260));
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at var(--nk-network-x, 22%) var(--nk-network-y, 18%), var(--light), transparent 62%),
+    radial-gradient(circle at calc(100% - var(--nk-network-x, 22%)) calc(100% - var(--nk-network-y, 18%)), var(--deep), transparent 72%),
+    var(--base);
+}
+
+.nk-network-face > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--color-surface-raised);
+}
+
+[data-colored] > .nk-network-face {
+  --light: color-mix(in oklab, var(--nk-network-color) 22%, white);
+  --deep: var(--nk-network-color);
+  --base: color-mix(in oklab, var(--nk-network-color) 60%, white);
+}
+
+/* A person: the ring is the strength of the relationship, as wide on screen from afar. */
+.nk-network-person > .nk-network-face {
+  --ring: calc(2px * max(1, 0.7 / var(--nk-network-zoom)));
+  box-shadow:
+    0 0 0 calc(var(--ring) * 0.75) var(--nk-network-canvas),
+    0 0 0 calc(var(--ring) * 1.75) var(--nk-network-tone, var(--color-edge));
+}
+
+/* A group: a tile, not a face. */
+.nk-network-group {
+  --nk-network-face: 28px;
+}
+
+.nk-network-group > .nk-network-face {
+  --edge: max(1, 0.7 / var(--nk-network-zoom));
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 calc(2px * var(--edge)) var(--nk-network-canvas),
+    0 0 0 calc(3px * var(--edge)) var(--color-edge),
+    0 calc(2px * var(--edge)) calc(6px * var(--edge)) rgb(0 0 0 / 0.1);
+}
+
+/* Shown alone, its frame comes between it and its name. */
+.nk-network-group[aria-pressed="true"] > .nk-network-label {
+  top: calc(100% + 12px * var(--back));
+}
+
+/* A member of the team: never smaller than can be pressed. */
+.nk-network-member {
+  --nk-network-face: 40px;
+  z-index: 1;
+}
+
+.nk-network-member > .nk-network-face {
+  scale: var(--nk-network-grown);
+  box-shadow: 0 0 0 2.5px var(--nk-network-canvas), 0 1px 5px 2px rgb(0 0 0 / 0.16);
+}
+
+/* The hovered one alone: a transition on all of them would run again at every step of a zoom. */
+.nk-network-node:hover > .nk-network-face {
+  scale: 1.08;
+  transition: scale var(--nk-duration-fast) var(--nk-ease-standard);
+}
+
+.nk-network-member:hover > .nk-network-face {
+  scale: calc(var(--nk-network-grown) * 1.08);
+}
+
+.nk-network-node:focus-visible > .nk-network-face,
+.nk-network-node[aria-pressed="true"] > .nk-network-face {
+  outline: calc(2px / var(--nk-network-zoom)) solid var(--color-fg);
+  outline-offset: calc(5px / var(--nk-network-zoom));
+}
+
+.nk-network-group[aria-pressed="true"]:not(:focus-visible) > .nk-network-face {
+  outline-color: color-mix(in oklch, var(--color-fg-muted) 62%, var(--nk-network-canvas));
+}
+
+/* Names: the same size on screen at every zoom, shown where there is room. */
+.nk-network-label {
+  --back: calc(1 / var(--nk-network-zoom));
+  position: absolute;
+  top: calc(100% + 6px * var(--back) + var(--past, 0px));
+  left: 50%;
+  display: block;
+  color: var(--color-fg-secondary);
+  font-size: var(--text-mini);
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 0;
+  scale: var(--back);
+  transform-origin: 50% 0;
+}
+
+.nk-network-node[data-named] > .nk-network-label {
+  opacity: 1;
+}
+
+.nk-network-node:not(.nk-network-member) > .nk-network-label {
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nk-network-group > .nk-network-label {
+  padding: 0 8px;
+  border: 1px solid var(--color-edge);
+  border-radius: 999px;
+  background: var(--nk-network-canvas);
+}
+
+.nk-network-node[data-side="top"] > .nk-network-label {
+  top: auto;
+  bottom: calc(100% + 6px * var(--back) + var(--past, 0px));
+  transform-origin: 50% 100%;
+}
+
+.nk-network-member > .nk-network-label {
+  top: calc(50% + 20px * var(--nk-network-grown) + 6px * var(--back));
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-fg);
+  color: var(--color-surface);
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+}
+
+.nk-network-count {
+  margin-inline-start: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.62;
+}
+
+.nk-network-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  max-width: 260px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-fg);
+  color: var(--color-surface);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.nk-network-tooltip[hidden] {
+  display: none;
+}
+
+.nk-network-tooltip-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.nk-network-tooltip-line {
+  opacity: 0.78;
+}
+
+.nk-network-tooltip .nk-network-dot {
+  margin-inline-end: 6px;
+}
+
+.nk-network-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--nk-network-tone, var(--color-fg));
+}
+
+/* The bars over the map */
+.nk-network-legend,
+.nk-network-controls,
+.nk-network-back {
+  border: 1px solid var(--color-edge);
+  background: var(--color-surface-raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px rgb(0 0 0 / 0.06);
+}
+
+.nk-network-legend {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 0.6rem;
+  color: var(--color-fg-secondary);
+  font-size: var(--text-mini);
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.nk-network-legend > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nk-network-legend-team:not(:first-child) {
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-separator);
+}
+
+.nk-network-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 0.75rem;
+  translate: -50% 0;
+}
+
+.nk-network-control {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 0.55rem;
+  color: var(--color-fg-secondary);
+  cursor: pointer;
+  transition: background var(--nk-duration-fast) linear, color var(--nk-duration-fast) linear;
+}
+
+.nk-network-control:hover {
+  background: var(--color-hover);
+  color: var(--color-fg);
+}
+
+.nk-network-control:focus-visible,
+.nk-network-back:focus-visible,
+.nk-network-zoom > select:focus-visible {
+  outline: 2px solid var(--nk-edge-focus);
+  outline-offset: 1px;
+}
+
+/* The zoom, and the ones to choose from: the browser's own list. */
+.nk-network-zoom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--color-fg-muted);
+}
+
+.nk-network-zoom > select {
+  width: 74px;
+  height: 28px;
+  padding: 0 24px 0 9px;
+  appearance: none;
+  border: 1px solid var(--color-edge);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-fg);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--nk-duration-fast) linear;
+}
+
+.nk-network-zoom > select:hover {
+  border-color: var(--color-edge-hover);
+}
+
+.nk-network-zoom option {
+  background: var(--color-surface-raised);
+  color: var(--color-fg);
+}
+
+.nk-network-zoom > svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+.nk-network-focus {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  max-width: calc(100% - 280px);
+  translate: -50% 0;
+}
+
+.nk-network-back {
+  display: inline-flex;
+  max-width: 100%;
+  height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px 0 12px;
+  border-radius: 999px;
+  color: var(--color-fg);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.nk-network-back:hover {
+  border-color: var(--color-edge-hover);
+}
+
+.nk-network-back-name {
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-network-back-hint {
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+
+.nk-network-back-hint::before {
+  content: "·" / "";
+  margin-inline-end: 5px;
+}
+
+/* A narrow frame: the legend across the top, on two lines at most, the way back under it, and the people under both. */
+@container nk-network (max-width: 559px) {
+  .nk-network-legend {
+    left: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 10px;
+    padding: 7px 10px;
+  }
+
+  .nk-network-legend > li {
+    gap: 6px;
+  }
+
+  .nk-network-legend-team:not(:first-child) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .nk-network-focus {
+    top: 68px;
+    max-width: calc(100% - 24px);
+  }
+
+  .nk-network-focus:not(:has(~ .nk-network-legend)) {
+    top: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .nk-network-control {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* 16px: less, and a phone zooms the page in on the field. */
+  .nk-network-zoom > select {
+    width: 84px;
+    height: 40px;
+    font-size: max(16px, var(--text-base));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-network-node,
+  .nk-network-node:hover > .nk-network-face {
+    transition: none;
+  }
+}

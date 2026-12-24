@@ -15,7 +15,7 @@ export function menuCases(kit, h, stand) {
         h(
             'div',
             collapsed ? { 'data-collapsed': '' } : null,
-            h(Navlist, { currentUrl: 'http://localhost' }, h(NavlistItem, { key: 1, href: '/inbox', label: 'Inbox', icon: stand(), badge: '3' }), h(NavlistItem, { key: 2, href: '/drafts', label: 'Drafts', icon: stand() })),
+            h('div', { 'data-slot': 'sidebar' }, h(Navlist, { currentUrl: 'http://localhost' }, h(NavlistItem, { key: 1, href: '/inbox', label: 'Inbox', icon: stand(), badge: '3' }), h(NavlistItem, { key: 2, href: '/drafts', label: 'Drafts', icon: stand() }))),
         );
 
     return {

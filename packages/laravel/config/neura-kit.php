@@ -167,6 +167,8 @@ return [
 
     'map' => Config::map(),
 
+    'network-map' => Config::networkMap(),
+
     'sparkline' => Config::sparkline(),
 
     'bars' => Config::bars(),

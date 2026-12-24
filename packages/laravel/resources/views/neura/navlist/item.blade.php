@@ -52,7 +52,7 @@
         'transition-colors duration-fast ease-standard',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1',
         (!$isColored ? '[&_[data-slot=icon]]:text-fg-muted data-active-link:[&_[data-slot=icon]]:text-fg' : ''),
-        '[:has([data-collapsed]_&)_&]:justify-center',
+        '[:has([data-collapsed]_[data-slot=sidebar]_&)_&]:justify-center',
         // `relative` only for rail indicator; avoid isolate/stacking so overlays (select popup) stay on top
         (!$isColored && $variant === 'rail' ? 'relative z-0' : ''),
         ...($isColored ? $colorClasses : $variantClasses),
@@ -73,12 +73,12 @@
                         ->class($iconSize)"/>
             </neura::navlist.has-tooltip>
         @endif
-        <span aria-hidden="true" class="{{ $textSize }} flex-1 in-[:has([data-collapsed]_&)]:hidden">
+        <span aria-hidden="true" class="{{ $textSize }} flex-1 in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden">
             {{ $label }}
         </span>
         @if ($badge)
             <span aria-hidden="true">
-                <neura::badge size="sm" class="ml-auto in-[:has([data-collapsed]_&)]:hidden">
+                <neura::badge size="sm" class="ml-auto in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden">
                     {{ $badge }}
                 </neura::badge>
             </span>

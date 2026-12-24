@@ -42,6 +42,8 @@ function attributes(el, live) {
         if (ALPINE.test(name)) {
             const bound = /^(?:x-bind:|:)(.+)$/.exec(name);
             if (bound && !live) dynamic.add(bound[1]);
+            // One an x-effect writes: the sidebar toggle's aria-expanded, only where there is a layout.
+            if (name === 'x-effect' && !live) for (const [, set] of value.matchAll(/setAttribute\('([\w-]+)'/g)) dynamic.add(set);
             continue;
         }
         // An empty class or style does nothing: the skeleton writes style=" " when it sets no

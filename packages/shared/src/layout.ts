@@ -25,16 +25,18 @@ const SIDEBAR_ONLY = [
     '[--header-height:4rem]',
 
     'grid items-start h-screen overflow-hidden min-h-screen text-fg',
-    'grid-cols-1 grid-rows-[1fr]',
-    "[grid-template-areas:'main']",
+    'grid-cols-1 grid-rows-[auto_1fr]',
+    "[grid-template-areas:'bar'_'main']",
 
     '[&_[data-slot=sidebar]]:fixed [&_[data-slot=sidebar]]:inset-y-0 [&_[data-slot=sidebar]]:left-0',
     '[&_[data-slot=sidebar]]:z-50 [&_[data-slot=sidebar]]:w-[var(--sidebar-width)]',
-    '[&_[data-slot=sidebar]]:transition-transform [&_[data-slot=sidebar]]:duration-standard [&_[data-slot=sidebar]]:ease-standard',
+    '[&_[data-slot=sidebar]]:transition-[translate,visibility] [&_[data-slot=sidebar]]:duration-standard [&_[data-slot=sidebar]]:ease-standard',
     '[&_[data-slot=sidebar]]:-translate-x-full',
     'data-[sidebar-open]:[&_[data-slot=sidebar]]:translate-x-0',
+    // A shut drawer is out of reach of the keyboard, not only out of sight.
+    'max-md:[&_[data-slot=sidebar]]:invisible max-md:data-[sidebar-open]:[&_[data-slot=sidebar]]:visible',
 
-    'md:grid-cols-[var(--sidebar-width)_1fr]',
+    'md:grid-cols-[var(--sidebar-width)_1fr] md:grid-rows-[1fr]',
     'md:data-[collapsed]:grid-cols-[var(--sidebar-width)_1fr]',
     "md:[grid-template-areas:'sidebar_main']",
     'md:[&_[data-slot=sidebar]]:relative md:[&_[data-slot=sidebar]]:translate-x-0',
@@ -64,9 +66,11 @@ const SIDEBAR_HEADER = [
     '[&_[data-slot=sidebar]]:fixed [&_[data-slot=sidebar]]:inset-y-0 [&_[data-slot=sidebar]]:left-0',
     '[&_[data-slot=sidebar]]:top-[var(--header-height)] [&_[data-slot=sidebar]]:h-[calc(100vh-var(--header-height))]',
     '[&_[data-slot=sidebar]]:z-40 [&_[data-slot=sidebar]]:w-[var(--sidebar-width)]',
-    '[&_[data-slot=sidebar]]:transition-transform [&_[data-slot=sidebar]]:duration-standard [&_[data-slot=sidebar]]:ease-standard',
+    '[&_[data-slot=sidebar]]:transition-[translate,visibility] [&_[data-slot=sidebar]]:duration-standard [&_[data-slot=sidebar]]:ease-standard',
     '[&_[data-slot=sidebar]]:-translate-x-full',
     'data-[sidebar-open]:[&_[data-slot=sidebar]]:translate-x-0',
+    // A shut drawer is out of reach of the keyboard, not only out of sight.
+    'max-md:[&_[data-slot=sidebar]]:invisible max-md:data-[sidebar-open]:[&_[data-slot=sidebar]]:visible',
 
     'md:grid-cols-[var(--sidebar-width)_1fr] md:grid-rows-[var(--header-height)_1fr]',
     "md:[grid-template-areas:'header_header'_'sidebar_main']",
@@ -125,6 +129,14 @@ export function layoutAccentStyle(accent: string | null | undefined): Record<str
     return { '--nk-accent-surface': colour.light, '--nk-accent-surface-dark': colour.dark, '--nk-accent-separator': colour.sep };
 }
 
+/**
+ * The sidebar-only layout's way to its drawer on a phone, unless the page brings its own (a
+ * header, or a toggle in the main pane).
+ */
+export const LAYOUT_BAR_CLASS =
+    '[grid-area:bar] flex min-h-(--header-height) items-center border-b border-separator bg-surface px-3 sm:px-6 md:hidden in-[[data-slot=layout]:is(:not(:has([data-slot=sidebar])),:has([data-slot=header],[data-slot=main]_[data-slot=sidebar-toggle]))]:hidden';
+export const LAYOUT_BAR_TOGGLE_CLASS = 'shrink-0 -ml-1';
+
 /** The dimmed page behind the open drawer, on a phone. */
 export const LAYOUT_OVERLAY_CLASSES: Record<Exclude<LayoutVariant, 'without-sidebar'>, string> = {
     'with-sidebar-only': 'fixed inset-0 bg-surface-overlay z-40 md:hidden',
@@ -143,24 +155,23 @@ export const LAYOUT_OVERLAY_FADE = {
 
 /**
  * <neura::layout.runtime>: the script Blade writes after the layout, which runs as the page
- * is read, before any framework does: it folds the sidebar the page remembers and marks a
- * phone or a tablet, so the first paint is already right. Word for word.
+ * is read, before any framework does: a drawer on a phone, folded on a tablet, as it was left
+ * on a desktop, so the first paint is already right. Word for word.
  */
 export function layoutRuntimeScript(collapsable: boolean): string {
-    // Line by line, with the view's indentation (its blank lines keep their four spaces).
+    // Line by line, with the view's indentation (its blank lines keep their spaces).
     const restore = collapsable
         ? [
-              "                            const isCollapsed = localStorage.getItem('_x_collapsedSidebar');",
-              '    ',
-              '                // Default: expanded',
-              "                if (isCollapsed === 'true') {",
+              '                            // A drawer on a phone, folded on a tablet, as it was left on a desktop.',
+              "                const folded = !mqMobile.matches && (mqTablet.matches || localStorage.getItem('_x_collapsedSidebar') === 'true');",
+              '',
+              '                if (folded) {',
               "                    layout.setAttribute('data-collapsed', 'true');",
               '                } else {',
               "                    layout.removeAttribute('data-collapsed');",
               '                }',
-              '                ',
           ]
-        : ['                '];
+        : [];
 
     return [
         '',
@@ -169,10 +180,11 @@ export function layoutRuntimeScript(collapsable: boolean): string {
         '            const layout = document.querySelector(\'[data-slot="layout"]\');',
         '            if (!layout) return;',
         '    ',
-        ...restore,
         "            const mqMobile = window.matchMedia('(max-width: 767px)');",
         "            const mqTablet = window.matchMedia('(min-width: 768px) and (max-width: 1023px)');",
-        '    ',
+        '',
+        ...restore,
+        '            ',
         '            if (mqMobile.matches) {',
         "                layout.setAttribute('data-in-mobile', 'true');",
         '            }',
@@ -196,20 +208,23 @@ export function sidebarContentClass(scrollable: boolean): string {
 }
 
 export const SIDEBAR_HEADER_CLASS =
-    'group/brand flex shrink-0 items-center justify-between gap-2 w-full min-h-(--header-height) px-4 in-data-collapsed:justify-center in-data-collapsed:px-0';
+    'group/brand relative flex shrink-0 items-center justify-between gap-2 w-full min-h-(--header-height) px-4 in-data-collapsed:justify-center in-data-collapsed:px-0';
 
 export function sidebarBrandClass(collapsable: boolean): string {
     return cx(
         'grow min-w-0 max-w-full',
         'in-data-collapsed:flex in-data-collapsed:grow-0 in-data-collapsed:justify-center',
-        'in-data-collapsed:[&_[data-slot=brand-name]]:hidden',
-        collapsable && 'in-data-collapsed:group-hover/brand:hidden',
+        'in-data-collapsed:[&_[data-slot=brand-name]]:sr-only',
+        collapsable && 'in-data-collapsed:group-hover/brand:opacity-0 in-data-collapsed:group-has-[[data-slot=sidebar-toggle]:focus-visible]/brand:opacity-0',
     );
 }
 
-/** The brand row's toggle: shown on hover, and in place of the mark once folded. */
+/**
+ * The brand row's toggle: shown on hover, to the keyboard and to a finger, and over the mark
+ * once folded. In a layout that does not fold it is only there on a phone, to shut the drawer.
+ */
 export const SIDEBAR_BRAND_TOGGLE_CLASS =
-    'opacity-0 group-hover/brand:opacity-100 focus-visible:opacity-100 transition-opacity duration-fast ease-standard in-data-collapsed:hidden in-data-collapsed:group-hover/brand:inline-flex';
+    'opacity-0 group-hover/brand:opacity-100 focus-visible:opacity-100 [[data-slot=layout]:not([data-collapsed])_&]:pointer-coarse:opacity-100 transition-opacity duration-fast ease-standard in-data-collapsed:absolute in-data-collapsed:inset-0 in-data-collapsed:m-auto md:in-[[data-slot=layout]:not([data-collapsable])]:hidden';
 
 export const SIDEBAR_TOGGLE_CLASS =
     'relative inline-flex items-center justify-center size-7 rounded-md cursor-pointer text-neutral-400 dark:text-neutral-500 hover:text-neutral-600 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/[0.06] active:bg-neutral-200 dark:active:bg-white/10 transition-all duration-fast ease-standard';
@@ -255,7 +270,10 @@ export function layoutHeaderBodyClass(direction: string): string {
     return cx('flex-1 min-w-0 overflow-hidden', flow);
 }
 
-export const LAYOUT_HEADER_TOGGLE_CLASS = 'md:hidden shrink-0 -ml-1';
+/** The header's toggles: the drawer's on a phone, and the fold's where the sidebar's brand row has none. */
+export const LAYOUT_HEADER_TOGGLE_CLASS = 'md:hidden shrink-0 -ml-1 in-[[data-slot=layout]:not(:has([data-slot=sidebar]))]:hidden';
+export const LAYOUT_HEADER_FOLD_CLASS =
+    'hidden shrink-0 -ml-1 md:in-[[data-slot=layout][data-collapsable]:has([data-slot=sidebar]):not(:has([data-slot=sidebar-header]_[data-slot=sidebar-toggle]))]:flex';
 export const LAYOUT_HEADER_BRAND_CLASS = 'flex items-center shrink-0 gap-2';
 export const LAYOUT_HEADER_ACTIONS_CLASS = 'flex items-center gap-1.5 sm:gap-2 shrink-0';
 
@@ -293,16 +311,20 @@ type Media = (query: string) => Pick<MediaQueryList, 'matches' | 'addEventListen
 export interface LayoutModelOptions {
     storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
     media?: Media | null;
+    /** The sidebar folds to a rail (`collapsable`); by default not, as the layout. */
+    folds?: boolean;
 }
 
 export interface LayoutModel {
     readonly state: LayoutState;
     /** Called after each change; returns the unsubscribe. */
     subscribe(listener: (state: LayoutState) => void): () => void;
-    /** On a phone the drawer opens or shuts; elsewhere the sidebar folds or unfolds. */
+    /** On a phone the drawer opens or shuts; elsewhere a sidebar that folds is folded or unfolded. */
     toggle(): void;
     /** Shuts the drawer, on a phone only. */
     closeSidebar(): void;
+    /** Whether the sidebar folds, when the layout's `collapsable` changes. */
+    setFolds(folds: boolean): void;
     updateBreakpoints(): void;
     /** Reads the page (storage, screen) and follows it; returns the stop. */
     start(): () => void;
@@ -321,36 +343,42 @@ function pageMedia(): Media | null {
 }
 
 /**
- * The layout's x-data (layout/variant/with-sidebar-*.blade.php), outside Alpine:
- * - the folded sidebar is read from, and written back to, LAYOUT_STORAGE_KEY as JSON, as
- *   $persist does (the value it starts with is written at once, too);
- * - a page that opens on a tablet starts folded (and remembers it);
- * - becoming a phone unfolds it, and leaving the phone shuts the drawer.
+ * The layout's x-data (layout/frame.blade.php), outside Alpine:
+ * - on a phone the sidebar is a drawer, whether the layout folds or not;
+ * - on a tablet it opens folded, and is folded or unfolded for that page only;
+ * - on a desktop it is as the visitor left it, read from and written back to
+ *   LAYOUT_STORAGE_KEY as JSON, as $persist does (what it starts with is written at once).
+ * Only a fold made on a desktop is remembered: a narrower window hides that choice, and
+ * never changes it. A layout that does not fold remembers nothing.
  */
 export function createLayoutModel(options: LayoutModelOptions = {}): LayoutModel {
     const storage = options.storage === undefined ? pageStorage() : options.storage;
     const media = options.media === undefined ? pageMedia() : options.media;
     const listeners = new Set<(state: LayoutState) => void>();
     let state: LayoutState = LAYOUT_AT_REST;
+    let folds = !!options.folds;
+    let foldedByChoice = false;
+    let foldedOnTablet = true;
+    let started = false;
 
-    const write = (value: boolean) => {
+    const write = () => {
         try {
-            storage?.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(value));
+            storage?.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(foldedByChoice));
         } catch {
             // Storage full or refused: the page still folds, it just forgets.
         }
     };
-    const read = (): boolean => {
+    const read = () => {
         try {
             const value = storage?.getItem(LAYOUT_STORAGE_KEY);
-            return value === null || value === undefined ? false : Boolean(JSON.parse(value));
+            foldedByChoice = value === null || value === undefined ? false : Boolean(JSON.parse(value));
         } catch {
-            return false;
+            foldedByChoice = false;
         }
+        write();
     };
     const set = (next: Partial<LayoutState>) => {
         const merged = { ...state, ...next };
-        if (merged.collapsedSidebar !== state.collapsedSidebar) write(merged.collapsedSidebar);
         if (Object.keys(merged).every((key) => merged[key as keyof LayoutState] === state[key as keyof LayoutState])) return;
         state = Object.freeze(merged);
         for (const listener of [...listeners]) listener(state);
@@ -367,24 +395,42 @@ export function createLayoutModel(options: LayoutModelOptions = {}): LayoutModel
             return () => listeners.delete(listener);
         },
         toggle() {
-            if (state.isMobile) set({ sidebarOpen: !state.sidebarOpen });
-            else set({ collapsedSidebar: !state.collapsedSidebar });
+            if (state.isMobile) return set({ sidebarOpen: !state.sidebarOpen });
+            if (!folds) return;
+
+            const collapsedSidebar = !state.collapsedSidebar;
+            if (state.isTablet) foldedOnTablet = collapsedSidebar;
+            else {
+                foldedByChoice = collapsedSidebar;
+                write();
+            }
+            set({ collapsedSidebar });
         },
         closeSidebar() {
             if (state.isMobile) set({ sidebarOpen: false });
         },
+        setFolds(next) {
+            if (next === folds) return;
+            folds = next;
+            if (!started) return;
+            if (folds) read();
+            model.updateBreakpoints();
+        },
         updateBreakpoints() {
             const isMobile = matches(LAYOUT_MOBILE_QUERY);
-            const next: Partial<LayoutState> = { isMobile, isTablet: matches(LAYOUT_TABLET_QUERY) };
-            if (!isMobile) next.sidebarOpen = false;
-            // The view's $watch('isMobile'): a phone never shows the rail.
-            if (isMobile && !state.isMobile) next.collapsedSidebar = false;
-            set(next);
+            const isTablet = matches(LAYOUT_TABLET_QUERY);
+            set({
+                isMobile,
+                isTablet,
+                collapsedSidebar: folds && !isMobile && (isTablet ? foldedOnTablet : foldedByChoice),
+                ...(isMobile ? {} : { sidebarOpen: false }),
+            });
         },
         start() {
-            const collapsed = read();
-            write(collapsed);
-            set({ collapsedSidebar: collapsed || matches(LAYOUT_TABLET_QUERY) });
+            if (folds) read();
+            started = true;
+            // The page is known from here on, even one that looks like LAYOUT_AT_REST.
+            state = Object.freeze({ ...state });
             model.updateBreakpoints();
 
             const follow = () => model.updateBreakpoints();
@@ -392,12 +438,32 @@ export function createLayoutModel(options: LayoutModelOptions = {}): LayoutModel
             for (const query of queries) query?.addEventListener('change', follow);
 
             return () => {
+                started = false;
                 for (const query of queries) query?.removeEventListener('change', follow);
             };
         },
     };
 
     return model;
+}
+
+/** A toggle's aria-expanded, once the page is known: the drawer on a phone, the sidebar elsewhere. */
+export function sidebarExpanded(state: LayoutState | null | undefined): 'true' | 'false' | undefined {
+    if (!state || state === LAYOUT_AT_REST) return undefined;
+
+    return (state.isMobile ? state.sidebarOpen : !state.collapsedSidebar) ? 'true' : 'false';
+}
+
+/** Escape shuts the drawer, and hands the focus back to the toggle outside it. Returns the stop. */
+export function dismissOnEscape(root: HTMLElement, model: LayoutModel): () => void {
+    const escape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || !model.state.isMobile || !model.state.sidebarOpen) return;
+        model.closeSidebar();
+        [...root.querySelectorAll<HTMLElement>('[data-slot=sidebar-toggle]')].find((toggle) => !toggle.closest('[data-slot=sidebar]') && toggle.offsetParent)?.focus();
+    };
+    window.addEventListener('keydown', escape);
+
+    return () => window.removeEventListener('keydown', escape);
 }
 
 /**
@@ -437,23 +503,26 @@ function inPopoverTrigger(target: Element): boolean {
     return false;
 }
 
-/** On a touch screen, the pointer the page was opened with (the view asks once). */
+/** On a touch screen. */
 export function coarsePointer(): boolean {
     return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 }
 
+/** What a finger presses for itself: never the sidebar's empty room. */
+const SIDEBAR_CONTROLS = 'a, button, input, select, textarea, label, summary, [role=button], [data-slot=sidebar-brand]';
+
 /**
- * A click in the sidebar (sidebar/index.blade.php's listeners, in their order):
- * - on a touch screen, outside the brand and the toggle and not on a phone, it folds or
- *   unfolds a sidebar that can fold;
- * - on a link, on a phone, outside a popover's trigger, it shuts the drawer.
+ * A click in the sidebar (`press` in sidebar/index.blade.php):
+ * - on a phone, on a link outside a popover's trigger, it shuts the drawer;
+ * - elsewhere, on a touch screen, the empty room folds or unfolds a sidebar that can fold.
  */
 export function sidebarClick(target: EventTarget | null, layout: LayoutModel | null, options: { collapsable: boolean; coarse: boolean }): void {
     if (!layout || !(target instanceof Element)) return;
-    if (options.collapsable && options.coarse && !target.closest('[data-slot=sidebar-brand]') && !target.closest('[data-slot=sidebar-toggle]') && !layout.state.isMobile) {
-        layout.toggle();
+    if (layout.state.isMobile) {
+        if (target.closest('a') && !inPopoverTrigger(target)) layout.closeSidebar();
+        return;
     }
-    if (target.closest('a') && layout.state.isMobile && !inPopoverTrigger(target)) layout.closeSidebar();
+    if (options.collapsable && options.coarse && !target.closest(SIDEBAR_CONTROLS)) layout.toggle();
 }
 
 /**

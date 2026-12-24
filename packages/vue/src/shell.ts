@@ -22,8 +22,11 @@ import {
 } from 'vue';
 import {
     LAYOUT_AT_REST,
+    LAYOUT_BAR_CLASS,
+    LAYOUT_BAR_TOGGLE_CLASS,
     LAYOUT_HEADER_ACTIONS_CLASS,
     LAYOUT_HEADER_BRAND_CLASS,
+    LAYOUT_HEADER_FOLD_CLASS,
     LAYOUT_HEADER_TOGGLE_CLASS,
     LAYOUT_MAIN_CLASS,
     LAYOUT_OVERLAY_CLASSES,
@@ -38,6 +41,7 @@ import {
     applyLayoutAttributes,
     coarsePointer,
     createLayoutModel,
+    dismissOnEscape,
     layoutAccentStyle,
     layoutClass,
     layoutHeaderBodyClass,
@@ -49,6 +53,7 @@ import {
     sidebarBrandClass,
     sidebarClick,
     sidebarContentClass,
+    sidebarExpanded,
     type LayoutModel,
     type LayoutState,
 } from '../../shared/src/layout';
@@ -103,7 +108,7 @@ export const Layout = defineComponent({
         const kind = computed(() => layoutVariant(props.variant));
         const drawer = computed(() => kind.value !== 'without-sidebar');
         const folds = computed(() => drawer.value && !!props.collapsable);
-        const model = createLayoutModel();
+        const model = createLayoutModel({ folds: folds.value });
         const state = shallowRef<LayoutState>(LAYOUT_AT_REST);
         const root = ref<HTMLElement | null>(null);
         const overlay = ref<HTMLElement | null>(null);
@@ -114,13 +119,16 @@ export const Layout = defineComponent({
 
         let stop: (() => void) | null = null;
         let off: (() => void) | null = null;
+        let deaf: (() => void) | null = null;
         const follow = (on: boolean) => {
             stop?.();
             off?.();
-            stop = off = null;
+            deaf?.();
+            stop = off = deaf = null;
             if (!on) return;
             off = model.subscribe((next) => (state.value = next));
             stop = model.start();
+            if (root.value) deaf = dismissOnEscape(root.value, model);
             state.value = model.state;
         };
         // The state's attributes are the shell's to write, not Vue's: the server's script may
@@ -133,6 +141,7 @@ export const Layout = defineComponent({
             apply();
             served.value = false;
         });
+        watch(folds, (next) => model.setFolds(next));
         watch(drawer, follow);
         watch([state, drawer, folds], apply, { flush: 'post' });
         onBeforeUnmount(() => follow(false));
@@ -142,7 +151,7 @@ export const Layout = defineComponent({
 
         return () => {
             const style = normalizeStyle([layoutAccentStyle(props.accentColor), attrs.style as never]);
-            const own: Record<string, unknown> = { ...attrs, ref: root, class: layoutClass(kind.value, props.theme, attrs.class as string | undefined), 'data-slot': 'layout' };
+            const own: Record<string, unknown> = { ...attrs, ref: root, class: layoutClass(kind.value, props.theme, attrs.class as string | undefined), 'data-collapsable': folds.value ? 'true' : undefined, 'data-slot': 'layout' };
             // No key at all without a style: the server writes style="" for one left undefined.
             delete own.style;
             if (style && Object.keys(style).length) own.style = style;
@@ -152,6 +161,9 @@ export const Layout = defineComponent({
                     'div',
                     own,
                     [
+                        kind.value === 'with-sidebar-only'
+                            ? h('div', { class: LAYOUT_BAR_CLASS, 'data-slot': 'layout-bar' }, [h('div', { class: LAYOUT_BAR_TOGGLE_CLASS }, [h(SidebarToggle, { mobile: true })])])
+                            : null,
                         slots.default?.(),
                         drawer.value
                             ? h('div', {
@@ -181,7 +193,7 @@ export const LayoutHeader = defineComponent({
         /** Text, or the `actions` slot. */
         actions: { type: String, default: undefined },
         actionsProps: { type: Object as PropType<Attributes>, default: undefined },
-        /** The drawer's toggle, on a phone. */
+        /** The sidebar's toggle: the drawer's on a phone, the fold's elsewhere when the sidebar has no brand row. */
         withSidebarToggle: { type: Boolean, default: true },
         /** The row's width: xs … 9xl, or full. */
         size: { type: String, default: 'full' },
@@ -201,6 +213,7 @@ export const LayoutHeader = defineComponent({
             h('div', { ...attrs, class: cx(layoutHeaderClass(props.sticky), attrs.class as string | undefined), 'data-slot': 'header' }, [
                 h('div', { class: layoutHeaderContainerClass(props.size, props.centered) }, [
                     props.withSidebarToggle ? h('div', { class: LAYOUT_HEADER_TOGGLE_CLASS }, [h(SidebarToggle, { mobile: true })]) : null,
+                    props.withSidebarToggle ? h('div', { class: LAYOUT_HEADER_FOLD_CLASS }, [h(SidebarToggle)]) : null,
                     box('brand', LAYOUT_HEADER_BRAND_CLASS, props.brandProps),
                     h('div', { class: layoutHeaderBodyClass(props.direction) }, slots.default?.()),
                     box('actions', LAYOUT_HEADER_ACTIONS_CLASS, props.actionsProps),
@@ -235,12 +248,10 @@ export const Sidebar = defineComponent({
         const shell = inject(SHELL, null);
         const folds = computed(() => props.collapsable ?? shell?.collapsable.value ?? true);
         const root = ref<HTMLElement | null>(null);
-        let coarse = false;
         let unwatch: (() => void) | null = null;
         // The view's listener, on the element itself: a click in a teleport is not the sidebar's.
-        const click = (event: MouseEvent) => sidebarClick(event.target, shell?.model ?? null, { collapsable: folds.value, coarse });
+        const click = (event: MouseEvent) => sidebarClick(event.target, shell?.model ?? null, { collapsable: folds.value, coarse: coarsePointer() });
         onMounted(() => {
-            coarse = coarsePointer();
             root.value?.addEventListener('click', click);
             if (props.scrollToActive && root.value) unwatch = scrollToActiveWhenMarked(root.value);
         });
@@ -298,6 +309,7 @@ export const SidebarToggle = defineComponent({
                 {
                     type: 'button',
                     'aria-label': SIDEBAR_TOGGLE_LABEL,
+                    'aria-expanded': sidebarExpanded(shell?.state.value),
                     ...rest,
                     class: cx(props.mobile ? SIDEBAR_TOGGLE_MOBILE_CLASS : SIDEBAR_TOGGLE_CLASS, own as string | undefined),
                     'data-slot': 'sidebar-toggle',

@@ -33,7 +33,7 @@
 @endphp
 
 @if ($hasLabel)
-    <div class="in-[:has([data-collapsed]_&)]:hidden" data-slot="navlist-group-label">
+    <div class="in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden" data-slot="navlist-group-label">
         @if ($collapsable)
             <button
                 x-on:click="expand()"

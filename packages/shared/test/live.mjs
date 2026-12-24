@@ -572,6 +572,7 @@ export function stubMedia(window, { width = 1280, coarse = false } = {}) {
 const BRAND_TOGGLE = '[data-slot=sidebar-header] [data-slot=sidebar-toggle]';
 const HEADER_TOGGLE = '[data-slot=header] [data-slot=sidebar-toggle]';
 const OVERLAY = '.bg-surface-overlay';
+const BAR_TOGGLE = '[data-slot=layout-bar] [data-slot=sidebar-toggle]';
 export const LAYOUTS = [
     { name: 'shell: desktop, at rest', case: 'layout: an app', width: 1280, steps: [] },
     { name: 'shell: desktop, folded in storage', case: 'layout: an app', width: 1280, storage: 'true', steps: [] },
@@ -585,6 +586,9 @@ export const LAYOUTS = [
     { name: 'shell: tablet, at rest', case: 'layout: an app', width: 900, steps: [] },
     { name: 'shell: tablet, unfolded by its toggle', case: 'layout: an app', width: 900, steps: [{ click: BRAND_TOGGLE }] },
     { name: 'shell: tablet, touched in the sidebar', case: 'layout: an app', width: 900, coarse: true, steps: [{ click: '[data-slot=sidebar-content]' }] },
+    { name: 'shell: tablet, made a desktop', case: 'layout: an app', width: 900, steps: [{ resize: 1280 }] },
+    { name: 'shell: tablet, unfolded, made a desktop left folded', case: 'layout: an app', width: 900, storage: 'true', steps: [{ click: BRAND_TOGGLE }, { resize: 1280 }] },
+    { name: 'shell: tablet, touched on a link', case: 'layout: an app', width: 900, coarse: true, steps: [{ click: '[data-slot=navlist-item]', prevent: true }] },
     { name: 'shell: tablet, touched on the brand', case: 'layout: an app', width: 900, coarse: true, steps: [{ click: '[data-slot=sidebar-brand] span' }] },
     { name: 'shell: desktop, touched on a link', case: 'layout: an app', width: 1280, coarse: true, steps: [{ click: '[data-slot=navlist-item]', prevent: true }] },
     { name: 'shell: phone, at rest', case: 'layout: an app', width: 500, storage: 'true', steps: [] },
@@ -600,6 +604,7 @@ export const LAYOUTS = [
     { name: 'shell, sidebar only: phone, drawer shut by the overlay', case: 'layout: an app, sidebar only', width: 500, steps: [{ click: HEADER_TOGGLE }, { wait: 50 }, { click: OVERLAY }, { wait: 50 }] },
     { name: 'shell, not collapsable: desktop, its toggle pressed', case: 'sidebar: in a layout', width: 1280, steps: [{ click: BRAND_TOGGLE }] },
     { name: 'shell, not collapsable: toggle pressed, an icon hovered', case: 'layout: an app, not collapsable', width: 1280, steps: [{ click: BRAND_TOGGLE }, { mouseenter: '[data-slot=navlist-item] > div.inline-flex' }, { wait: 300 }] },
+    { name: 'shell, not collapsable: phone, drawer opened', case: 'layout: an app, not collapsable', width: 500, steps: [{ click: BAR_TOGGLE }, { wait: 50 }] },
     { name: 'shell, not collapsable: tablet, at rest', case: 'sidebar: in a layout', width: 900, steps: [] },
     { name: 'shell, not collapsable: phone, at rest', case: 'sidebar: in a layout not collapsable', width: 500, steps: [] },
 ];

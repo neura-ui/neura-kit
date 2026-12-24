@@ -40,7 +40,7 @@ class Variant extends BasePack
                 'before:pointer-events-none before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-transparent',
                 'rtl:before:left-auto rtl:before:right-0',
                 'data-active-link:before:bg-primary-500',
-                '[:has([data-collapsed]_&)_&]:before:inset-y-2',
+                '[:has([data-collapsed]_[data-slot=sidebar]_&)_&]:before:inset-y-2',
             ],
         ];
     }

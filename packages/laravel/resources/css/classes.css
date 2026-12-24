@@ -1778,7 +1778,7 @@
         @apply animate-[spin_0.5s_linear_infinite];
     }
     .brand {
-        @apply in-data-collapsed:justify-center in-data-collapsed:gap-0 in-data-collapsed:text-[0px] in-data-collapsed:leading-none flex items-center gap-x-3 transition-opacity font-semibold text-lg whitespace-nowrap no-underline text-fg [&>img]:h-8 [&>img]:w-auto [&>svg]:h-8 [&>svg]:w-auto;
+        @apply in-[[data-collapsed]_[data-slot=sidebar]]:justify-center in-[[data-collapsed]_[data-slot=sidebar]]:gap-0 in-[[data-collapsed]_[data-slot=sidebar]]:text-[0px] in-[[data-collapsed]_[data-slot=sidebar]]:leading-none in-[[data-collapsed]_[data-slot=sidebar]]:[&:not(:has(img,svg))]:block in-[[data-collapsed]_[data-slot=sidebar]]:[&:not(:has(img,svg))]:text-center in-[[data-collapsed]_[data-slot=sidebar]]:[&:not(:has(img,svg))]:first-letter:text-lg flex items-center gap-x-3 transition-opacity font-medium text-lg tracking-heading whitespace-nowrap no-underline text-fg [&>img]:h-8 [&>img]:w-auto [&>svg]:h-8 [&>svg]:w-auto;
     }
 
     /* navigation */
@@ -1792,7 +1792,7 @@
         @apply flex flex-col w-full gap-y-1 py-1 px-2 [&_ul]:flex [&_ul]:w-full [&_ul]:flex-col [&_ul]:gap-y-1;
     }
     .navlist-item {
-        @apply cursor-pointer flex items-center gap-x-2 w-full px-3 py-1.5 rounded-lg transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 [&_:is([data-slot=icon],svg,[class^=icon-],[class*='_icon-'])]:text-fg-muted aria-[current=page]:[&_:is([data-slot=icon],svg,[class^=icon-],[class*='_icon-'])]:text-fg text-fg-secondary [&:not([data-active-link])]:hover:bg-hover [&:not([data-active-link])]:hover:text-fg aria-[current=page]:bg-active aria-[current=page]:text-fg aria-[current=page]:font-medium text-base [&>:is(svg,[class^=icon-],[class*='_icon-'])]:size-5 no-underline [&>:last-child:not(:first-child)[class^=badge]]:ms-auto in-data-collapsed:justify-center in-data-collapsed:gap-0 in-data-collapsed:text-[0px] in-data-collapsed:leading-none in-data-collapsed:[&>[class^=badge]]:hidden;
+        @apply cursor-pointer flex items-center gap-x-2 w-full px-3 py-1.5 rounded-lg transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 [&_:is([data-slot=icon],svg,[class^=icon-],[class*='_icon-'])]:text-fg-muted aria-[current=page]:[&_:is([data-slot=icon],svg,[class^=icon-],[class*='_icon-'])]:text-fg text-fg-secondary [&:not([data-active-link])]:hover:bg-hover [&:not([data-active-link])]:hover:text-fg aria-[current=page]:bg-active aria-[current=page]:text-fg aria-[current=page]:font-medium text-base [&>:is(svg,[class^=icon-],[class*='_icon-'])]:size-5 no-underline [&>:last-child:not(:first-child)[class^=badge]]:ms-auto in-[[data-collapsed]_[data-slot=sidebar]]:justify-center in-[[data-collapsed]_[data-slot=sidebar]]:gap-0 in-[[data-collapsed]_[data-slot=sidebar]]:text-[0px] in-[[data-collapsed]_[data-slot=sidebar]]:leading-none in-[[data-collapsed]_[data-slot=sidebar]]:[&>[class^=badge]]:hidden;
     }
     .navlist-item-soft {
         @apply [&:not([data-active-link])]:hover:bg-hover/70 aria-[current=page]:shadow-sm;
