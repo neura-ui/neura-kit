@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0-beta.2] - 2026-12-24
+
+Coming from 3.x, read [Upgrading from 3.x](#upgrading-from-3x) under 4.0.0-beta.1.
+
 ### Added
 - **`network-map`**: who knows whom. The `team` stands in the middle, the `groups` (companies, clubs, classes) around it with their people, and a curved line goes from each teammate to everyone they are in touch with; the ring around a person is the strength of the relationship. Hovering, focusing or pressing someone lights who they are tied to, and pressing a group shows it alone, with its people and the teammates who know them. It pans, zooms (by its buttons, a list, Ctrl and the wheel, or two fingers), is worked from the keyboard, and fits a phone. Whoever has no picture gets a gradient of their own, always the same for the same name. The same drawing in Blade, React (`NetworkMap`), Vue and HTML (`class="network-map"`), with no dependency
 - **Layout: a way to the menu on a phone for `with-sidebar-only`**: the layout had none, so a page without its own button could not open its sidebar. A bar above the page holds it, and hides when the page has a header or a toggle in its main pane
@@ -32,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Brand: it no longer takes the `name`, `href` or `align` of the component around it**
 - **Layout: a tablet drew the sidebar open, then folded it**: it is folded from the first paint
 
-## [4.0.0-beta.1] - Unreleased
+## [4.0.0-beta.1] - 2026-12-23
 ### Upgrading from 3.x
 - **The Laravel package moved to `packages/laravel`**: run `php artisan neura-kit:install`, which corrects the addresses in `vite.config.js`, `resources/css/app.css` and `resources/js/app.js`. By hand, and in any other file: `vendor/neura-ui/neura-kit/resources/…` is now `vendor/neura-ui/neura-kit/packages/laravel/resources/…`, and `…/neura-kit/src/…` is `…/neura-kit/packages/laravel/src/…`. PHP classes, components, config and Artisan commands keep their names
 - **If you use Livewire with the kit, require it yourself**: `composer require livewire/livewire`. Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup as in 3.2.3, and the Livewire parts work as before once Livewire is installed

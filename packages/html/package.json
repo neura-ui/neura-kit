@@ -1,6 +1,6 @@
 {
     "name": "@neura-kit/html",
-    "version": "4.0.0-beta.1",
+    "version": "4.0.0-beta.2",
     "description": "Neura Kit for plain HTML pages: one class draws a component, <button class=\"btn-primary\"> as well as <div class=\"date-picker\">. No build, no Laravel, no framework to learn; the CSS is @neura-kit/theme.",
     "license": "MIT",
     "repository": {
@@ -47,7 +47,7 @@
         "test": "node --test \"test/**/*.test.mjs\""
     },
     "dependencies": {
-        "@neura-kit/theme": "4.0.0-beta.1"
+        "@neura-kit/theme": "4.0.0-beta.2"
     },
     "devDependencies": {
         "@alpinejs/anchor": "^3.17.6",

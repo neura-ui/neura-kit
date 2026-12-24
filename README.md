@@ -1,7 +1,7 @@
 # Neura Kit
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.0.0--beta.1-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0--beta.2-green.svg)](CHANGELOG.md)
 
 Open-source UI component library for **Laravel** (Blade, Livewire, Inertia), **Alpine.js**, **React** and **Vue**: forms, tables, modals, toasts, dark mode, and over 100 Blade components with a consistent design system.
 

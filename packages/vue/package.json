@@ -1,6 +1,6 @@
 {
     "name": "@neura-kit/vue",
-    "version": "4.0.0-beta.1",
+    "version": "4.0.0-beta.2",
     "description": "Neura Kit components for Vue 3, with or without Laravel.",
     "license": "MIT",
     "repository": {
@@ -46,9 +46,9 @@
     },
     "dependencies": {
         "@floating-ui/dom": "^1.5.3",
-        "@neura-kit/core": "4.0.0-beta.1",
-        "@neura-kit/theme": "4.0.0-beta.1",
-        "@neura-kit/tokens": "4.0.0-beta.1",
+        "@neura-kit/core": "4.0.0-beta.2",
+        "@neura-kit/theme": "4.0.0-beta.2",
+        "@neura-kit/tokens": "4.0.0-beta.2",
         "focus-trap": "^8.0.0"
     },
     "peerDependencies": {

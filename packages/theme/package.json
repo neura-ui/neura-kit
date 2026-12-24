@@ -1,6 +1,6 @@
 {
     "name": "@neura-kit/theme",
-    "version": "4.0.0-beta.1",
+    "version": "4.0.0-beta.2",
     "description": "Neura Kit theme CSS for apps without Laravel: Tailwind 4 source, a compiled stylesheet, and a Vite plugin for colours, radii and surfaces.",
     "license": "MIT",
     "repository": {
@@ -53,7 +53,7 @@
         "test": "node --test \"test/**/*.test.mjs\""
     },
     "dependencies": {
-        "@neura-kit/tokens": "4.0.0-beta.1"
+        "@neura-kit/tokens": "4.0.0-beta.2"
     },
     "peerDependencies": {
         "tailwindcss": "^4.0.0",
