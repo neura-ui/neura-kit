@@ -1,8 +1,7 @@
 {
     "name": "@neura-kit/html",
-    "version": "4.0.0",
-    "private": true,
-    "description": "Neura Kit for plain HTML pages: Alpine, the kit's runtime and its strings in one script, and the markup Blade renders for each component. No build, no Laravel, no Livewire; the CSS is @neura-kit/theme.",
+    "version": "4.0.0-beta.2",
+    "description": "Neura Kit for plain HTML pages: one class draws a component, <button class=\"btn-primary\"> as well as <div class=\"date-picker\">. No build, no Laravel, no framework to learn; the CSS is @neura-kit/theme.",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -37,15 +36,18 @@
         ".": "./dist/neura-kit.js",
         "./neura-kit.js": "./dist/neura-kit.js",
         "./neura-kit.global.js": "./dist/neura-kit.global.js",
+        "./neura-kit.components.js": "./dist/neura-kit.components.js",
+        "./neura-kit.components.global.js": "./dist/neura-kit.components.global.js",
         "./snippets/*": "./snippets/*",
         "./package.json": "./package.json"
     },
     "scripts": {
         "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsup",
+        "typecheck": "tsc --noEmit -p tsconfig.json",
         "test": "node --test \"test/**/*.test.mjs\""
     },
     "dependencies": {
-        "@neura-kit/theme": "4.0.0"
+        "@neura-kit/theme": "4.0.0-beta.2"
     },
     "devDependencies": {
         "@alpinejs/anchor": "^3.17.6",
@@ -53,6 +55,7 @@
         "@alpinejs/focus": "^3.17.6",
         "@alpinejs/intersect": "^3.17.6",
         "@alpinejs/persist": "^3.17.6",
-        "alpinejs": "^3.17.6"
+        "alpinejs": "^3.17.6",
+        "vue": "^3.5.47"
     }
 }

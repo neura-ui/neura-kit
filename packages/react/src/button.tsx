@@ -1,21 +1,21 @@
 import {
     Children,
-    cloneElement,
     forwardRef,
-    isValidElement,
     type AnchorHTMLAttributes,
     type ButtonHTMLAttributes,
-    type ReactElement,
     type ReactNode,
 } from 'react';
 import { buttonClasses } from '@neura-kit/tokens';
 import { useNeuraKit } from './provider';
+import { withIcon } from './icon';
+import { buttonOrbSettings } from '../../shared/src/orb';
+import { Orb } from './orb';
 import { Spinner } from './spinner';
 import { cx } from './utils';
 
 /**
  * <neura::button> in React. The classes come from buttonClasses() in @neura-kit/tokens,
- * the twin of src/Support/Styles/ButtonStyles.php, so both render the same button for the
+ * the twin of packages/laravel/src/Support/Styles/ButtonStyles.php, so both render the same button for the
  * same props (packages/react/test/button.test.mjs checks the Blade fixture).
  *
  * `icon` and `iconAfter` take an element from any icon set: the button gives it the
@@ -34,29 +34,17 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement>, 'co
     iconClasses?: string;
     /** Shows the spinner over the label and marks the button busy. */
     loading?: boolean;
+    /** What shows while loading: the spinner (the default) or a CSS orb (`orb`). */
+    loadingIndicator?: 'spinner' | 'orb' | (string & {});
+    /** The loading orb: its variant (S3), size (the button's icon size) and colour (current). */
+    orbVariant?: string;
+    orbSize?: number;
+    orbColor?: string;
     /** The element: a button by default, a link with `href`. */
     as?: 'button' | 'a' | 'div';
     href?: string;
     target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
     rel?: string;
-}
-
-function withIcon(icon: ReactNode, className: string, slot: string): ReactNode {
-    if (icon === null || icon === undefined || icon === false) return null;
-    if (isValidElement(icon)) {
-        const element = icon as ReactElement<{ className?: string; 'data-slot'?: string }>;
-
-        return cloneElement(element, {
-            className: cx(className, element.props.className),
-            'data-slot': slot,
-        });
-    }
-
-    return (
-        <span className={className} data-slot={slot}>
-            {icon}
-        </span>
-    );
 }
 
 const isEmpty = (children: ReactNode) =>
@@ -73,6 +61,10 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
         iconAfter,
         iconClasses,
         loading = false,
+        loadingIndicator,
+        orbVariant,
+        orbSize,
+        orbColor,
         as,
         href,
         type,
@@ -83,7 +75,8 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
     },
     ref,
 ) {
-    const { button: defaults } = useNeuraKit();
+    const { button: defaults, config } = useNeuraKit();
+    const loader = buttonOrbSettings({ loadingIndicator, orbVariant, orbColor }, config);
     const squared = isEmpty(children);
     const styles = buttonClasses(
         {
@@ -96,6 +89,7 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
             icon: icon ? 'icon' : null,
             iconAfter: iconAfter ? 'icon' : null,
             iconClasses: iconClasses ?? null,
+            orbSize: orbSize ?? null,
             squared,
         },
         defaults,
@@ -114,7 +108,11 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
     const content = (
         <>
             <div className="absolute inset-0 hidden items-center justify-center" data-loading={loading ? 'true' : undefined}>
-                <Spinner variant="ring" size="sm" color="current" data-slot="loading-indicator" />
+                {loader.orb ? (
+                    <Orb variant={String(loader.variant)} size={styles.orbSize as number} color={String(loader.color)} data-slot="loading-indicator" />
+                ) : (
+                    <Spinner variant="ring" size="sm" color="current" data-slot="loading-indicator" />
+                )}
             </div>
             {withIcon(icon, styles.iconClass, 'left-icon')}
             {squared ? null : <span className="inline-flex items-center">{children}</span>}

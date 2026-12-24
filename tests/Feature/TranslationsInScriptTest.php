@@ -68,7 +68,7 @@ class TranslationsInScriptTest extends TestCase
     {
         $offenders = [];
 
-        foreach (File::allFiles(__DIR__.'/../../resources/views') as $file) {
+        foreach (File::allFiles(__DIR__.'/../../packages/laravel/resources/views') as $file) {
             foreach (file($file->getPathname()) as $index => $line) {
                 if (preg_match('/[\'`]\s*\{(\{|!!)\s*(__|neura_trans|trans|trans_choice)\(/', $line)) {
                     $offenders[] = $file->getRelativePathname().':'.($index + 1);

@@ -2,8 +2,8 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Alpine, cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
-import { createTranslator } from '../../../resources/js/features/system/translator.ts';
-import { freeze, stubLayout, toastsAtRest } from '../../../packages/shared/test/live.mjs';
+import { createTranslator } from '../../../packages/laravel/resources/js/features/system/translator.ts';
+import { OVERLAYS, freeze, likeABrowser, play, stubClipboard, stubLayout, stubRoom, teleported, toastsAtRest } from '../../../packages/shared/test/live.mjs';
 
 /**
  * What the Blade views look like once Alpine has drawn them: the toast cards and the
@@ -21,7 +21,7 @@ const blade = (name: string) => markup.find((entry: any) => entry.name === name)
 
 // The page as the layout makes it: strings in English, cards of a set height, Web Animations
 // that finish at once (they only move pixels).
-const en = JSON.parse(readFileSync(new URL('../../../resources/lang/en.json', import.meta.url), 'utf8'));
+const en = JSON.parse(readFileSync(new URL('../../../packages/laravel/resources/lang/en.json', import.meta.url), 'utf8'));
 const strings = createTranslator({ locale: 'en', messages: en });
 (window as any).t = (key: string, params?: Record<string, string>) => strings.t(key, params);
 stubLayout(window);
@@ -30,7 +30,29 @@ stubLayout(window);
 };
 (Element.prototype as any).getAnimations = () => [];
 
-await import('../../../resources/js/features/system/toast.ts');
+await import('../../../packages/laravel/resources/js/features/system/toast.ts');
+// The tooltip and the trail, placed by Alpine's own anchor plugin, as on a page.
+await import('../../../packages/laravel/resources/js/features/system/tooltip.ts');
+await import('../../../packages/laravel/resources/js/features/overlays/hover.ts');
+await import('../../../packages/laravel/resources/js/features/overlays/breadcrumbs/index.ts');
+await import('../../../packages/laravel/resources/js/features/overlays/context-menu.ts');
+// The input's copy button calls window.Clipboard.copy.
+await import('../../../packages/laravel/resources/js/features/system/clipboard.ts');
+await import('../../../packages/laravel/resources/js/features/forms/rating/index.ts');
+stubClipboard(window);
+const anchorModule: any = await import('@alpinejs/anchor');
+Alpine.plugin(typeof anchorModule.default === 'function' ? anchorModule.default : anchorModule.default.default);
+// The menus walk their items with $focus.
+const focusModule: any = await import('@alpinejs/focus');
+Alpine.plugin(typeof focusModule.default === 'function' ? focusModule.default : focusModule.default.default);
+// The textarea fits itself once it shows, with x-intersect.
+const intersectModule: any = await import('@alpinejs/intersect');
+Alpine.plugin(typeof intersectModule.default === 'function' ? intersectModule.default : intersectModule.default.default);
+// The accordion's panels slide open and shut with x-collapse.
+const collapseModule: any = await import('@alpinejs/collapse');
+Alpine.plugin(typeof collapseModule.default === 'function' ? collapseModule.default : collapseModule.default.default);
+stubRoom(window);
+likeABrowser(window);
 start();
 after(teardown);
 
@@ -104,10 +126,34 @@ async function liveStates() {
         document.body.style.overflow = '';
     }
 
+    for (const { name, case: from, room, steps } of OVERLAYS) {
+        (window as any).NEURA_KIT_ROOM = room;
+        const root = await mount(blade(from));
+        await play(root, steps, { wait: async (ms) => {
+            await wait(ms);
+            await settle();
+        } });
+        // What x-teleport put in the body, without the mark Alpine leaves on it.
+        const body = teleported(document, root.parentElement).map((el) => {
+            const copy = freeze(el);
+            copy.removeAttribute('data-teleport-target');
+            return copy.outerHTML;
+        });
+        states.push({ name, case: from, room, steps, html: frozen(root), ...(body.length ? { body } : {}) });
+        await cleanup();
+        (window as any).NEURA_KIT_ROOM = undefined;
+        // Let the tooltips' skip window run out before the next state.
+        await wait(350);
+        // The navigation list's tooltips outlive their item (the view's x-on:destroy is no
+        // event): one shown stays in the body, one on its delay is shown after. Taken away, so
+        // no state sees another's.
+        for (const tip of document.body.querySelectorAll(':scope > .nk-tooltip[role=tooltip]')) tip.remove();
+    }
+
     return states;
 }
 
-test('the Blade toasts and dialogs, as Alpine draws them, are frozen in live-markup.json', async () => {
+test('the Blade toasts, dialogs, tooltips, trails, hover cards, popovers, menus, fields, choices, accordions, tabs, ratings, codes and navigation lists, as Alpine draws them, are frozen in live-markup.json', async () => {
     const states = await liveStates();
     assert.deepEqual(errors, []);
 
@@ -119,5 +165,6 @@ test('the Blade toasts and dialogs, as Alpine draws them, are frozen in live-mar
 
     const known = JSON.parse(readFileSync(FIXTURE, 'utf8'));
     assert.deepEqual(states.map((s) => s.name), known.map((s: any) => s.name), 'The states changed: rewrite the fixture.');
+    states.forEach((state, i) => assert.deepEqual(state.body ?? [], known[i].body ?? [], `${state.name}: what Blade teleports changed; rewrite the fixture.`));
     states.forEach((state, i) => assert.equal(state.html, known[i].html, `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });

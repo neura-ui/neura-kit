@@ -15,7 +15,7 @@ import { canUseDOM, cx } from './utils';
  *     const dialog = useDialog();
  *     if (await dialog.confirm({ title: 'Delete?', type: 'danger' })) …
  *
- * Same markup and classes as resources/views/neura/dialog-manager/index.blade.php; the
+ * Same markup and classes as packages/laravel/resources/views/neura/dialog-manager/index.blade.php; the
  * queue and the promises are shared/src/dialog-queue.ts. While an `onConfirm` promise runs,
  * the buttons wait and the confirm button spins. Unlike the Blade manager, Escape cancels
  * only the dialog in front, and the dialogs fade in and out.
@@ -99,7 +99,7 @@ function DialogItem({
                                 <OutlineIcon name={type.icon} className={type.color} data-slot="icon" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <h3 className="text-lg font-semibold text-fg mb-2">{options.title ?? ''}</h3>
+                                <h3 className="text-lg font-heading font-semibold text-fg mb-2">{options.title ?? ''}</h3>
                                 {options.message ? <p className="text-sm text-fg-secondary mb-6">{options.message}</p> : null}
                                 {options.showInput ? (
                                     <div className="mb-6">

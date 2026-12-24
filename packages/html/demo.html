@@ -359,12 +359,12 @@
                     role="menu"
                     class="nk-menu-motion isolate z-50 grid [:where(&amp;)]:max-w-96 [:where(&amp;)]:min-w-44 text-start bg-surface-raised border border-black/[0.06] dark:border-white/[0.08] ring-1 ring-black/[0.02] dark:ring-white/[0.03] shadow-sm rounded-lg p-(--dropdown-padding) [--dropdown-padding:--spacing(1)]"
                 >
-                    <div data-slot="dropdown-item" class="group flex items-center gap-2 w-full px-2.5 py-1.5 text-[13px] leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-[max(0px,calc(var(--dropdown-radius,var(--radius-lg))_-_var(--dropdown-padding,0px)))] hover:bg-hover focus:bg-hover cursor-pointer" tabindex="0">
+                    <div data-slot="dropdown-item" class="group flex items-center gap-2 w-full px-2.5 py-1.5 text-ui leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-[max(0px,calc(var(--dropdown-radius,var(--radius-lg))_-_var(--dropdown-padding,0px)))] hover:bg-hover focus:bg-hover cursor-pointer" tabindex="0">
             <span class="flex-1">
             Rename
         </span>
         </div>
-                <div data-slot="dropdown-item" class="group flex items-center gap-2 w-full px-2.5 py-1.5 text-[13px] leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-[max(0px,calc(var(--dropdown-radius,var(--radius-lg))_-_var(--dropdown-padding,0px)))] hover:bg-hover focus:bg-hover cursor-pointer" tabindex="0">
+                <div data-slot="dropdown-item" class="group flex items-center gap-2 w-full px-2.5 py-1.5 text-ui leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-[max(0px,calc(var(--dropdown-radius,var(--radius-lg))_-_var(--dropdown-padding,0px)))] hover:bg-hover focus:bg-hover cursor-pointer" tabindex="0">
             <span class="flex-1">
             Duplicate
         </span>
@@ -459,6 +459,7 @@
     open: false,
     isTyping: false,
     activeIndex: null,
+    rested: null,
     activePanel: null,
     anchorWidth: null,
     options: [],
@@ -478,6 +479,9 @@
     init() {
         // Global click handler to close when clicking outside
         const handleClickOutside = (event) => {
+            // Where the pointer rests as the list opens under it
+            if (event.isTrusted) this.rested = [event.clientX, event.clientY];
+
             if (!this.open) return;
             
             const target = event.target;
@@ -972,6 +976,11 @@
         this.activeIndex = this.getFilteredIndex(next.dataset.value);
     },
 
+    // One id an option on the page, whatever the number of selects; none where the search hides it.
+    optionId(index) {
+        return index === null || index < 0 ? null : this.$id('select') + '-option-' + index;
+    },
+
     clear() {
         this.state = this.isMultiple ? [] : null;
         this.open = false;
@@ -1073,8 +1082,14 @@
         return this.filteredOptions.findIndex(option => String(option.value) === String(value));
     },
 
-    handleMouseEnter(value) {
+    handleMouseEnter(value, event = null) {
+        // What opens under a pointer that did not move is not hovered
+        if (event?.isTrusted && this.rested?.[0] === event.clientX && this.rested?.[1] === event.clientY) return false;
+
+        this.rested = null;
         this.activeIndex = this.getFilteredIndex(value);
+
+        return true;
     },
 
     handleMouseLeave(el) {
@@ -1126,6 +1141,7 @@
         return this.search && this.search.trim().length > 0;
     }
 }"
+    x-id="['select']"
     x-modelable="state"
     x-on:keydown.escape="open && (activePanel ? backPanel() : close())"
     x-bind:style="'--select-popup-w: ' + (anchorWidth ? anchorWidth + 'px' : '100%')"
@@ -1156,7 +1172,7 @@
         data-slot="select-control"
         class="border bg-surface truncate text-fg disabled:text-fg-muted disabled:bg-neutral-50 dark:disabled:bg-neutral-900/60 disabled:shadow-none text-start transition-colors duration-fast ease-standard col-span-4 col-start-1 row-start-1 justify-self-stretch disabled:opacity-50 disabled:cursor-not-allowed flex cursor-pointer overflow-hidden whitespace-nowrap focus:ring-offset-0 focus:outline-none h-10 text-sm px-3 py-2 shadow-sm rounded-lg border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25"
 
-        x-bind:aria-activedescendant="!isSearchable && activeIndex !== null ? 'option-' + activeIndex : null"
+        x-bind:aria-activedescendant="isSearchable ? null : optionId(activeIndex)"
             >
                     
             <span
@@ -1207,8 +1223,8 @@
         >
             <li tabindex="0" x-bind:data-value="'apple'" x-bind:data-label="'Apple'"
     x-show="isItemShown('apple')" x-on:mouseleave="handleMouseLeave($el)"
-            x-on:mouseover="$focus.focus($el); handleMouseEnter('apple')"
-        x-bind:id="'option-' + getFilteredIndex('apple')"
+            x-on:mouseover="handleMouseEnter('apple', $event) !== false && $focus.focus($el)"
+        x-bind:id="optionId(getFilteredIndex('apple'))"
     x-on:click="select('apple')"
     x-bind:data-selected="isSelected('apple') ? true : null"
     x-bind:aria-selected="isSelected('apple') ? 'true' : 'false'"
@@ -1230,8 +1246,8 @@
     </li>
     <li tabindex="0" x-bind:data-value="'pear'" x-bind:data-label="'Pear'"
     x-show="isItemShown('pear')" x-on:mouseleave="handleMouseLeave($el)"
-            x-on:mouseover="$focus.focus($el); handleMouseEnter('pear')"
-        x-bind:id="'option-' + getFilteredIndex('pear')"
+            x-on:mouseover="handleMouseEnter('pear', $event) !== false && $focus.focus($el)"
+        x-bind:id="optionId(getFilteredIndex('pear'))"
     x-on:click="select('pear')"
     x-bind:data-selected="isSelected('pear') ? true : null"
     x-bind:aria-selected="isSelected('pear') ? 'true' : 'false'"
@@ -1348,10 +1364,12 @@
         return Alpine.$data(el)?.state;
     },
     init() {
+        if (this.hasGroupState()) this._checked = false;
+
         this.$nextTick(() => {
             if (this.hasGroupState()) {
                 this._checked = this.groupState.includes(this.value);
-            } else {
+            } else if (false) {
                 const modelValue = this.$root._x_model?.get();
                 if (this.value !== null) {
                     this._checked = modelValue === this.value;
@@ -1408,8 +1426,8 @@
     findWireModelAttribute() {
         return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
     }
-}" @click="toggle" >
-    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="monthly"          />
+}"  @click="toggle"  >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="monthly"          x-bind:checked="_checked"                  />
                 <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
     <div class="grid grid-cols-subgrid col-span-2 items-center  ">
         <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
@@ -1426,7 +1444,7 @@
     <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
 </div>
 
-                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+                    <label class="text-sm select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
     Monthly
 </label>
             </div>
@@ -1443,10 +1461,12 @@
         return Alpine.$data(el)?.state;
     },
     init() {
+        if (this.hasGroupState()) this._checked = false;
+
         this.$nextTick(() => {
             if (this.hasGroupState()) {
                 this._checked = this.groupState.includes(this.value);
-            } else {
+            } else if (false) {
                 const modelValue = this.$root._x_model?.get();
                 if (this.value !== null) {
                     this._checked = modelValue === this.value;
@@ -1503,8 +1523,8 @@
     findWireModelAttribute() {
         return this.$root.getAttributeNames().find(name => name.startsWith('wire:model'));
     }
-}" @click="toggle" >
-    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="yearly"          />
+}"  @click="toggle"  >
+    <input type="checkbox" tabindex="-1" hidden  name="plan[]"          value="yearly"          x-bind:checked="_checked"                  />
                 <div class="grid text-start grid-cols-[auto_1fr] gap-x-3 gap-y-1">
     <div class="grid grid-cols-subgrid col-span-2 items-center  ">
         <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
@@ -1521,7 +1541,7 @@
     <svg data-slot="icon" class="size-3.5 text-white transition-all duration-fast ease-standard" style="display:none;" x-show="_indeterminate" x-transition:enter="transition-all duration-fast ease-standard" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.75 7.25C3.33579 7.25 3 7.58579 3 8C3 8.41421 3.33579 8.75 3.75 8.75L12.25 8.75C12.6642 8.75 13 8.41421 13 8C13 7.58579 12.6642 7.25 12.25 7.25H3.75Z"/></svg>
 </div>
 
-                    <label class="text-sm font-base select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
+                    <label class="text-sm select-none [:where(&)]:text-fg [:where(&)]:text-start whitespace-nowrap text-sm" data-slot="checkbox-label">
     Yearly
 </label>
             </div>

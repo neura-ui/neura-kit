@@ -14,7 +14,7 @@ const errors: string[] = [];
 const { error } = console;
 console.error = (...args: unknown[]) => { errors.push(String(args[0])); };
 
-const { deferStart, startWithoutLivewireBuild, whenLivewire } = await import('../../../resources/js/runtime/start.ts');
+const { deferStart, startWithoutLivewireBuild, whenLivewire } = await import('../../../packages/laravel/resources/js/runtime/start.ts');
 
 after(async () => {
     console.error = error;

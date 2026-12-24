@@ -51,12 +51,40 @@ export async function settle(): Promise<void> {
 
 const hosts: HTMLElement[] = [];
 
-/** Put markup on the page, let Alpine initialise it, and return its first element. */
-export async function mount(html: string): Promise<HTMLElement> {
+/**
+ * happy-dom drops a prefixed attribute on an svg whose name after the colon is one the svg
+ * already has: <svg class="…" x-bind:class="…"> loses x-bind:class, which a browser keeps
+ * (the navlist group's chevron turns by it). Parked under another name, set back once parsed.
+ */
+const SVG_BOUND = 'data-nk-svg-bound-';
+function parkSvgBindings(html: string): string {
+    return html.replace(/<svg\b[^>]*>/g, (tag) => tag.replace(/\s(?:x-bind)?:([\w-]+)=/g, (_, name) => ` ${SVG_BOUND}${name}=`));
+}
+function restoreSvgBindings(host: ParentNode): void {
+    for (const svg of host.querySelectorAll('svg')) {
+        for (const attribute of [...svg.attributes]) {
+            if (!attribute.name.startsWith(SVG_BOUND)) continue;
+            svg.removeAttribute(attribute.name);
+            svg.setAttribute(`x-bind:${attribute.name.slice(SVG_BOUND.length)}`, attribute.value);
+        }
+    }
+    // What a <template> holds (x-if, x-for) is a fragment of its own, out of querySelectorAll's reach.
+    for (const template of host.querySelectorAll('template')) restoreSvgBindings(template.content);
+}
+
+/**
+ * Put markup on the page, let Alpine initialise it, and return its first element.
+ * `scripts`: run its inline scripts as the page is read, before Alpine sees it (innerHTML
+ * never runs them): the layout's runtime.
+ */
+export async function mount(html: string, { scripts = false }: { scripts?: boolean } = {}): Promise<HTMLElement> {
     const host = document.createElement('div');
-    host.innerHTML = html.trim();
+    host.innerHTML = parkSvgBindings(html.trim());
+    restoreSvgBindings(host);
     document.body.appendChild(host);
     hosts.push(host);
+    // Alpine picks the markup up on a microtask: a script run here runs first, as in a page.
+    if (scripts) for (const script of host.querySelectorAll('script')) new Function(script.textContent ?? '')();
     await settle();
 
     return host.firstElementChild as HTMLElement;

@@ -14,7 +14,7 @@ const warnings: string[] = [];
 const { warn } = console;
 console.warn = (...args: unknown[]) => { warnings.push(String(args[0])); };
 
-const { ALPINE_NOT_STARTED, expectAlpine } = await import('../../../resources/js/runtime/start.ts');
+const { ALPINE_NOT_STARTED, expectAlpine } = await import('../../../packages/laravel/resources/js/runtime/start.ts');
 
 after(async () => {
     console.warn = warn;
@@ -38,6 +38,6 @@ test('a page with Alpine components gets one warning that says how to start Alpi
 
     assert.deepEqual(warnings, [ALPINE_NOT_STARTED]);
     assert.match(ALPINE_NOT_STARTED, /resources\/js\/app\.js/);
-    assert.match(ALPINE_NOT_STARTED, /vendor\/neura-ui\/neura-kit\/resources\/js\/alpine\.ts/);
+    assert.match(ALPINE_NOT_STARTED, /vendor\/neura-ui\/neura-kit\/packages\/laravel\/resources\/js\/alpine\.ts/);
     assert.match(ALPINE_NOT_STARTED, /Alpine\.start\(\)/);
 });

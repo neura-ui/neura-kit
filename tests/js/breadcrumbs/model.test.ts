@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hiddenIn, middle, modes, settle } from '../../../resources/js/features/overlays/breadcrumbs/model.ts';
+import { hiddenIn, middle, modes, settle } from '../../../packages/laravel/resources/js/features/overlays/breadcrumbs/model.ts';
 
 /**
  * A breadcrumb folds its middle, then gives way to a back link, when the trail does not fit.

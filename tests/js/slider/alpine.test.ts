@@ -4,7 +4,7 @@ import { cleanup, data, mount, settle, start, teardown } from '../support/alpine
 
 /**
  * The slider as the page sees it: a real Alpine runs `neuraSlider` on markup that copies
- * the bindings of resources/views/neura/slider/index.blade.php, and every assertion reads
+ * the bindings of packages/laravel/resources/views/neura/slider/index.blade.php, and every assertion reads
  * the rendered page (text, style, attributes, the parent's x-model), not a return value.
  *
  * Those bindings are the factory's public contract, since apps can publish and edit the
@@ -12,7 +12,7 @@ import { cleanup, data, mount, settle, start, teardown } from '../support/alpine
  * commit(), onInput(), onField(), trackDown/Move/Up() and the `slider-change` event.
  */
 
-await import('../../../resources/js/features/forms/slider/index.ts');
+await import('../../../packages/laravel/resources/js/features/forms/slider/index.ts');
 start();
 
 afterEach(cleanup);

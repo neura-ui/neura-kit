@@ -1,0 +1,217 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Alpine, cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
+import { freeze, likeABrowser, noTransforms, play, stubMotion, widePage } from '../../../packages/shared/test/live.mjs';
+import { TIME_ADD, TIME_PICKERS, freezeHour, timeField, timeOption, timePickerFocus, timeRemove } from '../../../packages/shared/test/time-pickers.mjs';
+
+/**
+ * The time picker (<neura::time-picker> and <neura::time-picker.columns>, their inline Alpine)
+ * as Alpine runs them: each state of TIME_PICKERS drawn from its case in
+ * tests/fixtures/markup.json, then played (opened with a click or the keys, its hours, minutes
+ * and AM / PM picked with the mouse or walked with the keys, shut with Escape or a click
+ * outside; a range's start and end; slots added, timed and removed; the app's value changed).
+ * x-model states sit in an x-data that holds the app's value; wire:model states on a $wire bound
+ * as Livewire binds it (x-model on the element). Recorded with the picker as drawn, the focus,
+ * the app's value and each value it was sent. The clock is held at 10 for a minute picked
+ * first. Frozen in tests/fixtures/time-picker-states.json (rewritten with
+ * NEURA_KIT_UPDATE_FIXTURES=1); packages/{react,vue}/test/time-picker.test.mjs replay each state.
+ */
+
+const FIXTURE = new URL('../../fixtures/time-picker-states.json', import.meta.url);
+const markup = JSON.parse(readFileSync(new URL('../../fixtures/markup.json', import.meta.url), 'utf8'));
+const blade = (name: string) => markup.find((entry: any) => entry.name === name).html as string;
+const en = JSON.parse(readFileSync(new URL('../../../packages/laravel/resources/lang/en.json', import.meta.url), 'utf8'));
+
+likeABrowser(window);
+const motion = stubMotion(window);
+widePage(window);
+noTransforms(window);
+freezeHour(globalThis);
+// happy-dom does not scroll: where the keys bring an option is left to the browser.
+(window as any).Element.prototype.scrollIntoView = function () {};
+// window.t, with the kit's English strings handed over as the plain HTML bundle does.
+(window as any).NeuraKitPreloadedTranslations = { messages: en, locale: 'en' };
+await import('../../../packages/laravel/resources/js/features/system/translations.ts');
+const anchorModule: any = await import('@alpinejs/anchor');
+Alpine.plugin(typeof anchorModule.default === 'function' ? anchorModule.default : anchorModule.default.default);
+// The kit's popup motion, which the packages run as they draw a panel.
+const { installMenuMorph } = await import('../../../packages/laravel/resources/js/features/overlays/menu-morph.ts');
+installMenuMorph();
+
+// wire:model as Livewire binds it (its `model` directive): x-model on the element, read from
+// and written to $wire. Each value written is one sent.
+const wire = Alpine.reactive({} as Record<string, unknown>);
+const sets: unknown[] = [];
+let withWire = false;
+Alpine.magic('wire', () => (withWire ? { get: (name: string) => wire[name], set: (name: string, value: unknown) => (wire[name] = value) } : undefined));
+(Alpine as any).interceptInit((el: Element) => {
+    if (!withWire) return;
+    const attribute = Array.from(el.attributes).find((a) => a.name.startsWith('wire:model'));
+    if (!attribute) return;
+    Alpine.bind(el as HTMLElement, {
+        'x-model'() {
+            return {
+                get: () => wire[attribute.value],
+                set: (value: unknown) => {
+                    sets.push(JSON.parse(JSON.stringify(value ?? null)));
+                    wire[attribute.value] = value;
+                },
+            };
+        },
+    } as any);
+});
+start();
+after(teardown);
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The name the case binds (x-model="time", wire:model="slots"). */
+const bound = (kase: string) => /(?:x-model|wire:model)="(\w+)"/.exec(blade(kase))![1];
+
+/**
+ * The case, in an x-data that holds the app's value for x-model: `held` behind a setter, so
+ * each value the picker sends is counted, and the app's own changes (`sync`) are not.
+ */
+const page = (state: any) => {
+    if (!state.case.endsWith('x-model')) return blade(state.case);
+    const name = bound(state.case);
+    const data = `{ held: ${JSON.stringify(state.model ?? null)}, get ${name}() { return this.held }, set ${name}(value) { window.timeSets.push(JSON.parse(JSON.stringify(value ?? null))); this.held = value } }`;
+    return `<div x-data='${data}'>${blade(state.case)}</div>`;
+};
+(window as any).timeSets = sets;
+
+async function timePickerStates() {
+    const states: Array<Record<string, unknown>> = [];
+    for (const state of TIME_PICKERS as any[]) {
+        motion.reset();
+        const modelled = 'model' in state;
+        withWire = state.case.endsWith('wire:model');
+        const name = modelled ? bound(state.case) : '';
+        if (withWire) wire[name] = JSON.parse(JSON.stringify(state.model ?? null));
+        sets.length = 0;
+        const host = await mount(page(state));
+        const root = state.case.endsWith('x-model') ? (host.firstElementChild as HTMLElement) : host;
+        await wait(20);
+        await settle();
+        const steps = {
+            wait: async (ms: number) => {
+                await wait(ms);
+                await settle();
+            },
+            sync: async (next: { value: unknown }) => {
+                if (withWire) wire[name] = next.value;
+                else (Alpine as any).$data(host).held = next.value;
+                await settle();
+            },
+        };
+        await play(root, state.steps, steps).catch((error: Error) => {
+            throw new Error(`${state.name}: ${error.message}`);
+        });
+        await wait(20);
+        await settle();
+        const value = !modelled ? undefined : withWire ? wire[name] : (Alpine as any).$data(host).held;
+        states.push({
+            ...state,
+            html: freeze(root).outerHTML,
+            focus: timePickerFocus(root),
+            ...(modelled ? { value: JSON.parse(JSON.stringify(value ?? null)), sets: [...sets] } : {}),
+        });
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        await cleanup();
+        await wait(30);
+    }
+    return states;
+}
+
+test('the Blade time picker, as Alpine runs it, is frozen in time-picker-states.json', async () => {
+    const states = await timePickerStates();
+    assert.deepEqual(errors, []);
+
+    const json = `${JSON.stringify(states, null, 4)}\n`;
+    if (process.env.NEURA_KIT_UPDATE_FIXTURES) {
+        writeFileSync(FIXTURE, json);
+        return;
+    }
+
+    const known = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+    assert.deepEqual(states.map((s) => s.name), known.map((s: any) => s.name), 'The states changed: rewrite the fixture.');
+    states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
+});
+
+// What the views do otherwise, each Blade's own, pinned here.
+
+const click = async (root: Element, selector: string) => {
+    (root.querySelector(selector) as HTMLElement).click();
+    await wait(20);
+    await settle();
+};
+
+test("Blade's Add and Remove buttons say they are disabled when they are not (the button view's aria-disabled for any :disabled; the packages say false)", async () => {
+    withWire = false;
+    const root = await mount(blade('time picker: several, a name'));
+    await wait(20);
+    await settle();
+    const add = root.querySelector(TIME_ADD) as HTMLButtonElement;
+    const remove = root.querySelector(timeRemove(1)) as HTMLButtonElement;
+    assert.equal(add.getAttribute('aria-disabled'), 'true');
+    assert.equal(remove.getAttribute('aria-disabled'), 'true');
+    assert.equal(add.disabled || remove.disabled, false, 'yet neither is disabled');
+    await click(root, TIME_ADD);
+    assert.equal(root.querySelectorAll('[data-slot=time-picker-row]').length, 3, 'and Add adds');
+    await cleanup();
+});
+
+test("Blade lets a range's start pass its end while it has none (the packages' From column stops at the end)", async () => {
+    withWire = false;
+    sets.length = 0;
+    const host = await mount(`<div x-data='{ held: null, get hours() { return this.held }, set hours(value) { this.held = value } }'>${blade('time picker: range, x-model')}</div>`);
+    await wait(20);
+    await settle();
+    await click(host, timeField(1));
+    await click(host, timeOption(1, 'end', 'hour', 11));
+    await click(host, timeOption(1, 'end', 'period', 1));
+    assert.deepEqual((Alpine as any).$data(host).held, { start: null, end: '10:00' });
+    const late = host.querySelector(timeOption(1, 'start', 'hour', 12)) as HTMLButtonElement;
+    assert.equal(late.disabled, false, 'eleven is offered as a start');
+    await click(host, timeOption(1, 'start', 'hour', 12));
+    assert.deepEqual((Alpine as any).$data(host).held, { start: '11:00', end: '10:00' }, 'From 11:00 To 10:00');
+    assert.equal((host.querySelector(timeField(1)) as HTMLInputElement).value, '11:00 AM – 10:00 AM');
+    await cleanup();
+});
+
+test('Blade sends a slot added and not timed yet when another is removed, and the app keeps it once the slot is gone (the packages send no untimed slot)', async () => {
+    withWire = false;
+    sets.length = 0;
+    const host = await mount(`<div x-data='{ held: ["08:00", "20:15"], get time() { return this.held }, set time(value) { window.timeSets.push(JSON.parse(JSON.stringify(value))); this.held = value } }'>${blade('time picker: several, a name').replace('x-data="{', 'x-model="time" x-data="{')}</div>`);
+    await wait(20);
+    await settle();
+    await click(host, TIME_ADD);
+    await click(host, timeRemove(1));
+    assert.deepEqual(sets, [['20:15', '']], 'an empty time sent');
+    assert.deepEqual([...host.querySelectorAll('input[type=hidden]')].map((input) => (input as HTMLInputElement).value), ['20:15', ''], 'and posted with the form');
+    document.body.click();
+    await wait(250);
+    await settle();
+    assert.equal(host.querySelectorAll('[data-slot=time-picker-row]').length, 1, 'the slot gone');
+    assert.deepEqual((Alpine as any).$data(host).held, ['20:15', ''], 'the app still holds it');
+    await cleanup();
+});
+
+test("Blade drops the app's class (the view keeps it out of its attributes; the packages draw it)", async () => {
+    withWire = false;
+    const root = await mount(blade('time picker: its attributes'));
+    assert.equal(root.getAttribute('class'), 'w-full');
+    assert.equal(root.id, 'when');
+    await cleanup();
+});
+
+test("Blade's columns bind an x-model named like one of their own fields to it: x-model=\"time\" reaches no app (the packages take a value)", async () => {
+    withWire = false;
+    const host = await mount(`<div x-data="{ time: '16:40' }">${blade('time columns: x-model').replace('x-model="start"', 'x-model="time"')}</div>`);
+    await wait(20);
+    await settle();
+    assert.equal(host.querySelector('[data-slot=time-columns] .tabular-nums')!.textContent, '--:--', "the app's time not shown");
+    await click(host, timeOption(0, 'start', 'hour', 4));
+    assert.equal((Alpine as any).$data(host).time, '16:40', 'nor sent');
+    await cleanup();
+});

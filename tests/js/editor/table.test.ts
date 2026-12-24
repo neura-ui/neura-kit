@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
     breaksBefore, deleteColumn, deleteRow, insertColumn, insertRow, layout, merge, rectOf, split,
     type Model,
-} from '../../../resources/js/features/editor/native/tablemodel.ts';
+} from '../../../packages/laravel/resources/js/features/editor/native/tablemodel.ts';
 
 /**
  * Tables with merged cells, as a grid of slots. Each picture below is the model laid out:

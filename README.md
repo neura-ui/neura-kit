@@ -1,7 +1,7 @@
 # Neura Kit
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.0.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0--beta.2-green.svg)](CHANGELOG.md)
 
 Open-source UI component library for **Laravel** (Blade, Livewire, Inertia), **Alpine.js**, **React** and **Vue**: forms, tables, modals, toasts, dark mode, and over 100 Blade components with a consistent design system.
 
@@ -24,7 +24,9 @@ The README covers a quick start. For installation steps, component props, layout
 | Section | What you will find |
 |---------|-------------------|
 | [Getting started](https://docs.neuraui.dev/getting-started/installation) | Installation, Vite, `@neuraKit`, first components |
-| [Usage](https://docs.neuraui.dev/getting-started/usage) | Blade syntax, Livewire patterns |
+| [React](https://docs.neuraui.dev/getting-started/react), [Vue](https://docs.neuraui.dev/getting-started/vue), [plain HTML](https://docs.neuraui.dev/getting-started/html) | The same components without Laravel |
+| [Usage](https://docs.neuraui.dev/getting-started/usage) | Blade syntax, with Livewire or without it |
+| [Fonts](https://docs.neuraui.dev/getting-started/fonts) | Presets, your own files, one setting for every text |
 | [Dark mode & theming](https://docs.neuraui.dev/getting-started/dark-mode) | Theme tokens and customization |
 | [Components](https://docs.neuraui.dev/atoms) | Every atom with examples (Button, Table, Modal, Editor, …) |
 
@@ -47,21 +49,22 @@ The README covers a quick start. For installation steps, component props, layout
 | **Blade** (Laravel, no Livewire) | Every `<neura::…>` component, interactive once the app starts Alpine ([step 3](#3-without-livewire-start-alpine)), toasts and confirm dialogs from JavaScript (`window.NeuraKit`), and toasts from a controller (`NeuraToast::success()`) | [Quick start](#quick-start) |
 | **Livewire** | All of the above, plus the `Table` component, `ModalComponent` and `SideoverComponent` with their managers, the spotlight, chunked uploads (`WithDropzone`), `$this->toast()` and `$this->dialog()`, and the props that bind to a property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`) | [Modals (Livewire)](#modals-livewire) |
 | **Inertia** (React or Vue on Laravel) | Toasts from a controller shown by React or Vue (`neura-kit.inertia` middleware), tables as JSON (`TableData`), and the React and Vue components below | [packages/README.md](packages/README.md#from-a-laravel-server-toasts-and-tables) |
-| **React** or **Vue**, without Laravel | `Button`, `Spinner`, `Slider`, `Modal` (with its header, body and footer), `Dialog`, toasts and confirm, alert and prompt dialogs from code, the theme and the kit's strings. Same markup and classes as Blade, held to it by tests | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
+| **React** or **Vue**, without Laravel | Every component of the kit, from `Button` to the `Table`, the `Editor` and the `FileManager`, with Blade's markup, classes and motion, held to them by tests. Toasts, dialogs, modals, sideovers and the spotlight open from code. What a Livewire component does on the server (validate, upload, search, save) is a function your app gives. The theme and the kit's strings (English, French) need no PHP | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
 | **Plain HTML** | `@neura-kit/html`: one script (Alpine, the kit's runtime and strings) and the markup Blade renders, to copy. With the compiled stylesheet of `@neura-kit/theme`. Tried with button, spinner, tabs, dropdown, accordion, select, slider, checkbox group, textarea, toasts and dialogs; not what needs Livewire or a server endpoint | [@neura-kit/html](packages/html/README.md) |
 
-Not yet: 107 of the kit's 114 Blade components have no React or Vue version, and there is no React or Vue table component (`TableData` gives the data). An icon-only React or Vue `Button` needs an `aria-label` from the app: Blade names it after its Heroicon, but the packages take any icon.
+The kit's icons (`<neura::icon>`) stay in Blade: the React and Vue components take icons from any set. An icon-only React or Vue `Button` needs an `aria-label` from the app: Blade names it after its Heroicon, but the packages take any icon.
 
-The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version and are not on npm yet.
+The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version. They are on npm as a beta, under the `next` tag: `npm install @neura-kit/react@next @neura-kit/theme@next`, or `yarn add`.
 
 ---
 
 ## Upgrading to 4.0
 
+- **The Laravel package moved to `packages/laravel`.** Run `php artisan neura-kit:install` again: it corrects the addresses in your Vite config, `app.css` and `app.js`. Then build your assets again.
 - **Using Livewire with the kit?** Require it yourself: `composer require livewire/livewire`. 4.0 no longer installs it.
 - **Using the kit without Livewire?** Start Alpine in `resources/js/app.js`, with five plugins: see [step 3](#3-without-livewire-start-alpine).
 - **Reading the kit's toasts from `session('notify')`?** They are a list under `neura-kit.toasts` now: read `app(\Neura\Kit\Services\ToastService::class)->pending()`.
-- Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [changelog](CHANGELOG.md) lists every change.
+- Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [upgrade guide](https://docs.neuraui.dev/getting-started/upgrade) goes step by step, and the [changelog](CHANGELOG.md) lists every change.
 
 ---
 
@@ -70,7 +73,7 @@ The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) 
 ### 1. Install the package
 
 ```bash
-composer require neura-ui/neura-kit:^4.0
+composer require neura-ui/neura-kit:^4.0@beta
 composer require livewire/livewire   # only for the Livewire parts
 ```
 
@@ -79,7 +82,7 @@ composer require livewire/livewire   # only for the Livewire parts
 In `vite.config.js`:
 
 ```js
-import neuraKit from './vendor/neura-ui/neura-kit/resources/js/index.ts';
+import neuraKit from './vendor/neura-ui/neura-kit/packages/laravel/resources/js/index.ts';
 
 export default defineConfig({
     plugins: [
@@ -104,7 +107,7 @@ npm install alpinejs @alpinejs/anchor @alpinejs/collapse @alpinejs/focus @alpine
 Then start it in `resources/js/app.js`. `alpine.ts` registers the plugins and sets `window.Alpine`:
 
 ```js
-import Alpine from '../../vendor/neura-ui/neura-kit/resources/js/alpine.ts';
+import Alpine from '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/alpine.ts';
 
 // Register your own Alpine.data(), stores and plugins here.
 
@@ -257,6 +260,19 @@ $this->dialog('Delete user?')
     ->show();
 ```
 
+### Confirm dialogs (JavaScript)
+
+```js
+NeuraKit.dialog('Delete user?')
+    .danger()
+    .message('This action cannot be undone.')
+    .onConfirm(() => axios.delete('/users/7'))
+    .show();
+```
+
+`onConfirm` and `onCancel` take a function. The dialog stays open, busy, until the promise it returns settles.
+Laravel asks for its CSRF token on such a request: axios sends it from the `XSRF-TOKEN` cookie, `fetch` does not.
+
 See [Toast](https://docs.neuraui.dev/atoms/toast) and [Dialog](https://docs.neuraui.dev/atoms/dialog) on the docs site.
 
 ---
@@ -272,12 +288,60 @@ See [Toast](https://docs.neuraui.dev/atoms/toast) and [Dialog](https://docs.neur
 
 ---
 
+## Fonts
+
+Every text of the kit takes its family, size and weight from one place. Without a setting,
+nothing changes and nothing is loaded.
+
+```js
+// vite.config.js — the fonts of the whole app, in its own build
+neuraKit({ typography: { preset: 'geist', load: 'files' } })
+```
+
+The build names the packages to install when they are missing
+(`npm install @fontsource-variable/geist @fontsource-variable/geist-mono`). Put `@neuraFonts`
+in the `<head>`: it asks for the first files early, and writes what the config and the request set.
+
+```blade
+<head>
+    @neuraFonts
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+```
+
+```php
+// config/neura-kit.php — over those of vite.config.js, with no build
+'typography' => ['preset' => 'editorial', 'scale' => 1.05, 'load' => 'bunny'],
+
+// for one request: a tenant, a user's own setting
+NeuraFont::use('inter')->set(['scale' => $user->text_scale]);
+```
+
+```js
+// in the page
+NeuraKit.fonts.use('geist').set({ scale: 0.95 });
+NeuraKit.fonts.reset();
+```
+
+| Setting | What it takes |
+| --- | --- |
+| `preset` | `neura` (Instrument Sans), `system`, `inter`, `geist`, `source`, `manrope`, `jakarta`, `editorial` (Inter, headings in Newsreader) |
+| `sans`, `heading`, `mono`, `serif` | A family of the kit's (`'geist'`), `'system'`, or a CSS list (`"'Brand', sans-serif"`) |
+| `scale` | 0.75 to 1.5: every size at once, spacing apart |
+| `sizes`, `weights` | One step: `{ ui: '0.8rem' }`, `{ medium: 450 }` |
+| `tracking`, `headingTracking`, `features`, `smoothing` | Letter spacing, OpenType features (`"'cv11'"`), `'antialiased'` |
+| `faces` | Your own files: `[{ family: 'Brand', src: '/fonts/brand.woff2', weight: '100 900' }]` |
+| `load` | `'files'` (in vite.config.js), `'bunny'` (linked from fonts.bunny.net), or nothing |
+
+In your own views, `text-micro`, `text-mini`, `text-ui`, `text-lead`, `font-heading` and
+`tracking-heading` follow the same settings. The documents written in the editor keep their own font.
+
 ## Configuration
 
 Publish and customize defaults:
 
 ```bash
-php artisan vendor:publish --tag=neura-kit-config
+php artisan vendor:publish --tag=neura-config
 ```
 
 ```php
@@ -306,10 +370,10 @@ return [
 ### Publish assets
 
 ```bash
-php artisan vendor:publish --tag=neura-kit-config   # config
-php artisan vendor:publish --tag=neura-kit-views    # Blade overrides
-php artisan vendor:publish --tag=neura-kit-assets   # JS/CSS into resources/
-php artisan vendor:publish --tag=neura-lang         # translations
+php artisan vendor:publish --tag=neura-config   # config
+php artisan vendor:publish --tag=neura-views    # Blade overrides
+php artisan vendor:publish --tag=neura-assets   # JS/CSS into resources/
+php artisan vendor:publish --tag=neura-lang     # translations
 ```
 
 ---

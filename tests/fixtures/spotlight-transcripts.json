@@ -1,0 +1,2572 @@
+{
+    "html, everything": "<div wire:key=\"neura-spotlight-manager\" wire:ignore.self x-data=\"neuraSpotlight({ isOpen: window.Livewire.find('spotlight').entangle('isOpen').live, mode: window.Livewire.find('spotlight').entangle('mode').live, query: window.Livewire.find('spotlight').entangle('query').live, selectedIndex: window.Livewire.find('spotlight').entangle('selectedIndex').live, isLoading: window.Livewire.find('spotlight').entangle('isLoading').live, results: window.Livewire.find('spotlight').entangle('results').live, aiResponse: window.Livewire.find('spotlight').entangle('aiResponse').live, config: JSON.parse('{\\u0022defaultMode\\u0022:\\u0022search\\u0022,\\u0022debounceMs\\u0022:150,\\u0022maxResults\\u0022:20,\\u0022showModes\\u0022:true,\\u0022showFooter\\u0022:true,\\u0022closeOnEscape\\u0022:true,\\u0022closeOnClickOutside\\u0022:true,\\u0022trapFocus\\u0022:true,\\u0022enableKeyboardNavigation\\u0022:true,\\u0022enableGroupHeaders\\u0022:true,\\u0022enabledModes\\u0022:[\\u0022search\\u0022,\\u0022command\\u0022,\\u0022ai\\u0022],\\u0022shortcuts\\u0022:{\\u0022open\\u0022:\\u0022cmd+k\\u0022,\\u0022openCommand\\u0022:\\u0022cmd+p\\u0022,\\u0022openAi\\u0022:\\u0022cmd+i\\u0022,\\u0022close\\u0022:\\u0022escape\\u0022,\\u0022selectNext\\u0022:\\u0022ArrowDown\\u0022,\\u0022selectPrev\\u0022:\\u0022ArrowUp\\u0022,\\u0022execute\\u0022:\\u0022Enter\\u0022,\\u0022nextMode\\u0022:\\u0022Tab\\u0022},\\u0022panelPosition\\u0022:\\u0022top\\u0022,\\u0022panelSize\\u0022:\\u0022lg\\u0022,\\u0022modes\\u0022:[{\\u0022value\\u0022:\\u0022search\\u0022,\\u0022label\\u0022:\\u0022Search\\u0022,\\u0022icon\\u0022:\\u0022magnifying-glass\\u0022,\\u0022shortcut\\u0022:\\u0022Cmd+K\\u0022},{\\u0022value\\u0022:\\u0022command\\u0022,\\u0022label\\u0022:\\u0022Commands\\u0022,\\u0022icon\\u0022:\\u0022command-line\\u0022,\\u0022shortcut\\u0022:\\u0022Cmd+P\\u0022},{\\u0022value\\u0022:\\u0022ai\\u0022,\\u0022label\\u0022:\\u0022AI\\u0022,\\u0022icon\\u0022:\\u0022sparkles\\u0022,\\u0022shortcut\\u0022:\\u0022Cmd+I\\u0022}],\\u0022groups\\u0022:[{\\u0022value\\u0022:\\u0022general\\u0022,\\u0022label\\u0022:\\u0022General\\u0022,\\u0022icon\\u0022:\\u0022squares-2x2\\u0022,\\u0022priority\\u0022:10},{\\u0022value\\u0022:\\u0022navigation\\u0022,\\u0022label\\u0022:\\u0022Navigation\\u0022,\\u0022icon\\u0022:\\u0022arrow-right-circle\\u0022,\\u0022priority\\u0022:60},{\\u0022value\\u0022:\\u0022commands\\u0022,\\u0022label\\u0022:\\u0022Commands\\u0022,\\u0022icon\\u0022:\\u0022command-line\\u0022,\\u0022priority\\u0022:70},{\\u0022value\\u0022:\\u0022actions\\u0022,\\u0022label\\u0022:\\u0022Quick Actions\\u0022,\\u0022icon\\u0022:\\u0022bolt\\u0022,\\u0022priority\\u0022:80},{\\u0022value\\u0022:\\u0022settings\\u0022,\\u0022label\\u0022:\\u0022Settings\\u0022,\\u0022icon\\u0022:\\u0022cog-6-tooth\\u0022,\\u0022priority\\u0022:30},{\\u0022value\\u0022:\\u0022content\\u0022,\\u0022label\\u0022:\\u0022Content\\u0022,\\u0022icon\\u0022:\\u0022document-text\\u0022,\\u0022priority\\u0022:50},{\\u0022value\\u0022:\\u0022users\\u0022,\\u0022label\\u0022:\\u0022Users\\u0022,\\u0022icon\\u0022:\\u0022users\\u0022,\\u0022priority\\u0022:40},{\\u0022value\\u0022:\\u0022recent\\u0022,\\u0022label\\u0022:\\u0022Recent\\u0022,\\u0022icon\\u0022:\\u0022clock\\u0022,\\u0022priority\\u0022:100},{\\u0022value\\u0022:\\u0022favorites\\u0022,\\u0022label\\u0022:\\u0022Favorites\\u0022,\\u0022icon\\u0022:\\u0022star\\u0022,\\u0022priority\\u0022:90},{\\u0022value\\u0022:\\u0022help\\u0022,\\u0022label\\u0022:\\u0022Help\\u0022,\\u0022icon\\u0022:\\u0022question-mark-circle\\u0022,\\u0022priority\\u0022:20}]}'), })\" x-on:keydown.escape.window=\"if (isOpen) $wire.close()\" x-on:keydown.cmd.k.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('search')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'search' }) } window.__nkCmdHandled=false\" x-on:keydown.ctrl.k.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('search')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'search' }) } window.__nkCmdHandled=false\" x-on:keydown.cmd.p.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('command')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'command' }) } window.__nkCmdHandled=false\" x-on:keydown.ctrl.p.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('command')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'command' }) } window.__nkCmdHandled=false\" x-on:keydown.cmd.i.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('ai')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'ai' }) } window.__nkCmdHandled=false\" x-on:keydown.ctrl.i.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('ai')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'ai' }) } window.__nkCmdHandled=false\" class=\"spotlight-container antialiased\" > <div x-show=\"isOpen\" x-cloak x-transition:enter=\"ease-enter duration-standard\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"ease-standard duration-fast\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" @click=\"$wire.close()\" class=\"fixed inset-0 z-[9998] bg-surface-overlay backdrop-blur-sm\" aria-hidden=\"true\" ></div> <div x-show=\"isOpen\" x-cloak x-transition:enter=\"ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-8\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"ease-standard duration-fast\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-8\" x-trap.inert.noscroll=\"isOpen\" class=\"fixed inset-x-0 top-[10vh] sm:top-[15vh] z-[9999] flex justify-center px-4\" role=\"dialog\" aria-modal=\"true\" :aria-label=\"mode === 'ai' ? 'Ask AI' : 'Search'\" > <div @click.stop class=\"w-full max-w-2xl bg-surface-raised backdrop-blur-xl ring-1 ring-edge overflow-hidden rounded-lg shadow-sm\" > <div class=\"flex items-center gap-3 px-4 py-3 border-b border-separator\"> <div class=\"relative shrink-0 size-5 text-fg-disabled\"> <div x-show=\"isModeAvailable('search') && mode === 'search'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\" class=\"absolute inset-0 flex items-center justify-center\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M21 21L15.8033 15.8033M15.8033 15.8033C17.1605 14.4461 18 12.5711 18 10.5C18 6.35786 14.6421 3 10.5 3C6.35786 3 3 6.35786 3 10.5C3 14.6421 6.35786 18 10.5 18C12.5711 18 14.4461 17.1605 15.8033 15.8033Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> <div x-show=\"isModeAvailable('command') && mode === 'command'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\" class=\"absolute inset-0 flex items-center justify-center\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M6.75 7.5L9.75 9.75L6.75 12M11.25 12H14.25M5.25 20.25H18.75C19.9926 20.25 21 19.2426 21 18V6C21 4.75736 19.9926 3.75 18.75 3.75H5.25C4.00736 3.75 3 4.75736 3 6V18C3 19.2426 4.00736 20.25 5.25 20.25Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> <div x-show=\"isModeAvailable('ai') && mode === 'ai'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\" class=\"absolute inset-0 flex items-center justify-center\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M9.8132 15.9038L9 18.75L8.1868 15.9038C7.75968 14.4089 6.59112 13.2403 5.09619 12.8132L2.25 12L5.09619 11.1868C6.59113 10.7597 7.75968 9.59112 8.1868 8.09619L9 5.25L9.8132 8.09619C10.2403 9.59113 11.4089 10.7597 12.9038 11.1868L15.75 12L12.9038 12.8132C11.4089 13.2403 10.2403 14.4089 9.8132 15.9038Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M18.2589 8.71454L18 9.75L17.7411 8.71454C17.4388 7.50533 16.4947 6.56117 15.2855 6.25887L14.25 6L15.2855 5.74113C16.4947 5.43883 17.4388 4.49467 17.7411 3.28546L18 2.25L18.2589 3.28546C18.5612 4.49467 19.5053 5.43883 20.7145 5.74113L21.75 6L20.7145 6.25887C19.5053 6.56117 18.5612 7.50533 18.2589 8.71454Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16.8942 20.5673L16.5 21.75L16.1058 20.5673C15.8818 19.8954 15.3546 19.3682 14.6827 19.1442L13.5 18.75L14.6827 18.3558C15.3546 18.1318 15.8818 17.6046 16.1058 16.9327L16.5 15.75L16.8942 16.9327C17.1182 17.6046 17.6454 18.1318 18.3173 18.3558L19.5 18.75L18.3173 19.1442C17.6454 19.3682 17.1182 19.8954 16.8942 20.5673Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> </div> <input x-ref=\"input\" x-model=\"query\" @keydown.down.prevent=\"moveDown()\" @keydown.up.prevent=\"moveUp()\" @keydown.enter.prevent=\"executeSelected()\" @keydown.tab.prevent=\"$wire.nextMode()\" type=\"text\" class=\"flex-1 py-1 bg-transparent text-fg placeholder:text-fg-muted outline-none text-sm\" :placeholder=\"getPlaceholder()\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\" > <div x-show=\"isLoading\" x-transition class=\"shrink-0\"> <div class=\"inline-block size-4 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" > </div> </div> <div x-show=\"getAvailableModes().length > 1\" x-cloak class=\"max-sm:hidden inline-flex items-center shrink-0 gap-1.5 h-8\" > <div class=\"h-full inline-flex items-stretch gap-0.5 p-0.5 bg-surface-inset border border-edge rounded-md\" role=\"tablist\" aria-label=\"Switch mode\" > <template x-for=\"m in getAvailableModes()\" :key=\"m.value\"> <button type=\"button\" role=\"tab\" @click.stop=\"$wire.setMode(m.value)\" :aria-selected=\"mode === m.value\" :class=\"mode === m.value ? 'bg-active text-fg shadow-sm' : 'text-fg-muted hover:text-fg'\" class=\"inline-flex items-center gap-1.5 px-2.5 text-xs font-medium rounded-[5px] transition-colors duration-fast ease-standard\" :title=\"m.label + ' (' + m.shortcut + ')'\" > <span x-html=\"getIconSvg(m.icon)\" class=\"size-3 shrink-0\"></span> <span x-text=\"m.label\"></span> </button> </template> </div> <button type=\"button\" @click.stop=\"$wire.close()\" class=\"inline-flex h-full items-center justify-center min-w-8 px-2.5 border border-edge bg-surface-inset rounded-md text-micro font-semibold tracking-wide text-fg-muted uppercase transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25\" aria-label=\"Close\" title=\"Close\" > ESC </button> </div> <button type=\"button\" @click.stop=\"$wire.close()\" class=\"sm:hidden shrink-0 p-1.5 text-fg-muted hover:text-fg hover:bg-hover rounded-lg transition-colors\" aria-label=\"Close\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M6 18L18 6M6 6L18 18\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </button> </div> <div class=\"relative grid\"> <div x-show=\"mode !== 'ai'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-standard duration-fast\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"col-start-1 row-start-1 max-h-[50vh] overflow-y-auto overscroll-contain\" > <div x-show=\"query.length > 0 && results.length === 0 && !isLoading\" class=\"py-12 text-center\" > <div class=\"mx-auto size-12 rounded-full bg-surface-inset flex items-center justify-center mb-3\"> <svg data-slot=\"icon\" class=\"size-5 text-neutral-400\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M21 21L15.8033 15.8033M15.8033 15.8033C17.1605 14.4461 18 12.5711 18 10.5C18 6.35786 14.6421 3 10.5 3C6.35786 3 3 6.35786 3 10.5C3 14.6421 6.35786 18 10.5 18C12.5711 18 14.4461 17.1605 15.8033 15.8033Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> <p class=\"text-sm text-fg-secondary\"> No results found for \"<span x-text=\"query\" class=\"font-medium text-fg\"></span>\" </p> <p class=\"text-xs text-fg-disabled mt-1\"> Try a different search term </p> </div> <div x-show=\"mode === 'command' && query.length === 0 && results.length === 0 && !isLoading\" class=\"py-8 text-center\" > <p class=\"text-sm text-fg-muted\">Start typing to search commands...</p> </div> <ul x-ref=\"resultsList\" x-show=\"results.length > 0\" class=\"py-2\" role=\"listbox\" > <template x-for=\"(result, index) in results\" :key=\"result.id\"> <li @click.stop=\"$wire.handleResult(result)\" @mouseenter=\"selectResult(index)\" class=\"flex items-center gap-3 mx-2 px-3 py-2.5 cursor-pointer transition-colors group rounded-lg\" :class=\"selectedIndex === index ? 'bg-primary-50 dark:bg-primary-500/10' : 'hover:bg-hover'\" role=\"option\" :aria-selected=\"selectedIndex === index\" > <div :class=\"selectedIndex === index ? 'bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400' : 'bg-surface-inset text-fg-muted group-hover:bg-hover'\" class=\"shrink-0 size-9 flex items-center justify-center transition-colors rounded-lg\" > <template x-if=\"result.icon\"> <span x-html=\"getIconSvg(result.icon)\" class=\"size-4\"></span> </template> <template x-if=\"!result.icon\"> <svg data-slot=\"icon\" class=\"size-4\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M13.5 4.5L21 12M21 12L13.5 19.5M21 12H3\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </template> </div> <div class=\"flex-1 min-w-0\"> <div class=\"flex items-center gap-2\"> <span x-text=\"result.title\" :class=\"selectedIndex === index ? 'text-primary-700 dark:text-primary-300' : 'text-fg'\" class=\"text-sm font-medium truncate\" ></span> <span x-show=\"result.badge\" x-text=\"result.badge\" class=\"shrink-0 px-1.5 py-0.5 text-micro font-medium rounded bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300\" ></span> </div> <p x-show=\"result.description\" x-text=\"result.description\" class=\"text-xs text-fg-muted truncate mt-0.5\" ></p> </div> <div class=\"shrink-0 flex items-center gap-2\"> <kbd x-show=\"result.shortcut\" x-text=\"result.shortcut\" class=\"hidden sm:inline-flex px-1.5 py-0.5 text-micro font-medium text-fg-disabled bg-surface-inset rounded\" ></kbd> <kbd x-show=\"selectedIndex === index\" x-transition class=\"inline-flex px-1.5 py-0.5 text-micro font-medium text-primary-600 dark:text-primary-400 bg-primary-100 dark:bg-primary-900/30 rounded\" >↵</kbd> </div> </li> </template> </ul> </div> <div x-show=\"isModeAvailable('ai') && mode === 'ai'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-standard duration-fast\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"col-start-1 row-start-1 max-h-[50vh] overflow-y-auto overscroll-contain\" > <div x-show=\"!aiResponse && !isLoading && query.length === 0\" class=\"py-12 text-center\"> <div class=\"mx-auto mb-4 flex justify-center\"> <div class=\"relative inline-block h-24 w-[5.4rem] text-primary-500 dark:text-primary-400\" data-slot=\"icon-stack\" data-size=\"lg\"> <svg aria-hidden=\"true\" viewBox=\"0 0 72 81\" fill=\"none\" class=\"h-full w-full overflow-visible\"> <ellipse cx=\"36\" cy=\"76\" rx=\"30\" ry=\"7\" fill=\"currentColor\" fill-opacity=\"0.055\" class=\"blur-[4px]\" /> <g opacity=\"0.4\" transform=\"translate(0 0)\"> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2538 2.046C41.4408 1.6325 40.3965 1.6677 39.2612 2.2424L7.9616 18.1934C5.3895 19.5039 3.301 23.1064 3.301 26.2322V64.3226C3.301 66.0677 3.9458 67.2943 4.962 67.8199L1.8363 66.229C0.8201 65.7104 0.1753 64.4771 0.1753 62.732V24.6412C0.1753 21.5085 2.2638 17.913 4.8359 16.6024L36.1355 0.6515C37.2778 0.0698 38.322 0.0416 39.128 0.4551L42.2538 2.046Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2545 2.0456C43.2707 2.5643 43.9155 3.7979 43.9155 5.543V43.6337C43.9155 46.7665 41.827 50.3616 39.2549 51.6722L7.9554 67.6235C6.813 68.2052 5.7687 68.2331 4.9628 67.8196C3.9465 67.301 3.3018 66.0673 3.3018 64.3222V26.2318C3.3018 23.0991 5.3903 19.5036 7.9624 18.193L39.2619 2.2421C40.4043 1.6604 41.4486 1.6321 42.2545 2.0456Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> </g> <g opacity=\"0.6\" transform=\"translate(13.65 6.04)\"> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2538 2.046C41.4408 1.6325 40.3965 1.6677 39.2612 2.2424L7.9616 18.1934C5.3895 19.5039 3.301 23.1064 3.301 26.2322V64.3226C3.301 66.0677 3.9458 67.2943 4.962 67.8199L1.8363 66.229C0.8201 65.7104 0.1753 64.4771 0.1753 62.732V24.6412C0.1753 21.5085 2.2638 17.913 4.8359 16.6024L36.1355 0.6515C37.2778 0.0698 38.322 0.0416 39.128 0.4551L42.2538 2.046Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2545 2.0456C43.2707 2.5643 43.9155 3.7979 43.9155 5.543V43.6337C43.9155 46.7665 41.827 50.3616 39.2549 51.6722L7.9554 67.6235C6.813 68.2052 5.7687 68.2331 4.9628 67.8196C3.9465 67.301 3.3018 66.0673 3.3018 64.3222V26.2318C3.3018 23.0991 5.3903 19.5036 7.9624 18.193L39.2619 2.2421C40.4043 1.6604 41.4486 1.6321 42.2545 2.0456Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> </g> <g opacity=\"0.8\" transform=\"translate(27.32 12.08)\"> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2538 2.046C41.4408 1.6325 40.3965 1.6677 39.2612 2.2424L7.9616 18.1934C5.3895 19.5039 3.301 23.1064 3.301 26.2322V64.3226C3.301 66.0677 3.9458 67.2943 4.962 67.8199L1.8363 66.229C0.8201 65.7104 0.1753 64.4771 0.1753 62.732V24.6412C0.1753 21.5085 2.2638 17.913 4.8359 16.6024L36.1355 0.6515C37.2778 0.0698 38.322 0.0416 39.128 0.4551L42.2538 2.046Z\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2545 2.0456C43.2707 2.5643 43.9155 3.7979 43.9155 5.543V43.6337C43.9155 46.7665 41.827 50.3616 39.2549 51.6722L7.9554 67.6235C6.813 68.2052 5.7687 68.2331 4.9628 67.8196C3.9465 67.301 3.3018 66.0673 3.3018 64.3222V26.2318C3.3018 23.0991 5.3903 19.5036 7.9624 18.193L39.2619 2.2421C40.4043 1.6604 41.4486 1.6321 42.2545 2.0456Z\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> </g> </svg> <div data-slot=\"icon-stack-content\" class=\"pointer-events-none absolute top-[58%] left-[71%] flex -translate-x-1/2 -translate-y-1/2 scale-x-90 -skew-y-26 items-center justify-center text-primary-600 dark:text-primary-400\"> <svg data-slot=\"icon\" class=\"size-7\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M9.8132 15.9038L9 18.75L8.1868 15.9038C7.75968 14.4089 6.59112 13.2403 5.09619 12.8132L2.25 12L5.09619 11.1868C6.59113 10.7597 7.75968 9.59112 8.1868 8.09619L9 5.25L9.8132 8.09619C10.2403 9.59113 11.4089 10.7597 12.9038 11.1868L15.75 12L12.9038 12.8132C11.4089 13.2403 10.2403 14.4089 9.8132 15.9038Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M18.2589 8.71454L18 9.75L17.7411 8.71454C17.4388 7.50533 16.4947 6.56117 15.2855 6.25887L14.25 6L15.2855 5.74113C16.4947 5.43883 17.4388 4.49467 17.7411 3.28546L18 2.25L18.2589 3.28546C18.5612 4.49467 19.5053 5.43883 20.7145 5.74113L21.75 6L20.7145 6.25887C19.5053 6.56117 18.5612 7.50533 18.2589 8.71454Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16.8942 20.5673L16.5 21.75L16.1058 20.5673C15.8818 19.8954 15.3546 19.3682 14.6827 19.1442L13.5 18.75L14.6827 18.3558C15.3546 18.1318 15.8818 17.6046 16.1058 16.9327L16.5 15.75L16.8942 16.9327C17.1182 17.6046 17.6454 18.1318 18.3173 18.3558L19.5 18.75L18.3173 19.1442C17.6454 19.3682 17.1182 19.8954 16.8942 20.5673Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> </div> </div> <p class=\"text-sm font-medium text-neutral-700 dark:text-neutral-300\">Ask AI anything</p> <p class=\"text-xs text-neutral-500 dark:text-neutral-400 mt-1\">Press Enter to send your question</p> </div> <div x-show=\"isLoading && !aiResponse\" class=\"p-6\"> <div class=\"flex items-start gap-3\"> <div class=\"shrink-0 size-8 rounded-full bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center\"> <svg data-slot=\"icon\" class=\"size-4 text-white\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M9 4.5C9.33486 4.5 9.62915 4.72198 9.72114 5.04396L10.5343 7.89015C10.8903 9.13593 11.8641 10.1097 13.1099 10.4657L15.956 11.2789C16.278 11.3709 16.5 11.6651 16.5 12C16.5 12.3349 16.278 12.6291 15.956 12.7211L13.1098 13.5343C11.8641 13.8903 10.8903 14.8641 10.5343 16.1099L9.72114 18.956C9.62915 19.278 9.33486 19.5 9 19.5C8.66514 19.5 8.37085 19.278 8.27886 18.956L7.46566 16.1099C7.10972 14.8641 6.13593 13.8903 4.89015 13.5343L2.04396 12.7211C1.72198 12.6291 1.5 12.3349 1.5 12C1.5 11.6651 1.72198 11.3709 2.04396 11.2789L4.89015 10.4657C6.13593 10.1097 7.10972 9.13593 7.46566 7.89015L8.27886 5.04396C8.37085 4.72198 8.66514 4.5 9 4.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M18 1.5C18.3442 1.5 18.6441 1.73422 18.7276 2.0681L18.9865 3.10356C19.2216 4.04406 19.9559 4.7784 20.8964 5.01353L21.9319 5.27239C22.2658 5.35586 22.5 5.65585 22.5 6C22.5 6.34415 22.2658 6.64414 21.9319 6.72761L20.8964 6.98647C19.9559 7.2216 19.2216 7.95594 18.9865 8.89644L18.7276 9.9319C18.6441 10.2658 18.3442 10.5 18 10.5C17.6558 10.5 17.3559 10.2658 17.2724 9.9319L17.0135 8.89644C16.7784 7.95594 16.0441 7.2216 15.1036 6.98647L14.0681 6.72761C13.7342 6.64414 13.5 6.34415 13.5 6C13.5 5.65585 13.7342 5.35586 14.0681 5.27239L15.1036 5.01353C16.0441 4.7784 16.7784 4.04406 17.0135 3.10356L17.2724 2.0681C17.3559 1.73422 17.6558 1.5 18 1.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.5 15C16.8228 15 17.1094 15.2066 17.2115 15.5128L17.6058 16.6956C17.7551 17.1435 18.1065 17.4949 18.5544 17.6442L19.7372 18.0385C20.0434 18.1406 20.25 18.4272 20.25 18.75C20.25 19.0728 20.0434 19.3594 19.7372 19.4615L18.5544 19.8558C18.1065 20.0051 17.7551 20.3565 17.6058 20.8044L17.2115 21.9872C17.1094 22.2934 16.8228 22.5 16.5 22.5C16.1772 22.5 15.8906 22.2934 15.7885 21.9872L15.3942 20.8044C15.2449 20.3565 14.8935 20.0051 14.4456 19.8558L13.2628 19.4615C12.9566 19.3594 12.75 19.0728 12.75 18.75C12.75 18.4272 12.9566 18.1406 13.2628 18.0385L14.4456 17.6442C14.8935 17.4949 15.2449 17.1435 15.3942 16.6956L15.7885 15.5128C15.8906 15.2066 16.1772 15 16.5 15Z\"/></svg> </div> <div class=\"flex-1 pt-1\"> <div class=\"inline-block size-3 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" > </div> <p class=\"text-xs text-neutral-500 mt-2\">AI is thinking...</p> </div> </div> </div> <div x-show=\"aiResponse\" x-cloak class=\"p-6\"> <div class=\"flex items-start gap-3\"> <div class=\"shrink-0 size-8 rounded-full bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center\"> <svg data-slot=\"icon\" class=\"size-4 text-white\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M9 4.5C9.33486 4.5 9.62915 4.72198 9.72114 5.04396L10.5343 7.89015C10.8903 9.13593 11.8641 10.1097 13.1099 10.4657L15.956 11.2789C16.278 11.3709 16.5 11.6651 16.5 12C16.5 12.3349 16.278 12.6291 15.956 12.7211L13.1098 13.5343C11.8641 13.8903 10.8903 14.8641 10.5343 16.1099L9.72114 18.956C9.62915 19.278 9.33486 19.5 9 19.5C8.66514 19.5 8.37085 19.278 8.27886 18.956L7.46566 16.1099C7.10972 14.8641 6.13593 13.8903 4.89015 13.5343L2.04396 12.7211C1.72198 12.6291 1.5 12.3349 1.5 12C1.5 11.6651 1.72198 11.3709 2.04396 11.2789L4.89015 10.4657C6.13593 10.1097 7.10972 9.13593 7.46566 7.89015L8.27886 5.04396C8.37085 4.72198 8.66514 4.5 9 4.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M18 1.5C18.3442 1.5 18.6441 1.73422 18.7276 2.0681L18.9865 3.10356C19.2216 4.04406 19.9559 4.7784 20.8964 5.01353L21.9319 5.27239C22.2658 5.35586 22.5 5.65585 22.5 6C22.5 6.34415 22.2658 6.64414 21.9319 6.72761L20.8964 6.98647C19.9559 7.2216 19.2216 7.95594 18.9865 8.89644L18.7276 9.9319C18.6441 10.2658 18.3442 10.5 18 10.5C17.6558 10.5 17.3559 10.2658 17.2724 9.9319L17.0135 8.89644C16.7784 7.95594 16.0441 7.2216 15.1036 6.98647L14.0681 6.72761C13.7342 6.64414 13.5 6.34415 13.5 6C13.5 5.65585 13.7342 5.35586 14.0681 5.27239L15.1036 5.01353C16.0441 4.7784 16.7784 4.04406 17.0135 3.10356L17.2724 2.0681C17.3559 1.73422 17.6558 1.5 18 1.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.5 15C16.8228 15 17.1094 15.2066 17.2115 15.5128L17.6058 16.6956C17.7551 17.1435 18.1065 17.4949 18.5544 17.6442L19.7372 18.0385C20.0434 18.1406 20.25 18.4272 20.25 18.75C20.25 19.0728 20.0434 19.3594 19.7372 19.4615L18.5544 19.8558C18.1065 20.0051 17.7551 20.3565 17.6058 20.8044L17.2115 21.9872C17.1094 22.2934 16.8228 22.5 16.5 22.5C16.1772 22.5 15.8906 22.2934 15.7885 21.9872L15.3942 20.8044C15.2449 20.3565 14.8935 20.0051 14.4456 19.8558L13.2628 19.4615C12.9566 19.3594 12.75 19.0728 12.75 18.75C12.75 18.4272 12.9566 18.1406 13.2628 18.0385L14.4456 17.6442C14.8935 17.4949 15.2449 17.1435 15.3942 16.6956L15.7885 15.5128C15.8906 15.2066 16.1772 15 16.5 15Z\"/></svg> </div> <div class=\"flex-1 min-w-0\"> <div x-show=\"isLoading\" wire:stream=\"spotlightAiStream\" class=\"prose prose-sm dark:prose-invert max-w-none text-neutral-800 dark:text-neutral-200 prose-p:text-neutral-800 dark:prose-p:text-neutral-200 prose-p:leading-relaxed prose-headings:text-neutral-900 dark:prose-headings:text-neutral-100 prose-headings:font-semibold prose-strong:text-neutral-900 dark:prose-strong:text-neutral-100 prose-strong:font-semibold prose-code:text-primary-700 dark:prose-code:text-primary-300 prose-code:bg-primary-50 dark:prose-code:bg-primary-950/50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-xs prose-pre:bg-neutral-100 dark:prose-pre:bg-neutral-950 prose-pre:text-neutral-900 dark:prose-pre:text-neutral-100 prose-pre:border prose-pre:border-neutral-200 dark:prose-pre:border-white/10 prose-pre:shadow-sm prose-a:text-primary-600 dark:prose-a:text-primary-400 prose-a:no-underline hover:prose-a:underline prose-ul:text-neutral-800 dark:prose-ul:text-neutral-200 prose-ol:text-neutral-800 dark:prose-ol:text-neutral-200 prose-li:text-neutral-800 dark:prose-li:text-neutral-200 prose-li:marker:text-neutral-500 dark:prose-li:marker:text-neutral-400 prose-blockquote:border-primary-300 dark:prose-blockquote:border-primary-700 prose-blockquote:text-neutral-700 dark:prose-blockquote:text-neutral-300 whitespace-pre-wrap\" ></div> <div x-show=\"!isLoading\" x-html=\"formatAiResponse(aiResponse)\" class=\"prose prose-sm dark:prose-invert max-w-none text-neutral-800 dark:text-neutral-200 prose-p:text-neutral-800 dark:prose-p:text-neutral-200 prose-p:leading-relaxed prose-headings:text-neutral-900 dark:prose-headings:text-neutral-100 prose-headings:font-semibold prose-strong:text-neutral-900 dark:prose-strong:text-neutral-100 prose-strong:font-semibold prose-code:text-primary-700 dark:prose-code:text-primary-300 prose-code:bg-primary-50 dark:prose-code:bg-primary-950/50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-xs prose-pre:bg-neutral-100 dark:prose-pre:bg-neutral-950 prose-pre:text-neutral-900 dark:prose-pre:text-neutral-100 prose-pre:border prose-pre:border-neutral-200 dark:prose-pre:border-white/10 prose-pre:shadow-sm prose-a:text-primary-600 dark:prose-a:text-primary-400 prose-a:no-underline hover:prose-a:underline prose-ul:text-neutral-800 dark:prose-ul:text-neutral-200 prose-ol:text-neutral-800 dark:prose-ol:text-neutral-200 prose-li:text-neutral-800 dark:prose-li:text-neutral-200 prose-li:marker:text-neutral-500 dark:prose-li:marker:text-neutral-400 prose-blockquote:border-primary-300 dark:prose-blockquote:border-primary-700 prose-blockquote:text-neutral-700 dark:prose-blockquote:text-neutral-300\" ></div> <span x-show=\"isLoading\" class=\"inline-block w-2 h-4 bg-primary-500 dark:bg-primary-400 animate-pulse ml-0.5 rounded-sm\"></span> </div> </div> </div> </div> </div> <div class=\"flex items-center justify-between px-4 py-2 border-t border-separator bg-surface-inset\"> <div class=\"flex items-center gap-4 text-mini text-fg-muted\"> <span class=\"hidden sm:flex items-center gap-1.5\"> <kbd class=\"inline-flex items-center justify-center size-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">↑</kbd> <kbd class=\"inline-flex items-center justify-center size-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">↓</kbd> <span class=\"ml-0.5\">Navigate</span> </span> <span class=\"hidden sm:flex items-center gap-1.5\"> <kbd class=\"inline-flex items-center justify-center px-1.5 h-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">↵</kbd> <span class=\"ml-0.5\">Select</span> </span> <template x-if=\"getAvailableModes().length > 1\"> <span class=\"hidden sm:flex items-center gap-1.5\"> <kbd class=\"inline-flex items-center justify-center px-1.5 h-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">Tab</kbd> <span class=\"ml-0.5\">Switch mode</span> </span> </template> </div> <template x-if=\"getAvailableModes().length > 1\"> <div class=\"flex sm:hidden items-center gap-1\"> <template x-for=\"m in getAvailableModes()\" :key=\"m.value\"> <button type=\"button\" @click.stop=\"$wire.setMode(m.value)\" :class=\"mode === m.value ? 'bg-active' : ''\" class=\"p-2 rounded-lg transition-colors\" > <span x-html=\"getIconSvg(m.icon)\" class=\"size-4 text-fg-muted\"></span> </button> </template> </div> </template> <div class=\"hidden sm:block text-mini text-fg-disabled font-medium\"> NeuraKit Spotlight </div> </div> </div> </div> </div>",
+    "opened": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "closed": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "close"
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "nothing found": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "zz"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "zz",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "emptied": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "re"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                ""
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "found": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "re"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "selectedIndex",
+                1
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 1,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "selectedIndex",
+                0
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "selectedIndex",
+                1
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 1,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "every result": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "i"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "i",
+                "results": [
+                    {
+                        "id": "settings-billing",
+                        "title": "Billing",
+                        "description": "Plan and invoices",
+                        "icon": "cog-6-tooth",
+                        "url": "/settings/billing",
+                        "action": "/settings/billing",
+                        "actionType": "url",
+                        "group": "settings",
+                        "priority": 20
+                    },
+                    {
+                        "id": "site",
+                        "title": "Our site",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "https://example.com",
+                        "action": "https://example.com",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 4
+                    },
+                    {
+                        "id": "invite",
+                        "title": "Invite someone",
+                        "icon": "rectangle-stack",
+                        "action": "modal:invite",
+                        "actionType": "modal",
+                        "params": {
+                            "role": "admin"
+                        },
+                        "group": "actions",
+                        "priority": 2
+                    },
+                    {
+                        "id": "archive",
+                        "title": "Archive",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/archive",
+                        "action": "/archive",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 1,
+                        "disabled": true
+                    },
+                    {
+                        "id": "plain",
+                        "title": "Nothing to do",
+                        "group": "general",
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "commands": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "command"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "selectedIndex",
+                1
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 1,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "selectedIndex",
+                2
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 2,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "selectedIndex",
+                0
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "the"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "the",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                ""
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "modes": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "nextMode"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "nextMode"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "nextMode"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "a mode chosen": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "re"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "setMode",
+                "command"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "setMode",
+                "ai"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "setMode",
+                "search"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ],
+    "another shortcut": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "command"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "ai"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "ai"
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "ai",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "asked": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "ai"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "hello"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "hello",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "submitAiQuery"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "hello",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": "You asked **hello**.\n\n- one\n- two"
+            }
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "again"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "again",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": "You asked **hello**.\n\n- one\n- two"
+            }
+        },
+        {
+            "step": [
+                "call",
+                "submitAiQuery"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "ai",
+                "query": "again",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": "You asked **again**.\n\n- one\n- two"
+            }
+        },
+        {
+            "step": [
+                "call",
+                "close"
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "ai",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "closed while found": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "re"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "re",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    },
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "close"
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "a page": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "reports"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "reports",
+                "results": [
+                    {
+                        "id": "reports",
+                        "title": "Reports",
+                        "description": "Every report",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/reports",
+                        "action": "/reports",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 5,
+                        "badge": "New"
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "reports",
+                    "title": "Reports",
+                    "description": "Every report",
+                    "icon": "arrow-top-right-on-square",
+                    "url": "/reports",
+                    "action": "/reports",
+                    "actionType": "url",
+                    "group": "navigation",
+                    "priority": 5,
+                    "badge": "New"
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ],
+            "redirect": "/reports"
+        }
+    ],
+    "a site": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "site"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "site",
+                "results": [
+                    {
+                        "id": "site",
+                        "title": "Our site",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "https://example.com",
+                        "action": "https://example.com",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 4
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "site",
+                    "title": "Our site",
+                    "icon": "arrow-top-right-on-square",
+                    "url": "https://example.com",
+                    "action": "https://example.com",
+                    "actionType": "url",
+                    "group": "navigation",
+                    "priority": 4
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ],
+            "scripts": [
+                "window.open(\"https:\\/\\/example.com\", '_blank')"
+            ]
+        }
+    ],
+    "an event": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "refresh"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "refresh",
+                "results": [
+                    {
+                        "id": "refresh",
+                        "title": "Refresh",
+                        "icon": "star",
+                        "action": "dispatch:refresh",
+                        "actionType": "dispatch",
+                        "params": {
+                            "now": true
+                        },
+                        "group": "actions",
+                        "priority": 3
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "refresh",
+                    "title": "Refresh",
+                    "icon": "star",
+                    "action": "dispatch:refresh",
+                    "actionType": "dispatch",
+                    "params": {
+                        "now": true
+                    },
+                    "group": "actions",
+                    "priority": 3
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "refresh",
+                    "params": {
+                        "now": true
+                    }
+                },
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "a modal": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "invite"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "invite",
+                "results": [
+                    {
+                        "id": "invite",
+                        "title": "Invite someone",
+                        "icon": "rectangle-stack",
+                        "action": "modal:invite",
+                        "actionType": "modal",
+                        "params": {
+                            "role": "admin"
+                        },
+                        "group": "actions",
+                        "priority": 2
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "invite",
+                    "title": "Invite someone",
+                    "icon": "rectangle-stack",
+                    "action": "modal:invite",
+                    "actionType": "modal",
+                    "params": {
+                        "role": "admin"
+                    },
+                    "group": "actions",
+                    "priority": 2
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "modal:open",
+                    "params": {
+                        "name": "invite",
+                        "params": {
+                            "role": "admin"
+                        }
+                    }
+                },
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "nothing to do": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "nothing"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "nothing",
+                "results": [
+                    {
+                        "id": "plain",
+                        "title": "Nothing to do",
+                        "group": "general",
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "plain",
+                    "title": "Nothing to do",
+                    "group": "general",
+                    "priority": 0
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "a disabled one": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "set",
+                "query",
+                "archive"
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "archive",
+                "results": [
+                    {
+                        "id": "archive",
+                        "title": "Archive",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/archive",
+                        "action": "/archive",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 1,
+                        "disabled": true
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "archive",
+                    "title": "Archive",
+                    "icon": "arrow-top-right-on-square",
+                    "url": "/archive",
+                    "action": "/archive",
+                    "actionType": "url",
+                    "group": "navigation",
+                    "priority": 1,
+                    "disabled": true
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ],
+            "redirect": "/archive"
+        }
+    ],
+    "a command that opens a page": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "command"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "settings",
+                    "title": "Open settings",
+                    "description": "Your profile and preferences",
+                    "icon": "cog-6-tooth",
+                    "action": "command:settings",
+                    "actionType": "command",
+                    "group": "settings",
+                    "shortcut": "G S",
+                    "priority": 20
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "command",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ],
+            "redirect": "/settings"
+        }
+    ],
+    "a command that sends an event": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "command"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "toggle-theme",
+                    "title": "Toggle theme",
+                    "description": "",
+                    "icon": "moon",
+                    "action": "command:toggle-theme",
+                    "actionType": "command",
+                    "group": "general",
+                    "shortcut": null,
+                    "priority": 30
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "command",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "theme:toggle",
+                    "params": []
+                },
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "a command that copies": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "command"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "command",
+                "query": "",
+                "results": [
+                    {
+                        "id": "toggle-theme",
+                        "title": "Toggle theme",
+                        "description": "",
+                        "icon": "moon",
+                        "action": "command:toggle-theme",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 30
+                    },
+                    {
+                        "id": "settings",
+                        "title": "Open settings",
+                        "description": "Your profile and preferences",
+                        "icon": "cog-6-tooth",
+                        "action": "command:settings",
+                        "actionType": "command",
+                        "group": "settings",
+                        "shortcut": "G S",
+                        "priority": 20
+                    },
+                    {
+                        "id": "copy-link",
+                        "title": "Copy link",
+                        "description": "The address of this page",
+                        "icon": "command-line",
+                        "action": "command:copy-link",
+                        "actionType": "command",
+                        "group": "general",
+                        "shortcut": null,
+                        "priority": 0
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "handleResult",
+                {
+                    "id": "copy-link",
+                    "title": "Copy link",
+                    "description": "The address of this page",
+                    "icon": "command-line",
+                    "action": "command:copy-link",
+                    "actionType": "command",
+                    "group": "general",
+                    "shortcut": null,
+                    "priority": 0
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "command",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight:copied",
+                    "params": {
+                        "text": "https://example.com"
+                    }
+                },
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ],
+            "scripts": [
+                "navigator.clipboard.writeText(\"https:\\/\\/example.com\")"
+            ]
+        }
+    ],
+    "opened with options": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "open",
+                {
+                    "mode": "search",
+                    "query": "arch",
+                    "placeholder": "Find it"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "arch",
+                "results": [
+                    {
+                        "id": "archive",
+                        "title": "Archive",
+                        "icon": "arrow-top-right-on-square",
+                        "url": "/archive",
+                        "action": "/archive",
+                        "actionType": "url",
+                        "group": "navigation",
+                        "priority": 1,
+                        "disabled": true
+                    }
+                ],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "opened on nothing known": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "open",
+                {
+                    "mode": "nowhere"
+                }
+            ],
+            "state": {
+                "isOpen": true,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-opened",
+                    "params": []
+                }
+            ]
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                []
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            },
+            "events": [
+                {
+                    "name": "spotlight-closed",
+                    "params": []
+                }
+            ]
+        }
+    ],
+    "html, nothing": "<div wire:key=\"neura-spotlight-manager\" wire:ignore.self x-data=\"neuraSpotlight({ isOpen: window.Livewire.find('spotlight').entangle('isOpen').live, mode: window.Livewire.find('spotlight').entangle('mode').live, query: window.Livewire.find('spotlight').entangle('query').live, selectedIndex: window.Livewire.find('spotlight').entangle('selectedIndex').live, isLoading: window.Livewire.find('spotlight').entangle('isLoading').live, results: window.Livewire.find('spotlight').entangle('results').live, aiResponse: window.Livewire.find('spotlight').entangle('aiResponse').live, config: JSON.parse('{\\u0022defaultMode\\u0022:\\u0022search\\u0022,\\u0022debounceMs\\u0022:150,\\u0022maxResults\\u0022:20,\\u0022showModes\\u0022:true,\\u0022showFooter\\u0022:true,\\u0022closeOnEscape\\u0022:true,\\u0022closeOnClickOutside\\u0022:true,\\u0022trapFocus\\u0022:true,\\u0022enableKeyboardNavigation\\u0022:true,\\u0022enableGroupHeaders\\u0022:true,\\u0022enabledModes\\u0022:[],\\u0022shortcuts\\u0022:{\\u0022open\\u0022:\\u0022cmd+k\\u0022,\\u0022openCommand\\u0022:\\u0022cmd+p\\u0022,\\u0022openAi\\u0022:\\u0022cmd+i\\u0022,\\u0022close\\u0022:\\u0022escape\\u0022,\\u0022selectNext\\u0022:\\u0022ArrowDown\\u0022,\\u0022selectPrev\\u0022:\\u0022ArrowUp\\u0022,\\u0022execute\\u0022:\\u0022Enter\\u0022,\\u0022nextMode\\u0022:\\u0022Tab\\u0022},\\u0022panelPosition\\u0022:\\u0022top\\u0022,\\u0022panelSize\\u0022:\\u0022lg\\u0022,\\u0022modes\\u0022:[{\\u0022value\\u0022:\\u0022search\\u0022,\\u0022label\\u0022:\\u0022Search\\u0022,\\u0022icon\\u0022:\\u0022magnifying-glass\\u0022,\\u0022shortcut\\u0022:\\u0022Cmd+K\\u0022},{\\u0022value\\u0022:\\u0022command\\u0022,\\u0022label\\u0022:\\u0022Commands\\u0022,\\u0022icon\\u0022:\\u0022command-line\\u0022,\\u0022shortcut\\u0022:\\u0022Cmd+P\\u0022},{\\u0022value\\u0022:\\u0022ai\\u0022,\\u0022label\\u0022:\\u0022AI\\u0022,\\u0022icon\\u0022:\\u0022sparkles\\u0022,\\u0022shortcut\\u0022:\\u0022Cmd+I\\u0022}],\\u0022groups\\u0022:[{\\u0022value\\u0022:\\u0022general\\u0022,\\u0022label\\u0022:\\u0022General\\u0022,\\u0022icon\\u0022:\\u0022squares-2x2\\u0022,\\u0022priority\\u0022:10},{\\u0022value\\u0022:\\u0022navigation\\u0022,\\u0022label\\u0022:\\u0022Navigation\\u0022,\\u0022icon\\u0022:\\u0022arrow-right-circle\\u0022,\\u0022priority\\u0022:60},{\\u0022value\\u0022:\\u0022commands\\u0022,\\u0022label\\u0022:\\u0022Commands\\u0022,\\u0022icon\\u0022:\\u0022command-line\\u0022,\\u0022priority\\u0022:70},{\\u0022value\\u0022:\\u0022actions\\u0022,\\u0022label\\u0022:\\u0022Quick Actions\\u0022,\\u0022icon\\u0022:\\u0022bolt\\u0022,\\u0022priority\\u0022:80},{\\u0022value\\u0022:\\u0022settings\\u0022,\\u0022label\\u0022:\\u0022Settings\\u0022,\\u0022icon\\u0022:\\u0022cog-6-tooth\\u0022,\\u0022priority\\u0022:30},{\\u0022value\\u0022:\\u0022content\\u0022,\\u0022label\\u0022:\\u0022Content\\u0022,\\u0022icon\\u0022:\\u0022document-text\\u0022,\\u0022priority\\u0022:50},{\\u0022value\\u0022:\\u0022users\\u0022,\\u0022label\\u0022:\\u0022Users\\u0022,\\u0022icon\\u0022:\\u0022users\\u0022,\\u0022priority\\u0022:40},{\\u0022value\\u0022:\\u0022recent\\u0022,\\u0022label\\u0022:\\u0022Recent\\u0022,\\u0022icon\\u0022:\\u0022clock\\u0022,\\u0022priority\\u0022:100},{\\u0022value\\u0022:\\u0022favorites\\u0022,\\u0022label\\u0022:\\u0022Favorites\\u0022,\\u0022icon\\u0022:\\u0022star\\u0022,\\u0022priority\\u0022:90},{\\u0022value\\u0022:\\u0022help\\u0022,\\u0022label\\u0022:\\u0022Help\\u0022,\\u0022icon\\u0022:\\u0022question-mark-circle\\u0022,\\u0022priority\\u0022:20}]}'), })\" x-on:keydown.escape.window=\"if (isOpen) $wire.close()\" x-on:keydown.cmd.k.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('search')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'search' }) } window.__nkCmdHandled=false\" x-on:keydown.ctrl.k.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('search')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'search' }) } window.__nkCmdHandled=false\" x-on:keydown.cmd.p.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('command')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'command' }) } window.__nkCmdHandled=false\" x-on:keydown.ctrl.p.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('command')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'command' }) } window.__nkCmdHandled=false\" x-on:keydown.cmd.i.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('ai')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'ai' }) } window.__nkCmdHandled=false\" x-on:keydown.ctrl.i.window.prevent=\"if (!window.__nkCmdHandled && isModeAvailable('ai')) { $dispatch('command-close-all'); $wire.toggle({ mode: 'ai' }) } window.__nkCmdHandled=false\" class=\"spotlight-container antialiased\" > <div x-show=\"isOpen\" x-cloak x-transition:enter=\"ease-enter duration-standard\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"ease-standard duration-fast\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" @click=\"$wire.close()\" class=\"fixed inset-0 z-[9998] bg-surface-overlay backdrop-blur-sm\" aria-hidden=\"true\" ></div> <div x-show=\"isOpen\" x-cloak x-transition:enter=\"ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-8\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"ease-standard duration-fast\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-8\" x-trap.inert.noscroll=\"isOpen\" class=\"fixed inset-x-0 top-[10vh] sm:top-[15vh] z-[9999] flex justify-center px-4\" role=\"dialog\" aria-modal=\"true\" :aria-label=\"mode === 'ai' ? 'Ask AI' : 'Search'\" > <div @click.stop class=\"w-full max-w-2xl bg-surface-raised backdrop-blur-xl ring-1 ring-edge overflow-hidden rounded-lg shadow-sm\" > <div class=\"flex items-center gap-3 px-4 py-3 border-b border-separator\"> <div class=\"relative shrink-0 size-5 text-fg-disabled\"> <div x-show=\"isModeAvailable('search') && mode === 'search'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\" class=\"absolute inset-0 flex items-center justify-center\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M21 21L15.8033 15.8033M15.8033 15.8033C17.1605 14.4461 18 12.5711 18 10.5C18 6.35786 14.6421 3 10.5 3C6.35786 3 3 6.35786 3 10.5C3 14.6421 6.35786 18 10.5 18C12.5711 18 14.4461 17.1605 15.8033 15.8033Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> <div x-show=\"isModeAvailable('command') && mode === 'command'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\" class=\"absolute inset-0 flex items-center justify-center\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M6.75 7.5L9.75 9.75L6.75 12M11.25 12H14.25M5.25 20.25H18.75C19.9926 20.25 21 19.2426 21 18V6C21 4.75736 19.9926 3.75 18.75 3.75H5.25C4.00736 3.75 3 4.75736 3 6V18C3 19.2426 4.00736 20.25 5.25 20.25Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> <div x-show=\"isModeAvailable('ai') && mode === 'ai'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0 scale-90\" x-transition:enter-end=\"opacity-100 scale-100\" class=\"absolute inset-0 flex items-center justify-center\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M9.8132 15.9038L9 18.75L8.1868 15.9038C7.75968 14.4089 6.59112 13.2403 5.09619 12.8132L2.25 12L5.09619 11.1868C6.59113 10.7597 7.75968 9.59112 8.1868 8.09619L9 5.25L9.8132 8.09619C10.2403 9.59113 11.4089 10.7597 12.9038 11.1868L15.75 12L12.9038 12.8132C11.4089 13.2403 10.2403 14.4089 9.8132 15.9038Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M18.2589 8.71454L18 9.75L17.7411 8.71454C17.4388 7.50533 16.4947 6.56117 15.2855 6.25887L14.25 6L15.2855 5.74113C16.4947 5.43883 17.4388 4.49467 17.7411 3.28546L18 2.25L18.2589 3.28546C18.5612 4.49467 19.5053 5.43883 20.7145 5.74113L21.75 6L20.7145 6.25887C19.5053 6.56117 18.5612 7.50533 18.2589 8.71454Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16.8942 20.5673L16.5 21.75L16.1058 20.5673C15.8818 19.8954 15.3546 19.3682 14.6827 19.1442L13.5 18.75L14.6827 18.3558C15.3546 18.1318 15.8818 17.6046 16.1058 16.9327L16.5 15.75L16.8942 16.9327C17.1182 17.6046 17.6454 18.1318 18.3173 18.3558L19.5 18.75L18.3173 19.1442C17.6454 19.3682 17.1182 19.8954 16.8942 20.5673Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> </div> <input x-ref=\"input\" x-model=\"query\" @keydown.down.prevent=\"moveDown()\" @keydown.up.prevent=\"moveUp()\" @keydown.enter.prevent=\"executeSelected()\" @keydown.tab.prevent=\"$wire.nextMode()\" type=\"text\" class=\"flex-1 py-1 bg-transparent text-fg placeholder:text-fg-muted outline-none text-sm\" :placeholder=\"getPlaceholder()\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\" > <div x-show=\"isLoading\" x-transition class=\"shrink-0\"> <div class=\"inline-block size-4 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" > </div> </div> <div x-show=\"getAvailableModes().length > 1\" x-cloak class=\"max-sm:hidden inline-flex items-center shrink-0 gap-1.5 h-8\" > <div class=\"h-full inline-flex items-stretch gap-0.5 p-0.5 bg-surface-inset border border-edge rounded-md\" role=\"tablist\" aria-label=\"Switch mode\" > <template x-for=\"m in getAvailableModes()\" :key=\"m.value\"> <button type=\"button\" role=\"tab\" @click.stop=\"$wire.setMode(m.value)\" :aria-selected=\"mode === m.value\" :class=\"mode === m.value ? 'bg-active text-fg shadow-sm' : 'text-fg-muted hover:text-fg'\" class=\"inline-flex items-center gap-1.5 px-2.5 text-xs font-medium rounded-[5px] transition-colors duration-fast ease-standard\" :title=\"m.label + ' (' + m.shortcut + ')'\" > <span x-html=\"getIconSvg(m.icon)\" class=\"size-3 shrink-0\"></span> <span x-text=\"m.label\"></span> </button> </template> </div> <button type=\"button\" @click.stop=\"$wire.close()\" class=\"inline-flex h-full items-center justify-center min-w-8 px-2.5 border border-edge bg-surface-inset rounded-md text-micro font-semibold tracking-wide text-fg-muted uppercase transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25\" aria-label=\"Close\" title=\"Close\" > ESC </button> </div> <button type=\"button\" @click.stop=\"$wire.close()\" class=\"sm:hidden shrink-0 p-1.5 text-fg-muted hover:text-fg hover:bg-hover rounded-lg transition-colors\" aria-label=\"Close\" > <svg data-slot=\"icon\" class=\"size-5\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M6 18L18 6M6 6L18 18\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </button> </div> <div class=\"relative grid\"> <div x-show=\"mode !== 'ai'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-standard duration-fast\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"col-start-1 row-start-1 max-h-[50vh] overflow-y-auto overscroll-contain\" > <div x-show=\"query.length > 0 && results.length === 0 && !isLoading\" class=\"py-12 text-center\" > <div class=\"mx-auto size-12 rounded-full bg-surface-inset flex items-center justify-center mb-3\"> <svg data-slot=\"icon\" class=\"size-5 text-neutral-400\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M21 21L15.8033 15.8033M15.8033 15.8033C17.1605 14.4461 18 12.5711 18 10.5C18 6.35786 14.6421 3 10.5 3C6.35786 3 3 6.35786 3 10.5C3 14.6421 6.35786 18 10.5 18C12.5711 18 14.4461 17.1605 15.8033 15.8033Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> <p class=\"text-sm text-fg-secondary\"> No results found for \"<span x-text=\"query\" class=\"font-medium text-fg\"></span>\" </p> <p class=\"text-xs text-fg-disabled mt-1\"> Try a different search term </p> </div> <div x-show=\"mode === 'command' && query.length === 0 && results.length === 0 && !isLoading\" class=\"py-8 text-center\" > <p class=\"text-sm text-fg-muted\">Start typing to search commands...</p> </div> <ul x-ref=\"resultsList\" x-show=\"results.length > 0\" class=\"py-2\" role=\"listbox\" > <template x-for=\"(result, index) in results\" :key=\"result.id\"> <li @click.stop=\"$wire.handleResult(result)\" @mouseenter=\"selectResult(index)\" class=\"flex items-center gap-3 mx-2 px-3 py-2.5 cursor-pointer transition-colors group rounded-lg\" :class=\"selectedIndex === index ? 'bg-primary-50 dark:bg-primary-500/10' : 'hover:bg-hover'\" role=\"option\" :aria-selected=\"selectedIndex === index\" > <div :class=\"selectedIndex === index ? 'bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400' : 'bg-surface-inset text-fg-muted group-hover:bg-hover'\" class=\"shrink-0 size-9 flex items-center justify-center transition-colors rounded-lg\" > <template x-if=\"result.icon\"> <span x-html=\"getIconSvg(result.icon)\" class=\"size-4\"></span> </template> <template x-if=\"!result.icon\"> <svg data-slot=\"icon\" class=\"size-4\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M13.5 4.5L21 12M21 12L13.5 19.5M21 12H3\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </template> </div> <div class=\"flex-1 min-w-0\"> <div class=\"flex items-center gap-2\"> <span x-text=\"result.title\" :class=\"selectedIndex === index ? 'text-primary-700 dark:text-primary-300' : 'text-fg'\" class=\"text-sm font-medium truncate\" ></span> <span x-show=\"result.badge\" x-text=\"result.badge\" class=\"shrink-0 px-1.5 py-0.5 text-micro font-medium rounded bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300\" ></span> </div> <p x-show=\"result.description\" x-text=\"result.description\" class=\"text-xs text-fg-muted truncate mt-0.5\" ></p> </div> <div class=\"shrink-0 flex items-center gap-2\"> <kbd x-show=\"result.shortcut\" x-text=\"result.shortcut\" class=\"hidden sm:inline-flex px-1.5 py-0.5 text-micro font-medium text-fg-disabled bg-surface-inset rounded\" ></kbd> <kbd x-show=\"selectedIndex === index\" x-transition class=\"inline-flex px-1.5 py-0.5 text-micro font-medium text-primary-600 dark:text-primary-400 bg-primary-100 dark:bg-primary-900/30 rounded\" >↵</kbd> </div> </li> </template> </ul> </div> <div x-show=\"isModeAvailable('ai') && mode === 'ai'\" x-transition:enter=\"transition ease-enter duration-standard\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-standard duration-fast\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"col-start-1 row-start-1 max-h-[50vh] overflow-y-auto overscroll-contain\" > <div x-show=\"!aiResponse && !isLoading && query.length === 0\" class=\"py-12 text-center\"> <div class=\"mx-auto mb-4 flex justify-center\"> <div class=\"relative inline-block h-24 w-[5.4rem] text-primary-500 dark:text-primary-400\" data-slot=\"icon-stack\" data-size=\"lg\"> <svg aria-hidden=\"true\" viewBox=\"0 0 72 81\" fill=\"none\" class=\"h-full w-full overflow-visible\"> <ellipse cx=\"36\" cy=\"76\" rx=\"30\" ry=\"7\" fill=\"currentColor\" fill-opacity=\"0.055\" class=\"blur-[4px]\" /> <g opacity=\"0.4\" transform=\"translate(0 0)\"> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2538 2.046C41.4408 1.6325 40.3965 1.6677 39.2612 2.2424L7.9616 18.1934C5.3895 19.5039 3.301 23.1064 3.301 26.2322V64.3226C3.301 66.0677 3.9458 67.2943 4.962 67.8199L1.8363 66.229C0.8201 65.7104 0.1753 64.4771 0.1753 62.732V24.6412C0.1753 21.5085 2.2638 17.913 4.8359 16.6024L36.1355 0.6515C37.2778 0.0698 38.322 0.0416 39.128 0.4551L42.2538 2.046Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2545 2.0456C43.2707 2.5643 43.9155 3.7979 43.9155 5.543V43.6337C43.9155 46.7665 41.827 50.3616 39.2549 51.6722L7.9554 67.6235C6.813 68.2052 5.7687 68.2331 4.9628 67.8196C3.9465 67.301 3.3018 66.0673 3.3018 64.3222V26.2318C3.3018 23.0991 5.3903 19.5036 7.9624 18.193L39.2619 2.2421C40.4043 1.6604 41.4486 1.6321 42.2545 2.0456Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> </g> <g opacity=\"0.6\" transform=\"translate(13.65 6.04)\"> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2538 2.046C41.4408 1.6325 40.3965 1.6677 39.2612 2.2424L7.9616 18.1934C5.3895 19.5039 3.301 23.1064 3.301 26.2322V64.3226C3.301 66.0677 3.9458 67.2943 4.962 67.8199L1.8363 66.229C0.8201 65.7104 0.1753 64.4771 0.1753 62.732V24.6412C0.1753 21.5085 2.2638 17.913 4.8359 16.6024L36.1355 0.6515C37.2778 0.0698 38.322 0.0416 39.128 0.4551L42.2538 2.046Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2545 2.0456C43.2707 2.5643 43.9155 3.7979 43.9155 5.543V43.6337C43.9155 46.7665 41.827 50.3616 39.2549 51.6722L7.9554 67.6235C6.813 68.2052 5.7687 68.2331 4.9628 67.8196C3.9465 67.301 3.3018 66.0673 3.3018 64.3222V26.2318C3.3018 23.0991 5.3903 19.5036 7.9624 18.193L39.2619 2.2421C40.4043 1.6604 41.4486 1.6321 42.2545 2.0456Z\" stroke=\"currentColor\" stroke-opacity=\"0.2\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> </g> <g opacity=\"0.8\" transform=\"translate(27.32 12.08)\"> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2538 2.046C41.4408 1.6325 40.3965 1.6677 39.2612 2.2424L7.9616 18.1934C5.3895 19.5039 3.301 23.1064 3.301 26.2322V64.3226C3.301 66.0677 3.9458 67.2943 4.962 67.8199L1.8363 66.229C0.8201 65.7104 0.1753 64.4771 0.1753 62.732V24.6412C0.1753 21.5085 2.2638 17.913 4.8359 16.6024L36.1355 0.6515C37.2778 0.0698 38.322 0.0416 39.128 0.4551L42.2538 2.046Z\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> <path data-slot=\"icon-stack-layer\" class=\"fill-surface\" d=\"M42.2545 2.0456C43.2707 2.5643 43.9155 3.7979 43.9155 5.543V43.6337C43.9155 46.7665 41.827 50.3616 39.2549 51.6722L7.9554 67.6235C6.813 68.2052 5.7687 68.2331 4.9628 67.8196C3.9465 67.301 3.3018 66.0673 3.3018 64.3222V26.2318C3.3018 23.0991 5.3903 19.5036 7.9624 18.193L39.2619 2.2421C40.4043 1.6604 41.4486 1.6321 42.2545 2.0456Z\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"0.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /> </g> </svg> <div data-slot=\"icon-stack-content\" class=\"pointer-events-none absolute top-[58%] left-[71%] flex -translate-x-1/2 -translate-y-1/2 scale-x-90 -skew-y-26 items-center justify-center text-primary-600 dark:text-primary-400\"> <svg data-slot=\"icon\" class=\"size-7\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M9.8132 15.9038L9 18.75L8.1868 15.9038C7.75968 14.4089 6.59112 13.2403 5.09619 12.8132L2.25 12L5.09619 11.1868C6.59113 10.7597 7.75968 9.59112 8.1868 8.09619L9 5.25L9.8132 8.09619C10.2403 9.59113 11.4089 10.7597 12.9038 11.1868L15.75 12L12.9038 12.8132C11.4089 13.2403 10.2403 14.4089 9.8132 15.9038Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M18.2589 8.71454L18 9.75L17.7411 8.71454C17.4388 7.50533 16.4947 6.56117 15.2855 6.25887L14.25 6L15.2855 5.74113C16.4947 5.43883 17.4388 4.49467 17.7411 3.28546L18 2.25L18.2589 3.28546C18.5612 4.49467 19.5053 5.43883 20.7145 5.74113L21.75 6L20.7145 6.25887C19.5053 6.56117 18.5612 7.50533 18.2589 8.71454Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16.8942 20.5673L16.5 21.75L16.1058 20.5673C15.8818 19.8954 15.3546 19.3682 14.6827 19.1442L13.5 18.75L14.6827 18.3558C15.3546 18.1318 15.8818 17.6046 16.1058 16.9327L16.5 15.75L16.8942 16.9327C17.1182 17.6046 17.6454 18.1318 18.3173 18.3558L19.5 18.75L18.3173 19.1442C17.6454 19.3682 17.1182 19.8954 16.8942 20.5673Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> </div> </div> </div> <p class=\"text-sm font-medium text-neutral-700 dark:text-neutral-300\">Ask AI anything</p> <p class=\"text-xs text-neutral-500 dark:text-neutral-400 mt-1\">Press Enter to send your question</p> </div> <div x-show=\"isLoading && !aiResponse\" class=\"p-6\"> <div class=\"flex items-start gap-3\"> <div class=\"shrink-0 size-8 rounded-full bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center\"> <svg data-slot=\"icon\" class=\"size-4 text-white\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M9 4.5C9.33486 4.5 9.62915 4.72198 9.72114 5.04396L10.5343 7.89015C10.8903 9.13593 11.8641 10.1097 13.1099 10.4657L15.956 11.2789C16.278 11.3709 16.5 11.6651 16.5 12C16.5 12.3349 16.278 12.6291 15.956 12.7211L13.1098 13.5343C11.8641 13.8903 10.8903 14.8641 10.5343 16.1099L9.72114 18.956C9.62915 19.278 9.33486 19.5 9 19.5C8.66514 19.5 8.37085 19.278 8.27886 18.956L7.46566 16.1099C7.10972 14.8641 6.13593 13.8903 4.89015 13.5343L2.04396 12.7211C1.72198 12.6291 1.5 12.3349 1.5 12C1.5 11.6651 1.72198 11.3709 2.04396 11.2789L4.89015 10.4657C6.13593 10.1097 7.10972 9.13593 7.46566 7.89015L8.27886 5.04396C8.37085 4.72198 8.66514 4.5 9 4.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M18 1.5C18.3442 1.5 18.6441 1.73422 18.7276 2.0681L18.9865 3.10356C19.2216 4.04406 19.9559 4.7784 20.8964 5.01353L21.9319 5.27239C22.2658 5.35586 22.5 5.65585 22.5 6C22.5 6.34415 22.2658 6.64414 21.9319 6.72761L20.8964 6.98647C19.9559 7.2216 19.2216 7.95594 18.9865 8.89644L18.7276 9.9319C18.6441 10.2658 18.3442 10.5 18 10.5C17.6558 10.5 17.3559 10.2658 17.2724 9.9319L17.0135 8.89644C16.7784 7.95594 16.0441 7.2216 15.1036 6.98647L14.0681 6.72761C13.7342 6.64414 13.5 6.34415 13.5 6C13.5 5.65585 13.7342 5.35586 14.0681 5.27239L15.1036 5.01353C16.0441 4.7784 16.7784 4.04406 17.0135 3.10356L17.2724 2.0681C17.3559 1.73422 17.6558 1.5 18 1.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.5 15C16.8228 15 17.1094 15.2066 17.2115 15.5128L17.6058 16.6956C17.7551 17.1435 18.1065 17.4949 18.5544 17.6442L19.7372 18.0385C20.0434 18.1406 20.25 18.4272 20.25 18.75C20.25 19.0728 20.0434 19.3594 19.7372 19.4615L18.5544 19.8558C18.1065 20.0051 17.7551 20.3565 17.6058 20.8044L17.2115 21.9872C17.1094 22.2934 16.8228 22.5 16.5 22.5C16.1772 22.5 15.8906 22.2934 15.7885 21.9872L15.3942 20.8044C15.2449 20.3565 14.8935 20.0051 14.4456 19.8558L13.2628 19.4615C12.9566 19.3594 12.75 19.0728 12.75 18.75C12.75 18.4272 12.9566 18.1406 13.2628 18.0385L14.4456 17.6442C14.8935 17.4949 15.2449 17.1435 15.3942 16.6956L15.7885 15.5128C15.8906 15.2066 16.1772 15 16.5 15Z\"/></svg> </div> <div class=\"flex-1 pt-1\"> <div class=\"inline-block size-3 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" > </div> <p class=\"text-xs text-neutral-500 mt-2\">AI is thinking...</p> </div> </div> </div> <div x-show=\"aiResponse\" x-cloak class=\"p-6\"> <div class=\"flex items-start gap-3\"> <div class=\"shrink-0 size-8 rounded-full bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center\"> <svg data-slot=\"icon\" class=\"size-4 text-white\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M9 4.5C9.33486 4.5 9.62915 4.72198 9.72114 5.04396L10.5343 7.89015C10.8903 9.13593 11.8641 10.1097 13.1099 10.4657L15.956 11.2789C16.278 11.3709 16.5 11.6651 16.5 12C16.5 12.3349 16.278 12.6291 15.956 12.7211L13.1098 13.5343C11.8641 13.8903 10.8903 14.8641 10.5343 16.1099L9.72114 18.956C9.62915 19.278 9.33486 19.5 9 19.5C8.66514 19.5 8.37085 19.278 8.27886 18.956L7.46566 16.1099C7.10972 14.8641 6.13593 13.8903 4.89015 13.5343L2.04396 12.7211C1.72198 12.6291 1.5 12.3349 1.5 12C1.5 11.6651 1.72198 11.3709 2.04396 11.2789L4.89015 10.4657C6.13593 10.1097 7.10972 9.13593 7.46566 7.89015L8.27886 5.04396C8.37085 4.72198 8.66514 4.5 9 4.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M18 1.5C18.3442 1.5 18.6441 1.73422 18.7276 2.0681L18.9865 3.10356C19.2216 4.04406 19.9559 4.7784 20.8964 5.01353L21.9319 5.27239C22.2658 5.35586 22.5 5.65585 22.5 6C22.5 6.34415 22.2658 6.64414 21.9319 6.72761L20.8964 6.98647C19.9559 7.2216 19.2216 7.95594 18.9865 8.89644L18.7276 9.9319C18.6441 10.2658 18.3442 10.5 18 10.5C17.6558 10.5 17.3559 10.2658 17.2724 9.9319L17.0135 8.89644C16.7784 7.95594 16.0441 7.2216 15.1036 6.98647L14.0681 6.72761C13.7342 6.64414 13.5 6.34415 13.5 6C13.5 5.65585 13.7342 5.35586 14.0681 5.27239L15.1036 5.01353C16.0441 4.7784 16.7784 4.04406 17.0135 3.10356L17.2724 2.0681C17.3559 1.73422 17.6558 1.5 18 1.5Z\"/><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.5 15C16.8228 15 17.1094 15.2066 17.2115 15.5128L17.6058 16.6956C17.7551 17.1435 18.1065 17.4949 18.5544 17.6442L19.7372 18.0385C20.0434 18.1406 20.25 18.4272 20.25 18.75C20.25 19.0728 20.0434 19.3594 19.7372 19.4615L18.5544 19.8558C18.1065 20.0051 17.7551 20.3565 17.6058 20.8044L17.2115 21.9872C17.1094 22.2934 16.8228 22.5 16.5 22.5C16.1772 22.5 15.8906 22.2934 15.7885 21.9872L15.3942 20.8044C15.2449 20.3565 14.8935 20.0051 14.4456 19.8558L13.2628 19.4615C12.9566 19.3594 12.75 19.0728 12.75 18.75C12.75 18.4272 12.9566 18.1406 13.2628 18.0385L14.4456 17.6442C14.8935 17.4949 15.2449 17.1435 15.3942 16.6956L15.7885 15.5128C15.8906 15.2066 16.1772 15 16.5 15Z\"/></svg> </div> <div class=\"flex-1 min-w-0\"> <div x-show=\"isLoading\" wire:stream=\"spotlightAiStream\" class=\"prose prose-sm dark:prose-invert max-w-none text-neutral-800 dark:text-neutral-200 prose-p:text-neutral-800 dark:prose-p:text-neutral-200 prose-p:leading-relaxed prose-headings:text-neutral-900 dark:prose-headings:text-neutral-100 prose-headings:font-semibold prose-strong:text-neutral-900 dark:prose-strong:text-neutral-100 prose-strong:font-semibold prose-code:text-primary-700 dark:prose-code:text-primary-300 prose-code:bg-primary-50 dark:prose-code:bg-primary-950/50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-xs prose-pre:bg-neutral-100 dark:prose-pre:bg-neutral-950 prose-pre:text-neutral-900 dark:prose-pre:text-neutral-100 prose-pre:border prose-pre:border-neutral-200 dark:prose-pre:border-white/10 prose-pre:shadow-sm prose-a:text-primary-600 dark:prose-a:text-primary-400 prose-a:no-underline hover:prose-a:underline prose-ul:text-neutral-800 dark:prose-ul:text-neutral-200 prose-ol:text-neutral-800 dark:prose-ol:text-neutral-200 prose-li:text-neutral-800 dark:prose-li:text-neutral-200 prose-li:marker:text-neutral-500 dark:prose-li:marker:text-neutral-400 prose-blockquote:border-primary-300 dark:prose-blockquote:border-primary-700 prose-blockquote:text-neutral-700 dark:prose-blockquote:text-neutral-300 whitespace-pre-wrap\" ></div> <div x-show=\"!isLoading\" x-html=\"formatAiResponse(aiResponse)\" class=\"prose prose-sm dark:prose-invert max-w-none text-neutral-800 dark:text-neutral-200 prose-p:text-neutral-800 dark:prose-p:text-neutral-200 prose-p:leading-relaxed prose-headings:text-neutral-900 dark:prose-headings:text-neutral-100 prose-headings:font-semibold prose-strong:text-neutral-900 dark:prose-strong:text-neutral-100 prose-strong:font-semibold prose-code:text-primary-700 dark:prose-code:text-primary-300 prose-code:bg-primary-50 dark:prose-code:bg-primary-950/50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono prose-code:text-xs prose-pre:bg-neutral-100 dark:prose-pre:bg-neutral-950 prose-pre:text-neutral-900 dark:prose-pre:text-neutral-100 prose-pre:border prose-pre:border-neutral-200 dark:prose-pre:border-white/10 prose-pre:shadow-sm prose-a:text-primary-600 dark:prose-a:text-primary-400 prose-a:no-underline hover:prose-a:underline prose-ul:text-neutral-800 dark:prose-ul:text-neutral-200 prose-ol:text-neutral-800 dark:prose-ol:text-neutral-200 prose-li:text-neutral-800 dark:prose-li:text-neutral-200 prose-li:marker:text-neutral-500 dark:prose-li:marker:text-neutral-400 prose-blockquote:border-primary-300 dark:prose-blockquote:border-primary-700 prose-blockquote:text-neutral-700 dark:prose-blockquote:text-neutral-300\" ></div> <span x-show=\"isLoading\" class=\"inline-block w-2 h-4 bg-primary-500 dark:bg-primary-400 animate-pulse ml-0.5 rounded-sm\"></span> </div> </div> </div> </div> </div> <div class=\"flex items-center justify-between px-4 py-2 border-t border-separator bg-surface-inset\"> <div class=\"flex items-center gap-4 text-mini text-fg-muted\"> <span class=\"hidden sm:flex items-center gap-1.5\"> <kbd class=\"inline-flex items-center justify-center size-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">↑</kbd> <kbd class=\"inline-flex items-center justify-center size-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">↓</kbd> <span class=\"ml-0.5\">Navigate</span> </span> <span class=\"hidden sm:flex items-center gap-1.5\"> <kbd class=\"inline-flex items-center justify-center px-1.5 h-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">↵</kbd> <span class=\"ml-0.5\">Select</span> </span> <template x-if=\"getAvailableModes().length > 1\"> <span class=\"hidden sm:flex items-center gap-1.5\"> <kbd class=\"inline-flex items-center justify-center px-1.5 h-5 bg-surface-inset border border-edge rounded text-micro font-medium shadow-sm\">Tab</kbd> <span class=\"ml-0.5\">Switch mode</span> </span> </template> </div> <template x-if=\"getAvailableModes().length > 1\"> <div class=\"flex sm:hidden items-center gap-1\"> <template x-for=\"m in getAvailableModes()\" :key=\"m.value\"> <button type=\"button\" @click.stop=\"$wire.setMode(m.value)\" :class=\"mode === m.value ? 'bg-active' : ''\" class=\"p-2 rounded-lg transition-colors\" > <span x-html=\"getIconSvg(m.icon)\" class=\"size-4 text-fg-muted\"></span> </button> </template> </div> </template> <div class=\"hidden sm:block text-mini text-fg-disabled font-medium\"> NeuraKit Spotlight </div> </div> </div> </div> </div>",
+    "nothing registered": [
+        {
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        },
+        {
+            "step": [
+                "call",
+                "toggle",
+                {
+                    "mode": "search"
+                }
+            ],
+            "state": {
+                "isOpen": false,
+                "mode": "search",
+                "query": "",
+                "results": [],
+                "selectedIndex": 0,
+                "isLoading": false,
+                "aiResponse": ""
+            }
+        }
+    ]
+}

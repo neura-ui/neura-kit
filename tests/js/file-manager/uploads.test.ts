@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyUploadEvent, queueFiles, uploadSummary } from '../../../resources/js/features/forms/file-manager/uploads.ts';
+import { applyUploadEvent, queueFiles, uploadSummary } from '../../../packages/laravel/resources/js/features/forms/file-manager/uploads.ts';
 
 /** The upload panel's list: what the app says about each file moves it along. */
 

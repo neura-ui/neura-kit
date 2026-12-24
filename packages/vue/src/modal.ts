@@ -20,7 +20,7 @@ import { canUseDOM, orProp } from './utils';
 
 /**
  * <neura::modal> (with its header, body and footer) and <neura::dialog> in Vue: same
- * markup, classes and transitions as resources/views/neura/{modal,dialog}. The app holds
+ * markup, classes and transitions as packages/laravel/resources/views/neura/{modal,dialog}. The app holds
  * the open state: `v-model:open`. A request to close (the backdrop, Escape, the header's
  * close button) emits `update:open` with false, then `close`; `persistent` ignores it.
  *
@@ -55,7 +55,8 @@ function useEscape(active: () => boolean, handler: () => void) {
     });
 }
 
-const ModalKey: InjectionKey<{ close(): void }> = Symbol('neura-kit-modal');
+/** What a header closes: the modal it is in. The modal manager gives its panels one, too. */
+export const ModalKey: InjectionKey<{ close(): void }> = Symbol('neura-kit-modal');
 
 export const Modal = defineComponent({
     name: 'NeuraModal',
@@ -224,7 +225,7 @@ export const Dialog = defineComponent({
                                 onClick: (event: MouseEvent) => event.stopPropagation(),
                             },
                             [
-                                title ? h('h3', { class: 'text-lg font-semibold text-fg mb-2' }, title) : null,
+                                title ? h('h3', { class: 'text-lg font-heading font-semibold text-fg mb-2' }, title) : null,
                                 description ? h('p', { class: 'text-sm text-fg-secondary mb-6' }, description) : null,
                                 slots.default?.(),
                             ],

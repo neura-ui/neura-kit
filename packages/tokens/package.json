@@ -1,7 +1,6 @@
 {
     "name": "@neura-kit/tokens",
-    "version": "4.0.0",
-    "private": true,
+    "version": "4.0.0-beta.2",
     "description": "Neura Kit class lists, defaults and class resolvers, generated from the PHP packs. Runs in any JavaScript app; the CSS behind the classes is @neura-kit/theme.",
     "license": "MIT",
     "repository": {
@@ -18,6 +17,7 @@
         "design-tokens",
         "tailwindcss"
     ],
+    "preferUnplugged": true,
     "publishConfig": {
         "access": "public"
     },

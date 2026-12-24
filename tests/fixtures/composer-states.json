@@ -1,0 +1,418 @@
+[
+    {
+        "name": "composer: at rest",
+        "case": "composer: default",
+        "steps": [],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"\"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "",
+        "heard": []
+    },
+    {
+        "name": "composer: at rest, its rows",
+        "case": "composer: placeholder, name, id, rows",
+        "steps": [],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 3,\n        maxRows: 6,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"message\">\n                Write to Ada\n            </label>\n            <textarea x-ref=\"textarea\" id=\"message\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"message\" rows=\"3\" placeholder=\"Write to Ada\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 4.5rem; height: 44px;\" value=\"\"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "",
+        "heard": []
+    },
+    {
+        "name": "composer: typed, the hint shows",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "Hello",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 44px;\" value=\"Hello\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hello",
+        "heard": []
+    },
+    {
+        "name": "composer: typed, the hint a frame in",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "Hello",
+                "on": "textarea"
+            },
+            {
+                "tick": 1
+            }
+        ],
+        "manual": true,
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 44px;\" value=\"Hello\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\" style=\"opacity: 0; transform: scale(1); transform-origin: center; transition-delay: 0s; transition-property: opacity, transform; transition-duration: 0.15s; transition-timing-function: cubic-bezier(0.4, 0.0, 0.2, 1);\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hello",
+        "heard": []
+    },
+    {
+        "name": "composer: typed, the hint two frames in",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "Hello",
+                "on": "textarea"
+            },
+            {
+                "tick": 2
+            }
+        ],
+        "manual": true,
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 44px;\" value=\"Hello\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\" style=\"transform-origin: center; transition-delay: 0s; transition-property: opacity, transform; transition-duration: 0.15s; transition-timing-function: cubic-bezier(0.4, 0.0, 0.2, 1); opacity: 1; transform: scale(1);\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hello",
+        "heard": []
+    },
+    {
+        "name": "composer: typed past its rows",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "a\nb\nc\nd\ne\nf",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 88px;\" value=\"a\nb\nc\nd\ne\nf\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "a\nb\nc\nd\ne\nf",
+        "heard": []
+    },
+    {
+        "name": "composer: typed, then emptied",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "type": "",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 44px;\" value=\"\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\" style=\"display: none;\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "",
+        "heard": []
+    },
+    {
+        "name": "composer: emptied, the hint a frame out",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "finish": "all"
+            },
+            {
+                "tick": true
+            },
+            {
+                "type": "",
+                "on": "textarea"
+            },
+            {
+                "tick": 1
+            }
+        ],
+        "manual": true,
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 44px;\" value=\"\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\" style=\"opacity: 1; transform: scale(1); transform-origin: center; transition-delay: 0s; transition-property: opacity, transform; transition-duration: 0.15s; transition-timing-function: cubic-bezier(0.4, 0.0, 0.2, 1);\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "",
+        "heard": []
+    },
+    {
+        "name": "composer: emptied, the hint two frames out",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "finish": "all"
+            },
+            {
+                "tick": true
+            },
+            {
+                "type": "",
+                "on": "textarea"
+            },
+            {
+                "tick": 2
+            }
+        ],
+        "manual": true,
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 44px;\" value=\"\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\" style=\"transform-origin: center; transition-delay: 0s; transition-property: opacity, transform; transition-duration: 0.15s; transition-timing-function: cubic-bezier(0.4, 0.0, 0.2, 1); opacity: 0; transform: scale(1);\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "",
+        "heard": []
+    },
+    {
+        "name": "composer: blank text, no hint",
+        "case": "composer: header, tools, submit",
+        "steps": [
+            {
+                "type": "   \n ",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 2,\n        maxRows: 4,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n            <div data-slot=\"composer-header\" class=\"border-b border-separator px-3.5 py-2.5\">\n            <b>Model</b>\n        </div>\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\" for=\"ask\">\n                Ask anything\n            </label>\n            <textarea x-ref=\"textarea\" id=\"ask\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" name=\"prompt\" rows=\"2\" placeholder=\"Ask anything\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 3rem; height: 66px;\" value=\"   \n \"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                            <button type=\"button\">Attach</button>\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\" style=\"display: none;\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "   \n ",
+        "heard": []
+    },
+    {
+        "name": "composer: Enter sends",
+        "case": "composer: default",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "submit": "textarea[data-slot=composer-input]",
+                "detail": {}
+            },
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": true
+            }
+        ]
+    },
+    {
+        "name": "composer: Enter on a blank text",
+        "case": "composer: default",
+        "steps": [
+            {
+                "type": "  ",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"  \"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "  ",
+        "heard": [
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": true
+            }
+        ]
+    },
+    {
+        "name": "composer: Shift and Enter, a new line",
+        "case": "composer: default",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea",
+                "shift": true
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": false
+            }
+        ]
+    },
+    {
+        "name": "composer: Enter while composing",
+        "case": "composer: default",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea",
+                "composing": true
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": false
+            }
+        ]
+    },
+    {
+        "name": "composer: Enter with Enter off",
+        "case": "composer: submit only, Enter off",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": false
+            }
+        ]
+    },
+    {
+        "name": "composer: Enter, on as text",
+        "case": "composer: Enter on as text",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "submit": "textarea[data-slot=composer-input]",
+                "detail": {}
+            },
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": true
+            }
+        ]
+    },
+    {
+        "name": "composer: Enter, off as a word",
+        "case": "composer: Enter, a word",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": false
+            }
+        ]
+    },
+    {
+        "name": "composer: inline, Enter sends",
+        "case": "composer: inline, tools and submit",
+        "steps": [
+            {
+                "type": "Reply",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-row items-end gap-2 px-2 py-2\">\n        <div class=\"relative min-w-0 flex-1\">\n            <label class=\"sr-only\">\n                Reply\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Reply\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-2.5 py-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Reply\"></textarea>\n        </div>\n\n                    <div data-slot=\"composer-toolbar\" class=\"flex shrink-0 items-center gap-1.5 pr-0.5 pb-0.5\">\n                                                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                            <button type=\"button\">Attach</button>\n                        </div>\n                                                                <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                                </div>\n            </div>\n\n    </div>",
+        "value": "Reply",
+        "heard": [
+            {
+                "submit": "textarea[data-slot=composer-input]",
+                "detail": {}
+            },
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": true
+            }
+        ]
+    },
+    {
+        "name": "composer: no room to grow",
+        "case": "composer: rows, a word",
+        "steps": [
+            {
+                "type": "a\nb",
+                "on": "textarea"
+            }
+        ],
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 0,\n        maxRows: 0,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Type a message…\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"two\" placeholder=\"Type a message…\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 0px;\" value=\"a\nb\"></textarea>\n        </div>\n\n            </div>\n\n    </div>",
+        "value": "a\nb",
+        "heard": []
+    },
+    {
+        "name": "composer: the app's text",
+        "case": "composer: x-model, its attributes",
+        "steps": [],
+        "model": "from the app",
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25  mt-2\" data-test=\"composer\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Say\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" x-model=\"text\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Say\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"from the app\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "from the app",
+        "heard": [],
+        "app": "from the app"
+    },
+    {
+        "name": "composer: the app's text, typed on",
+        "case": "composer: x-model, its attributes",
+        "steps": [
+            {
+                "type": "from the app and me",
+                "on": "textarea"
+            }
+        ],
+        "model": "from the app",
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25  mt-2\" data-test=\"composer\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Say\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" x-model=\"text\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Say\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"from the app and me\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "from the app and me",
+        "heard": [],
+        "app": "from the app and me"
+    },
+    {
+        "name": "composer: typed into a model",
+        "case": "composer: x-model, its attributes",
+        "steps": [
+            {
+                "type": "Hi",
+                "on": "textarea"
+            },
+            {
+                "key": "Enter",
+                "on": "textarea"
+            }
+        ],
+        "model": "",
+        "html": "<div class=\"group/composer relative flex w-full flex-col bg-surface border border-neutral-300 dark:border-white/20 rounded-lg shadow-sm transition-colors duration-fast ease-standard outline-none ring-offset-0 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/25 dark:focus-within:border-primary-400 dark:focus-within:ring-primary-400/25  mt-2\" data-test=\"composer\" data-slot=\"composer\" data-nk-composer=\"\" x-data=\"{\n        rows: 1,\n        maxRows: 8,\n        empty: true,\n        lineHeight: 24,\n        resize() {\n            const el = this.$refs.textarea;\n            if (!el) return;\n            el.style.height = 'auto';\n            const max = this.maxRows * this.lineHeight;\n            el.style.height = Math.min(el.scrollHeight, max) + 'px';\n            this.empty = !(el.value || '').trim();\n        },\n        onKeydown(event) {\n                        if (event.key === 'Enter' &amp;&amp; !event.shiftKey &amp;&amp; !event.isComposing) {\n                event.preventDefault();\n                if (!this.empty) this.$dispatch('composer-submit');\n            }\n                    },\n    }\" x-init=\"\n        $nextTick(() => {\n            const styles = window.getComputedStyle($refs.textarea);\n            const lh = parseFloat(styles.lineHeight);\n            if (!Number.isNaN(lh)) lineHeight = lh;\n            resize();\n        });\n    \">\n    \n    <div data-slot=\"composer-body\" class=\"flex min-w-0 flex-col\">\n        <div class=\"relative min-w-0 w-full\">\n            <label class=\"sr-only\">\n                Say\n            </label>\n            <textarea x-ref=\"textarea\" data-slot=\"composer-input\" x-model=\"text\" @input=\"resize()\" @keydown=\"onKeydown($event)\" rows=\"1\" placeholder=\"Say\" class=\"block w-full resize-none overflow-y-auto bg-transparent border-0 text-lead leading-6 text-fg placeholder:text-fg-muted outline-none focus:outline-none focus:ring-0 disabled:cursor-not-allowed max-h-72 px-4 pt-3.5 pb-2\" style=\"min-height: 1.5rem; height: 44px;\" value=\"Hi\"></textarea>\n        </div>\n\n            </div>\n\n            <div data-slot=\"composer-footer\" class=\"flex items-center justify-between gap-3 px-2.5 pb-2.5 pt-0.5 sm:px-3 sm:pb-3\">\n                            <div data-slot=\"composer-tools\" class=\"flex items-center gap-0.5 [&amp;_[data-nk-emoji-picker]]:shrink-0 [&amp;_button]:size-8 [&amp;_button]:shrink-0 [&amp;_button]:rounded-lg [&amp;_button]:text-fg-muted [&amp;_button]:hover:text-fg [&amp;_button]:hover:bg-hover [&amp;_button]:transition-colors [&amp;_button]:duration-fast [&amp;_button]:focus-visible:outline-none [&amp;_button]:focus-visible:ring-2 [&amp;_button]:focus-visible:ring-primary/25\">\n                                    </div>\n\n                <div class=\"flex shrink-0 items-center gap-2\">\n                                            <p class=\"hidden select-none text-mini leading-none text-fg-disabled sm:block\" x-show=\"!empty\" x-transition.opacity.duration.150ms=\"\">\n                            <span class=\"text-fg-muted\">↵</span> send · <span class=\"text-fg-muted\">⇧↵</span> line\n                        </p>\n                    \n                                            <div data-slot=\"composer-submit\" class=\"flex items-center [&amp;_button:disabled]:opacity-40 [&amp;_button:disabled]:grayscale\">\n                            <button type=\"submit\">Send</button>\n                        </div>\n                                    </div>\n                    </div>\n    </div>",
+        "value": "Hi",
+        "heard": [
+            {
+                "submit": "textarea[data-slot=composer-input]",
+                "detail": {}
+            },
+            {
+                "enter": "textarea[data-slot=composer-input]",
+                "prevented": true
+            }
+        ],
+        "app": "Hi"
+    }
+]

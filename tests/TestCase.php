@@ -36,7 +36,7 @@ abstract class TestCase extends OrchestraTestCase
     protected function getEnvironmentSetUp($app)
     {
         $app['config']->set('view.paths', [
-            __DIR__.'/../resources/views',
+            __DIR__.'/../packages/laravel/resources/views',
             resource_path('views'),
         ]);
 
@@ -46,6 +46,10 @@ abstract class TestCase extends OrchestraTestCase
         $app['config']->set('neura-kit.routes.throttle', null);
 
         view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+
+        // Laravel 12.78 and 13.49 escape the classes `@class` writes (`[&amp;_svg]`), which a browser
+        // reads the same. The fixtures hold them as written, on every version.
+        \Illuminate\Support\Facades\Blade::directive('class', fn (string $classes): string => 'class="<?php echo \Illuminate\Support\Arr::toCssClasses('.$classes.'); ?>"');
     }
 
     protected function setUp(): void

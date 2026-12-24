@@ -3,7 +3,7 @@ import { prefersReducedMotion } from './utils';
 
 /**
  * The page side of the toast stack, for the component packages: measuring, moving and
- * animating the cards. It follows resources/js/features/system/toast.ts step for step
+ * animating the cards. It follows packages/laravel/resources/js/features/system/toast.ts step for step
  * (placement, animations, keyboard, swipe); the queue, countdown, layout and swipe rule
  * are the core's (createToastStack). The framework renders the cards; this moves them by
  * writing their style, which the framework never sets.
@@ -262,7 +262,7 @@ export function createToastView(stack: core.ToastStack, options: { max: number; 
 
 export type ToastView = ReturnType<typeof createToastView>;
 
-/** The toast icons, as resources/views/neura/toast/item.blade.php draws them. */
+/** The toast icons, as packages/laravel/resources/views/neura/toast/item.blade.php draws them. */
 export const TOAST_PATHS: Record<core.ToastType, string> = {
     info: 'm11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z',
     success: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',

@@ -13,6 +13,7 @@
     open: false,
     isTyping: false,
     activeIndex: null,
+    rested: null,
     activePanel: null,
     anchorWidth: null,
     options: [],
@@ -32,6 +33,9 @@
     init() {
         // Global click handler to close when clicking outside
         const handleClickOutside = (event) => {
+            // Where the pointer rests as the list opens under it
+            if (event.isTrusted) this.rested = [event.clientX, event.clientY];
+
             if (!this.open) return;
             
             const target = event.target;
@@ -526,6 +530,11 @@
         this.activeIndex = this.getFilteredIndex(next.dataset.value);
     },
 
+    // One id an option on the page, whatever the number of selects; none where the search hides it.
+    optionId(index) {
+        return index === null || index < 0 ? null : this.$id('select') + '-option-' + index;
+    },
+
     clear() {
         this.state = this.isMultiple ? [] : null;
         this.open = false;
@@ -627,8 +636,14 @@
         return this.filteredOptions.findIndex(option => String(option.value) === String(value));
     },
 
-    handleMouseEnter(value) {
+    handleMouseEnter(value, event = null) {
+        // What opens under a pointer that did not move is not hovered
+        if (event?.isTrusted && this.rested?.[0] === event.clientX && this.rested?.[1] === event.clientY) return false;
+
+        this.rested = null;
         this.activeIndex = this.getFilteredIndex(value);
+
+        return true;
     },
 
     handleMouseLeave(el) {
@@ -680,6 +695,7 @@
         return this.search && this.search.trim().length > 0;
     }
 }"
+    x-id="['select']"
     x-modelable="state"
     x-on:keydown.escape="open && (activePanel ? backPanel() : close())"
     x-bind:style="'--select-popup-w: ' + (anchorWidth ? anchorWidth + 'px' : '100%')"
@@ -710,7 +726,7 @@
         data-slot="select-control"
         class="border bg-surface truncate text-fg disabled:text-fg-muted disabled:bg-neutral-50 dark:disabled:bg-neutral-900/60 disabled:shadow-none text-start transition-colors duration-fast ease-standard col-span-4 col-start-1 row-start-1 justify-self-stretch disabled:opacity-50 disabled:cursor-not-allowed flex cursor-pointer overflow-hidden whitespace-nowrap focus:ring-offset-0 focus:outline-none h-10 text-sm px-3 py-2 shadow-sm rounded-lg border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25"
 
-        x-bind:aria-activedescendant="!isSearchable && activeIndex !== null ? 'option-' + activeIndex : null"
+        x-bind:aria-activedescendant="isSearchable ? null : optionId(activeIndex)"
             >
                     
             <span
@@ -761,8 +777,8 @@
         >
             <li tabindex="0" x-bind:data-value="'apple'" x-bind:data-label="'Apple'"
     x-show="isItemShown('apple')" x-on:mouseleave="handleMouseLeave($el)"
-            x-on:mouseover="$focus.focus($el); handleMouseEnter('apple')"
-        x-bind:id="'option-' + getFilteredIndex('apple')"
+            x-on:mouseover="handleMouseEnter('apple', $event) !== false && $focus.focus($el)"
+        x-bind:id="optionId(getFilteredIndex('apple'))"
     x-on:click="select('apple')"
     x-bind:data-selected="isSelected('apple') ? true : null"
     x-bind:aria-selected="isSelected('apple') ? 'true' : 'false'"
@@ -784,8 +800,8 @@
     </li>
     <li tabindex="0" x-bind:data-value="'pear'" x-bind:data-label="'Pear'"
     x-show="isItemShown('pear')" x-on:mouseleave="handleMouseLeave($el)"
-            x-on:mouseover="$focus.focus($el); handleMouseEnter('pear')"
-        x-bind:id="'option-' + getFilteredIndex('pear')"
+            x-on:mouseover="handleMouseEnter('pear', $event) !== false && $focus.focus($el)"
+        x-bind:id="optionId(getFilteredIndex('pear'))"
     x-on:click="select('pear')"
     x-bind:data-selected="isSelected('pear') ? true : null"
     x-bind:aria-selected="isSelected('pear') ? 'true' : 'false'"

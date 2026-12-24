@@ -17,7 +17,7 @@ import {
     tableHeight,
     tableRows,
     verticalPath,
-} from '../../../resources/js/features/flow/shapes.ts';
+} from '../../../packages/laravel/resources/js/features/flow/shapes.ts';
 
 /**
  * The flow's node shapes, card styles and n8n-like rules, kept pure so Node tests them

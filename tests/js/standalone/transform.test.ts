@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { livewireInstalled, transformJs } from '../../../resources/js/vite/js-transform.ts';
+import { livewireInstalled, transformJs } from '../../../packages/laravel/resources/js/vite/js-transform.ts';
 
 /**
  * The Vite plugin puts the kit's runtime first in the app's resources/js/app.js: app.ts
@@ -27,7 +27,7 @@ after(() => {
     for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-const KIT = 'vendor/neura-ui/neura-kit/resources/js';
+const KIT = 'vendor/neura-ui/neura-kit/packages/laravel/resources/js';
 
 test('Livewire installed means vendor/livewire/livewire exists', () => {
     assert.equal(livewireInstalled(app(['vendor/livewire/livewire/composer.json'])), true);
@@ -39,11 +39,11 @@ test('with Livewire, app.js imports the Livewire entry; without, the standalone 
 
     assert.equal(
         transformJs("import Alpine from 'alpinejs';\n", { livewire: true, root })?.code,
-        "import '../../vendor/neura-ui/neura-kit/resources/js/app.ts';\nimport Alpine from 'alpinejs';\n",
+        "import '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/app.ts';\nimport Alpine from 'alpinejs';\n",
     );
     assert.equal(
         transformJs("import Alpine from 'alpinejs';\n", { livewire: false, root })?.code,
-        "import '../../vendor/neura-ui/neura-kit/resources/js/standalone.ts';\nimport Alpine from 'alpinejs';\n",
+        "import '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/standalone.ts';\nimport Alpine from 'alpinejs';\n",
     );
 });
 
@@ -53,22 +53,22 @@ test('the kit goes right after bootstrap, before the code that starts Alpine', (
 
     assert.equal(
         transformJs(code, { livewire: false, root })?.code,
-        "import './bootstrap';\nimport '../../vendor/neura-ui/neura-kit/resources/js/standalone.ts';\nimport Alpine from 'alpinejs';\nAlpine.start();\n",
+        "import './bootstrap';\nimport '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/standalone.ts';\nimport Alpine from 'alpinejs';\nAlpine.start();\n",
     );
 });
 
 test('a kit checked out next to the app wins over vendor/, and a bare specifier is the last resort', () => {
-    const local = app(['neura-kit/resources/js/standalone.ts', `${KIT}/standalone.ts`]);
-    assert.match(transformJs('', { livewire: false, root: local })!.code, /^import '\.\.\/\.\.\/neura-kit\/resources\/js\/standalone\.ts';/);
+    const local = app(['neura-kit/packages/laravel/resources/js/standalone.ts', `${KIT}/standalone.ts`]);
+    assert.match(transformJs('', { livewire: false, root: local })!.code, /^import '\.\.\/\.\.\/neura-kit\/packages\/laravel\/resources\/js\/standalone\.ts';/);
 
     const none = app([]);
-    assert.match(transformJs('', { livewire: true, root: none })!.code, /^import 'neura-ui\/neura-kit\/resources\/js\/app\.ts';/);
+    assert.match(transformJs('', { livewire: true, root: none })!.code, /^import 'neura-ui\/neura-kit\/packages\/laravel\/resources\/js\/app\.ts';/);
 });
 
 test('an app.js that already imports either entry is left alone', () => {
     const root = app([`${KIT}/app.ts`]);
 
-    assert.equal(transformJs("import '../../vendor/neura-ui/neura-kit/resources/js/app.ts';\n", { livewire: false, root }), null);
-    assert.equal(transformJs("import '../../vendor/neura-ui/neura-kit/resources/js/standalone.ts';\n", { livewire: true, root }), null);
-    assert.notEqual(transformJs("import Alpine from '../../vendor/neura-ui/neura-kit/resources/js/alpine.ts';\n", { livewire: false, root }), null);
+    assert.equal(transformJs("import '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/app.ts';\n", { livewire: false, root }), null);
+    assert.equal(transformJs("import '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/standalone.ts';\n", { livewire: true, root }), null);
+    assert.notEqual(transformJs("import Alpine from '../../vendor/neura-ui/neura-kit/packages/laravel/resources/js/alpine.ts';\n", { livewire: false, root }), null);
 });

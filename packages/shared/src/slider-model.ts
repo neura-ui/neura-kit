@@ -3,7 +3,7 @@ import { componentDefault, cssColor, radiusValue, roundedClass, sliderSize, type
 import { trimChars } from './utils';
 
 /**
- * What resources/views/neura/slider/index.blade.php works out in PHP before Alpine starts,
+ * What packages/laravel/resources/views/neura/slider/index.blade.php works out in PHP before Alpine starts,
  * for the component packages: the scale, the marks, the histogram, the look and the labels.
  * The behaviour is the core's slider controller (core.createSlider), fed `options`.
  */

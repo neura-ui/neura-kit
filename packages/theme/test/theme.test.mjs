@@ -6,11 +6,11 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Against the built package, the way an app would use it. The generator is read from
-// resources/js/core (Node 24 strips the types) to check the build used it unchanged.
+// packages/laravel/resources/js/core (Node 24 strips the types) to check the build used it unchanged.
 import { mkdirSync } from 'node:fs';
 import { componentSources, neuraKitTheme, themeCSS } from '../dist/vite.js';
-import { generateColorScale } from '../../../resources/js/core/colors.ts';
-import { generateThemeCSS } from '../../../resources/js/core/theme.ts';
+import { generateColorScale } from '../../laravel/resources/js/core/colors.ts';
+import { generateThemeCSS } from '../../laravel/resources/js/core/theme.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(here, '../dist');
@@ -37,8 +37,8 @@ function files(dir) {
         .sort();
 }
 
-test('dist/css is resources/css as it was at build time', () => {
-    const source = join(kit, 'resources/css');
+test('dist/css is packages/laravel/resources/css as it was at build time', () => {
+    const source = join(kit, 'packages/laravel/resources/css');
     assert.deepEqual(files(join(dist, 'css')), files(source));
     for (const file of files(source)) {
         assert.equal(read(join('css', file)), readFileSync(join(source, file), 'utf8'), file);
@@ -59,6 +59,17 @@ test('the compiled sheet carries the theme, the kit CSS, its utilities and the t
     assert.match(css, /\.bg-primary-900\{/, 'a class the button tokens hand out');
     assert.ok(css.includes(':where(.dark,.dark *)'), 'the dark variant');
     assert.match(css, /\.rounded-lg\{/, 'Tailwind utilities');
+});
+
+test('the progress bar CSS is the <style> the view writes, and the compiled sheet has it', () => {
+    const squash = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
+    const view = readFileSync(join(kit, 'packages/laravel/resources/views/neura/progress/index.blade.php'), 'utf8');
+    const inline = /<style>([\s\S]*?)<\/style>/.exec(view)[1];
+    assert.equal(squash(readFileSync(join(kit, 'packages/laravel/resources/css/themes/progress.css'), 'utf8')), squash(inline));
+    const css = read('neura-kit.css');
+    assert.match(css, /\.bg-stripes\{[^}]*linear-gradient/, 'the striped bar');
+    assert.match(css, /@keyframes progress-stripes\{/, 'its animation');
+    assert.match(css, /@keyframes progress-indeterminate\{/, 'the indeterminate bar');
 });
 
 test('themeCSS follows the config and leaves surfaces out until appearance is set', () => {
@@ -176,6 +187,31 @@ async function viteBuild(plugins, tailwindFirst = false) {
         rmSync(out, { recursive: true, force: true });
     }
 }
+
+test('typography: the files right after the theme, the settings last, the first files asked for with the page', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'neura-theme-'));
+
+    try {
+        for (const name of ['inter', 'newsreader', 'jetbrains-mono']) {
+            mkdirSync(join(root, 'node_modules/@fontsource-variable', name), { recursive: true });
+            writeFileSync(join(root, 'node_modules/@fontsource-variable', name, 'package.json'), '{}');
+        }
+        const plugin = neuraKitTheme({ configFile: false, typography: { preset: 'editorial', load: 'files' } });
+        await plugin.configResolved({ root, base: '/app/' });
+        const out = plugin.transform.handler("@import 'tailwindcss';\n@import '@neura-kit/theme';\n@theme { --font-sans: 'Mine'; }\n", '/app/style.css').code;
+
+        assert.match(out, /^@import 'tailwindcss';\n@import '@fontsource-variable\/inter';/);
+        assert.ok(out.lastIndexOf('--font-sans: "Inter Variable"') > out.indexOf("--font-sans: 'Mine'"));
+        assert.equal(out.match(/font-family: "Inter Fallback"/g).length, 1);
+
+        const bundle = Object.fromEntries(['inter-latin-wght-normal-1', 'inter-latin-ext-wght-normal-2', 'newsreader-latin-wght-normal-3', 'jetbrains-mono-latin-wght-normal-4'].map((name) => [`assets/${name}.woff2`, {}]));
+        const files = (context) => plugin.transformIndexHtml('', context).map(({ attrs }) => attrs.href);
+        assert.deepEqual(files({ bundle }), ['/app/assets/inter-latin-wght-normal-1.woff2', '/app/assets/newsreader-latin-wght-normal-3.woff2']);
+        assert.deepEqual(files({}), [], 'nothing is built while Vite serves');
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
 
 test('a Vite + Tailwind app without the plugin gets the stock theme', async () => {
     const css = await viteBuild([]);
