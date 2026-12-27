@@ -76,3 +76,9 @@ jobs:
 
       - name: Test packages
         run: npm run test:packages
+
+      # The oldest React the package supports: its suite again, on React 18.
+      - name: Test @neura-kit/react on React 18
+        run: |
+          npm install --no-save --no-audit --no-fund -w packages/react react@18 react-dom@18
+          npm test -w packages/react

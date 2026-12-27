@@ -1,0 +1,2427 @@
+{
+    "colors": [
+        {
+            "input": "primary",
+            "output": "var(--color-primary-500, var(--color-primary))"
+        },
+        {
+            "input": "warning-600",
+            "output": "var(--color-warning-600)"
+        },
+        {
+            "input": "red",
+            "output": "var(--color-red-500, var(--color-red))"
+        },
+        {
+            "input": "red-5",
+            "output": "red-5"
+        },
+        {
+            "input": "red-1000",
+            "output": "red-1000"
+        },
+        {
+            "input": " blue-50 ",
+            "output": "var(--color-blue-50)"
+        },
+        {
+            "input": "Primary",
+            "output": "Primary"
+        },
+        {
+            "input": "#ff0000",
+            "output": "#ff0000"
+        },
+        {
+            "input": "transparent",
+            "output": "transparent"
+        },
+        {
+            "input": "currentcolor",
+            "output": "currentcolor"
+        },
+        {
+            "input": "inherit",
+            "output": "inherit"
+        },
+        {
+            "input": "none",
+            "output": "none"
+        },
+        {
+            "input": "var(--x)",
+            "output": "var(--x)"
+        },
+        {
+            "input": "oklch(0.5 0.1 200)",
+            "output": "oklch(0.5 0.1 200)"
+        },
+        {
+            "input": "",
+            "output": ""
+        }
+    ],
+    "configs": [
+        {
+            "name": "kit defaults",
+            "answers": {
+                "rounded": [
+                    {
+                        "input": null,
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "rounded-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "rounded-sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "rounded-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "rounded-3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "rounded-full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "rounded-lg"
+                    }
+                ],
+                "roundedToken": [
+                    {
+                        "input": null,
+                        "output": "lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "lg"
+                    }
+                ],
+                "radiusValue": [
+                    {
+                        "input": null,
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "0",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "none",
+                        "output": "0px"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "var(--radius-sm)"
+                    },
+                    {
+                        "input": "md",
+                        "output": "var(--radius-md)"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "var(--radius-3xl)"
+                    },
+                    {
+                        "input": "full",
+                        "output": "calc(infinity * 1px)"
+                    },
+                    {
+                        "input": "global",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "var(--radius-lg)"
+                    }
+                ],
+                "shadow": [
+                    {
+                        "input": null,
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "none",
+                        "output": "shadow-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "base",
+                        "output": "shadow"
+                    },
+                    {
+                        "input": "md",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "shadow-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "shadow-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "shadow-2xl"
+                    },
+                    {
+                        "input": "global",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "inner",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "shadow-sm"
+                    }
+                ],
+                "sliderSize": [
+                    {
+                        "input": null,
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "sm",
+                        "output": {
+                            "track": "0.25rem",
+                            "thumb": "0.875rem",
+                            "text": "text-xs",
+                            "field": "h-7 text-xs px-2"
+                        }
+                    },
+                    {
+                        "input": "md",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "lg",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "huge",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "constructor",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    }
+                ],
+                "componentDefault": [
+                    {
+                        "input": [
+                            "toast",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "toast",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "input",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "size"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "rounded"
+                        ],
+                        "output": "full"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "color"
+                        ],
+                        "output": "primary"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "global style",
+            "style": {
+                "rounded": "xl",
+                "shadow": "md"
+            },
+            "answers": {
+                "rounded": [
+                    {
+                        "input": null,
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "0",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "none",
+                        "output": "rounded-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "rounded-sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "rounded-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "rounded-3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "rounded-full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "rounded-lg"
+                    }
+                ],
+                "roundedToken": [
+                    {
+                        "input": null,
+                        "output": "xl"
+                    },
+                    {
+                        "input": "",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "0",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "none",
+                        "output": "none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "lg"
+                    }
+                ],
+                "radiusValue": [
+                    {
+                        "input": null,
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "0",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "none",
+                        "output": "0px"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "var(--radius-sm)"
+                    },
+                    {
+                        "input": "md",
+                        "output": "var(--radius-md)"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "var(--radius-3xl)"
+                    },
+                    {
+                        "input": "full",
+                        "output": "calc(infinity * 1px)"
+                    },
+                    {
+                        "input": "global",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "var(--radius-lg)"
+                    }
+                ],
+                "shadow": [
+                    {
+                        "input": null,
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "none",
+                        "output": "shadow-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "base",
+                        "output": "shadow"
+                    },
+                    {
+                        "input": "md",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "shadow-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "shadow-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "shadow-2xl"
+                    },
+                    {
+                        "input": "global",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "inner",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "shadow-sm"
+                    }
+                ],
+                "sliderSize": [
+                    {
+                        "input": null,
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "sm",
+                        "output": {
+                            "track": "0.25rem",
+                            "thumb": "0.875rem",
+                            "text": "text-xs",
+                            "field": "h-7 text-xs px-2"
+                        }
+                    },
+                    {
+                        "input": "md",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "lg",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "huge",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "constructor",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    }
+                ],
+                "componentDefault": [
+                    {
+                        "input": [
+                            "toast",
+                            "rounded"
+                        ],
+                        "output": "xl"
+                    },
+                    {
+                        "input": [
+                            "toast",
+                            "shadow"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "rounded"
+                        ],
+                        "output": "xl"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "shadow"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "rounded"
+                        ],
+                        "output": "xl"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "shadow"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "input",
+                            "rounded"
+                        ],
+                        "output": "xl"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "size"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "rounded"
+                        ],
+                        "output": "full"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "color"
+                        ],
+                        "output": "primary"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "global style unknown",
+            "style": {
+                "rounded": "blobby",
+                "shadow": "huge"
+            },
+            "answers": {
+                "rounded": [
+                    {
+                        "input": null,
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "rounded-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "rounded-sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "rounded-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "rounded-3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "rounded-full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "rounded-lg"
+                    }
+                ],
+                "roundedToken": [
+                    {
+                        "input": null,
+                        "output": "lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "lg"
+                    }
+                ],
+                "radiusValue": [
+                    {
+                        "input": null,
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "0",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "none",
+                        "output": "0px"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "var(--radius-sm)"
+                    },
+                    {
+                        "input": "md",
+                        "output": "var(--radius-md)"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "var(--radius-3xl)"
+                    },
+                    {
+                        "input": "full",
+                        "output": "calc(infinity * 1px)"
+                    },
+                    {
+                        "input": "global",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "var(--radius-lg)"
+                    }
+                ],
+                "shadow": [
+                    {
+                        "input": null,
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "none",
+                        "output": "shadow-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "base",
+                        "output": "shadow"
+                    },
+                    {
+                        "input": "md",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "shadow-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "shadow-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "shadow-2xl"
+                    },
+                    {
+                        "input": "global",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "inner",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "shadow-sm"
+                    }
+                ],
+                "sliderSize": [
+                    {
+                        "input": null,
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "sm",
+                        "output": {
+                            "track": "0.25rem",
+                            "thumb": "0.875rem",
+                            "text": "text-xs",
+                            "field": "h-7 text-xs px-2"
+                        }
+                    },
+                    {
+                        "input": "md",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "lg",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "huge",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "constructor",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    }
+                ],
+                "componentDefault": [
+                    {
+                        "input": [
+                            "toast",
+                            "rounded"
+                        ],
+                        "output": "blobby"
+                    },
+                    {
+                        "input": [
+                            "toast",
+                            "shadow"
+                        ],
+                        "output": "huge"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "rounded"
+                        ],
+                        "output": "blobby"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "shadow"
+                        ],
+                        "output": "huge"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "rounded"
+                        ],
+                        "output": "blobby"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "shadow"
+                        ],
+                        "output": "huge"
+                    },
+                    {
+                        "input": [
+                            "input",
+                            "rounded"
+                        ],
+                        "output": "blobby"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "size"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "rounded"
+                        ],
+                        "output": "full"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "color"
+                        ],
+                        "output": "primary"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "global style as a class",
+            "style": {
+                "rounded": "rounded-2xl"
+            },
+            "answers": {
+                "rounded": [
+                    {
+                        "input": null,
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "rounded-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "rounded-sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "rounded-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "rounded-3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "rounded-full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "rounded-lg"
+                    }
+                ],
+                "roundedToken": [
+                    {
+                        "input": null,
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "0",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "none",
+                        "output": "none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "lg"
+                    }
+                ],
+                "radiusValue": [
+                    {
+                        "input": null,
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "0",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "none",
+                        "output": "0px"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "var(--radius-sm)"
+                    },
+                    {
+                        "input": "md",
+                        "output": "var(--radius-md)"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "var(--radius-3xl)"
+                    },
+                    {
+                        "input": "full",
+                        "output": "calc(infinity * 1px)"
+                    },
+                    {
+                        "input": "global",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "var(--radius-lg)"
+                    }
+                ],
+                "shadow": [
+                    {
+                        "input": null,
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "none",
+                        "output": "shadow-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "base",
+                        "output": "shadow"
+                    },
+                    {
+                        "input": "md",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "shadow-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "shadow-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "shadow-2xl"
+                    },
+                    {
+                        "input": "global",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "inner",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "shadow-sm"
+                    }
+                ],
+                "sliderSize": [
+                    {
+                        "input": null,
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "sm",
+                        "output": {
+                            "track": "0.25rem",
+                            "thumb": "0.875rem",
+                            "text": "text-xs",
+                            "field": "h-7 text-xs px-2"
+                        }
+                    },
+                    {
+                        "input": "md",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "lg",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "huge",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "constructor",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    }
+                ],
+                "componentDefault": [
+                    {
+                        "input": [
+                            "toast",
+                            "rounded"
+                        ],
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": [
+                            "toast",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "rounded"
+                        ],
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "rounded"
+                        ],
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "input",
+                            "rounded"
+                        ],
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "size"
+                        ],
+                        "output": "md"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "rounded"
+                        ],
+                        "output": "full"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "color"
+                        ],
+                        "output": "primary"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "slider size in config",
+            "components": {
+                "slider": {
+                    "size": "lg"
+                }
+            },
+            "answers": {
+                "rounded": [
+                    {
+                        "input": null,
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "rounded-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "rounded-sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "rounded-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "rounded-3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "rounded-full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "rounded-lg"
+                    }
+                ],
+                "roundedToken": [
+                    {
+                        "input": null,
+                        "output": "lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "lg"
+                    }
+                ],
+                "radiusValue": [
+                    {
+                        "input": null,
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "0",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "none",
+                        "output": "0px"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "var(--radius-sm)"
+                    },
+                    {
+                        "input": "md",
+                        "output": "var(--radius-md)"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "var(--radius-3xl)"
+                    },
+                    {
+                        "input": "full",
+                        "output": "calc(infinity * 1px)"
+                    },
+                    {
+                        "input": "global",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "var(--radius-lg)"
+                    }
+                ],
+                "shadow": [
+                    {
+                        "input": null,
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "none",
+                        "output": "shadow-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "base",
+                        "output": "shadow"
+                    },
+                    {
+                        "input": "md",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "shadow-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "shadow-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "shadow-2xl"
+                    },
+                    {
+                        "input": "global",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "inner",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "shadow-sm"
+                    }
+                ],
+                "sliderSize": [
+                    {
+                        "input": null,
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "sm",
+                        "output": {
+                            "track": "0.25rem",
+                            "thumb": "0.875rem",
+                            "text": "text-xs",
+                            "field": "h-7 text-xs px-2"
+                        }
+                    },
+                    {
+                        "input": "md",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "lg",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "huge",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "constructor",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    }
+                ],
+                "componentDefault": [
+                    {
+                        "input": [
+                            "toast",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "toast",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "input",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "size"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "rounded"
+                        ],
+                        "output": "full"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "color"
+                        ],
+                        "output": "primary"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "slider size global",
+            "components": {
+                "slider": {
+                    "size": "global"
+                }
+            },
+            "answers": {
+                "rounded": [
+                    {
+                        "input": null,
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "rounded-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "rounded-sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "rounded-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "rounded-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "rounded-2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "rounded-3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "rounded-full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "rounded-lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "rounded-lg"
+                    }
+                ],
+                "roundedToken": [
+                    {
+                        "input": null,
+                        "output": "lg"
+                    },
+                    {
+                        "input": "",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "0",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "none",
+                        "output": "none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "sm"
+                    },
+                    {
+                        "input": "md",
+                        "output": "md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "2xl"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "3xl"
+                    },
+                    {
+                        "input": "full",
+                        "output": "full"
+                    },
+                    {
+                        "input": "global",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "xl"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "lg"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "lg"
+                    }
+                ],
+                "radiusValue": [
+                    {
+                        "input": null,
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "0",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "none",
+                        "output": "0px"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "var(--radius-sm)"
+                    },
+                    {
+                        "input": "md",
+                        "output": "var(--radius-md)"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "var(--radius-2xl)"
+                    },
+                    {
+                        "input": "3xl",
+                        "output": "var(--radius-3xl)"
+                    },
+                    {
+                        "input": "full",
+                        "output": "calc(infinity * 1px)"
+                    },
+                    {
+                        "input": "global",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "rounded-xl",
+                        "output": "var(--radius-xl)"
+                    },
+                    {
+                        "input": "rounded-",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "blobby",
+                        "output": "var(--radius-lg)"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "var(--radius-lg)"
+                    }
+                ],
+                "shadow": [
+                    {
+                        "input": null,
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "none",
+                        "output": "shadow-none"
+                    },
+                    {
+                        "input": "sm",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "base",
+                        "output": "shadow"
+                    },
+                    {
+                        "input": "md",
+                        "output": "shadow-md"
+                    },
+                    {
+                        "input": "lg",
+                        "output": "shadow-lg"
+                    },
+                    {
+                        "input": "xl",
+                        "output": "shadow-xl"
+                    },
+                    {
+                        "input": "2xl",
+                        "output": "shadow-2xl"
+                    },
+                    {
+                        "input": "global",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "inner",
+                        "output": "shadow-sm"
+                    },
+                    {
+                        "input": "constructor",
+                        "output": "shadow-sm"
+                    }
+                ],
+                "sliderSize": [
+                    {
+                        "input": null,
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "sm",
+                        "output": {
+                            "track": "0.25rem",
+                            "thumb": "0.875rem",
+                            "text": "text-xs",
+                            "field": "h-7 text-xs px-2"
+                        }
+                    },
+                    {
+                        "input": "md",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "lg",
+                        "output": {
+                            "track": "0.5rem",
+                            "thumb": "1.375rem",
+                            "text": "text-base",
+                            "field": "h-10 text-base px-3"
+                        }
+                    },
+                    {
+                        "input": "huge",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    },
+                    {
+                        "input": "constructor",
+                        "output": {
+                            "track": "0.375rem",
+                            "thumb": "1.125rem",
+                            "text": "text-sm",
+                            "field": "h-8 text-sm px-2.5"
+                        }
+                    }
+                ],
+                "componentDefault": [
+                    {
+                        "input": [
+                            "toast",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "toast",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "dialog",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "modal",
+                            "shadow"
+                        ],
+                        "output": "sm"
+                    },
+                    {
+                        "input": [
+                            "input",
+                            "rounded"
+                        ],
+                        "output": "lg"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "size"
+                        ],
+                        "output": ""
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "rounded"
+                        ],
+                        "output": "full"
+                    },
+                    {
+                        "input": [
+                            "slider",
+                            "color"
+                        ],
+                        "output": "primary"
+                    }
+                ]
+            }
+        }
+    ]
+}

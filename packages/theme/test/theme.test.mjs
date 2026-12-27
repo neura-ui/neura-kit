@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 // Against the built package, the way an app would use it. The generator is read from
 // resources/js/core (Node 24 strips the types) to check the build used it unchanged.
-import { neuraKitTheme, themeCSS } from '../dist/vite.js';
+import { mkdirSync } from 'node:fs';
+import { componentSources, neuraKitTheme, themeCSS } from '../dist/vite.js';
 import { generateColorScale } from '../../../resources/js/core/colors.ts';
 import { generateThemeCSS } from '../../../resources/js/core/theme.ts';
 
@@ -95,6 +96,45 @@ test('the plugin swaps the theme import, in either quotes, and nothing else', as
     assert.equal(run('@import "@neura-kit/theme/neura-kit.css";'), null, 'the compiled sheet is left alone');
     assert.equal(run('@import "tailwindcss";'), null);
     assert.equal(run('@import "@neura-kit/theme";', '/app/src/main.js'), null);
+});
+
+test('the component packages an app installs become sources, found from its root', () => {
+    const root = mkdtempSync(join(tmpdir(), 'neura-kit-app-'));
+    try {
+        assert.deepEqual(componentSources(root), [], 'none installed');
+        const react = join(root, 'node_modules/@neura-kit/react');
+        mkdirSync(react, { recursive: true });
+        writeFileSync(join(react, 'package.json'), JSON.stringify({ name: '@neura-kit/react', exports: { './package.json': './package.json' } }));
+        assert.deepEqual(componentSources(root), [join(react, 'dist')]);
+
+        const css = themeCSS({}, { tokens: '/t', sources: componentSources(root) });
+        assert.ok(css.includes('@source "/t";'));
+        assert.ok(css.includes(`@source "${join(react, 'dist')}";`));
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('the plugin adds the React source when the app has the package', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'neura-kit-app-'));
+    try {
+        const run = async () => {
+            const plugin = neuraKitTheme({ configFile: false });
+            await plugin.configResolved({ root });
+            return plugin.transform.handler('@import "@neura-kit/theme";', '/app/style.css').code;
+        };
+        const source = `@source "${join(root, 'node_modules/@neura-kit/react/dist').replace(/\\/g, '/')}";`;
+        assert.ok(!(await run()).includes(source), 'not installed: no source');
+
+        const react = join(root, 'node_modules/@neura-kit/react');
+        mkdirSync(react, { recursive: true });
+        writeFileSync(join(react, 'package.json'), JSON.stringify({ name: '@neura-kit/react', exports: { './package.json': './package.json' } }));
+        const out = await run();
+        assert.ok(out.includes(source), 'installed: its dist is scanned');
+        assert.match(out, /@source "\/.+\/tokens\/dist";/, 'the tokens are still scanned');
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test('neura-kit.config.json in the Vite root is read, and the options win', async () => {

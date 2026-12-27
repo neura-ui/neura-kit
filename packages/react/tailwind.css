@@ -1,0 +1,3 @@
+/* The classes the components write, for Tailwind to find: @import "@neura-kit/react/tailwind.css";
+   The theme's Vite plugin (@neura-kit/theme/vite) adds this source by itself. */
+@source "./dist";
