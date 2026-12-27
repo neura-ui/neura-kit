@@ -13,9 +13,10 @@
  * function names (`normalize`, `parse`, `format`…).
  */
 
-export * as slider from '../../../resources/js/features/forms/slider/model';
+export * as slider from './slider';
 export * as timeGrid from '../../../resources/js/features/forms/time-grid/model';
 export * as recurrence from '../../../resources/js/features/forms/recurrence/model';
 export * as recurrenceLanguage from '../../../resources/js/features/forms/recurrence/language';
 export * as naturalDate from '../../../resources/js/features/forms/natural-date/parse';
 export * as breadcrumbs from '../../../resources/js/features/overlays/breadcrumbs/model';
+export * as toast from './toast';

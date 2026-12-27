@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as core from '../dist/index.js';
 
 test('every shared module is exposed as a namespace', () => {
-    for (const name of ['slider', 'timeGrid', 'recurrence', 'recurrenceLanguage', 'naturalDate', 'breadcrumbs']) {
+    for (const name of ['slider', 'timeGrid', 'recurrence', 'recurrenceLanguage', 'naturalDate', 'breadcrumbs', 'toast']) {
         assert.equal(typeof core[name], 'object', name);
     }
 });
@@ -23,4 +23,34 @@ test('the built recurrence model reads and writes an RRULE', () => {
     const rule = core.recurrence.parseRRule('FREQ=MONTHLY;BYDAY=TH;BYSETPOS=2', start);
 
     assert.equal(core.recurrence.toRRule(rule), 'FREQ=MONTHLY;BYDAY=2TH');
+});
+
+test('the slider controller runs without a page', () => {
+    const range = core.slider.createSlider({ value: [20, 80], min: 0, max: 100, step: 10, range: true, minGap: 10, locale: 'en' });
+    let ends = range.read([20, 80]);
+
+    ends = range.move(ends, 0, 95);
+    assert.deepEqual(ends, [70, 80], 'held back by the gap');
+    assert.equal(range.valueText(ends), '70 – 80');
+    assert.equal(range.thumbFor(ends, 40), 0);
+    assert.equal(range.thumbFor(ends, 90), 1);
+    assert.deepEqual(range.output(ends), [70, 80]);
+
+    const writer = core.slider.createWriter();
+    writer.seen([20, 80]);
+    assert.equal(writer.take([20, 80]), false);
+    assert.equal(writer.take([70, 80]), true);
+    assert.equal(writer.take([70, 80]), false);
+});
+
+test('the toast stack runs without a page', () => {
+    let time = 0;
+    const stack = core.toast.createToastStack({ now: () => time });
+    stack.add({ content: 'Saved', type: 'success', duration: 100 });
+
+    stack.tick();
+    time = 150;
+    assert.deepEqual(stack.tick().map((toast) => toast.content), ['Saved']);
+    assert.equal(core.toast.swipeOutcome(90, 400), 'dismiss');
+    assert.deepEqual(core.toast.layout([40, 40], { expanded: false, fromBottom: true }).cards.map((c) => c.y), [0, -14]);
 });
