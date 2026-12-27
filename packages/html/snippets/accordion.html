@@ -1,0 +1,83 @@
+<!--
+  Rendered by Neura Kit from:
+
+  <neura::accordion>
+      <neura::accordion.item trigger="Shipping">Orders ship within two days.</neura::accordion.item>
+      <neura::accordion.item trigger="Returns">Returns are free for thirty days.</neura::accordion.item>
+  </neura::accordion>
+
+  Regenerate with NEURA_KIT_UPDATE_FIXTURES=1 (tests/Feature/HtmlSnippetsTest.php).
+-->
+<div
+    x-data="{ active: null }"
+    class="w-full flex flex-col"
+>
+    <div role="region" x-data="{
+    id: $id('accordion'),
+    init() {
+        if(false) {
+            this.active = this.id;
+        }
+    },
+    toggle() {
+        this.isVisible = !this.isVisible;
+    },
+    get isVisible() {
+        return this.active === this.id && !false    },
+    set isVisible(value) {
+        this.active = value ? this.id : null
+    },
+}"
+    class="text-fg not-last:border-b border-edge text-start">
+
+            <button x-on:disabled($disabled)
+    class="flex w-full items-center gap-2 justify-start px-6 py-4 text-xl font-bold dark:text-white cursor-pointer"
+    x-on:click="toggle()" x-bind:aria-expanded="isVisible">
+    <span class="flex-1 text-start font-normal text-base">Shipping</span>
+    <span style="display: none" x-show="isVisible"><svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4.5 15.75L12 8.25L19.5 15.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+    <span x-show="!isVisible"> <svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M19.5 8.25L12 15.75L4.5 8.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+</button>
+        <div style="display: none" x-show="isVisible" x-collapse >
+    <div class="px-6 pb-4 pt-2">
+        Orders ship within two days.
+    </div>
+</div>
+    
+</div>
+    <div role="region" x-data="{
+    id: $id('accordion'),
+    init() {
+        if(false) {
+            this.active = this.id;
+        }
+    },
+    toggle() {
+        this.isVisible = !this.isVisible;
+    },
+    get isVisible() {
+        return this.active === this.id && !false    },
+    set isVisible(value) {
+        this.active = value ? this.id : null
+    },
+}"
+    class="text-fg not-last:border-b border-edge text-start">
+
+            <button x-on:disabled($disabled)
+    class="flex w-full items-center gap-2 justify-start px-6 py-4 text-xl font-bold dark:text-white cursor-pointer"
+    x-on:click="toggle()" x-bind:aria-expanded="isVisible">
+    <span class="flex-1 text-start font-normal text-base">Returns</span>
+    <span style="display: none" x-show="isVisible"><svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4.5 15.75L12 8.25L19.5 15.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+    <span x-show="!isVisible"> <svg data-slot="icon" class="size-5" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M19.5 8.25L12 15.75L4.5 8.25" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</span>
+</button>
+        <div style="display: none" x-show="isVisible" x-collapse >
+    <div class="px-6 pb-4 pt-2">
+        Returns are free for thirty days.
+    </div>
+</div>
+    
+</div>
+</div>

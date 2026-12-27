@@ -5,7 +5,7 @@ Neura Kit ships two ways:
 - **Composer** (`neura-ui/neura-kit`): Blade components, Livewire integration and the
   raw TypeScript in `resources/js`, compiled by the app's own Vite through the kit's plugin.
 - **npm** (`packages/*`): built packages for stacks that do not render Blade: React and
-  Vue components, and the theme's compiled CSS, which plain HTML can link.
+  Vue components, the theme's compiled CSS, and a script for plain HTML pages.
 
 ## Layout
 
@@ -16,6 +16,7 @@ Neura Kit ships two ways:
 | `@neura-kit/theme` | Phase 3 | The theme CSS: Tailwind 4 source, a compiled sheet, and a Vite plugin for colours, radii, font and surfaces |
 | `@neura-kit/react` | Phase 4 | React components on the tokens and the core: Button, Spinner, Slider, Modal, Dialog, toasts and dialogs from code. Tested on React 18.3 and 19.3 |
 | `@neura-kit/vue` | Phase 5 | The same components for Vue 3, with `v-model`, slots and composables. Tested on Vue 3.5.0 and 3.5.47 |
+| `@neura-kit/html` | Phase 10 | One script for plain HTML: Alpine with its plugins, the kit's runtime and strings, as an ES module with lazy chunks and as a single classic script. Snippets of the markup Blade renders. See [its README](html/README.md) |
 
 `packages/shared` is not a package: it holds the framework-free page code React and Vue
 share (the toast view, the dialog queue, the slider model, the class tables, the icon paths
@@ -38,8 +39,8 @@ strings are bundled from `resources/` when a package is built.
    (`tests/Unit/VersionsTest.php` fails when one drifts, or pins another kit package to a
    different version) and what npm needs to publish them: `repository`, `publishConfig`,
    a README and the kit's LICENSE. Publishing is a separate step: reserve the `@neura-kit`
-   scope, drop `private`, then publish `core` and `tokens`, `theme`, and `react` and `vue`,
-   in that order.
+   scope, drop `private`, then publish `core` and `tokens`, `theme`, and `react`, `vue` and
+   `html`, in that order.
 5. **Styles live in PHP and are generated into `@neura-kit/tokens`.** Edit `src/Packs`,
    `config/neura-kit.php` or `src/Support/Styles`, then run `php scripts/export-tokens.php`.
    `tests/Unit/TokensExportTest.php` fails when the generated files fall behind. Class
@@ -117,7 +118,7 @@ npm test                 # existing node:test suite in tests/js
 npm run build            # build every package
 npm run test:packages    # test every package against its build
 npm run typecheck:packages
-npm pack -w packages/core -w packages/tokens -w packages/theme -w packages/react -w packages/vue   # tarballs, to try the packages as an app installs them
+npm pack -w packages/core -w packages/tokens -w packages/theme -w packages/react -w packages/vue -w packages/html   # tarballs, to try the packages as an app installs them
 php scripts/export-tokens.php          # regenerate packages/tokens/src/generated
 php scripts/export-tokens.php --check  # fail if it is out of date
 ```

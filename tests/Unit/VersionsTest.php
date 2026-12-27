@@ -14,7 +14,7 @@ class VersionsTest extends TestCase
 {
     private const ROOT = __DIR__.'/../..';
 
-    private const PACKAGES = ['core', 'tokens', 'theme', 'react', 'vue'];
+    private const PACKAGES = ['core', 'tokens', 'theme', 'react', 'vue', 'html'];
 
     public function test_the_npm_packages_carry_the_composer_version(): void
     {

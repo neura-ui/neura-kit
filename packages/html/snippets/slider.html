@@ -1,0 +1,63 @@
+<!--
+  Rendered by Neura Kit from:
+
+  <neura::slider name="price" :value="40" />
+
+  Regenerate with NEURA_KIT_UPDATE_FIXTURES=1 (tests/Feature/HtmlSnippetsTest.php).
+-->
+<div
+    x-data="neuraSlider(JSON.parse('{\u0022value\u0022:40,\u0022min\u0022:0,\u0022max\u0022:100,\u0022step\u0022:1,\u0022steps\u0022:null,\u0022range\u0022:false,\u0022minGap\u0022:0,\u0022live\u0022:false,\u0022disabled\u0022:false,\u0022locale\u0022:\u0022en\u0022,\u0022decimals\u0022:0,\u0022prefix\u0022:\u0022\u0022,\u0022suffix\u0022:\u0022\u0022}'))"
+    x-modelable="value"
+    x-id="['nk-slider']"
+    style="--nk-slider-track: 0.375rem; --nk-slider-thumb: 1.125rem; --nk-slider-radius: calc(infinity * 1px); --nk-slider-tone: var(--color-primary-500, var(--color-primary));" class="nk-slider text-sm"
+    wire:key="slider-c204fe5d6536cdc7a49b936a16c26c91"
+    data-slot="slider"
+    data-bubble="active"
+            
+    >
+    <div wire:ignore class="nk-slider-body" x-bind:style="vars">
+        
+        
+        <div
+            class="nk-slider-track"
+            x-on:pointerdown="trackDown($event)"
+            x-on:pointermove="trackMove($event)"
+            x-on:pointerup="trackUp($event)"
+            x-on:pointercancel="trackUp($event)"
+            x-on:lostpointercapture="trackUp($event)"
+        >
+            <span class="nk-slider-rail" aria-hidden="true"></span>
+            <span class="nk-slider-fill" aria-hidden="true"></span>
+
+            
+                                                <span
+                        class="nk-slider-bubble"
+                        aria-hidden="true"
+                        x-bind:style="at(0)"
+                        x-bind:data-active="active === 0 ? '' : null"
+                        x-text="text(0)"
+                    ></span>
+                
+                <input
+                    type="range"
+                    class="nk-slider-input"
+                    x-bind:id="$id('nk-slider', 0)"
+                    min="0"
+                    max="100"
+                    step="1"
+                    x-bind:value="slot(0)"
+                    x-bind:aria-valuetext="text(0)"
+                    x-bind:data-top="top(0) ? '' : null"
+                                            aria-label="Value"
+                                                            x-on:input="onInput(0, $event)"
+                    x-on:change="commit()"
+                    x-on:focus="active = 0"
+                    x-on:blur="active = -1"
+                                    />
+                    </div>
+
+        
+        
+                                    <input type="hidden" name="price" x-bind:value="ends[0]" />
+                        </div>
+</div>

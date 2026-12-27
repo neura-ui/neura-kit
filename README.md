@@ -48,11 +48,11 @@ The README covers a quick start. For installation steps, component props, layout
 | **Livewire** | All of the above, plus the `Table` component, `ModalComponent` and `SideoverComponent` with their managers, the spotlight, chunked uploads (`WithDropzone`), `$this->toast()` and `$this->dialog()`, and the props that bind to a property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`) | [Modals (Livewire)](#modals-livewire) |
 | **Inertia** (React or Vue on Laravel) | Toasts from a controller shown by React or Vue (`neura-kit.inertia` middleware), tables as JSON (`TableData`), and the React and Vue components below | [packages/README.md](packages/README.md#from-a-laravel-server-toasts-and-tables) |
 | **React** or **Vue**, without Laravel | `Button`, `Spinner`, `Slider`, `Modal` (with its header, body and footer), `Dialog`, toasts and confirm, alert and prompt dialogs from code, the theme and the kit's strings. Same markup and classes as Blade, held to it by tests | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
-| **Plain HTML** | The compiled stylesheet (`@neura-kit/theme/neura-kit.css`) for the classes. There is no script bundle yet: the interactive components need Alpine through the Laravel Vite plugin, or React or Vue | [Theme CSS](packages/README.md#theme-css-without-laravel-neura-kittheme) |
+| **Plain HTML** | `@neura-kit/html`: one script (Alpine, the kit's runtime and strings) and the markup Blade renders, to copy. With the compiled stylesheet of `@neura-kit/theme`. Tried with button, spinner, tabs, dropdown, accordion, select, slider, checkbox group, textarea, toasts and dialogs; not what needs Livewire or a server endpoint | [@neura-kit/html](packages/html/README.md) |
 
 Not yet: 107 of the kit's 114 Blade components have no React or Vue version, and there is no React or Vue table component (`TableData` gives the data). An icon-only React or Vue `Button` needs an `aria-label` from the app: Blade names it after its Heroicon, but the packages take any icon.
 
-The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`) carry the kit's version and are not on npm yet.
+The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version and are not on npm yet.
 
 ---
 

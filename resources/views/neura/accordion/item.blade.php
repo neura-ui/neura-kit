@@ -34,7 +34,7 @@
 
     @if ($trigger)
         <neura::accordion.item.trigger>{{ $trigger }}</neura::accordion.item.trigger>
-        <neura::accordion.item.content>{{ $slot->__toString() }}</neura::accordion.item.content>
+        <neura::accordion.item.content>{{ $slot }}</neura::accordion.item.content>
     @else
         {{ $slot }}
     @endif
