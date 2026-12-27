@@ -9,6 +9,7 @@ use Neura\Kit\Components\Atoms\SpotlightManager;
 use Neura\Kit\Support\Spotlight\Contracts\SpotlightAiProvider;
 use Neura\Kit\Support\Spotlight\SpotlightCommand;
 use Neura\Kit\Support\Spotlight\SpotlightRegistry;
+use Neura\Kit\Tests\Support\SpotlightWithMore;
 use Neura\Kit\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
@@ -128,29 +129,6 @@ class ForAdmins extends ManyWays
     public function shouldBeShown(): bool
     {
         return false;
-    }
-}
-
-/** An app's own: with a method for its results, one it keeps to itself, and an ear on what it streams. */
-class SpotlightWithMore extends SpotlightManager
-{
-    public static array $called = [];
-
-    public array $streamed = [];
-
-    public function refreshStock(): void
-    {
-        self::$called[] = 'refreshStock';
-    }
-
-    protected function purge(): void
-    {
-        self::$called[] = 'purge';
-    }
-
-    public function stream(...$arguments)
-    {
-        $this->streamed[] = $arguments['content'];
     }
 }
 

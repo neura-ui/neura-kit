@@ -27,11 +27,12 @@ use PHPUnit\Framework\Attributes\RequiresMethod;
 #[RequiresMethod(LivewireManager::class, 'component')]
 class FloatingWindowManagerTest extends TestCase
 {
-    protected function setUp(): void
+    /** As an app's config file says it: Livewire 4 reads it once, as it boots. */
+    protected function getEnvironmentSetUp($app)
     {
-        parent::setUp();
+        parent::getEnvironmentSetUp($app);
 
-        config(['livewire.class_namespace' => 'Neura\\Kit\\Tests\\Support']);
+        $app['config']->set('livewire.class_namespace', 'Neura\\Kit\\Tests\\Support');
     }
 
     public function test_it_draws_each_component_in_its_window(): void
@@ -142,8 +143,12 @@ class FloatingWindowManagerTest extends TestCase
             ->call('openFloatingWindow', NoteWindow::class, ['note' => $note->id])
             ->assertSee('Renewal call');
 
-        $this->expectException(ModelNotFoundException::class);
-        $manager->call('openFloatingWindow', NoteWindow::class, ['note' => 99]);
+        // Livewire 3 lets a test catch it; Livewire 4 answers with the page's 404.
+        try {
+            $manager->call('openFloatingWindow', NoteWindow::class, ['note' => 99])->assertNotFound();
+        } catch (ModelNotFoundException $missing) {
+            $this->assertSame([99], $missing->getIds());
+        }
     }
 
     public function test_a_window_closes_itself_and_tells_others(): void

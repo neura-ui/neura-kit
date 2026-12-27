@@ -2,10 +2,10 @@
 
 namespace Neura\Kit\Tests\Feature;
 
-use Livewire\Component;
 use Livewire\Livewire;
 use Livewire\LivewireManager;
-use Livewire\WithFileUploads;
+use Neura\Kit\Tests\Support\PhotosForm;
+use Neura\Kit\Tests\Support\PhotosPlainForm;
 use Neura\Kit\Tests\TestCase;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 
@@ -28,21 +28,4 @@ class DropzoneLivewireTest extends TestCase
         $this->assertStringContainsString('wireUploads: false', Livewire::test(PhotosForm::class, ['view' => '<neura::dropzone upload-url="" />'])->html());
         $this->assertStringContainsString('wireUploads: false', $this->blade('<neura::dropzone upload-url="" wire:model="photos" />')->__toString());
     }
-}
-
-class PhotosPlainForm extends Component
-{
-    public array $photos = [];
-
-    public string $view = '<neura::dropzone upload-url="" multiple wire:model="photos" />';
-
-    public function render(): string
-    {
-        return "<div>{$this->view}</div>";
-    }
-}
-
-class PhotosForm extends PhotosPlainForm
-{
-    use WithFileUploads;
 }

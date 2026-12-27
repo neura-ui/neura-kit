@@ -46,7 +46,8 @@ final class SheetsTest extends TestCase
         $html = Blade::render('<x-neura::sheets />');
 
         $this->assertStringContainsString('height: 20rem', $html);
-        $this->assertStringContainsString('\u20ac', $html);
+        // Laravel 13 writes it as it is, 12 by its number.
+        $this->assertStringContainsString('€', str_replace('\u20ac', '€', $html));
     }
 
     public function test_words_come_from_the_language_files(): void

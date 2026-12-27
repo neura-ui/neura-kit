@@ -3,10 +3,12 @@
 namespace Neura\Kit\Tests\Feature;
 
 use Illuminate\Support\Facades\Blade;
-use Livewire\Component;
 use Livewire\Livewire;
+use Livewire\LivewireManager;
 use Neura\Kit\Packs\EventCalendar\Size;
+use Neura\Kit\Tests\Support\Schedule;
 use Neura\Kit\Tests\TestCase;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
 /** What <neura::event-calendar> draws before any script runs. */
 class EventCalendarComponentTest extends TestCase
@@ -28,6 +30,7 @@ class EventCalendarComponentTest extends TestCase
         $this->assertSame($draw('true'), $draw('false'));
     }
 
+    #[RequiresMethod(LivewireManager::class, 'test')]
     public function test_the_events_of_a_later_livewire_render_reach_the_script(): void
     {
         $this->assertStringNotContainsString('data-events=', Blade::render('<x-neura::event-calendar date="2026-05-13" />'));
@@ -66,20 +69,5 @@ class SizesOfBefore extends Size
     public static function default(): array
     {
         return array_map(fn (array $size) => array_diff_key($size, ['barHeight' => 1, 'dayHead' => 1]), parent::default());
-    }
-}
-
-class Schedule extends Component
-{
-    public array $events = [];
-
-    public function loadRange(): void
-    {
-        $this->events = [['id' => 1, 'title' => 'Stand-up', 'start' => '2026-05-13 09:00']];
-    }
-
-    public function render(): string
-    {
-        return '<div><x-neura::event-calendar date="2026-05-13" :events="$events" /></div>';
     }
 }

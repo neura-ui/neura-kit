@@ -209,13 +209,18 @@ class ListPropsTest extends TestCase
 
     private function draw(string $blade, mixed $list): string
     {
-        $component = new class extends Component {};
-        $component->setId('page');
-
-        View::share('__livewire', $component);
+        // In a Livewire page where Livewire is installed, in a Blade one otherwise.
+        if (class_exists(Component::class)) {
+            $component = new class extends Component {};
+            $component->setId('page');
+            View::share('__livewire', $component);
+        }
 
         try {
-            return Blade::render($blade, ['list' => $list]);
+            $html = Blade::render($blade, ['list' => $list]);
+
+            // Out of Livewire an id is drawn at random: two renders never share one.
+            return class_exists(Component::class) ? $html : preg_replace('/(?<=-)[0-9a-f]{8}(?![0-9a-z])/', 'id', $html);
         } finally {
             View::share('__livewire', null);
         }

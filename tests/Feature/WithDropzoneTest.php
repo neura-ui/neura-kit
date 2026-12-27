@@ -3,12 +3,11 @@
 namespace Neura\Kit\Tests\Feature;
 
 use Illuminate\Support\Facades\Storage;
-use Livewire\Attributes\Locked;
-use Livewire\Component;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Livewire\LivewireManager;
 use Neura\Kit\Concerns\WithDropzone;
+use Neura\Kit\Tests\Support\DocumentsForm;
 use Neura\Kit\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
@@ -70,33 +69,5 @@ class WithDropzoneTest extends TestCase
             Livewire::test(DocumentsForm::class)->set('documents', $given)->call('save')->assertSet('stored', 0)
                 ->set('documents', $given)->call('saveOne')->assertSet('stored', 0);
         }
-    }
-}
-
-class DocumentsForm extends Component
-{
-    use WithDropzone;
-
-    public $documents = [];
-
-    #[Locked]
-    public array $folders = [1, 2];
-
-    public int $stored = 0;
-
-    public function save(): void
-    {
-        $this->stored = count($this->storeDropzoneFiles('documents', 'uploads', 'public'));
-        $this->clearDropzone('documents');
-    }
-
-    public function saveOne(): void
-    {
-        $this->stored = $this->storeDropzoneFile('documents', 'uploads', 'public') === null ? 0 : 1;
-    }
-
-    public function render(): string
-    {
-        return '<div></div>';
     }
 }

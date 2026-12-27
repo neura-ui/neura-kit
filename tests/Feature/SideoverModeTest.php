@@ -9,6 +9,7 @@ use Neura\Kit\Components\Atoms\SideoverManager;
 use Neura\Kit\Concerns\InteractsWithNeuraKit;
 use Neura\Kit\Support\Sideover\SideoverComponent;
 use Neura\Kit\Tests\Support\ManagedSideover;
+use Neura\Kit\Tests\Support\OverSideover;
 use Neura\Kit\Tests\TestCase;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use ReflectionProperty;
@@ -20,11 +21,12 @@ use ReflectionProperty;
 #[RequiresMethod(LivewireManager::class, 'component')]
 class SideoverModeTest extends TestCase
 {
-    protected function setUp(): void
+    /** As an app's config file says it: Livewire 4 reads it once, as it boots. */
+    protected function getEnvironmentSetUp($app)
     {
-        parent::setUp();
+        parent::getEnvironmentSetUp($app);
 
-        config(['livewire.class_namespace' => 'Neura\\Kit\\Tests\\Support']);
+        $app['config']->set('livewire.class_namespace', 'Neura\\Kit\\Tests\\Support');
     }
 
     protected function tearDown(): void
@@ -76,13 +78,5 @@ class SideoverModeTest extends TestCase
         $this->assertStringContainsString('"mode":"over"', $sent(fn ($call) => $call->over()));
         $this->assertStringContainsString('"mode":"over"', $sent(fn ($call) => $call->mode('over')));
         $this->assertStringContainsString('"mode":"push"', $sent(fn ($call) => $call->over()->push()));
-    }
-}
-
-class OverSideover extends ManagedSideover
-{
-    public static function sideoverMode(): string
-    {
-        return 'over';
     }
 }

@@ -108,6 +108,10 @@ class StableRenderTest extends TestCase
     /** Each request makes the Livewire component anew, under the id it had. */
     private function draw(string $blade): string
     {
+        if (! class_exists(Component::class)) {
+            $this->markTestSkipped('Only a Livewire page is drawn again.');
+        }
+
         $component = new class extends Component {};
         $component->setId('page');
 

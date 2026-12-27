@@ -76,9 +76,12 @@ class AppValuesInAttributesTest extends TestCase
     /** @return list<DOMElement> */
     private function elements(string $path, string $blade, array $given): array
     {
-        $component = new class extends Component {};
-        $component->setId('page');
-        View::share('__livewire', $component);
+        // In a Livewire page where Livewire is installed, in a Blade one otherwise.
+        if (class_exists(Component::class)) {
+            $component = new class extends Component {};
+            $component->setId('page');
+            View::share('__livewire', $component);
+        }
 
         $page = new DOMDocument;
         @$page->loadHTML('<?xml encoding="utf-8"?>'.Blade::render($blade, $given));

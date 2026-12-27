@@ -5,7 +5,9 @@ namespace Neura\Kit\Tests\Feature;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Livewire\Component;
+use Livewire\LivewireManager;
 use Neura\Kit\Tests\TestCase;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
 /**
  * The fields that write their wire:model themselves: the view takes the attribute off the root and
@@ -55,6 +57,7 @@ class WireModelLiveTest extends TestCase
         $this->assertStringNotContainsString('wire:model', $html);
     }
 
+    #[RequiresMethod(LivewireManager::class, 'component')]
     public function test_a_checkbox_group_sends_at_once_with_live_only()
     {
         $component = new class extends Component {};
