@@ -1,0 +1,54 @@
+{
+    "name": "@neura-kit/theme",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Neura Kit theme CSS for apps without Laravel: Tailwind 4 source, a compiled stylesheet, and a Vite plugin for colours, radii and surfaces.",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": [
+        "*.css"
+    ],
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "style": "./dist/index.css",
+            "default": "./dist/index.css"
+        },
+        "./index.css": "./dist/index.css",
+        "./base.css": "./dist/base.css",
+        "./theme.css": "./dist/theme.css",
+        "./neura-kit.css": "./dist/neura-kit.css",
+        "./vite": {
+            "types": "./dist/vite.d.ts",
+            "import": "./dist/vite.js"
+        }
+    },
+    "scripts": {
+        "build": "tsup && node scripts/build-css.mjs",
+        "typecheck": "tsc --noEmit -p tsconfig.json",
+        "test": "node --test \"test/**/*.test.mjs\""
+    },
+    "dependencies": {
+        "@neura-kit/tokens": "0.0.0"
+    },
+    "peerDependencies": {
+        "tailwindcss": "^4.0.0",
+        "vite": ">=5.0.0"
+    },
+    "peerDependenciesMeta": {
+        "tailwindcss": {
+            "optional": true
+        },
+        "vite": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@tailwindcss/cli": "^4.3.5",
+        "@tailwindcss/vite": "^4.3.5",
+        "tailwindcss": "^4.3.5",
+        "vite": "^7.3.8"
+    }
+}

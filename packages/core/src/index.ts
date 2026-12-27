@@ -20,3 +20,4 @@ export * as recurrenceLanguage from '../../../resources/js/features/forms/recurr
 export * as naturalDate from '../../../resources/js/features/forms/natural-date/parse';
 export * as breadcrumbs from '../../../resources/js/features/overlays/breadcrumbs/model';
 export * as toast from './toast';
+export * as i18n from '../../../resources/js/features/system/translator';

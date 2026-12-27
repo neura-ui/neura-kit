@@ -1,26 +1,11 @@
 import type {Plugin} from 'vite';
 import {generateThemeCSS} from '../core/theme.ts';
 import {generateSurfaceCSS} from '../core/surfaces.ts';
-import {loadNeuraConfig} from '../core/config.ts';
+import {loadNeuraConfig, mergeNeuraConfig} from '../core/config.ts';
 import {transformCss} from './css-transform.ts';
 import {transformJs} from './js-transform.ts';
 import {configureOptimizeDeps} from './optimize.ts';
-import type {NeuraKitConfig, NeuraKitUserConfig, TransformResult} from '../core/types.ts';
-
-function mergeConfig(fileConfig: NeuraKitConfig, userConfig: NeuraKitConfig): NeuraKitConfig {
-    const hasAppearance = fileConfig.appearance !== undefined || userConfig.appearance !== undefined;
-
-    return {
-        ...fileConfig,
-        ...userConfig,
-        colors: {...fileConfig.colors, ...userConfig.colors},
-        radius: {...fileConfig.radius, ...userConfig.radius},
-        font: {...fileConfig.font, ...userConfig.font},
-        ...(hasAppearance
-            ? {appearance: {...fileConfig.appearance, ...userConfig.appearance}}
-            : {}),
-    };
-}
+import type {NeuraKitUserConfig, TransformResult} from '../core/types.ts';
 
 export function neuraKitPlugin(
     userConfig: NeuraKitUserConfig = {}
@@ -33,7 +18,7 @@ export function neuraKitPlugin(
         enforce: 'pre',
 
         async configResolved() {
-            const merged = mergeConfig(await loadNeuraConfig(), userConfig);
+            const merged = mergeNeuraConfig(await loadNeuraConfig(), userConfig);
             themeCSS = generateThemeCSS(merged);
             surfaceCSS = generateSurfaceCSS(merged);
         },

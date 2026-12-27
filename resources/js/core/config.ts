@@ -9,9 +9,10 @@ const CONFIG_FILES = [
   'neura-kit.config.json',
 ] as const;
 
-export async function loadNeuraConfig(): Promise<NeuraKitConfig> {
+/** Reads neura-kit.config.{js,mjs,json} from `root` (the working directory by default). */
+export async function loadNeuraConfig(root: string = process.cwd()): Promise<NeuraKitConfig> {
   for (const file of CONFIG_FILES) {
-    const path = resolve(process.cwd(), file);
+    const path = resolve(root, file);
     if (!existsSync(path)) continue;
 
     try {
@@ -29,4 +30,20 @@ export async function loadNeuraConfig(): Promise<NeuraKitConfig> {
   }
 
   return {};
+}
+
+/** The config file's values, overridden by the ones passed to the plugin. */
+export function mergeNeuraConfig(fileConfig: NeuraKitConfig, userConfig: NeuraKitConfig): NeuraKitConfig {
+  const hasAppearance = fileConfig.appearance !== undefined || userConfig.appearance !== undefined;
+
+  return {
+    ...fileConfig,
+    ...userConfig,
+    colors: { ...fileConfig.colors, ...userConfig.colors },
+    radius: { ...fileConfig.radius, ...userConfig.radius },
+    font: { ...fileConfig.font, ...userConfig.font },
+    ...(hasAppearance
+      ? { appearance: { ...fileConfig.appearance, ...userConfig.appearance } }
+      : {}),
+  };
 }
