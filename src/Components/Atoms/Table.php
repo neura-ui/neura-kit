@@ -7,7 +7,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -22,6 +21,7 @@ use Neura\Kit\Packs\Table\Variant;
 use Neura\Kit\Support\PackResolver;
 use Neura\Kit\Support\Table\Action;
 use Neura\Kit\Support\Table\EmptyState;
+use Neura\Kit\Support\Table\TableQuery;
 
 abstract class Table extends Component
 {
@@ -329,10 +329,7 @@ abstract class Table extends Component
 
     protected function sortableKeys(): array
     {
-        return array_map(
-            fn ($c) => $c->key,
-            array_filter($this->getColumns(), fn ($c) => $c->sortable ?? false)
-        );
+        return TableQuery::sortableKeys($this->getColumns());
     }
 
     public function updatedSearch(): void
@@ -365,10 +362,7 @@ abstract class Table extends Component
 
     protected function searchableKeys(): array
     {
-        return array_map(
-            fn ($c) => $c->key,
-            array_filter($this->getColumns(), fn ($c) => $c->searchable ?? false)
-        );
+        return TableQuery::searchableKeys($this->getColumns());
     }
 
     public function hasFilterableColumns(): bool
@@ -418,46 +412,21 @@ abstract class Table extends Component
         )->paginate($this->perPage);
     }
 
+    // The steps of data(), each overridable; TableQuery holds the queries (shared with TableData).
+
     protected function applySorting($query)
     {
-        if (! in_array($this->sortBy, $this->sortableKeys(), true)) {
-            return $query;
-        }
-
-        return $query->orderBy(
-            $this->sortBy,
-            $this->sortDirection === 'desc' ? 'desc' : 'asc'
-        );
+        return TableQuery::sort($query, $this->sortableKeys(), $this->sortBy, $this->sortDirection);
     }
 
     protected function applyFilters($query)
     {
-        if (empty($this->filters)) {
-            return $query;
-        }
-
-        $columns = collect($this->getColumns())->keyBy('key');
-
-        foreach ($this->filters as $key => $value) {
-            if (blank($value)) {
-                continue;
-            }
-
-            $column = $columns->get($key);
-            if (! $column || ! ($column->filterable ?? false)) {
-                continue;
-            }
-
-            if (! empty($column->filterQuery) && is_callable($column->filterQuery)) {
-                ($column->filterQuery)($query, $value, $key);
-
-                continue;
-            }
-
-            $this->applyFilter($query, $column->filterType ?? 'text', $key, $value);
-        }
-
-        return $query;
+        return TableQuery::filter(
+            $query,
+            $this->getColumns(),
+            $this->filters,
+            fn ($q, string $type, string $key, mixed $value) => $this->applyFilter($q, $type, $key, $value)
+        );
     }
 
     /**
@@ -467,35 +436,12 @@ abstract class Table extends Component
      */
     protected function applyFilter($query, string $type, string $key, mixed $value): void
     {
-        match ($type) {
-            'select' => is_array($value) ? $query->whereIn($key, $value) : $query->where($key, $value),
-            'boolean' => $query->where($key, filter_var($value, FILTER_VALIDATE_BOOLEAN)),
-            'date' => $query->whereDate($key, $value),
-            default => is_string($value)
-                ? $query->whereRaw('LOWER('.$query->getGrammar()->wrap($key).') LIKE ?', ['%'.Str::lower($value).'%'])
-                : $query->where($key, $value),
-        };
+        TableQuery::filterBy($query, $type, $key, $value);
     }
 
     protected function applySearch($query)
     {
-        if (! filled($this->search)) {
-            return $query;
-        }
-
-        $columns = $this->searchableKeys();
-        if (empty($columns)) {
-            return $query;
-        }
-
-        $term = Str::lower($this->search);
-
-        return $query->where(function ($q) use ($columns, $term) {
-            foreach ($columns as $col) {
-                $wrapped = $q->getGrammar()->wrap($col);
-                $q->orWhereRaw("LOWER($wrapped) LIKE ?", ["%{$term}%"]);
-            }
-        });
+        return TableQuery::search($query, $this->searchableKeys(), $this->search);
     }
 
     abstract protected function query(): Builder|QueryBuilder;

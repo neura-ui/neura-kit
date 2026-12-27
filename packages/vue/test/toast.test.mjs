@@ -1,10 +1,11 @@
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { click, cleanup, errors, fire, h, key, kit, pendingFrames, quietly, render, settle, teardown, wait } from './support/dom.mjs';
+import { click, cleanup, errors, fire, h, key, kit, pendingFrames, quietly, render, settle, teardown, Vue, wait } from './support/dom.mjs';
 import fr from '@neura-kit/core/lang/fr';
 
-const { NeuraKitProvider, ToastProvider, useToast } = kit;
+const { NeuraKitProvider, ServerToasts, ToastProvider, useServerToasts, useToast } = kit;
+const { shallowRef } = Vue;
 
 let api = null;
 const Probe = {
@@ -182,6 +183,62 @@ test('unmounting stops the frame loop and the timers', async () => {
     await cleanup();
     await new Promise((resolve) => setTimeout(resolve, 60));
     assert.equal(pendingFrames(), 0);
+});
+
+test('server toasts show once each, even when the page props come back', async () => {
+    const toasts = shallowRef([
+        { id: 'a1', content: 'Saved', type: 'success', duration: 0 },
+        { id: 'a2', content: 'Mail sent', type: 'info', duration: 0 },
+    ]);
+    await render(() => h(ToastProvider, null, () => h(ServerToasts, { toasts: toasts.value })));
+    await wait(40);
+    const texts = () => cards().map((card) => card.querySelector('.nk-toast-copy').textContent);
+    assert.deepEqual(texts(), ['Mail sent', 'Saved'], 'oldest first, so the newest is in front');
+
+    // The same toasts in a new array, as Inertia hands them back on a history visit.
+    toasts.value = toasts.value.map((toast) => ({ ...toast }));
+    await wait(40);
+    assert.deepEqual(texts(), ['Mail sent', 'Saved']);
+
+    toasts.value = [{ id: 'b1', content: 'Deleted', type: 'error', duration: 0 }, null, { id: 'b2', content: '' }, 'junk'];
+    await wait(40);
+    assert.deepEqual(texts(), ['Deleted', 'Mail sent', 'Saved'], 'a new id shows; what is not a toast is skipped');
+
+    toasts.value = null;
+    await wait(40);
+    assert.equal(cards().length, 3);
+});
+
+test('a new provider, as a layout mounts on each visit, does not show them again', async () => {
+    const page = () => h(ToastProvider, null, () => h(ServerToasts, { toasts: [{ id: 'r1', content: 'Once per page load', type: 'info', duration: 0 }] }));
+    await render(page);
+    await wait(40);
+    assert.equal(cards().length, 1);
+    await cleanup();
+
+    // Back: Inertia restores the old props into a freshly mounted layout.
+    await render(page);
+    await wait(40);
+    assert.equal(cards().length, 0);
+});
+
+test('useServerToasts() takes a getter, and shares the record with fromServer()', async () => {
+    const page = shallowRef({ props: { neuraKit: { toasts: [{ id: 'x', content: 'Once', type: 'info', duration: 0 }] } } });
+    const Layout = {
+        setup() {
+            useServerToasts(() => page.value.props.neuraKit?.toasts);
+            api = useToast();
+            return () => null;
+        },
+    };
+    await render(() => h(ToastProvider, null, () => h(Layout)));
+    await wait(40);
+    api.fromServer([{ id: 'x', content: 'Once', type: 'info', duration: 0 }]);
+    await wait(40);
+    assert.equal(cards().length, 1);
+    page.value = { props: { neuraKit: { toasts: [{ id: 'y', content: 'Next page', type: 'info', duration: 0 }] } } };
+    await wait(40);
+    assert.equal(cards().length, 2);
 });
 
 test('no errors or Vue warnings', () => {

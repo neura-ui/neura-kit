@@ -79,7 +79,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Model, big adapter | time-grid | Pure model in core, but its 537-line adapter still holds selection and drag logic: needs a controller |
 | A: logic first | rating, number-field, date-reel, time-dial, mention-input, rule-builder, tree, json-viewer, todo-list, thinking-state, web-search, activity-rings | State, parsing and stepping extract cleanly; any `$wire` sync stays in the adapter |
 | B: mostly page | button-group, split-button, expanding-button-group, confirm-morph, action-button, hover (tooltip, hover card), context-menu, signature-pad, orb, pullcord, chart, map, editor menubar | Little logic beyond geometry and animation; extract only the maths, the rest is per-framework |
-| C: Livewire or global | modal, sideover, spotlight, translations | Built around `Livewire.find`, `$wire` or `window.t`. React and Vue have a client API for the modal, dialogs and toasts (phases 4 and 5); sideover and spotlight are next |
+| C: Livewire or global | modal, sideover, spotlight, translations, table | Built around `Livewire.find`, `$wire` or `window.t`. React and Vue have a client API for the modal, dialogs and toasts (phases 4 and 5), and server toasts and the table's data from Laravel (phase 6); sideover, spotlight and a table component are next |
 | D: large | editor (native), flow | Their own effort |
 
 ## Commands
@@ -311,6 +311,96 @@ component that calls them (in `App.vue`, around the rest of the app).
 - Vue 3.5 at least (`useId`). CI runs the suite on the newest 3.5 and again on 3.5.0.
   Tried in a Vite 7 + `@vitejs/plugin-vue` + Tailwind 4.3 app from the tarballs, with SFC
   templates, in Chromium; its CSS built with the theme plugin and with the manual import.
+
+## From a Laravel server (toasts and tables)
+
+For an app that serves React or Vue pages from Laravel, with Inertia or with its own JSON
+routes. None of it needs Livewire; Inertia is optional (`inertiajs/inertia-laravel` 2 or 3).
+
+**Toasts from a controller.** `NeuraKit::toast()` takes the calls of `$this->toast()` in a
+Livewire component; `NeuraToast` takes those of the old `ToastService`. The toasts go to the
+session (several per request, each with an id) and the next page shows them:
+
+```php
+use Neura\Kit\Facades\NeuraKit;
+use Neura\Kit\Facades\NeuraToast; // also the global NeuraToast alias
+
+NeuraKit::toast('Saved')->success();
+NeuraKit::toast()->duration(0)->error('Payment failed'); // 0: stays until closed
+NeuraToast::info('Mail sent');
+
+return to_route('users.index');
+```
+
+- Blade: `@neuraKit` (or `<neura::toast>`) shows them when the page renders. A `notify`
+  flash, as apps wrote it before, is still read.
+- Inertia: add `Neura\Kit\Middleware\ShareWithInertia` to the `web` group (or the
+  `neura-kit.inertia` alias to a route). Every Inertia page then gets them as
+  `props.neuraKit.toasts`, partial reloads included. Only an Inertia page takes them from the
+  session, not a JSON or file response; like any flash, they last until the end of the next
+  request (the page a redirect leads to). In an app's own `HandleInertiaRequests`, the same is
+  `'neuraKit' => Inertia::always(fn () => NeuraKit::props())`.
+- In the page: the `ToastProvider` around Inertia's `App`, and the hook in a layout, which
+  sits inside it (the hook throws in the component that renders the provider):
+
+```jsx
+// React: app.jsx
+createInertiaApp({
+    setup: ({ el, App, props }) => createRoot(el).render(<ToastProvider><App {...props} /></ToastProvider>),
+    // …
+});
+
+// a layout
+import { usePage } from '@inertiajs/react';
+import { useServerToasts } from '@neura-kit/react';
+
+export default function Layout({ children }) {
+    useServerToasts(usePage().props.neuraKit?.toasts);
+    return <main>{children}</main>;
+}
+```
+
+```vue
+<!-- Vue: app.js renders h(ToastProvider, null, () => h(App, props)); in a layout: -->
+<ServerToasts :toasts="$page.props.neuraKit?.toasts" />
+<!-- or, in <script setup>: useServerToasts(() => usePage().props.neuraKit?.toasts) -->
+```
+
+  Each toast shows once per page load, by its id: Inertia hands the same props back on a
+  re-render or a history visit, and a layout that is not persistent mounts again on each
+  visit. A hard reload and then Back shows it again. Without Inertia, send
+  `NeuraKit::props()` in any JSON and call `toast.fromServer(list)` from `useToast()`.
+
+**Tables as JSON.** `TableData` runs the Livewire Table's search, filters, sorting and
+paging (both use `TableQuery`) and returns the result as JSON, from the same `Column`s:
+
+```php
+use Neura\Kit\Support\Table\{Column, TableData};
+
+Route::get('/users', fn (Request $request) => TableData::make(User::query(), [
+    Column::text('name', 'Name')->sortable()->searchable(),
+    Column::status('status', 'Status', colors: ['active' => 'success']),
+    Column::date('created_at', 'Joined', 'date')->sortable(),
+])->perPage(20, max: 100)->fromRequest($request));
+
+// or as an Inertia prop: Inertia::render('Users', ['users' => TableData::make(...)->fromRequest($request)])
+```
+
+- The response: `columns` (settings a client draws from), `rows` (`key` and one cell per
+  column: `value`, and `text` as the Blade view prints it, plus `color`, `url`… by type),
+  `state` and `pagination`. The TypeScript types (`TableResponse` and the rest) come from
+  `@neura-kit/react` and `@neura-kit/vue`, with `tableQuery(request)`, which writes the query
+  string `fromRequest()` reads (`search`, `filters[key]`, `sort`, `direction`, `page`,
+  `perPage`), and `nextSort()`. `tests/fixtures/table-requests.json` holds both sides.
+- The request is read with care: only sortable keys sort, only filterable columns filter,
+  only a select filter takes a list, and `perPage` is held under its cap. Rows carry the row
+  key and the declared columns; a model or collection in a cell is not sent.
+- Text, date, human-diff, boolean, badge, status, relation, link (email, phone), image
+  (avatar), colour and array columns. A column rendered by raw HTML, a Blade or Livewire
+  component, row actions, or a view that queries (`belongsTo`, `relationCount`) is refused
+  when the table is made, as is a `format()` that returns HTML.
+- Editing cells, row actions and bulk actions stay with the Livewire Table. The kit draws no
+  table in React or Vue yet: the app draws one from this JSON.
 
 Every other component is still Blade only. The headless status above says which factories
 are ready for the next ones.

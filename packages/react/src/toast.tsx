@@ -13,6 +13,7 @@ import { toast as core } from '@neura-kit/core';
 import { toastCardClass } from '../../shared/src/classes';
 import { useNeuraKit } from './provider';
 import { createToastView, POSITIONS, TOAST_CLOSE_PATH, TOAST_PATHS, type ToastPosition, type ToastView } from '../../shared/src/toast-view';
+import { showServerToasts, type ServerToast } from '../../shared/src/server-toasts';
 import { cx, useIsomorphicLayoutEffect } from './utils';
 
 /**
@@ -41,6 +42,8 @@ export interface ToastApi {
     add(input: core.ToastInput): number | null;
     /** Closes a toast, with its leave animation. */
     dismiss(id: number): void;
+    /** Shows the toasts the server queued (the `neuraKit.toasts` page prop), each once. */
+    fromServer(toasts: ServerToast[] | null | undefined): void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -51,6 +54,22 @@ export function useToast(): ToastApi {
     if (!api) throw new Error('useToast() needs a <ToastProvider> above it.');
 
     return api;
+}
+
+/**
+ * Shows the toasts a Laravel controller queued, once each, under a <ToastProvider>. With
+ * Inertia: useServerToasts(usePage().props.neuraKit?.toasts) in the layout.
+ */
+export function useServerToasts(toasts: ServerToast[] | null | undefined): void {
+    const api = useToast();
+    useEffect(() => api.fromServer(toasts), [api, toasts]);
+}
+
+/** useServerToasts() as an element, for a layout that renders the page props. */
+export function ServerToasts({ toasts }: { toasts: ServerToast[] | null | undefined }): null {
+    useServerToasts(toasts);
+
+    return null;
 }
 
 const NONE: core.Toast[] = [];
@@ -160,6 +179,7 @@ export function ToastProvider({ position = 'bottom-right', maxToasts = 5, classN
             warning: (content, duration) => show(content, 'warning', duration),
             info: (content, duration) => show(content, 'info', duration),
             dismiss: (id) => view.dismiss(id),
+            fromServer: (toasts) => showServerToasts(toasts, (input) => add(input as core.ToastInput)),
         };
     }, [stack, view]);
 

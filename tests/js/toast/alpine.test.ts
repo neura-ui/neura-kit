@@ -123,6 +123,22 @@ test('a session toast is shown on load', async () => {
     assert.deepEqual(s.texts(), ['Welcome back']);
 });
 
+test('the toasts the server queued are all shown, in order', async () => {
+    const s = await stack({
+        session: [
+            { id: 'a', content: 'Saved', type: 'success', duration: 0 },
+            { id: 'b', content: 'Mail sent', type: 'info', duration: 0 },
+        ],
+    });
+    assert.deepEqual(s.texts(), ['Mail sent', 'Saved'], 'newest first, as when added one by one');
+    assert.deepEqual(s.cards().map((card) => card.dataset.type), ['info', 'success']);
+
+    // The server's ids are its own: the stack numbers the cards, and closing one still works.
+    (s.card('Saved').querySelector('.nk-toast-close') as HTMLElement).click();
+    await wait(400);
+    assert.deepEqual(s.texts(), ['Mail sent']);
+});
+
 test('collapsed, cards peek behind the front one; only the front one takes the pointer', async () => {
     const s = await stack({ fromBottom: true });
 

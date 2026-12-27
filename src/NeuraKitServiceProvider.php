@@ -14,6 +14,10 @@ class NeuraKitServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/neura-kit.php', 'neura-kit');
 
+        // The roots of the NeuraKit and NeuraToast facades.
+        $this->app->singleton('neura-kit', fn () => new Services\NeuraKitService);
+        $this->app->singleton(Services\ToastService::class);
+
         $this->app->singleton('neura.compiler', function ($app) {
             return new NeuraTagCompiler(
                 $app['blade.compiler']->getClassComponentAliases(),
@@ -119,6 +123,8 @@ class NeuraKitServiceProvider extends ServiceProvider
             Livewire::component('neura-kit.sideover-manager', Components\Atoms\SideoverManager::class);
             Livewire::component('neura-kit.spotlight-manager', Components\Atoms\SpotlightManager::class);
         }
+
+        $this->app['router']->aliasMiddleware('neura-kit.inertia', Middleware\ShareWithInertia::class);
 
         Blade::directive('neuraKit', function () {
             return "<?php echo view('neura-kit::components.neura-kit-managers')->render(); ?>";

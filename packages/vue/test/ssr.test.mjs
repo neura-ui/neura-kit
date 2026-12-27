@@ -16,12 +16,13 @@ const kit = await import('../dist/index.js');
 const { default: fr } = await import('@neura-kit/core/lang/fr');
 
 test('every component renders on the server', async () => {
-    const { createNeuraKit, ToastProvider, DialogProvider, Button, Spinner, Modal, ModalHeader, ModalBody, ModalFooter, Dialog, Slider } = kit;
+    const { createNeuraKit, ToastProvider, DialogProvider, Button, Spinner, Modal, ModalHeader, ModalBody, ModalFooter, Dialog, Slider, ServerToasts } = kit;
     const problems = [];
     const app = createSSRApp({
         render: () =>
             h(ToastProvider, null, () =>
                 h(DialogProvider, null, () => [
+                    h(ServerToasts, { toasts: [{ id: 's', content: 'Shown once mounted', type: 'info', duration: 0 }] }),
                     h(Button, { loading: true }, () => 'Save'),
                     ...['default', 'ring', 'dual-ring', 'dots', 'pulse', 'bars', 'square'].map((variant) => h(Spinner, { key: variant, variant, label: variant })),
                     h(Modal, { open: true }, () => [h(ModalHeader, null, () => 'T'), h(ModalBody, null, () => 'B'), h(ModalFooter, null, () => 'F')]),
@@ -38,6 +39,7 @@ test('every component renders on the server', async () => {
     const html = await renderToString(app);
 
     assert.match(html, /class="nk-toast"/);
+    assert.doesNotMatch(html, /Shown once mounted/, 'no toast in the server HTML');
     assert.match(html, /class="nk-slider text-sm"/);
     // Nothing teleports on the server (the modal waits for the page); an inline modal renders in place.
     assert.doesNotMatch(html, />B</);

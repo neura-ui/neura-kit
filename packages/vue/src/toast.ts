@@ -9,13 +9,16 @@ import {
     provide,
     ref,
     shallowRef,
+    toValue,
     watch,
     type InjectionKey,
+    type MaybeRefOrGetter,
     type PropType,
 } from 'vue';
 import { toast as core } from '@neura-kit/core';
 import { toastCardClass } from '../../shared/src/classes';
 import { createToastView, POSITIONS, TOAST_CLOSE_PATH, TOAST_PATHS, type ToastPosition, type ToastView } from '../../shared/src/toast-view';
+import { showServerToasts, type ServerToast } from '../../shared/src/server-toasts';
 import { useNeuraKit } from './provider';
 
 /**
@@ -44,6 +47,8 @@ export interface ToastApi {
     add(input: core.ToastInput): number | null;
     /** Closes a toast, with its leave animation. */
     dismiss(id: number): void;
+    /** Shows the toasts the server queued (the `neuraKit.toasts` page prop), each once. */
+    fromServer(toasts: ServerToast[] | null | undefined): void;
 }
 
 const ToastKey: InjectionKey<ToastApi> = Symbol('neura-kit-toast');
@@ -55,6 +60,29 @@ export function useToast(): ToastApi {
 
     return api;
 }
+
+/**
+ * Shows the toasts a Laravel controller queued, once each, under a <ToastProvider>. With
+ * Inertia: useServerToasts(() => usePage().props.neuraKit?.toasts) in the layout. Read once
+ * the page is mounted: nothing runs on the server.
+ */
+export function useServerToasts(toasts: MaybeRefOrGetter<ServerToast[] | null | undefined>): void {
+    const api = useToast();
+    onMounted(() => {
+        watch(() => toValue(toasts), (list) => api.fromServer(list), { immediate: true });
+    });
+}
+
+/** useServerToasts() as a component: <ServerToasts :toasts="$page.props.neuraKit?.toasts" />. */
+export const ServerToasts = defineComponent({
+    name: 'NeuraServerToasts',
+    props: { toasts: { type: Array as PropType<ServerToast[] | null>, default: null } },
+    setup(props) {
+        useServerToasts(() => props.toasts);
+
+        return () => null;
+    },
+});
 
 const ToastCard = defineComponent({
     name: 'NeuraToastCard',
@@ -186,6 +214,7 @@ export const ToastProvider = defineComponent({
             warning: (content, duration) => api.show(content, 'warning', duration),
             info: (content, duration) => api.show(content, 'info', duration),
             dismiss: (id) => current.value.view.dismiss(id),
+            fromServer: (toasts) => showServerToasts(toasts, (input) => api.add(input as core.ToastInput)),
         };
         provide(ToastKey, api);
 

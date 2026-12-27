@@ -27,12 +27,14 @@
     },
     "suggest": {
         "livewire/livewire": "^3.0|^4.0 Required for Livewire components (ModalManager, Table, ModalComponent)",
+        "inertiajs/inertia-laravel": "^2.0|^3.0 To share server toasts with React and Vue pages (ShareWithInertia)",
         "wireui/heroicons": "^2.0 Required for icon components",
         "paperdoc-dev/paperdoc-lib": "^1.0 Required for native editor document export (PDF, DOCX) and import"
     },
     "require-dev": {
         "orchestra/testbench": "^9.0|^10.0|^11.0",
-        "phpunit/phpunit": "^11.0"
+        "phpunit/phpunit": "^11.0",
+        "inertiajs/inertia-laravel": "^2.0|^3.0"
     },
     "autoload": {
         "psr-4": {
@@ -46,7 +48,7 @@
             ],
             "aliases": {
                 "NeuraTable": "Neura\\Kit\\Support\\Table\\Column",
-                "NeuraToast": "Neura\\Kit\\Services\\ToastService"
+                "NeuraToast": "Neura\\Kit\\Facades\\NeuraToast"
             }
         }
     },

@@ -20,8 +20,9 @@ export { Button } from './button';
 export { Spinner } from './spinner';
 export type { SpinnerSize, SpinnerVariant } from './spinner';
 
-export { ToastProvider, useToast } from './toast';
+export { ServerToasts, ToastProvider, useServerToasts, useToast } from './toast';
 export type { ToastApi, ToastPosition, ToastType } from './toast';
+export type { NeuraKitProps, ServerToast } from '../../shared/src/server-toasts';
 
 export { Dialog, Modal, ModalBody, ModalFooter, ModalHeader, useModal } from './modal';
 export type { UseModal } from './modal';
@@ -33,3 +34,7 @@ export { Slider } from './slider';
 export type { SliderValue } from './slider';
 
 export { OutlineIcon, XMarkIcon } from './icons';
+
+// The JSON of TableData (Laravel) and the query string it reads; no table component yet.
+export { nextSort, tableQuery } from '../../shared/src/table';
+export type { TableCell, TableCellType, TableColumn, TableFilterValue, TablePagination, TableRequest, TableResponse, TableRow, TableState } from '../../shared/src/table';

@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Facade;
 /**
  * @method static string renderManagers()
  * @method static string openModal(array $params = [])
+ * @method static \Neura\Kit\Support\Toast\PendingToast toast(?string $content = null)
+ * @method static array props()
  *
  * @see \Neura\Kit\Services\NeuraKitService
  */
