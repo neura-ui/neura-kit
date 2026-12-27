@@ -1,0 +1,1139 @@
+/* The deck. Things are placed by the script; here is how they look. */
+
+.nk-slides {
+  --nk-pick: var(--color-primary, #1a73e8);
+  --nk-thumb: 148;
+  container: nk-slides / inline-size;
+  min-height: 20rem;
+}
+
+/* ------------------------------------------------------------ what is shown -- */
+
+.nk-deck-slide {
+  position: relative;
+  overflow: hidden;
+  background-position: center;
+  background-size: cover;
+  font-family: var(--nk-deck-body);
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--nk-deck-text);
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.nk-deck-item {
+  position: absolute;
+  box-sizing: border-box;
+  color: inherit;
+  text-decoration: none;
+}
+
+.nk-deck-item[data-shadow] {
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.24));
+}
+
+.nk-deck-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.nk-deck-text {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+}
+
+.nk-deck-text:is(.is-inside, .is-boxed) {
+  padding: 14px 18px;
+}
+
+.nk-deck-lines {
+  position: relative;
+  width: 100%;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  tab-size: 4;
+  outline: none;
+}
+
+.nk-deck-p {
+  position: relative;
+  margin-left: calc(var(--nk-level, 0) * 1.3em);
+}
+
+/* The point of a list stands before its words, which line up under each other. */
+.nk-deck-p[data-mark] {
+  padding-left: 1.3em;
+}
+
+.nk-deck-p[data-mark]::before {
+  position: absolute;
+  left: 0;
+  width: 1.05em;
+  content: attr(data-mark);
+  color: var(--nk-mark, inherit);
+}
+
+.nk-deck-p + .nk-deck-p[data-mark] {
+  margin-top: 0.28em;
+}
+
+.nk-deck-p a {
+  color: var(--nk-deck-accent);
+}
+
+.nk-deck-image {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+
+.nk-deck-table {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--nk-deck-line);
+  border-width: 1px 0 0 1px;
+}
+
+.nk-deck-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--nk-deck-line);
+  border-width: 0 1px 1px 0;
+  padding: 6px 12px;
+}
+
+.nk-deck-table[data-header] .nk-deck-cell[data-cell^='0:'] {
+  background: var(--nk-deck-surface);
+  font-weight: 700 !important;
+}
+
+/* An empty place says what it is for. */
+.nk-deck-lines[data-hint]::before {
+  position: absolute;
+  inset: 0;
+  content: attr(data-hint);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.nk-deck-place {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: var(--nk-deck-surface);
+  color: var(--nk-deck-muted);
+}
+
+/* ----------------------------------------------------------------- the room -- */
+
+.nk-slides-play {
+  flex: none;
+  gap: 0.4rem;
+  height: 2rem;
+}
+
+.nk-slides-play svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-linejoin: round;
+}
+
+.nk-office-drop.is-only {
+  min-width: 1.1rem;
+  padding: 0 0.15rem;
+}
+
+.nk-tool.nk-office-text.is-wide {
+  width: auto;
+  padding: 0 0.55rem;
+}
+
+.nk-slides-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.nk-slides-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--nk-canvas);
+}
+
+.nk-slides-room {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.nk-slides-stage {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.nk-slides-stage:focus-visible .nk-slides-paper {
+  outline: 2px solid color-mix(in srgb, var(--nk-pick) 45%, transparent);
+  outline-offset: 4px;
+}
+
+.nk-slides[data-picked] .nk-slides-stage:focus-visible .nk-slides-paper {
+  outline: 0;
+}
+
+.nk-slides-stage[data-over] .nk-slides-paper {
+  outline: 3px dashed var(--nk-pick);
+  outline-offset: 4px;
+}
+
+.nk-slides-paper {
+  position: relative;
+  flex: none;
+  margin: auto;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 22px rgb(0 0 0 / 0.1);
+}
+
+.nk-slides-paper > .nk-deck-slide {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+
+.nk-slides-paper .nk-deck-item {
+  touch-action: none;
+  user-select: none;
+}
+
+.nk-slides-paper .nk-deck-lines[contenteditable] {
+  cursor: text;
+  user-select: text;
+}
+
+.nk-slides-stage[data-placing] :is(.nk-slides-paper, .nk-slides-paper *) {
+  cursor: crosshair !important;
+}
+
+.nk-slides[data-painting] .nk-slides-paper .nk-deck-item {
+  cursor: copy;
+}
+
+.nk-slides-paper .is-text:hover::after {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid color-mix(in srgb, var(--nk-pick) 45%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+/* ------------------------------------------------- over it: frame and handles -- */
+
+.nk-slides-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nk-slides-over > * {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.nk-slides-one {
+  border: 1px solid color-mix(in srgb, var(--nk-pick) 60%, transparent);
+}
+
+.nk-slides-frame {
+  outline: 1.5px solid var(--nk-pick);
+}
+
+.nk-slides-frame[data-writing] {
+  outline-width: 1px;
+}
+
+.nk-slides-edge {
+  position: absolute;
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.nk-slides-edge:is(.is-n, .is-s) {
+  inset: -5px 0 auto;
+  height: 8px;
+}
+
+.nk-slides-edge.is-s {
+  inset: auto 0 -5px;
+}
+
+.nk-slides-edge:is(.is-e, .is-w) {
+  inset: 0 -5px 0 auto;
+  width: 8px;
+}
+
+.nk-slides-edge.is-w {
+  inset: 0 auto 0 -5px;
+}
+
+.nk-slides-handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border: 1.5px solid var(--nk-pick);
+  border-radius: 2px;
+  background: #fff;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Easier to take than it looks. */
+.nk-slides-handle::after,
+.nk-slides-turn::after {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  content: '';
+}
+
+.nk-slides-handle.is-end {
+  border-radius: 50%;
+  cursor: move;
+}
+
+.nk-slides-handle:is(.is-nw, .is-n, .is-ne) { top: 0; }
+.nk-slides-handle:is(.is-e, .is-w) { top: 50%; }
+.nk-slides-handle:is(.is-sw, .is-s, .is-se) { top: 100%; }
+.nk-slides-handle:is(.is-nw, .is-w, .is-sw) { left: 0; }
+.nk-slides-handle:is(.is-n, .is-s) { left: 50%; }
+.nk-slides-handle:is(.is-ne, .is-e, .is-se) { left: 100%; }
+
+.nk-slides-turn {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  background: var(--nk-pick);
+  box-shadow: 0 0 0 2px #fff;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.nk-slides-turn::before {
+  position: absolute;
+  top: 11px;
+  left: 5px;
+  height: 15px;
+  border-left: 1px solid var(--nk-pick);
+  content: '';
+}
+
+.nk-slides-split {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.nk-slides-split.is-column {
+  inset-block: 0;
+  width: 7px;
+  margin-left: -3.5px;
+  cursor: col-resize;
+}
+
+.nk-slides-split.is-row {
+  inset-inline: 0;
+  height: 7px;
+  margin-top: -3.5px;
+  cursor: row-resize;
+}
+
+.nk-slides-split:hover {
+  background: color-mix(in srgb, var(--nk-pick) 35%, transparent);
+}
+
+.nk-slides-guide.is-x {
+  border-left: 1px solid #e5484d;
+}
+
+.nk-slides-guide.is-y {
+  border-top: 1px solid #e5484d;
+}
+
+.nk-slides-marquee {
+  border: 1px solid var(--nk-pick);
+  background: color-mix(in srgb, var(--nk-pick) 12%, transparent);
+}
+
+/* ---------------------------------------------------------------- the strip -- */
+
+.nk-slides-strip {
+  position: relative;
+  display: flex;
+  width: calc(var(--nk-thumb) * 1px + 3.1rem);
+  flex: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--nk-canvas-edge);
+  padding: 0.6rem 0.4rem;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.nk-slides[data-no-strip] .nk-slides-strip,
+.nk-slides[data-no-notes] .nk-slides-notes {
+  display: none;
+}
+
+.nk-slides-thumb {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.45rem 0.35rem 0;
+  cursor: pointer;
+  user-select: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 95px;
+}
+
+.nk-slides-thumb:hover {
+  background: color-mix(in srgb, var(--color-fg, #202124) 5%, transparent);
+}
+
+.nk-slides-thumb[aria-selected='true'] {
+  background: color-mix(in srgb, var(--nk-pick) 12%, transparent);
+}
+
+.nk-slides-number {
+  width: 1.5rem;
+  flex: none;
+  font-size: var(--text-mini);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-slides-small {
+  width: calc(var(--nk-thumb) * 1px);
+  height: calc(var(--nk-thumb) * 720px / var(--nk-deck-wide, 1280));
+  overflow: hidden;
+  border-radius: 0.3rem;
+  box-shadow: 0 0 0 1px var(--nk-canvas-edge);
+  pointer-events: none;
+}
+
+.nk-slides-small > .nk-deck-slide {
+  transform: scale(calc(var(--nk-thumb) / var(--nk-deck-wide, 1280)));
+  transform-origin: 0 0;
+}
+
+.nk-slides-thumb[data-current] .nk-slides-small {
+  box-shadow: 0 0 0 2px var(--nk-pick);
+}
+
+.nk-slides-strip:focus-visible .nk-slides-thumb[data-current] .nk-slides-small {
+  box-shadow: 0 0 0 2px var(--nk-pick), 0 0 0 5px color-mix(in srgb, var(--nk-pick) 35%, transparent);
+}
+
+.nk-slides-thumb:has(.nk-slides-hidden) .nk-slides-small {
+  opacity: 0.45;
+}
+
+.nk-slides-thumb > svg {
+  position: absolute;
+  bottom: 0.45rem;
+  left: 0.55rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-slides-strip[data-moving] {
+  cursor: grabbing;
+}
+
+.nk-slides-strip:is([data-moving], [data-taken]) .nk-slides-thumb[aria-selected='true'] {
+  opacity: 0.55;
+}
+
+.nk-slides-drop {
+  position: absolute;
+  z-index: 1;
+  background: var(--nk-pick);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------- notes and the foot -- */
+
+.nk-slides-notes {
+  height: 4.25rem;
+  min-height: 2.5rem;
+  max-height: 45%;
+  flex: none;
+  resize: vertical;
+  border: 0;
+  border-top: 1px solid var(--nk-canvas-edge);
+  background: var(--nk-chrome-bg);
+  padding: 0.6rem 0.9rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.nk-slides-notes:focus {
+  box-shadow: inset 0 2px 0 -1px var(--nk-pick);
+}
+
+.nk-slides-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+  border-top: 1px solid var(--nk-canvas-edge);
+  background: var(--nk-chrome-bg);
+  padding: 0.2rem 0.4rem;
+}
+
+.nk-slides-gap {
+  flex: 1;
+}
+
+.nk-slides-count {
+  min-width: 3.5rem;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-slides-zoom {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ the side panel -- */
+
+.nk-slides-panel {
+  display: flex;
+  width: 17rem;
+  flex: none;
+  flex-direction: column;
+  border-left: 1px solid var(--nk-canvas-edge);
+  background: var(--nk-chrome-bg);
+}
+
+.nk-slides-panel[hidden] {
+  display: none;
+}
+
+.nk-slides-panel > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--nk-canvas-edge);
+  padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+}
+
+.nk-slides-panel h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nk-slides-panel h4 {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nk-slides-panel h4:first-child {
+  margin-top: 0;
+}
+
+.nk-slides-panel-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  padding: 0.8rem 0.9rem 1.2rem;
+  scrollbar-width: thin;
+}
+
+.nk-slides-panel :is(.nk-office-field, .nk-editor-field) {
+  margin: 0;
+}
+
+.nk-slides-panel .nk-editor-field {
+  width: 100%;
+}
+
+.nk-slides-panel .nk-editor-btn {
+  height: auto;
+  min-height: 2rem;
+  flex: none;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-block: 0.35rem;
+}
+
+.nk-slides-panel .nk-editor-btn-ghost {
+  border: 1px solid var(--nk-canvas-edge);
+}
+
+.nk-slides-panel .nk-editor-btn svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.nk-slides-panel input[type='range'] {
+  width: 100%;
+  accent-color: var(--nk-pick);
+}
+
+.nk-slides-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.nk-slides-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+}
+
+.nk-slides-check input {
+  accent-color: var(--nk-pick);
+}
+
+.nk-slides-themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.nk-slides-pick {
+  display: grid;
+  gap: 0.3rem;
+  border-radius: 0.55rem;
+  padding: 0.3rem;
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-slides-pick:hover {
+  background: color-mix(in srgb, var(--color-fg, #202124) 6%, transparent);
+}
+
+.nk-slides-pick:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nk-pick) 55%, transparent);
+}
+
+.nk-slides-pick[aria-pressed='true'] {
+  color: var(--color-fg, #202124);
+}
+
+.nk-slides-pick[aria-pressed='true'] > :first-child {
+  box-shadow: 0 0 0 2px var(--nk-pick);
+}
+
+.nk-slides-theme {
+  position: relative;
+  display: flex;
+  aspect-ratio: 16 / 9;
+  flex-direction: column;
+  gap: 0.2rem;
+  border-radius: 0.35rem;
+  background: var(--nk-deck-background);
+  padding: 0.45rem 0.5rem;
+  box-shadow: 0 0 0 1px var(--nk-canvas-edge);
+  text-align: left;
+}
+
+.nk-slides-theme b {
+  margin-bottom: 0.1rem;
+  font-family: var(--nk-deck-heading);
+  font-size: var(--text-base);
+  line-height: 1;
+  color: var(--nk-deck-text);
+}
+
+.nk-slides-theme i {
+  width: 62%;
+  height: 0.14rem;
+  border-radius: 1rem;
+  background: var(--nk-deck-muted);
+  opacity: 0.7;
+}
+
+.nk-slides-theme i + i {
+  width: 44%;
+}
+
+.nk-slides-theme > span {
+  display: flex;
+  gap: 0.2rem;
+  margin-top: auto;
+}
+
+.nk-slides-theme u {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+}
+
+.nk-slides-tokens {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  font-size: var(--text-xs);
+}
+
+.nk-slides-tokens label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.nk-slides-motions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nk-slides-motions li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  border: 1px solid var(--nk-canvas-edge);
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.5rem 0.5rem;
+}
+
+.nk-slides-motions li[data-on] {
+  border-color: color-mix(in srgb, var(--nk-pick) 55%, transparent);
+  background: color-mix(in srgb, var(--nk-pick) 6%, transparent);
+}
+
+.nk-slides-motions li > div {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nk-slides-motions .nk-tool {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.nk-slides-motions .nk-tool svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.nk-slides-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- the pickers -- */
+
+.nk-slides-picker {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.nk-slides-picker.is-layouts {
+  grid-template-columns: repeat(3, 7.5rem);
+}
+
+.nk-slides-picker.is-shapes {
+  grid-template-columns: repeat(6, auto);
+}
+
+.nk-slides-picker .nk-tool svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke-width: 1.3;
+}
+
+.nk-slides-sketch {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.35rem;
+  background: var(--nk-paper);
+  box-shadow: 0 0 0 1px var(--nk-canvas-edge);
+}
+
+.nk-slides-sketch > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+
+.nk-slides-sketch > span::before {
+  width: 70%;
+  height: 0.2rem;
+  border-radius: 1rem;
+  background: currentColor;
+  content: '';
+  opacity: 0.45;
+}
+
+.nk-slides-sketch > [data-role='title']::before {
+  height: 0.32rem;
+  opacity: 0.9;
+}
+
+.nk-slides-sketch > [data-role='number']::before {
+  width: 45%;
+  height: 0.9rem;
+  border-radius: 0.2rem;
+  background: var(--nk-pick);
+  opacity: 0.8;
+}
+
+.nk-slides-sketch > :is([data-role='body'], [data-role='body2'])::before {
+  height: 100%;
+  border-radius: 0.15rem;
+  background: repeating-linear-gradient(currentColor 0 2px, transparent 2px 7px);
+  width: 88%;
+}
+
+.nk-slides-sketch > [data-role='picture']::before {
+  width: 100%;
+  height: 100%;
+  border-radius: 0 0.35rem 0.35rem 0;
+  opacity: 0.22;
+}
+
+.nk-slides-sketch[data-ink] {
+  background: var(--nk-pick);
+  color: #fff;
+}
+
+.nk-slides-cells {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+}
+
+.nk-slides-cells button {
+  aspect-ratio: 1;
+  border: 1px solid var(--nk-canvas-edge);
+  border-radius: 0.2rem;
+  outline: none;
+}
+
+.nk-slides-cells button[data-on] {
+  border-color: var(--nk-pick);
+  background: color-mix(in srgb, var(--nk-pick) 22%, transparent);
+}
+
+/* ----------------------------------------------------------------- the show -- */
+
+.nk-show {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  background: #000;
+  cursor: none;
+  outline: none;
+  user-select: none;
+}
+
+.nk-show[data-awake] {
+  cursor: default;
+}
+
+.nk-show-stage {
+  position: absolute;
+  inset: 0;
+  transition: opacity 200ms ease;
+}
+
+.nk-show[data-dark] .nk-show-stage {
+  opacity: 0;
+}
+
+.nk-show-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--nk-show-width);
+  height: var(--nk-show-height);
+  overflow: hidden;
+  translate: -50% -50%;
+  scale: var(--nk-show-scale, 1);
+}
+
+.nk-show .nk-deck-slide a {
+  cursor: pointer;
+}
+
+.nk-show-bar {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 0.75rem;
+  background: rgb(24 24 27 / 0.82);
+  padding: 0.25rem;
+  color: #fff;
+  opacity: 0;
+  backdrop-filter: blur(8px);
+  transition: opacity 180ms ease;
+}
+
+.nk-show[data-awake] .nk-show-bar,
+.nk-show-bar:focus-within {
+  opacity: 1;
+}
+
+.nk-show-tool {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.5rem;
+}
+
+.nk-show-tool:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 0.16);
+  outline: none;
+}
+
+.nk-show-tool svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.nk-show-count {
+  min-width: 3.5rem;
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+[data-waiting] {
+  visibility: hidden;
+}
+
+.nk-show-sheet:is([data-enter], [data-leave]) {
+  animation: 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.nk-show-sheet[data-enter='fade'] { animation-name: nk-show-fade; }
+.nk-show-sheet[data-enter='zoom'] { animation-name: nk-show-zoom; }
+.nk-show-sheet:is([data-enter='slide'], [data-enter='push']) { animation-name: nk-show-right; }
+.nk-show-sheet:is([data-enter='slide'], [data-enter='push'])[data-back] { animation-name: nk-show-left; }
+.nk-show-sheet[data-leave='push'] { animation-name: nk-show-left; animation-direction: reverse; }
+.nk-show-sheet[data-leave='push'][data-back] { animation-name: nk-show-right; animation-direction: reverse; }
+
+.nk-deck-item[data-motion] {
+  animation: 520ms cubic-bezier(0.22, 0.8, 0.24, 1) var(--nk-after, 0ms) backwards;
+}
+
+.nk-deck-item[data-motion='fade'] { animation-name: nk-show-fade; }
+.nk-deck-item[data-motion='rise'] { animation-name: nk-move-rise; }
+.nk-deck-item[data-motion='zoom'] { animation-name: nk-move-zoom; }
+.nk-deck-item[data-motion='wipe'] { animation-name: nk-move-wipe; }
+
+/* `to` is left out: each ends where it is, as see-through as it was made. */
+@keyframes nk-show-fade { from { opacity: 0; } }
+@keyframes nk-show-zoom { from { opacity: 0; transform: scale(0.86); } }
+@keyframes nk-show-right { from { transform: translateX(calc(100vw / var(--nk-show-scale, 1))); } }
+@keyframes nk-show-left { from { transform: translateX(calc(-100vw / var(--nk-show-scale, 1))); } }
+@keyframes nk-move-rise { from { opacity: 0; transform: translateY(46px); } }
+@keyframes nk-move-zoom { from { opacity: 0; transform: scale(0.7); } }
+@keyframes nk-move-wipe { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20%); } }
+
+/* The window of whoever speaks. */
+.nk-speaker {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-surface, #fff);
+  color: var(--color-fg, #202124);
+  font-family: var(--font-sans, sans-serif);
+}
+
+.nk-speaker main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 1.25rem;
+}
+
+.nk-speaker figure {
+  margin: 0 0 1rem;
+}
+
+.nk-speaker figcaption {
+  margin-bottom: 0.4rem;
+  font-size: var(--text-ui);
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-speaker-frame {
+  overflow: hidden;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 1px var(--nk-canvas-edge);
+}
+
+.nk-speaker-frame > .nk-deck-slide {
+  transform-origin: 0 0;
+}
+
+.nk-speaker-frame > p {
+  display: grid;
+  height: 100%;
+  margin: 0;
+  place-items: center;
+  font-size: var(--text-sm);
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-speaker aside {
+  display: flex;
+  min-width: 18rem;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.nk-speaker-time {
+  font-size: var(--text-3xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-speaker-notes {
+  flex: 1;
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.nk-speaker-tools {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* --------------------------------------------------------------- small rooms -- */
+
+@container nk-slides (max-width: 46rem) {
+  .nk-slides-body {
+    position: relative;
+    flex-direction: column-reverse;
+  }
+
+  .nk-slides-main {
+    min-height: 0;
+  }
+
+  /* Under the slide, one beside the other. */
+  .nk-slides-strip {
+    --nk-thumb: 92;
+    width: auto;
+    flex-direction: row;
+    border-top: 1px solid var(--nk-canvas-edge);
+    border-right: 0;
+    padding: 0.35rem;
+  }
+
+  .nk-slides-thumb {
+    padding: 0.35rem;
+    contain-intrinsic-size: 104px 64px;
+  }
+
+  .nk-slides-number {
+    position: absolute;
+    top: 0.45rem;
+    left: 0.5rem;
+    z-index: 1;
+    width: auto;
+    border-radius: 0.2rem;
+    background: rgb(0 0 0 / 0.55);
+    padding: 0 0.25rem;
+    font-size: var(--text-micro);
+    color: #fff;
+  }
+
+  .nk-slides-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 4;
+    max-width: 88%;
+    box-shadow: 0 0 30px rgb(0 0 0 / 0.2);
+  }
+
+  .nk-slides-play span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-show-sheet,
+  .nk-deck-item[data-motion] {
+    animation: none !important;
+  }
+}

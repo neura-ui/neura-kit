@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultRule, toRRule } from '../../../resources/js/features/forms/recurrence/model.ts';
-import { describeRule, parseNaturalRule } from '../../../resources/js/features/forms/recurrence/language.ts';
+import { defaultRule, toRRule } from '../../../packages/laravel/resources/js/features/forms/recurrence/model.ts';
+import { describeRule, parseNaturalRule } from '../../../packages/laravel/resources/js/features/forms/recurrence/language.ts';
 
 /**
  * A repetition typed in plain words (French or English) becomes a rule, and a rule reads

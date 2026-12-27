@@ -59,8 +59,8 @@ test('the toast stack runs without a page', () => {
 });
 
 test('the strings ship per locale and translate without a server', () => {
-    const source = JSON.parse(readFileSync(new URL('../../../resources/lang/fr.json', import.meta.url), 'utf8'));
-    assert.deepEqual(fr, source, 'bundled from resources/lang, not copied');
+    const source = JSON.parse(readFileSync(new URL('../../laravel/resources/lang/fr.json', import.meta.url), 'utf8'));
+    assert.deepEqual(fr, source, 'bundled from packages/laravel/resources/lang, not copied');
     assert.equal(Object.keys(en).length, Object.keys(source).length);
 
     const { t } = core.i18n.createTranslator({ locale: 'fr', messages: fr, fallback: en });

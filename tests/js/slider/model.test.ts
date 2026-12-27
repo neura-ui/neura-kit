@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { constrain, fromPosition, normalize, precisionOf, snap, toPosition, toSlot, fromSlot } from '../../../resources/js/features/forms/slider/model.ts';
+import { constrain, fromPosition, normalize, precisionOf, snap, toPosition, toSlot, fromSlot } from '../../../packages/laravel/resources/js/features/forms/slider/model.ts';
 
 /**
  * The slider works on a scale: a linear min / max / step, or a list of allowed values.

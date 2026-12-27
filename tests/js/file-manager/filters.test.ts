@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byGroup, GROUP_ORDER, groupsPresent } from '../../../resources/js/features/forms/file-manager/filters.ts';
+import { byGroup, GROUP_ORDER, groupsPresent } from '../../../packages/laravel/resources/js/features/forms/file-manager/filters.ts';
 
 /** The type filter: which chips a folder offers, and what each keeps. */
 

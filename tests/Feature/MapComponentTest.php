@@ -100,6 +100,17 @@ class MapComponentTest extends TestCase
         $this->assertSame(['Paris' => 120, 'Lyon' => 80], $data['cityValues']);
     }
 
+    public function test_the_app_s_style_adds_to_the_height_and_the_highlight()
+    {
+        $html = Blade::render('<x-neura::map height="320px" highlight="orange" style="margin: 4px" class="mt-4" :controls="false" />');
+
+        $this->assertMatchesRegularExpression('/^\s*<div\s+style="height: 320px; --nk-map-highlight: var\(--color-orange-500, var\(--color-orange\)\); margin: 4px;" class="nk-map [^"]* mt-4"/', $html);
+
+        $html = Blade::render('<x-neura::map :highlight="$highlight" :controls="false" />', ['highlight' => '"><b>']);
+
+        $this->assertStringContainsString('--nk-map-highlight: &quot;&gt;&lt;b&gt;;', $html);
+    }
+
     public function test_without_a_country_no_city_is_drawn_unless_asked()
     {
         $this->assertNull($this->config(Blade::render('<x-neura::map :controls="false" />'))['cities']);
@@ -107,6 +118,41 @@ class MapComponentTest extends TestCase
         $this->assertFalse($this->config(Blade::render('<x-neura::map country="FR" :zones="false" :controls="false" />'))['zones']);
         $this->assertNull($this->config(Blade::render('<x-neura::map country="FR" :cities="false" :controls="false" />'))['cities']);
         $this->assertCount(2, $this->config(Blade::render('<x-neura::map cities :controls="false" />'))['cities']);
+    }
+
+    public function test_the_far_territories_of_a_country_can_be_brought_beside_it()
+    {
+        $territories = fn (string $attributes): ?array => $this->config(Blade::render("<x-neura::map {$attributes} />"))['territories'] ?? null;
+
+        // Nothing changes for a map that does not ask.
+        $this->assertNull($territories('country="FR"'));
+        $this->assertNull($territories('country="FR" :territories="false"'));
+        $this->assertNull($territories(':territories="true"'), 'a map of the world has none');
+
+        $this->assertSame(['near' => true, 'list' => null], $territories('country="FR" :territories="true"'));
+        $this->assertSame(['near' => false, 'list' => null], $territories('country="FR" territories="apart"'));
+
+        // A list of its own: what has no box is left out.
+        $own = '[[\'name\' => \'Corse\', \'box\' => [\'8.3\', 41.2, 9.8, 43.2]], [\'name\' => \'Nowhere\'], [\'box\' => [1, 2, \'x\', 4]], 5]';
+        $this->assertEquals(
+            ['near' => true, 'list' => [['name' => 'Corse', 'box' => [8.3, 41.2, 9.8, 43.2]]]],
+            $territories("country=\"FR\" :territories=\"{$own}\""),
+        );
+        $this->assertNull($territories('country="FR" :territories="[[\'name\' => \'Nowhere\']]"'));
+    }
+
+    public function test_a_button_brings_the_territories_near_or_puts_them_back()
+    {
+        $html = Blade::render('<x-neura::map country="FR" :territories="true" />');
+
+        $this->assertStringContainsString('toggleTerritories()', $html);
+        $this->assertStringContainsString('x-bind:aria-pressed="near"', $html);
+        $this->assertStringContainsString('aria-label="Bring the distant territories closer"', $html);
+        // Only where the country has some, which the script knows.
+        $this->assertStringContainsString('x-show="distant"', $html);
+
+        $this->assertStringNotContainsString('toggleTerritories', Blade::render('<x-neura::map country="FR" />'));
+        $this->assertStringNotContainsString('toggleTerritories', Blade::render('<x-neura::map country="FR" :territories="true" :controls="false" />'));
     }
 
     /**

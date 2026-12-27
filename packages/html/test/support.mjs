@@ -18,6 +18,12 @@ export const errors = [];
 export function page({ lang = 'en', snippets = [] } = {}) {
     GlobalRegistrator.register({ url: 'http://localhost/' });
     document.documentElement.lang = lang;
+    // As in a browser: cancelling an animation nobody waits for is no error.
+    const { cancel } = Animation.prototype;
+    Animation.prototype.cancel = function () {
+        this.finished.catch(() => {});
+        cancel.call(this);
+    };
     document.body.innerHTML = snippets.map(snippet).join('\n');
 
     globalThis.fetch = window.fetch = (...args) => {

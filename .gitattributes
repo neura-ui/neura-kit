@@ -4,4 +4,8 @@
 
 
 /.github export-ignore
-/packages export-ignore
+/tests export-ignore
+/scripts export-ignore
+# Composer installs the Laravel package alone: the others are npm's.
+/packages/* export-ignore
+/packages/laravel -export-ignore

@@ -140,7 +140,7 @@ test('a press on the rail moves the nearest thumb there and drags it until relea
 
 test('an empty description slot adds no description', async () => {
     const { host } = await render(() => h(Slider, { label: 'L' }, { description: () => [h(Vue.Comment, 'v-if')] }));
-    assert.equal(host.querySelector('.nk-slider-description'), null);
+    assert.equal(host.querySelector('.nk-slider-description') === null, true);
     assert.equal(thumbs(host)[0].hasAttribute('aria-describedby'), false);
 });
 

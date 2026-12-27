@@ -3,33 +3,39 @@ import {
     h,
     inject,
     onMounted,
+    onUpdated,
     provide,
     ref,
     Teleport,
+    useId,
+    watch,
     watchEffect,
     type InjectionKey,
     type PropType,
+    type Ref,
     type VNodeChild,
 } from 'vue';
 import { dialogPanelClass, modalFooterClass, modalPanel } from '../../shared/src/classes';
+import { focused, holdDialog, isFront, nameDialog } from '../../shared/src/dialog-focus';
 import { Button } from './button';
 import { XMarkIcon } from './icons';
 import { FADE, RISE, transitionClasses, usePresence } from './presence';
 import { useNeuraKit } from './provider';
-import { canUseDOM, orProp } from './utils';
+import { canUseDOM, orProp, safeId } from './utils';
 
 /**
  * <neura::modal> (with its header, body and footer) and <neura::dialog> in Vue: same
- * markup, classes and transitions as resources/views/neura/{modal,dialog}. The app holds
+ * markup, classes and transitions as packages/laravel/resources/views/neura/{modal,dialog}. The app holds
  * the open state: `v-model:open`. A request to close (the backdrop, Escape, the header's
  * close button) emits `update:open` with false, then `close`; `persistent` ignores it.
  *
  * Rendered into document.body (pass `inline` to keep it in place), with role="dialog" and
- * aria-modal, which the Blade views do not set. Like them, no focus trap.
+ * aria-modal. As in the Blade views, the focus goes into the one in front and stays in,
+ * Escape is for that one, and its header's title names it.
  */
 
 /** Into document.body once mounted (nothing on the server or while hydrating), or in place. */
-function useLayer() {
+export function useLayer() {
     const client = ref(false);
     onMounted(() => {
         client.value = true;
@@ -43,19 +49,43 @@ function useLayer() {
     };
 }
 
-/** Escape anywhere on the page, while `active()`. */
-function useEscape(active: () => boolean, handler: () => void) {
+/** Escape anywhere on the page, while `active()` and with no other dialog in front. */
+function useEscape(active: () => boolean, panel: Ref<HTMLElement | null>, handler: () => void) {
     watchEffect((onCleanup) => {
         if (!active() || !canUseDOM) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') handler();
+            if (event.key === 'Escape' && isFront(panel.value)) handler();
         };
         window.addEventListener('keydown', onKey);
         onCleanup(() => window.removeEventListener('keydown', onKey));
     });
 }
 
-const ModalKey: InjectionKey<{ close(): void }> = Symbol('neura-kit-modal');
+/** The focus held in `panel` while it is open and on the page, then given back where it was. */
+export function useHeldFocus(open: () => boolean, panel: Ref<HTMLElement | null>) {
+    let opener: Element | null = null;
+    watch(open, (now) => {
+        if (now) opener = focused();
+    }, { immediate: true });
+    watchEffect(
+        (onCleanup) => {
+            if (open() && panel.value) onCleanup(holdDialog(panel.value, opener));
+        },
+        { flush: 'post' },
+    );
+}
+
+/** Names `panel` by its title each time it is drawn: its header may come, go or change. */
+function useDialogName(panel: Ref<HTMLElement | null>, given: Record<string, unknown>, titled: () => boolean = () => false) {
+    const name = () => {
+        if (!titled()) nameDialog(panel.value, given);
+    };
+    watch(panel, name, { flush: 'post' });
+    onUpdated(name);
+}
+
+/** What a header closes: the modal it is in. The modal manager gives its panels one, too. */
+export const ModalKey: InjectionKey<{ close(): void }> = Symbol('neura-kit-modal');
 
 export const Modal = defineComponent({
     name: 'NeuraModal',
@@ -77,6 +107,7 @@ export const Modal = defineComponent({
     setup(props, { attrs, slots, emit }) {
         const kit = useNeuraKit();
         const root = ref<HTMLElement | null>(null);
+        const panel = ref<HTMLElement | null>(null);
         const presence = usePresence(() => props.open, root);
         const layer = useLayer();
 
@@ -86,7 +117,9 @@ export const Modal = defineComponent({
             emit('close');
         };
         provide(ModalKey, { close });
-        useEscape(() => props.open && props.closeOnEscape && !props.persistent, close);
+        useEscape(() => props.open && props.closeOnEscape && !props.persistent, panel, close);
+        useHeldFocus(() => props.open, panel);
+        useDialogName(panel, attrs);
 
         return () => {
             if (!presence.mounted.value) return null;
@@ -101,8 +134,10 @@ export const Modal = defineComponent({
                             'div',
                             {
                                 ...attrs,
+                                ref: panel,
                                 role: 'dialog',
                                 'aria-modal': 'true',
+                                tabindex: -1,
                                 class: [look.class, transitionClasses(stage, RISE), attrs.class],
                                 style: [look.maxWidth ? { maxWidth: look.maxWidth } : null, attrs.style],
                                 onClick: (event: MouseEvent) => event.stopPropagation(),
@@ -125,10 +160,11 @@ export const ModalHeader = defineComponent({
     setup(props, { slots }) {
         const modal = inject(ModalKey, null);
         const kit = useNeuraKit();
+        const id = 'nk-dialog-title-' + safeId(useId());
 
         return () =>
             h('div', { class: 'flex items-center justify-between gap-4 px-6 py-2 border-b border-edge' }, [
-                h('div', { class: 'flex-1 min-w-0' }, slots.default?.()),
+                h('div', { id, class: 'flex-1 min-w-0', 'data-dialog-title': '' }, slots.default?.()),
                 props.closeable
                     ? h(Button, {
                           icon: XMarkIcon,
@@ -196,13 +232,18 @@ export const Dialog = defineComponent({
     setup(props, { attrs, slots, emit }) {
         const kit = useNeuraKit();
         const root = ref<HTMLElement | null>(null);
+        const panel = ref<HTMLElement | null>(null);
         const presence = usePresence(() => props.open, root);
         const layer = useLayer();
         const close = () => {
             emit('update:open', false);
             emit('close');
         };
-        useEscape(() => props.open, close);
+        const id = 'nk-dialog-' + safeId(useId());
+        const titled = () => Boolean(props.title || slots.title);
+        useEscape(() => props.open, panel, close);
+        useHeldFocus(() => props.open, panel);
+        useDialogName(panel, attrs, titled);
 
         return () => {
             if (!presence.mounted.value) return null;
@@ -217,15 +258,19 @@ export const Dialog = defineComponent({
                         h(
                             'div',
                             {
+                                'aria-labelledby': title && !attrs['aria-label'] ? `${id}-title` : undefined,
+                                'aria-describedby': description ? `${id}-description` : undefined,
                                 ...attrs,
+                                ref: panel,
                                 role: 'dialog',
                                 'aria-modal': 'true',
+                                tabindex: -1,
                                 class: [dialogPanelClass(kit.value.config), transitionClasses(stage, RISE), attrs.class],
                                 onClick: (event: MouseEvent) => event.stopPropagation(),
                             },
                             [
-                                title ? h('h3', { class: 'text-lg font-semibold text-fg mb-2' }, title) : null,
-                                description ? h('p', { class: 'text-sm text-fg-secondary mb-6' }, description) : null,
+                                title ? h('h3', { id: `${id}-title`, class: 'text-lg font-heading font-semibold text-fg mb-2' }, title) : null,
+                                description ? h('p', { id: `${id}-description`, class: 'text-sm text-fg-secondary mb-6' }, description) : null,
                                 slots.default?.(),
                             ],
                         ),

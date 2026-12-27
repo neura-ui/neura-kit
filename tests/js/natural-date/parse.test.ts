@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeNaturalDate, parseNaturalDate, selectionFor } from '../../../resources/js/features/forms/natural-date/parse.ts';
+import { describeNaturalDate, parseNaturalDate, selectionFor } from '../../../packages/laravel/resources/js/features/forms/natural-date/parse.ts';
 
 /**
  * Natural-language dates for the calendar and the date picker, French and English.

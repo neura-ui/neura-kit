@@ -67,6 +67,11 @@ class ClassLoadingTest extends TestCase
             class_exists(\Neura\Kit\Support\Modal\ModalComponent::class),
             'ModalComponent should be loadable when Livewire is installed'
         );
+
+        $this->assertTrue(
+            class_exists(\Neura\Kit\Components\Atoms\FloatingWindowManager::class) && class_exists(\Neura\Kit\Support\FloatingWindow\FloatingWindowComponent::class),
+            'The floating window manager and its component should be loadable when Livewire is installed'
+        );
     }
 
     public function test_column_class_has_static_methods()

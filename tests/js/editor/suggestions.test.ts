@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addChange, parseBlockSuggestion, parseFormat, sameLook, writeBlockSuggestion } from '../../../resources/js/features/editor/native/suggestions.ts';
+import { addChange, parseBlockSuggestion, parseFormat, sameLook, writeBlockSuggestion } from '../../../packages/laravel/resources/js/features/editor/native/suggestions.ts';
 
 test('a formatting change read back keeps known marks and safe values only', () => {
   assert.deepEqual(parseFormat('[{"mark":"bold","after":true,"before":false},{"mark":"color","after":"#ff0000","before":null}]'), [

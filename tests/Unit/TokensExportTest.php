@@ -9,7 +9,7 @@ require_once __DIR__.'/../../scripts/TokenExporter.php';
 
 /**
  * packages/tokens/src/generated is committed so JavaScript apps never need PHP.
- * This keeps it in step with src/Packs, config/neura-kit.php and src/Support/Styles.
+ * This keeps it in step with packages/laravel/src/Packs, config/neura-kit.php and packages/laravel/src/Support/Styles.
  */
 class TokensExportTest extends TestCase
 {
@@ -28,6 +28,11 @@ class TokensExportTest extends TestCase
         foreach (glob($dir.'/*.ts') ?: [] as $file) {
             $this->assertArrayHasKey(basename($file), $modules, basename($file).' has no PHP source any more.'.$hint);
         }
+    }
+
+    public function test_the_fonts_of_the_theme_generator_match_the_php_source(): void
+    {
+        $this->assertSame(TokenExporter::fonts(), file_get_contents(dirname(__DIR__, 2).'/'.TokenExporter::FONTS), 'font-presets.ts is out of date. Run: php scripts/export-tokens.php');
     }
 
     public function test_every_pack_reaches_the_tokens(): void

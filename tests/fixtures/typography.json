@@ -1,0 +1,383 @@
+{
+    "cases": [
+        {
+            "settings": {},
+            "css": "",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "neura"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "system"
+            },
+            "css": ":root {\n  --font-sans: ui-sans-serif, system-ui, sans-serif;\n  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "inter"
+            },
+            "css": ":root {\n  --font-sans: \"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: -0.006em;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "geist"
+            },
+            "css": ":root {\n  --font-sans: \"Geist Variable\", \"Geist\", \"Geist Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Geist Mono Variable\", \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "source"
+            },
+            "css": ":root {\n  --font-sans: \"Source Sans 3 Variable\", \"Source Sans 3\", \"Source Sans 3 Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Source Code Pro Variable\", \"Source Code Pro\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "manrope"
+            },
+            "css": ":root {\n  --font-sans: \"Manrope Variable\", \"Manrope\", \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "jakarta"
+            },
+            "css": ":root {\n  --font-sans: \"Plus Jakarta Sans Variable\", \"Plus Jakarta Sans\", \"Plus Jakarta Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "editorial"
+            },
+            "css": ":root {\n  --font-sans: \"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: \"Newsreader Variable\", \"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif;\n  --nk-page-tracking: normal;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "sans": "instrument-sans",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "sans": "inter",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Inter Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 107.38%;\n  ascent-override: 90.21%;\n  descent-override: 22.46%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "sans": "geist",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Geist Variable\", \"Geist\", \"Geist Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Geist Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 103.03%;\n  ascent-override: 97.54%;\n  descent-override: 28.63%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "sans": "source-sans-3",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Source Sans 3 Variable\", \"Source Sans 3\", \"Source Sans 3 Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Source Sans 3 Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 93.63%;\n  ascent-override: 109.37%;\n  descent-override: 42.72%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "sans": "manrope",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Manrope Variable\", \"Manrope\", \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Manrope Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 103.25%;\n  ascent-override: 103.24%;\n  descent-override: 29.05%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "sans": "plus-jakarta-sans",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Plus Jakarta Sans Variable\", \"Plus Jakarta Sans\", \"Plus Jakarta Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Plus Jakarta Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 104.85%;\n  ascent-override: 99%;\n  descent-override: 21.17%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "serif": "newsreader",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-serif: \"Newsreader Variable\", \"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n\n@font-face {\n  font-family: \"Newsreader Fallback\";\n  src: local(\"Times New Roman\");\n  size-adjust: 104.15%;\n  ascent-override: 70.57%;\n  descent-override: 25.44%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "mono": "geist-mono",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Geist Mono Variable\", \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "mono": "jetbrains-mono",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "mono": "source-code-pro",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Source Code Pro Variable\", \"Source Code Pro\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "load": "bunny"
+            },
+            "css": ":root {\n  --font-sans: \"Instrument Sans Variable\", \"Instrument Sans\", \"Instrument Sans Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n\n@font-face {\n  font-family: \"Instrument Sans Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 102.43%;\n  ascent-override: 94.7%;\n  descent-override: 24.41%;\n  line-gap-override: 0%;\n}\n",
+            "link": "https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap"
+        },
+        {
+            "settings": {
+                "load": false,
+                "sans": "inter"
+            },
+            "css": ":root {\n  --font-sans: \"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "preset": "editorial",
+                "load": "bunny"
+            },
+            "css": ":root {\n  --font-sans: \"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: \"Newsreader Variable\", \"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif;\n  --nk-page-tracking: normal;\n}\n\n@font-face {\n  font-family: \"Inter Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 107.38%;\n  ascent-override: 90.21%;\n  descent-override: 22.46%;\n  line-gap-override: 0%;\n}\n\n@font-face {\n  font-family: \"Newsreader Fallback\";\n  src: local(\"Times New Roman\");\n  size-adjust: 104.15%;\n  ascent-override: 70.57%;\n  descent-override: 25.44%;\n  line-gap-override: 0%;\n}\n",
+            "link": "https://fonts.bunny.net/css?family=inter:400,500,600,700|jetbrains-mono:400,500,600,700|newsreader:400,500,600,700&display=swap"
+        },
+        {
+            "settings": {
+                "preset": "geist",
+                "sans": "manrope",
+                "heading": null,
+                "load": "bunny"
+            },
+            "css": ":root {\n  --font-sans: \"Manrope Variable\", \"Manrope\", \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"Geist Mono Variable\", \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --nk-page-tracking: normal;\n}\n\n@font-face {\n  font-family: \"Manrope Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 103.25%;\n  ascent-override: 103.24%;\n  descent-override: 29.05%;\n  line-gap-override: 0%;\n}\n",
+            "link": "https://fonts.bunny.net/css?family=manrope:400,500,600,700|geist-mono:400,500,600,700&display=swap"
+        },
+        {
+            "settings": {
+                "sans": "'Brand', sans-serif",
+                "heading": "system",
+                "mono": "system",
+                "serif": "system"
+            },
+            "css": ":root {\n  --font-sans: 'Brand', sans-serif;\n  --font-serif: ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif;\n  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: ui-sans-serif, system-ui, sans-serif;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "scale": 1
+            },
+            "css": ":root {\n  --nk-text-scale: 1;\n  --text-micro: 0.625rem;\n  --text-mini: 0.6875rem;\n  --text-xs: 0.75rem;\n  --text-ui: 0.8125rem;\n  --text-sm: 0.875rem;\n  --text-lead: 0.9375rem;\n  --text-base: 1rem;\n  --text-lg: 1.125rem;\n  --text-xl: 1.25rem;\n  --text-2xl: 1.5rem;\n  --text-3xl: 1.875rem;\n  --text-4xl: 2.25rem;\n  --text-5xl: 3rem;\n  --text-6xl: 3.75rem;\n  --text-7xl: 4.5rem;\n  --text-8xl: 6rem;\n  --text-9xl: 8rem;\n  --nk-page-size: var(--text-base);\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "scale": 0.95
+            },
+            "css": ":root {\n  --nk-text-scale: 0.95;\n  --text-micro: 0.5938rem;\n  --text-mini: 0.6531rem;\n  --text-xs: 0.7125rem;\n  --text-ui: 0.7719rem;\n  --text-sm: 0.8313rem;\n  --text-lead: 0.8906rem;\n  --text-base: 0.95rem;\n  --text-lg: 1.0687rem;\n  --text-xl: 1.1875rem;\n  --text-2xl: 1.425rem;\n  --text-3xl: 1.7813rem;\n  --text-4xl: 2.1375rem;\n  --text-5xl: 2.85rem;\n  --text-6xl: 3.5625rem;\n  --text-7xl: 4.275rem;\n  --text-8xl: 5.7rem;\n  --text-9xl: 7.6rem;\n  --nk-page-size: var(--text-base);\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "scale": 1.0625
+            },
+            "css": ":root {\n  --nk-text-scale: 1.0625;\n  --text-micro: 0.6641rem;\n  --text-mini: 0.7305rem;\n  --text-xs: 0.7969rem;\n  --text-ui: 0.8633rem;\n  --text-sm: 0.9297rem;\n  --text-lead: 0.9961rem;\n  --text-base: 1.0625rem;\n  --text-lg: 1.1953rem;\n  --text-xl: 1.3281rem;\n  --text-2xl: 1.5938rem;\n  --text-3xl: 1.9922rem;\n  --text-4xl: 2.3906rem;\n  --text-5xl: 3.1875rem;\n  --text-6xl: 3.9844rem;\n  --text-7xl: 4.7813rem;\n  --text-8xl: 6.375rem;\n  --text-9xl: 8.5rem;\n  --nk-page-size: var(--text-base);\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "scale": 1.333
+            },
+            "css": ":root {\n  --nk-text-scale: 1.333;\n  --text-micro: 0.8331rem;\n  --text-mini: 0.9164rem;\n  --text-xs: 0.9998rem;\n  --text-ui: 1.0831rem;\n  --text-sm: 1.1664rem;\n  --text-lead: 1.2497rem;\n  --text-base: 1.333rem;\n  --text-lg: 1.4996rem;\n  --text-xl: 1.6663rem;\n  --text-2xl: 1.9995rem;\n  --text-3xl: 2.4994rem;\n  --text-4xl: 2.9993rem;\n  --text-5xl: 3.999rem;\n  --text-6xl: 4.9988rem;\n  --text-7xl: 5.9985rem;\n  --text-8xl: 7.998rem;\n  --text-9xl: 10.664rem;\n  --nk-page-size: var(--text-base);\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "scale": 1.1,
+                "sizes": {
+                    "ui": "0.8rem",
+                    "2xl": "clamp(1.25rem, 3vw, 1.5rem)"
+                }
+            },
+            "css": ":root {\n  --nk-text-scale: 1.1;\n  --text-micro: 0.6875rem;\n  --text-mini: 0.7563rem;\n  --text-xs: 0.825rem;\n  --text-ui: 0.8rem;\n  --text-sm: 0.9625rem;\n  --text-lead: 1.0313rem;\n  --text-base: 1.1rem;\n  --text-lg: 1.2375rem;\n  --text-xl: 1.375rem;\n  --text-2xl: clamp(1.25rem, 3vw, 1.5rem);\n  --text-3xl: 2.0625rem;\n  --text-4xl: 2.475rem;\n  --text-5xl: 3.3rem;\n  --text-6xl: 4.125rem;\n  --text-7xl: 4.95rem;\n  --text-8xl: 6.6rem;\n  --text-9xl: 8.8rem;\n  --nk-page-size: var(--text-base);\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "weights": {
+                    "medium": 450,
+                    "semibold": 550
+                },
+                "preset": "inter",
+                "load": "bunny"
+            },
+            "css": ":root {\n  --font-sans: \"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif;\n  --font-mono: \"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;\n  --font-heading: initial;\n  --font-weight-medium: 450;\n  --font-weight-semibold: 550;\n  --nk-page-tracking: -0.006em;\n}\n\n@font-face {\n  font-family: \"Inter Fallback\";\n  src: local(\"Arial\");\n  size-adjust: 107.38%;\n  ascent-override: 90.21%;\n  descent-override: 22.46%;\n  line-gap-override: 0%;\n}\n",
+            "link": "https://fonts.bunny.net/css?family=inter:400,450,550,700|jetbrains-mono:400,450,550,700&display=swap"
+        },
+        {
+            "settings": {
+                "tracking": "-0.01em",
+                "headingTracking": "-0.03em",
+                "features": "'cv11', 'ss03'",
+                "smoothing": "antialiased"
+            },
+            "css": ":root {\n  --tracking-heading: -0.03em;\n  --nk-page-tracking: -0.01em;\n  --nk-page-features: 'cv11', 'ss03';\n  --nk-page-smoothing: antialiased;\n  --nk-page-smoothing-moz: grayscale;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "smoothing": "auto",
+                "sizes": [],
+                "weights": [],
+                "faces": []
+            },
+            "css": ":root {\n  --nk-page-smoothing: auto;\n  --nk-page-smoothing-moz: auto;\n}\n",
+            "link": null
+        },
+        {
+            "settings": {
+                "faces": [
+                    {
+                        "family": "Brand",
+                        "src": "/fonts/brand.woff2",
+                        "weight": "100 900"
+                    },
+                    {
+                        "family": "Brand",
+                        "src": "https://cdn.example.com/brand-italic.woff?v=2",
+                        "weight": 600,
+                        "style": "italic"
+                    }
+                ],
+                "sans": "'Brand', sans-serif",
+                "load": "files"
+            },
+            "css": ":root {\n  --font-sans: 'Brand', sans-serif;\n}\n\n@font-face {\n  font-family: \"Brand\";\n  font-style: normal;\n  font-weight: 100 900;\n  font-display: swap;\n  src: url(\"/fonts/brand.woff2\") format(\"woff2\");\n}\n\n@font-face {\n  font-family: \"Brand\";\n  font-style: italic;\n  font-weight: 600;\n  font-display: swap;\n  src: url(\"https://cdn.example.com/brand-italic.woff?v=2\");\n}\n",
+            "link": null
+        }
+    ],
+    "refused": [
+        {
+            "preset": "comic"
+        },
+        {
+            "preset": "constructor"
+        },
+        {
+            "scale": 0.5
+        },
+        {
+            "scale": 2
+        },
+        {
+            "sizes": {
+                "huge": "9rem"
+            }
+        },
+        {
+            "sizes": {
+                "ui": "1rem; color: red"
+            }
+        },
+        {
+            "weights": {
+                "heavy": 900
+            }
+        },
+        {
+            "weights": {
+                "bold": "700}"
+            }
+        },
+        {
+            "sans": "x}</style><script>alert(1)</script>"
+        },
+        {
+            "sans": "a; background: url(//evil.test)"
+        },
+        {
+            "heading": "url(//evil.test)"
+        },
+        {
+            "mono": "a /* b"
+        },
+        {
+            "tracking": "1px } body { display: none"
+        },
+        {
+            "features": "'cv11'; @import 'x'"
+        },
+        {
+            "headingTracking": "\\7d"
+        },
+        {
+            "faces": [
+                {
+                    "family": "A",
+                    "src": "javascript:alert(1)"
+                }
+            ]
+        },
+        {
+            "faces": [
+                {
+                    "family": "A",
+                    "src": "x\") } body { color: red"
+                }
+            ]
+        },
+        {
+            "faces": [
+                {
+                    "family": "A",
+                    "src": "/a.woff2\n"
+                }
+            ]
+        },
+        {
+            "faces": [
+                {
+                    "family": "A}",
+                    "src": "/a.woff2"
+                }
+            ]
+        },
+        {
+            "faces": [
+                {
+                    "family": "A",
+                    "src": "/a.woff2",
+                    "weight": "400;"
+                }
+            ]
+        }
+    ]
+}

@@ -28,7 +28,7 @@ class ComponentPathTest extends TestCase
 
     public function test_components_work_with_published_views()
     {
-        $packagePath = realpath(__DIR__.'/../../resources/views/neura');
+        $packagePath = realpath(__DIR__.'/../../packages/laravel/resources/views/neura');
         $publishedPath = resource_path('views/neura');
 
         if ($packagePath && ! File::exists($publishedPath)) {
@@ -45,7 +45,7 @@ class ComponentPathTest extends TestCase
 
     public function test_component_path_resolution()
     {
-        $packageViewsPath = realpath(__DIR__.'/../../resources/views');
+        $packageViewsPath = realpath(__DIR__.'/../../packages/laravel/resources/views');
 
         $this->assertTrue(
             is_dir($packageViewsPath),

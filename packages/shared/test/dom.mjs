@@ -4,8 +4,11 @@
  * node:test runs each file in its own process: each file gets a fresh document.
  */
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { likeABrowser } from './live.mjs';
 
 GlobalRegistrator.register({ url: 'http://localhost/' });
+// Attributes and styles read and written as a browser does (live.mjs says where happy-dom does not).
+likeABrowser(window);
 
 // happy-dom runs animation frames back to back, which turns the toast's frame loop into a
 // busy loop. Give frames a real cadence.
@@ -36,9 +39,11 @@ window.Element.prototype.animate = function (...args) {
 /**
  * What the page threw and what the framework reported (console.error and console.warn),
  * for tests to assert there is nothing. `ignore` drops messages that are the test's own
- * timing rather than a fault.
+ * timing rather than a fault. It holds the first ones only: node's comparison of a list of
+ * hundreds with an empty one, for its message, takes all the memory there is.
  */
 export const errors = [];
+const MOST = 50;
 const ignored = [];
 export function ignore(pattern) {
     ignored.push(pattern);
@@ -50,7 +55,7 @@ for (const level of ['error', 'warn']) {
     console[level] = (...args) => {
         const text = args.map(String).join(' ');
         if (ignored.some((pattern) => pattern.test(text))) return;
-        errors.push(`${level}: ${text}`);
+        if (errors.length < MOST) errors.push(`${level}: ${text}`);
         original[level](...args);
     };
 }
@@ -82,5 +87,6 @@ export async function closePage() {
 
 /** Set an input's value past a framework's value tracker. */
 export function setValue(input, value) {
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, String(value));
+    const kind = input.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement : window.HTMLInputElement;
+    Object.getOwnPropertyDescriptor(kind.prototype, 'value').set.call(input, String(value));
 }

@@ -1,0 +1,191 @@
+/**
+ * Preloader: the mark fills with ink, over a field of dots.
+ * What moves is a transform or an opacity: a page being read is busy, and
+ * the browser plays these two without it.
+ */
+
+.nk-preloader-scene {
+  --nk-preloader-beat: 1.9s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--nk-fg);
+  transition: transform 350ms var(--nk-ease-enter, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* As it leaves, the page comes from behind it. */
+.nk-preloader.opacity-0 .nk-preloader-scene {
+  transform: scale(1.05);
+}
+
+/* Over the page with no script to take it away (it failed, or an error page has none), it goes by itself. */
+.nk-preloader.fixed:not([data-scripted]) {
+  animation: nk-preloader-away 0.35s linear 8s forwards;
+}
+
+/* Hidden a little before the end: Chromium may stop a hair short of it, and what is not yet hidden takes the clicks. */
+@keyframes nk-preloader-away {
+  99%,
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.nk-preloader-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 1.5rem;
+}
+
+/* The dots, cleared around the mark and its name, and lost before the edges. */
+.nk-preloader-field {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 52.5rem;
+  height: 52.5rem;
+  margin: -26.25rem 0 0 -26.25rem;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.4px) center / 14px 14px;
+  mask-image:
+    radial-gradient(ellipse 9rem 10rem at 50% calc(50% + 1.75rem), transparent 45%, #000 100%),
+    radial-gradient(circle closest-side, #000 20%, rgb(0 0 0 / 0.55) 48%, rgb(0 0 0 / 0.18) 74%, transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+  animation: nk-preloader-field var(--nk-preloader-beat) ease-in-out infinite;
+}
+
+.nk-preloader-mark {
+  position: relative;
+  overflow: hidden;
+  animation: nk-preloader-rise 0.6s var(--nk-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+
+.nk-preloader-mark span {
+  display: block;
+}
+
+.nk-preloader-logo {
+  width: auto;
+  max-width: 12rem;
+  height: 3.25rem;
+  object-fit: contain;
+}
+
+.nk-preloader.fixed .nk-preloader-logo {
+  height: 4.75rem;
+}
+
+.nk-preloader-logo path {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.nk-preloader-ghost {
+  opacity: 0.13;
+}
+
+/* A window that goes up over the mark, which stays where it is. */
+.nk-preloader-ink {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: nk-preloader-window var(--nk-preloader-beat) infinite both;
+}
+
+.nk-preloader-ink > span {
+  animation: nk-preloader-still var(--nk-preloader-beat) infinite both;
+}
+
+.nk-preloader-ink,
+.nk-preloader-ink > span {
+  animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.nk-preloader-word {
+  position: relative;
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  animation: nk-preloader-rise 0.6s var(--nk-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) 0.06s both;
+}
+
+.nk-preloader-label {
+  position: relative;
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  color: var(--nk-fg-muted);
+  animation: nk-preloader-rise 0.6s var(--nk-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) 0.12s both;
+}
+
+@keyframes nk-preloader-window {
+  0% {
+    transform: translateY(100%);
+  }
+
+  52%,
+  64% {
+    transform: none;
+  }
+
+  100% {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes nk-preloader-still {
+  0% {
+    transform: translateY(-100%);
+  }
+
+  52%,
+  64% {
+    transform: none;
+  }
+
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes nk-preloader-field {
+  0%,
+  100% {
+    opacity: 0.16;
+  }
+
+  58% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes nk-preloader-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-preloader-field,
+  .nk-preloader-mark,
+  .nk-preloader-ink,
+  .nk-preloader-ink > span,
+  .nk-preloader-word,
+  .nk-preloader-label {
+    animation: none;
+  }
+
+  .nk-preloader-field {
+    opacity: 0.3;
+  }
+
+  .nk-preloader-scene {
+    transition: none;
+  }
+}

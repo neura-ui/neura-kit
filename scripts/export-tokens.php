@@ -30,6 +30,10 @@ if (in_array('--check', $argv, true)) {
         }
     }
 
+    if (@file_get_contents($root.'/'.TokenExporter::FONTS) !== TokenExporter::fonts()) {
+        $stale[] = basename(TokenExporter::FONTS);
+    }
+
     if ($stale) {
         fwrite(STDERR, 'Out of date: '.implode(', ', $stale)."\nRun: php scripts/export-tokens.php\n");
         exit(1);

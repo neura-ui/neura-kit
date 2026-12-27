@@ -44,3 +44,10 @@ test('demo.html loads the built script and the theme CSS next to it', () => {
     assert.equal(css, '../theme/dist/neura-kit.css');
     assert.ok(existsSync(new URL(css, ROOT)), '@neura-kit/theme is built next to it');
 });
+
+test('the scripts are ASCII: a page that does not say its encoding runs them all the same', () => {
+    const scripts = [...readdirSync(new URL('dist/', ROOT)), ...readdirSync(new URL('dist/chunks/', ROOT)).map((name) => `chunks/${name}`)].filter((name) => name.endsWith('.js'));
+
+    assert.ok(scripts.length > 2);
+    for (const name of scripts) assert.equal(/[^\x00-\x7f]/.exec(read(`dist/${name}`))?.[0], undefined, name);
+});

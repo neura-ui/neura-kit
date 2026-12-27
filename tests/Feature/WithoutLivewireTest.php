@@ -48,8 +48,9 @@ class WithoutLivewireTest extends TestCase
         $this->assertStringContainsString('neuraToast(', $html);
         $this->assertStringContainsString('x-on:dialog.window="showDialog($event.detail)"', $html);
         $this->assertStringNotContainsString('@livewire', $html);
-        // The modal, sideover and spotlight managers are Livewire components: only with Livewire.
+        // The modal, sideover, floating window and spotlight managers are Livewire components: only with Livewire.
         $this->assertSame(class_exists(\Livewire\Livewire::class), str_contains($html, 'x-data="modalManager()"'));
+        $this->assertSame(class_exists(\Livewire\Livewire::class), str_contains($html, 'data-floating-window-manager'));
     }
 
     public function test_install_deps_brings_alpine_and_its_plugins_only_without_livewire(): void

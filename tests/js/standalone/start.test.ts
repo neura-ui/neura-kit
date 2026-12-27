@@ -15,11 +15,11 @@ console.warn = (...args: unknown[]) => { warnings.push(args); };
 console.error = (...args: unknown[]) => { errors.push(args); };
 
 const dom = await import('../support/alpine-dom.ts');
-const { expectAlpine, warnIfStartedAhead } = await import('../../../resources/js/runtime/start.ts');
-const { hasAlpineStarted } = await import('../../../resources/js/runtime/alpine.ts');
+const { expectAlpine, warnIfStartedAhead } = await import('../../../packages/laravel/resources/js/runtime/start.ts');
+const { hasAlpineStarted } = await import('../../../packages/laravel/resources/js/runtime/alpine.ts');
 
 // An eager feature of the kit: it registers neuraToast on alpine:init.
-await import('../../../resources/js/features/system/toast.ts');
+await import('../../../packages/laravel/resources/js/features/system/toast.ts');
 
 expectAlpine(20);
 

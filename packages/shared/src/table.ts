@@ -1,7 +1,7 @@
 /**
  * The JSON a Laravel route or Inertia prop returns from TableData::make(...)->fromRequest(),
- * and tableQuery(), which writes the query string fromRequest() reads. The kit draws no
- * table in React or Vue yet: this is the contract for one the app draws.
+ * and tableQuery(), which writes the query string fromRequest() reads. The kit's Table draws
+ * it (./table-view.ts), and so can a table of the app's own.
  */
 
 /** The column views TableData takes (TableCell::TYPES); any other is refused on the server. */

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 /**
  * Livewire's Alpine comes with its plugins. Without Livewire, the app's Alpine has what
- * resources/js/alpine.ts registers, what `neura-kit:install-deps` installs and what the
+ * packages/laravel/resources/js/alpine.ts registers, what `neura-kit:install-deps` installs and what the
  * README's npm line lists. All three must be exactly the plugins the views use.
  */
 
@@ -31,7 +31,7 @@ function files(dir: string, extension: string): string[] {
 }
 
 function used(): Map<string, string> {
-    const sources = [...files(join(ROOT, 'resources/views'), '.blade.php'), ...files(join(ROOT, 'resources/js/features'), '.ts')];
+    const sources = [...files(join(ROOT, 'packages/laravel/resources/views'), '.blade.php'), ...files(join(ROOT, 'packages/laravel/resources/js/features'), '.ts')];
     const found = new Map<string, string>();
 
     for (const file of sources) {
@@ -51,8 +51,8 @@ test('the views use Alpine plugins, and the list is what it was checked against'
     assert.deepEqual(needed, ['anchor', 'collapse', 'focus', 'intersect', 'persist']);
 });
 
-test('resources/js/alpine.ts registers exactly those plugins', () => {
-    const source = readFileSync(join(ROOT, 'resources/js/alpine.ts'), 'utf8');
+test('packages/laravel/resources/js/alpine.ts registers exactly those plugins', () => {
+    const source = readFileSync(join(ROOT, 'packages/laravel/resources/js/alpine.ts'), 'utf8');
     const imported = [...source.matchAll(/^import \w+ from '@alpinejs\/([\w-]+)';$/gm)].map((m) => m[1]).sort();
     const registered = source.match(/Alpine\.plugin\(\[([^\]]*)\]\)/)?.[1].split(',').map((name) => name.trim()).sort();
 
@@ -61,7 +61,7 @@ test('resources/js/alpine.ts registers exactly those plugins', () => {
 });
 
 test('neura-kit:install-deps installs Alpine and those plugins', () => {
-    const source = readFileSync(join(ROOT, 'src/Console/InstallDependenciesCommand.php'), 'utf8');
+    const source = readFileSync(join(ROOT, 'packages/laravel/src/Console/InstallDependenciesCommand.php'), 'utf8');
     const list = source.match(/const ALPINE = \[([^\]]*)\]/)?.[1] ?? '';
     const packages = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
 

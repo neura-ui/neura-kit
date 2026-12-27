@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compile, findInText, replacementFor } from '../../../resources/js/features/editor/native/search.ts';
-import { changeCase } from '../../../resources/js/features/editor/native/textcase.ts';
-import { filterCommands, slashQuery } from '../../../resources/js/features/editor/native/commands.ts';
+import { compile, findInText, replacementFor } from '../../../packages/laravel/resources/js/features/editor/native/search.ts';
+import { changeCase } from '../../../packages/laravel/resources/js/features/editor/native/textcase.ts';
+import { filterCommands, slashQuery } from '../../../packages/laravel/resources/js/features/editor/native/commands.ts';
 
 /**
  * The editor's find and replace, text case and "/" menu, as plain functions.

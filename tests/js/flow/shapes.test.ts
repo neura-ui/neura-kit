@@ -17,7 +17,7 @@ import {
     tableHeight,
     tableRows,
     verticalPath,
-} from '../../../resources/js/features/flow/shapes.ts';
+} from '../../../packages/laravel/resources/js/features/flow/shapes.ts';
 
 /**
  * The flow's node shapes, card styles and n8n-like rules, kept pure so Node tests them
@@ -101,6 +101,8 @@ test('cssColor turns a design-system name into its variable and keeps anything e
     assert.equal(cssColor('violet-600'), 'var(--color-violet-600)');
     assert.equal(cssColor('#ff6d5a'), '#ff6d5a');
     assert.equal(cssColor(undefined), null);
+    for (const more of ['red;position:fixed', 'red}*{color:red', 'red/*']) assert.equal(cssColor(more), null, 'a colour, and nothing after it');
+    assert.equal(cssColor('oklch(0.7 0.1 200 / 50%)'), 'oklch(0.7 0.1 200 / 50%)');
 });
 
 test('resolveVariant accepts the styles the config adds', () => {

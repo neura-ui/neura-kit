@@ -1,0 +1,1646 @@
+/* Flow — hairline steps on a dotted canvas; color only where it says something */
+
+.flow {
+    --flow-canvas: var(--color-surface-inset);
+    --flow-dot: color-mix(in oklab, var(--color-fg) 17%, transparent);
+    --flow-card: var(--color-surface);
+    --flow-card-border: var(--color-edge);
+    --flow-muted: color-mix(in oklab, var(--color-fg-muted), var(--color-fg-secondary));
+    /* Opaque: an arrow's head and its line are of one color where they meet */
+    --flow-line: color-mix(in oklab, var(--color-fg) 36%, var(--flow-canvas));
+    --flow-line-active: color-mix(in oklab, var(--color-fg) 82%, var(--flow-canvas));
+    /* What is chosen, held or aimed at */
+    --flow-pick: var(--color-primary-600);
+    --flow-trace: var(--color-primary-600);
+    --flow-ok: var(--color-success-500);
+    --flow-err: var(--color-danger-500);
+    --flow-run: var(--color-info-500);
+    --flow-wait: var(--color-warning-500);
+    --flow-ok-text: var(--color-success-700);
+    --flow-err-text: var(--color-danger-700);
+    --flow-run-text: var(--color-info-700);
+    --flow-wait-text: var(--color-warning-700);
+    --flow-shadow: 0 1px 2px color-mix(in oklab, var(--color-fg) 6%, transparent);
+    --flow-shadow-hover: 0 1px 2px color-mix(in oklab, var(--color-fg) 6%, transparent), 0 6px 16px -6px color-mix(in oklab, var(--color-fg) 14%, transparent);
+    --flow-shadow-lift: 0 2px 4px color-mix(in oklab, var(--color-fg) 6%, transparent), 0 18px 36px -12px color-mix(in oklab, var(--color-fg) 28%, transparent);
+    --flow-node-w: 208px;
+    --flow-node-h: 64px;
+
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    touch-action: none;
+    border: 1px solid var(--flow-card-border);
+    background: var(--flow-canvas);
+    color: inherit;
+    container: flow / inline-size;
+}
+
+.dark .flow {
+    --flow-dot: color-mix(in oklab, var(--color-fg) 15%, transparent);
+    --flow-card: var(--color-surface-raised);
+    --flow-muted: color-mix(in oklab, var(--color-fg-muted) 30%, var(--color-fg-secondary));
+    --flow-line: color-mix(in oklab, var(--color-fg) 40%, var(--flow-canvas));
+    --flow-pick: var(--color-primary-400);
+    --flow-trace: var(--color-primary-300);
+    --flow-ok: var(--color-success-400);
+    --flow-err: var(--color-danger-400);
+    --flow-run: var(--color-info-400);
+    --flow-wait: var(--color-warning-400);
+    --flow-ok-text: var(--color-success-300);
+    --flow-err-text: var(--color-danger-300);
+    --flow-run-text: var(--color-info-300);
+    --flow-wait-text: var(--color-warning-300);
+    --flow-shadow: inset 0 1px 0 oklch(1 0 0 / 0.04), 0 1px 2px oklch(0 0 0 / 0.4);
+    --flow-shadow-hover: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 20px -6px oklch(0 0 0 / 0.6);
+    --flow-shadow-lift: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 4px oklch(0 0 0 / 0.4), 0 20px 40px -10px oklch(0 0 0 / 0.8);
+}
+
+.flow.is-panning .flow-canvas { cursor: grabbing; }
+.flow.is-connecting .flow-canvas { cursor: crosshair; }
+
+.flow-canvas {
+    position: absolute;
+    inset: 0;
+    outline: none;
+    cursor: grab;
+}
+
+/* Inside: the flow clips what leaves it */
+.flow-canvas:focus-visible {
+    border-radius: inherit;
+    outline: 1.5px solid var(--flow-pick);
+    outline-offset: -1.5px;
+}
+
+/* The script sizes and moves the layers: the fade that stays at the edges, then the dots or the lines. */
+.flow-canvas.dots {
+    background-color: var(--flow-canvas);
+    background-image:
+        radial-gradient(ellipse at center, transparent 62%, var(--flow-canvas) 118%),
+        radial-gradient(var(--flow-dot) 1px, transparent 1.25px);
+    background-size: auto, 18px 18px;
+}
+
+.flow-canvas.grid {
+    background-color: var(--flow-canvas);
+    background-image:
+        radial-gradient(ellipse at center, transparent 62%, var(--flow-canvas) 118%),
+        linear-gradient(color-mix(in oklab, var(--flow-dot) 45%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in oklab, var(--flow-dot) 45%, transparent) 1px, transparent 1px);
+    background-size: auto, 24px 24px, 24px 24px;
+}
+
+.flow-canvas.none { background: var(--flow-canvas); }
+
+.flow-world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    transform-origin: 0 0;
+    will-change: transform;
+}
+
+/* Edges */
+.flow-edges {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 5000px;
+    height: 5000px;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--flow-line);
+}
+
+.flow-edge {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    pointer-events: none;
+    transition: stroke 160ms var(--nk-ease-standard, ease), opacity 160ms var(--nk-ease-standard, ease);
+}
+
+.flow-arrow {
+    fill: var(--flow-line);
+    stroke: var(--flow-line);
+    stroke-width: 1;
+    stroke-linejoin: round;
+}
+
+.flow-arrow.is-on { fill: var(--flow-pick); stroke: var(--flow-pick); }
+.flow-arrow.is-success { fill: var(--flow-ok); stroke: var(--flow-ok); }
+.flow-arrow.is-error { fill: var(--flow-err); stroke: var(--flow-err); }
+
+/* The head follows its line through every state, where the browser can */
+@supports (fill: context-stroke) {
+    .flow .flow-arrow {
+        fill: context-stroke;
+        stroke: context-stroke;
+    }
+}
+
+.flow-edge-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 24;
+    pointer-events: stroke;
+    cursor: pointer;
+}
+
+.flow-edge.is-run {
+    stroke-dasharray: 5 5;
+    animation: flow-dash 0.9s linear infinite;
+}
+
+/* Sub-connections (sub-node into agent): dashed, no arrow. */
+.flow-edge.is-sub {
+    stroke-dasharray: 3 5;
+}
+
+/* Execution state of a connection. */
+.flow-edge.is-success { stroke: var(--flow-ok); }
+.flow-edge.is-error { stroke: var(--flow-err); }
+.flow-edge.is-running { stroke: var(--flow-run); }
+.flow-edge.is-waiting { stroke: var(--flow-wait); }
+
+.flow-edge-hit:hover + .flow-edge,
+.flow-edge-group:hover .flow-edge {
+    stroke: color-mix(in oklab, var(--color-fg) 56%, var(--flow-canvas));
+}
+
+.flow .flow-edge.is-on {
+    stroke: var(--flow-pick);
+    stroke-width: 2;
+}
+
+.flow-edge-label {
+    pointer-events: none;
+    transition: opacity 160ms var(--nk-ease-standard, ease);
+}
+
+/* The label is the line's: pressed, it chooses it */
+.flow-edge-label rect {
+    fill: var(--flow-card);
+    stroke: var(--flow-card-border);
+    cursor: pointer;
+    pointer-events: all;
+}
+
+.flow.is-connecting .flow-edge-label rect {
+    pointer-events: none;
+}
+
+.flow-edge-label text {
+    fill: var(--flow-muted);
+    font-size: calc(var(--text-base) * 0.65625);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+}
+
+.flow-edge-label.is-success text { fill: var(--flow-ok-text); }
+.flow-edge-label.is-error text { fill: var(--flow-err-text); }
+.flow-edge-label.is-running text { fill: var(--flow-run-text); }
+.flow-edge-label.is-waiting text { fill: var(--flow-wait-text); }
+
+/* Hover tools on a connection: insert a step, delete it. Beside the line, which stays free to press. */
+.flow-edge-tools {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms var(--nk-ease-standard, ease);
+}
+
+.flow-edge-group:hover .flow-edge-tools {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.flow.is-connecting .flow-edge-tools {
+    display: none;
+}
+
+.flow-edge-tools-way {
+    fill: transparent;
+    cursor: pointer;
+}
+
+.flow-edge-tool {
+    cursor: pointer;
+}
+
+.flow-edge-tool rect {
+    fill: var(--flow-card);
+    stroke: var(--flow-card-border);
+    transition: fill 120ms var(--nk-ease-standard, ease), stroke 120ms var(--nk-ease-standard, ease);
+}
+
+.flow-edge-tool path {
+    fill: none;
+    stroke: var(--color-fg-secondary);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.flow-edge-tool:hover rect {
+    stroke: color-mix(in oklab, var(--color-fg) 28%, var(--flow-card-border));
+}
+
+.flow-edge-tool:hover path {
+    stroke: var(--color-fg);
+}
+
+.flow-edge-tool.is-delete:hover rect {
+    fill: color-mix(in oklab, var(--flow-err) 10%, var(--flow-card));
+    stroke: color-mix(in oklab, var(--flow-err) 40%, var(--flow-card-border));
+}
+
+.flow-edge-tool.is-delete:hover path {
+    stroke: var(--flow-err-text);
+}
+
+.flow-edge-end {
+    pointer-events: auto;
+    cursor: grab;
+}
+
+.flow-edge-end:active {
+    cursor: grabbing;
+}
+
+.flow-edge-end-hit {
+    fill: transparent;
+    stroke: none;
+    pointer-events: all;
+}
+
+.flow-edge-end-dot {
+    fill: var(--flow-card);
+    stroke: var(--flow-pick);
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.flow-preview {
+    fill: none;
+    stroke: var(--flow-pick);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1 6;
+    pointer-events: none;
+}
+
+@keyframes flow-dash {
+    to { stroke-dashoffset: -20; }
+}
+
+.flow-nodes {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.flow-node {
+    /* The step's own color, kept readable on its card */
+    --flow-ink: oklch(from var(--flow-accent, var(--color-primary-600)) min(l, 0.56) c h);
+
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--flow-node-w);
+    height: var(--flow-node-h);
+    user-select: none;
+    cursor: grab;
+    touch-action: none;
+    z-index: 2;
+    transition: opacity 160ms var(--nk-ease-standard, ease);
+}
+
+.dark .flow-node {
+    --flow-ink: oklch(from var(--flow-accent, var(--color-primary-400)) max(l, 0.74) c h);
+}
+
+/* Its actions and its names stand over its neighbours */
+.flow-node:hover { z-index: 9; }
+.flow-node.is-on { z-index: 10; }
+.flow-node.is-drop { z-index: 11; }
+.flow-node.is-from { z-index: 12; }
+.flow-node:active,
+.flow-node.is-held { cursor: grabbing; z-index: 20; }
+
+.flow-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    height: 100%;
+    padding: 0 0.8rem 0 0.75rem;
+    border-radius: 0.75rem;
+    background: var(--flow-card);
+    border: 1px solid var(--flow-card-border);
+    box-shadow: var(--flow-shadow);
+    transition:
+        box-shadow 160ms var(--nk-ease-standard, ease),
+        border-color 160ms var(--nk-ease-standard, ease),
+        background-color 160ms var(--nk-ease-standard, ease);
+}
+
+.flow-node:hover .flow-card {
+    border-color: color-mix(in oklab, var(--color-fg) 18%, var(--flow-card-border));
+    box-shadow: var(--flow-shadow-hover);
+}
+
+.flow-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.55rem;
+    font-size: calc(var(--text-base) * 0.95);
+    line-height: 1;
+    color: var(--flow-ink);
+    background: color-mix(in oklab, var(--flow-accent, var(--color-primary-500)) 12%, var(--flow-card));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--flow-accent, var(--color-primary-500)) 14%, transparent);
+    pointer-events: none;
+}
+
+.flow-glyph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.flow-glyph svg {
+    width: 54%;
+    height: 54%;
+}
+
+.flow-icon img {
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
+}
+
+.flow-meta {
+    min-width: 0;
+    flex: 1;
+    text-align: start;
+    pointer-events: none;
+}
+
+.flow-title {
+    margin: 0;
+    font-size: var(--text-ui);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--color-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.flow-sub {
+    margin: 1px 0 0;
+    font-size: var(--text-xs);
+    line-height: 1.35;
+    color: var(--flow-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* What a card's run says: a dot and its word */
+.flow-badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.375rem;
+    font-size: var(--text-mini);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.45;
+    text-transform: capitalize;
+    color: var(--color-fg-secondary);
+    background: color-mix(in oklab, var(--color-fg) 6%, transparent);
+}
+
+.flow-badge[data-status]::before {
+    content: '';
+    flex: none;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--flow-state);
+}
+
+.flow-badge[data-status] {
+    color: var(--flow-state-text);
+    background: color-mix(in oklab, var(--flow-state) 12%, transparent);
+}
+
+/* The color of a run, for its mark, its word and its light */
+.flow [data-status="success"] { --flow-state: var(--flow-ok); --flow-state-text: var(--flow-ok-text); }
+.flow [data-status="error"] { --flow-state: var(--flow-err); --flow-state-text: var(--flow-err-text); }
+.flow [data-status="running"] { --flow-state: var(--flow-run); --flow-state-text: var(--flow-run-text); }
+.flow [data-status="waiting"] { --flow-state: var(--flow-wait); --flow-state-text: var(--flow-wait-text); }
+
+/*
+ * Shapes. Tiles (node, trigger, sub) show a large icon and carry their name below;
+ * agents and cards carry it inside.
+ */
+.flow-node[data-shape="node"] .flow-card,
+.flow-node[data-shape="trigger"] .flow-card,
+.flow-node[data-shape="sub"] .flow-card {
+    justify-content: center;
+    padding: 0;
+    border-radius: 1rem;
+}
+
+.flow-node[data-shape="trigger"] .flow-card {
+    border-radius: 3rem 1rem 1rem 3rem;
+}
+
+.flow-node[data-shape="sub"] .flow-card {
+    border-radius: 999px;
+}
+
+.flow-node[data-shape="node"] .flow-icon,
+.flow-node[data-shape="trigger"] .flow-icon {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.8rem;
+    font-size: calc(var(--text-base) * 1.5);
+}
+
+.flow-node[data-shape="trigger"] .flow-icon {
+    border-radius: 999px;
+}
+
+.flow-node[data-shape="sub"] .flow-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    font-size: var(--text-xl);
+}
+
+.flow-node[data-shape="agent"] .flow-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.65rem;
+    font-size: calc(var(--text-base) * 1.15);
+}
+
+.flow-node[data-shape="node"] .flow-glyph svg,
+.flow-node[data-shape="trigger"] .flow-glyph svg {
+    width: 52%;
+    height: 52%;
+}
+
+/* An agent: its name, and a foot where each of its sub-connectors says what it takes */
+.flow-node[data-shape="agent"] .flow-card {
+    padding: 0 0.85rem 1.5rem 0.75rem;
+}
+
+.flow-node[data-shape="agent"] .flow-card::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1.5rem;
+    border-top: 1px solid color-mix(in oklab, var(--color-fg) 7%, transparent);
+    border-radius: 0 0 0.7rem 0.7rem;
+    background: color-mix(in oklab, var(--color-fg) 3%, transparent);
+    pointer-events: none;
+}
+
+.flow-node[data-shape="agent"] .flow-title {
+    font-size: var(--text-sm);
+}
+
+.flow-caption {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 50%;
+    width: 10rem;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    /* Its words clear the dots behind them */
+    text-shadow: 0 0 2px var(--flow-canvas), 0 0 3px var(--flow-canvas), 0 0 4px var(--flow-canvas);
+}
+
+.flow-caption .flow-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* Where a flow starts: a bolt on the trigger's own edge (a tile), or on its icon (a card) */
+.flow-bolt {
+    position: absolute;
+    top: 50%;
+    left: -0.625rem;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--flow-card-border);
+    border-radius: 999px;
+    color: var(--color-fg-secondary);
+    background: var(--flow-card);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.flow-bolt svg {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+.flow-node[data-shape="card"] .flow-bolt {
+    top: calc(50% + 0.6rem);
+    left: 2.2rem;
+    width: 1.05rem;
+    height: 1.05rem;
+    transform: none;
+}
+
+.flow-node[data-shape="card"] .flow-bolt svg {
+    width: 0.65rem;
+    height: 0.65rem;
+}
+
+/* Sticky note: behind the steps, never connected. */
+.flow-node[data-shape="note"] {
+    z-index: 1;
+}
+
+.flow-node[data-shape="note"] .flow-card {
+    --flow-note: var(--flow-accent-note, var(--color-warning-400));
+    align-items: stretch;
+    padding: 0.8rem 0.9rem;
+    border-color: color-mix(in oklab, var(--flow-note) 34%, var(--flow-card-border));
+    background: color-mix(in oklab, var(--flow-note) 13%, var(--flow-card));
+    box-shadow: none;
+}
+
+.flow-node[data-shape="note"]:hover .flow-card {
+    border-color: color-mix(in oklab, var(--flow-note) 62%, var(--flow-card-border));
+}
+
+.flow-note {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.flow-note-title {
+    margin: 0;
+    font-size: var(--text-ui);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -0.01em;
+}
+
+.flow-note-text {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: color-mix(in oklab, var(--color-fg) 80%, transparent);
+    white-space: pre-line;
+}
+
+/*
+ * Card styles (Flow\Variant pack): elevated by default, outline, soft (tinted with the
+ * node's color) and solid (filled with it).
+ */
+.flow-node.flow-v-outline .flow-card {
+    border-color: color-mix(in oklab, var(--color-fg) 24%, var(--flow-card-border));
+    background: var(--flow-canvas);
+    box-shadow: none;
+}
+
+.flow-node.flow-v-outline:hover .flow-card {
+    border-color: color-mix(in oklab, var(--color-fg) 44%, var(--flow-card-border));
+}
+
+.flow-node.flow-v-soft .flow-card {
+    border-color: color-mix(in oklab, var(--flow-accent) 26%, var(--flow-card-border));
+    background: color-mix(in oklab, var(--flow-accent) 9%, var(--flow-card));
+    box-shadow: none;
+}
+
+.flow-node.flow-v-soft:hover .flow-card {
+    border-color: color-mix(in oklab, var(--flow-accent) 48%, var(--flow-card-border));
+}
+
+.flow-node.flow-v-soft .flow-icon {
+    background: color-mix(in oklab, var(--flow-accent) 15%, transparent);
+}
+
+.flow-node.flow-v-soft .flow-sub {
+    color: var(--color-fg-secondary);
+}
+
+/* Deep enough for what is written on it, whatever the color */
+.flow-node.flow-v-solid .flow-card {
+    border-color: transparent;
+    background: oklch(from var(--flow-accent) min(l, 0.5) c h);
+    color: var(--color-fg-on-emphasis);
+}
+
+.flow-node.flow-v-solid .flow-card :is(.flow-title, .flow-icon) {
+    color: var(--color-fg-on-emphasis);
+}
+
+.flow-node.flow-v-solid .flow-icon {
+    background: color-mix(in oklab, var(--color-fg-on-emphasis) 16%, transparent);
+    box-shadow: none;
+}
+
+.flow-node.flow-v-solid .flow-card .flow-sub {
+    color: color-mix(in oklab, var(--color-fg-on-emphasis) 88%, transparent);
+}
+
+/* A run says its state once: a mark in the corner. An error also outlines its step. */
+.flow-mark {
+    position: absolute;
+    right: 0.45rem;
+    bottom: 0.45rem;
+    z-index: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.05rem;
+    height: 1.05rem;
+    border-radius: 999px;
+    color: var(--flow-card);
+    background: var(--flow-state);
+    box-shadow: 0 0 0 2px var(--flow-card);
+    pointer-events: none;
+}
+
+.flow-mark svg {
+    display: none;
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+.flow-node[data-status] .flow-mark {
+    display: flex;
+}
+
+.flow-node[data-status="success"] .flow-mark-success,
+.flow-node[data-status="error"] .flow-mark-error,
+.flow-node[data-status="running"] .flow-mark-running,
+.flow-node[data-status="waiting"] .flow-mark-waiting {
+    display: block;
+}
+
+.flow-node[data-status="running"] .flow-mark-running {
+    animation: flow-spin 0.9s linear infinite;
+}
+
+.flow-node:is([data-shape="agent"], [data-shape="table"]) .flow-mark {
+    top: 0.85rem;
+    right: 0.85rem;
+    bottom: auto;
+}
+
+.flow-node:is([data-shape="agent"], [data-shape="table"])[data-status] .flow-meta {
+    padding-inline-end: 1.4rem;
+}
+
+.flow-node[data-shape="sub"] .flow-mark {
+    right: 0;
+    bottom: 0;
+}
+
+.flow-node[data-status="error"] .flow-card {
+    border-color: color-mix(in oklab, var(--flow-err) 55%, var(--flow-card-border));
+}
+
+.flow-node[data-status="running"] .flow-card {
+    border-color: color-mix(in oklab, var(--flow-run) 45%, var(--flow-card-border));
+}
+
+/* Deactivated: greyed out, name struck through. */
+.flow-node.is-disabled .flow-card {
+    border-style: dashed;
+    box-shadow: none;
+}
+
+.flow-node.is-disabled :is(.flow-icon, .flow-meta, .flow-rows) {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.flow-node.is-disabled .flow-caption .flow-title,
+.flow-node.is-disabled .flow-meta .flow-title {
+    text-decoration: line-through;
+    color: var(--flow-muted);
+}
+
+/* Chosen, aimed at, held: over every shape, style and state */
+.flow .flow-node.is-on .flow-card,
+.flow .flow-node.is-from .flow-card,
+.flow .flow-node.is-drop .flow-card {
+    border-color: var(--flow-pick);
+    border-style: solid;
+    box-shadow:
+        0 0 0 1px var(--flow-pick),
+        0 0 0 5px color-mix(in oklab, var(--flow-pick) 18%, transparent),
+        var(--flow-shadow-hover);
+}
+
+.flow .flow-node.is-held .flow-card {
+    box-shadow:
+        0 0 0 1px var(--flow-pick),
+        var(--flow-shadow-lift);
+}
+
+/* Hover actions above the node: run, deactivate, delete. */
+.flow-actions {
+    position: absolute;
+    bottom: calc(100% + 0.45rem);
+    left: 50%;
+    z-index: 4;
+    display: flex;
+    gap: 1px;
+    padding: 2px;
+    border-radius: 0.55rem;
+    background: var(--flow-card);
+    border: 1px solid var(--flow-card-border);
+    box-shadow: var(--flow-shadow-hover);
+    opacity: 0;
+    transform: translate(-50%, 0.2rem);
+    pointer-events: none;
+    transition:
+        opacity 140ms var(--nk-ease-standard, ease),
+        transform 140ms var(--nk-ease-standard, ease);
+}
+
+/* The way from the step to its actions: leaving it does not put them away */
+.flow-actions::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.6rem;
+}
+
+/* Clear of a sub-node's connector, on its top */
+.flow-node[data-shape="sub"] .flow-actions {
+    bottom: calc(100% + 1.1rem);
+}
+
+.flow-node[data-shape="sub"] .flow-actions::after {
+    height: 1.2rem;
+}
+
+.flow-node:hover .flow-actions,
+.flow-node:focus-within .flow-actions,
+.flow-node.is-on .flow-actions {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+.flow.is-connecting .flow-actions,
+.flow-node.is-held .flow-actions {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.flow-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.5rem;
+    border-radius: 0.4rem;
+    color: var(--color-fg-secondary);
+    cursor: pointer;
+    transition: color 120ms var(--nk-ease-standard, ease), background-color 120ms var(--nk-ease-standard, ease);
+}
+
+.flow-action:hover {
+    color: var(--color-fg);
+    background: color-mix(in oklab, var(--color-fg) 7%, transparent);
+}
+
+.flow-action:last-child:hover,
+.flow-btn.is-delete:hover {
+    color: var(--flow-err-text);
+    background: color-mix(in oklab, var(--flow-err) 12%, transparent);
+}
+
+.flow-action svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.flow-action:focus-visible,
+.flow-btn:focus-visible,
+.flow-zoom:focus-visible {
+    outline: 2px solid var(--flow-pick);
+    outline-offset: -1px;
+}
+
+@keyframes flow-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Ports: a ring on the step's edge, of the line's own color. It grows on the step under the pointer. */
+.flow-port {
+    position: absolute;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 1.5px solid var(--flow-line);
+    border-radius: 999px;
+    background: var(--flow-card);
+    color: var(--color-fg);
+    cursor: crosshair;
+    font-size: calc(var(--text-base) * 0.5625);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    opacity: 0;
+    scale: 0.75;
+    transition:
+        scale 140ms var(--nk-ease-standard, ease),
+        border-color 140ms var(--nk-ease-standard, ease),
+        background-color 140ms var(--nk-ease-standard, ease),
+        box-shadow 140ms var(--nk-ease-standard, ease),
+        opacity 140ms var(--nk-ease-standard, ease);
+}
+
+/* Larger invisible hit target for easier wiring */
+.flow-port::before {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 999px;
+}
+
+.flow-port.in {
+    left: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.flow-port.out {
+    right: -6px;
+    top: 50%;
+    opacity: 1;
+    transform: translateY(-50%);
+}
+
+.flow-node:hover .flow-port,
+.flow-node.is-on .flow-port,
+.flow.is-connecting .flow-port.in {
+    opacity: 1;
+    scale: 1;
+}
+
+.flow-node:hover .flow-port,
+.flow-node.is-on .flow-port {
+    border-color: var(--flow-line-active);
+}
+
+/* An input only takes what is dropped on it: until then what is under it (a chosen line's end) can be held */
+.flow:not(.is-connecting) .flow-port.in:not(.is-bottom) {
+    pointer-events: none;
+}
+
+/* Drawn, not written: a plus in the middle of its ring. A free connector shows it on the step under the pointer. */
+.flow-port-plus {
+    width: 6px;
+    height: 6px;
+    font-size: 0;
+    background:
+        linear-gradient(currentColor 0 0) center / 100% 1.25px no-repeat,
+        linear-gradient(currentColor 0 0) center / 1.25px 100% no-repeat;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms var(--nk-ease-standard, ease);
+}
+
+.flow-node:hover .flow-port-plus,
+.flow-node.is-on .flow-port-plus,
+.flow-port:focus-visible .flow-port-plus {
+    opacity: 1;
+}
+
+.flow .flow-port.out:hover,
+.flow .flow-port:focus-visible {
+    outline: none;
+    opacity: 1;
+    border-color: var(--flow-line-active);
+    background: var(--flow-line-active);
+    color: var(--flow-card);
+    scale: 1.35;
+}
+
+.flow .flow-port:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--flow-pick) 45%, transparent);
+}
+
+.flow-port.is-top,
+.flow-port.is-bottom {
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    border: 0;
+    background: transparent;
+    opacity: 1;
+    scale: 1;
+    transform: translateX(-50%);
+}
+
+/* A sub-node's connector on its top, an agent's sub-connectors on its bottom: diamonds. */
+.flow-port.is-top::after,
+.flow-port.is-bottom::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 2px;
+    border: 1.5px solid var(--flow-line);
+    background: var(--flow-card);
+    transform: rotate(45deg);
+    transition: border-color 140ms var(--nk-ease-standard, ease), background-color 140ms var(--nk-ease-standard, ease);
+}
+
+.flow-port.is-top {
+    top: -6px;
+    right: auto;
+}
+
+.flow-port.is-bottom {
+    top: auto;
+    bottom: -6px;
+    cursor: default;
+}
+
+/* One that has to be filled */
+.flow-port.is-bottom.is-required::after {
+    border-color: var(--flow-line-active);
+}
+
+.flow .flow-port.is-top:hover,
+.flow .flow-port.is-top:focus-visible,
+.flow .flow-port.is-bottom:focus-visible {
+    background: transparent;
+    box-shadow: none;
+}
+
+.flow-port.is-top:hover::after,
+.flow-port:is(.is-top, .is-bottom):focus-visible::after {
+    border-color: var(--flow-line-active);
+    background: var(--flow-line-active);
+}
+
+.flow-port:is(.is-top, .is-bottom):focus-visible::after {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--flow-pick) 45%, transparent);
+}
+
+.flow-port-label {
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    padding: 0 3px;
+    border-radius: 4px;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    font-size: var(--text-mini);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.35;
+    color: var(--flow-muted);
+    background: var(--flow-canvas);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms var(--nk-ease-standard, ease);
+}
+
+.flow-node:hover .flow-port-label,
+.flow-node.is-on .flow-port-label {
+    opacity: 1;
+}
+
+/* In the agent's foot, over its connector */
+.flow-port.is-bottom .flow-port-label {
+    left: 50%;
+    top: auto;
+    bottom: calc(100% - 1px);
+    max-width: 4.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--text-micro);
+    line-height: 1.5;
+    background: none;
+    opacity: 1;
+    transform: translateX(-50%);
+}
+
+/* While a connection is drawn: the inputs that wait for it, and where it comes from */
+.flow.is-connecting .flow-port.in:not(.is-bottom) {
+    border-color: var(--flow-pick);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--flow-pick) 22%, transparent);
+}
+
+.flow.is-connecting .flow-port.is-bottom::after {
+    border-color: var(--flow-pick);
+}
+
+.flow.is-connecting .flow-node.is-drop .flow-port.in:not(.is-bottom):not(.is-row) {
+    background: var(--flow-pick);
+    scale: 1.2;
+}
+
+/* Edge hit-areas must not steal drops while wiring / reconnecting */
+.flow.is-connecting .flow-edge-hit,
+.flow.is-connecting .flow-edge-end {
+    pointer-events: none;
+}
+
+.flow.is-connecting .flow-port.out {
+    pointer-events: none;
+}
+
+.flow.is-connecting .flow-node:not(.is-from) .flow-port.out {
+    opacity: 0.4;
+}
+
+.flow .flow-node.is-from .flow-port.out {
+    pointer-events: auto;
+    opacity: 1;
+    border-color: var(--flow-pick);
+    background: var(--flow-pick);
+    color: var(--flow-card);
+}
+
+.flow .flow-node.is-from .flow-port.is-top {
+    background: transparent;
+}
+
+.flow .flow-node.is-from .flow-port.is-top::after {
+    border-color: var(--flow-pick);
+    background: var(--flow-pick);
+}
+
+/* Empty / controls */
+.flow-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 1.5rem;
+    text-align: center;
+    pointer-events: none;
+}
+
+.flow-empty strong { font-size: var(--text-ui); font-weight: var(--font-weight-semibold); }
+.flow-empty span { font-size: var(--text-xs); color: var(--flow-muted); max-width: 16rem; }
+
+.flow-empty .flow-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.6rem;
+    border: 1px solid var(--flow-card-border);
+    border-radius: 0.75rem;
+    color: var(--color-fg-secondary);
+    background: var(--flow-card);
+    box-shadow: var(--flow-shadow);
+}
+
+.flow-empty-icon svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+.flow-tools {
+    position: absolute;
+    z-index: 30;
+    padding: 12px;
+    pointer-events: none;
+}
+
+.flow-tools.is-bottom { bottom: 0; }
+.flow-tools.is-top { top: 0; }
+.flow-tools.is-left { left: 0; }
+.flow-tools.is-right { right: 0; }
+
+.flow-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    padding: 3px;
+    border: 1px solid var(--flow-card-border);
+    border-radius: 0.65rem;
+    background: var(--flow-card);
+    box-shadow: var(--flow-shadow-hover);
+    pointer-events: auto;
+}
+
+.flow-btn {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--color-fg-secondary);
+    cursor: pointer;
+    transition: color 120ms var(--nk-ease-standard, ease), background-color 120ms var(--nk-ease-standard, ease);
+}
+
+.flow-btn:hover,
+button.flow-zoom:hover {
+    color: var(--color-fg);
+    background: color-mix(in oklab, var(--color-fg) 7%, transparent);
+}
+
+.flow-btn:disabled { opacity: 0.35; pointer-events: none; }
+.flow-btn svg { width: 16px; height: 16px; }
+
+.flow-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 4px;
+    background: var(--flow-card-border);
+}
+
+.flow-zoom {
+    min-width: 42px;
+    height: 28px;
+    padding: 0 4px;
+    border-radius: 0.45rem;
+    font-size: var(--text-mini);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: 28px;
+    text-align: center;
+    color: var(--color-fg-secondary);
+    transition: color 120ms var(--nk-ease-standard, ease), background-color 120ms var(--nk-ease-standard, ease);
+}
+
+button.flow-zoom {
+    cursor: pointer;
+}
+
+/* The map: the steps in their own colors, and what is in view the only lit part of it */
+.flow-map {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 30;
+    width: 128px;
+    height: 80px;
+    overflow: hidden;
+    border: 1px solid var(--flow-card-border);
+    border-radius: 0.65rem;
+    background: var(--flow-card);
+    box-shadow: var(--flow-shadow-hover);
+}
+
+/* The controls in the same corner: the map stands on them */
+.flow-tools.is-bottom.is-right:not([style*="none"]) ~ .flow-map {
+    bottom: 3.75rem;
+}
+
+.flow-map-canvas { position: relative; width: 100%; height: 100%; }
+
+.flow-map-node {
+    position: absolute;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--flow-accent, var(--color-fg)) 58%, var(--flow-card));
+}
+
+.flow-map-node.is-on {
+    background: var(--flow-pick);
+    box-shadow: 0 0 0 1.5px var(--flow-card), 0 0 0 2.5px var(--flow-pick);
+}
+
+.flow-map-view {
+    position: absolute;
+    border: 1px solid color-mix(in oklab, var(--color-fg) 34%, transparent);
+    border-radius: 4px;
+    box-shadow: 0 0 0 200px color-mix(in oklab, var(--flow-canvas) 72%, transparent);
+    pointer-events: none;
+}
+
+/* On a phone the room goes to the steps */
+@container flow (max-width: 26rem) {
+    .flow-map {
+        display: none;
+    }
+}
+
+/* Agent steps, as chips (both themes) */
+.flow-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+}
+
+.flow-step {
+    padding: 0 5px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.6;
+    color: var(--color-fg-secondary);
+    background: color-mix(in oklab, var(--color-fg) 6%, transparent);
+}
+
+/*
+ * Table: a header and its rows (columns, fields). Each row has its own connectors, so a
+ * pipeline links row to row; hovering a row lights its lineage and dims the rest.
+ */
+.flow-node[data-shape="table"] .flow-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 44px auto;
+    align-items: center;
+    align-content: start;
+    /* Rows sit right under the 44 px header: the connectors are placed by that geometry */
+    gap: 0 0.55rem;
+    padding: 0 0.75rem 0 0.5rem;
+}
+
+.flow-node[data-shape="table"] .flow-icon { grid-row: 1; grid-column: 1; }
+.flow-node[data-shape="table"] .flow-meta { grid-row: 1; grid-column: 2; }
+.flow-node[data-shape="table"] .flow-led { grid-row: 1; grid-column: 3; }
+
+.flow-node[data-shape="table"] .flow-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.45rem;
+    font-size: calc(var(--text-base) * 0.85);
+}
+
+.flow-node[data-shape="table"] .flow-sub {
+    margin-top: 0;
+    font-size: var(--text-mini);
+}
+
+/* The table's own connectors sit on its header */
+.flow-node[data-shape="table"] > .flow-port:not(.is-row):not(.is-top):not(.is-bottom) {
+    top: 23px;
+}
+
+.flow-rows {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    margin: 0 -0.75rem 0 -0.5rem;
+}
+
+.flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 28px;
+    padding: 0 0.75rem 0 0.7rem;
+    font-size: var(--text-xs);
+    box-sizing: border-box;
+    border-top: 1px solid color-mix(in oklab, var(--flow-card-border) 55%, transparent);
+    cursor: default;
+    transition: background-color 120ms var(--nk-ease-standard, ease);
+}
+
+.flow-row:first-of-type {
+    border-top-color: var(--flow-card-border);
+}
+
+.flow-row:hover {
+    background: color-mix(in oklab, var(--color-fg) 5%, transparent);
+}
+
+.flow-row-key {
+    display: flex;
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    color: var(--flow-muted);
+}
+
+.flow-row-key svg {
+    width: 100%;
+    height: 100%;
+}
+
+.flow-row.is-pk .flow-row-key {
+    color: var(--flow-wait);
+}
+
+.flow-row.is-fk .flow-row-key {
+    color: var(--flow-ink);
+}
+
+.flow-row-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.flow-row-type {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: calc(var(--text-base) * 0.625);
+    color: var(--flow-muted);
+}
+
+.flow-port.is-row {
+    width: 10px;
+    height: 10px;
+}
+
+/* A row's connectors wait for the pointer: the lines say which are taken */
+.flow-node .flow-port.is-row {
+    opacity: 0;
+}
+
+.flow-node:hover .flow-port.is-row,
+.flow-node.is-on .flow-port.is-row,
+.flow.is-connecting .flow-port.in.is-row {
+    opacity: 1;
+}
+
+.flow-port.in.is-row {
+    left: -5px;
+}
+
+.flow-port.out.is-row {
+    right: -5px;
+}
+
+.flow-row.is-traced {
+    background: color-mix(in oklab, var(--flow-trace) 13%, transparent);
+}
+
+.flow-row.is-traced .flow-row-label {
+    font-weight: var(--font-weight-semibold);
+}
+
+.flow.is-tracing .flow-node.is-dim {
+    opacity: 0.4;
+}
+
+.flow.is-tracing .flow-edge:not(.is-traced),
+.flow.is-tracing .flow-edge:not(.is-traced) ~ .flow-edge-label {
+    opacity: 0.25;
+}
+
+.flow-edge.is-traced:not(.is-success, .is-error, .is-running, .is-waiting) {
+    stroke: var(--flow-trace);
+}
+
+.flow-edge.is-traced {
+    stroke-width: 2;
+}
+
+/* The status light belongs to Signal */
+.flow-led {
+    display: none;
+}
+
+/*
+ * Signal theme (Flow\Theme pack): capsules with a status light, circuit-like traces with
+ * rounded corners, monospaced details, and data dots travelling along a running connection.
+ */
+.flow.flow-t-signal {
+    --flow-ok: var(--color-teal-500);
+    --flow-ok-text: var(--color-teal-700);
+    --flow-run: var(--color-amber-500);
+    --flow-run-text: var(--color-amber-700);
+    --flow-idle: color-mix(in oklab, var(--color-fg) 24%, transparent);
+    --flow-line: color-mix(in oklab, var(--color-fg) 28%, var(--flow-canvas));
+    --flow-trace: var(--flow-ok);
+    --flow-mono: var(--font-mono);
+}
+
+.dark .flow.flow-t-signal {
+    --flow-ok: var(--color-teal-400);
+    --flow-ok-text: var(--color-teal-300);
+    --flow-run: var(--color-amber-400);
+    --flow-run-text: var(--color-amber-300);
+}
+
+.flow-t-signal .flow-row {
+    font-family: var(--flow-mono);
+    font-size: calc(var(--text-base) * 0.6875);
+}
+
+/* Capsules: icon in a round well, name and detail inside, light on the right */
+.flow-t-signal .flow-node[data-shape="node"] .flow-card,
+.flow-t-signal .flow-node[data-shape="trigger"] .flow-card {
+    justify-content: flex-start;
+    gap: 0.6rem;
+    padding: 0 0.9rem 0 0.3125rem;
+    border-radius: 999px;
+}
+
+.flow-t-signal .flow-node[data-shape="node"] .flow-icon,
+.flow-t-signal .flow-node[data-shape="trigger"] .flow-icon,
+.flow-t-signal .flow-node[data-shape="agent"] .flow-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    font-size: calc(var(--text-base) * 0.95);
+}
+
+.flow-t-signal .flow-node[data-shape="agent"] .flow-icon {
+    border-radius: 0.6rem;
+}
+
+/* A trigger's well is filled: where the flow starts */
+.flow-t-signal .flow-node[data-shape="trigger"] .flow-icon {
+    color: var(--color-fg-on-emphasis);
+    background: oklch(from var(--flow-accent) min(l, 0.58) c h);
+    box-shadow: none;
+}
+
+.flow-t-signal .flow-node[data-shape="sub"] .flow-card {
+    background: color-mix(in oklab, var(--flow-accent, var(--color-primary-500)) 8%, var(--flow-card));
+}
+
+.flow-t-signal .flow-node[data-shape="sub"] .flow-icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: calc(var(--text-base) * 0.9);
+    background: none;
+    box-shadow: none;
+}
+
+.flow-t-signal .flow-bolt,
+.flow-t-signal .flow-badge {
+    display: none;
+}
+
+.flow-t-signal .flow-title {
+    font-size: var(--text-xs);
+}
+
+.flow-t-signal .flow-meta .flow-sub {
+    font-family: var(--flow-mono);
+    font-size: calc(var(--text-base) * 0.65625);
+}
+
+.flow-t-signal .flow-node[data-shape="agent"] .flow-card {
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.5rem 0.9rem 0 0.6rem;
+    border-radius: 1rem;
+}
+
+.flow-t-signal .flow-node[data-shape="agent"] .flow-card::after {
+    border-radius: 0 0 0.95rem 0.95rem;
+}
+
+/* Status light */
+.flow-t-signal .flow-led {
+    display: block;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--flow-idle);
+}
+
+.flow-t-signal .flow-node[data-shape="agent"] .flow-led {
+    margin-top: 0.35rem;
+}
+
+.flow-t-signal .flow-node[data-status] .flow-led {
+    background: var(--flow-state);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--flow-state) 20%, transparent);
+}
+
+.flow-t-signal .flow-node[data-status="running"] .flow-led {
+    animation: flow-led-pulse 1.2s ease-in-out infinite;
+}
+
+.flow-t-signal .flow-node[data-status="waiting"] .flow-led {
+    background: var(--flow-idle);
+}
+
+/* The light tells the state; the corner marks are classic's */
+.flow.flow-t-signal .flow-node .flow-mark {
+    display: none;
+}
+
+.flow-t-signal .flow-node[data-status] .flow-meta {
+    padding-inline-end: 0;
+}
+
+/* Sticky note: dashed outline, monospaced title */
+.flow-t-signal .flow-node[data-shape="note"] .flow-card {
+    border: 1px dashed color-mix(in oklab, var(--color-fg) 24%, transparent);
+    background: color-mix(in oklab, var(--flow-note) 6%, var(--flow-card));
+}
+
+.flow-t-signal .flow-note-title {
+    font-family: var(--flow-mono);
+    font-size: calc(var(--text-base) * 0.65625);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0;
+    color: var(--flow-muted);
+}
+
+.flow-t-signal .flow-note-title::before {
+    content: '// ';
+}
+
+/* Ports: small rings, always visible */
+.flow-t-signal .flow-port:not(.is-top):not(.is-bottom) {
+    width: 10px;
+    height: 10px;
+    opacity: 1;
+}
+
+.flow-t-signal .flow-port.in:not(.is-bottom) {
+    left: -5px;
+}
+
+.flow-t-signal .flow-port.out:not(.is-top) {
+    right: -5px;
+}
+
+.flow-t-signal .flow-port-plus {
+    display: none;
+}
+
+/* Traces: no arrowheads, state in color, data dots while running */
+.flow-t-signal .flow-edge {
+    marker-end: none;
+}
+
+.flow-t-signal .flow-edge.is-run {
+    stroke: var(--flow-ok);
+    stroke-dasharray: none;
+    animation: none;
+}
+
+.flow-t-signal .flow-edge.is-error {
+    stroke-dasharray: 4 4;
+}
+
+.flow-t-signal .flow-edge.is-running {
+    stroke: var(--flow-ok);
+}
+
+.flow-particle {
+    fill: var(--flow-ok, var(--color-primary-500));
+    pointer-events: none;
+}
+
+.flow-t-signal .flow-edge-label text {
+    font-family: var(--flow-mono);
+}
+
+@keyframes flow-led-pulse {
+    50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-edge.is-run,
+    .flow-node[data-status="running"] .flow-mark-running,
+    .flow-t-signal .flow-node[data-status="running"] .flow-led {
+        animation: none;
+    }
+
+    .flow :is(.flow-card, .flow-node, .flow-port, .flow-port-plus, .flow-port-label, .flow-actions, .flow-edge, .flow-edge-tools, .flow-edge-label) {
+        transition: none;
+    }
+}

@@ -16,7 +16,7 @@ test('features that arrive after Alpine started register at once', async () => {
     dom.start();
     await dom.settle();
 
-    const { hasAlpineStarted, onAlpineInit } = await import('../../../resources/js/runtime/alpine.ts');
+    const { hasAlpineStarted, onAlpineInit } = await import('../../../packages/laravel/resources/js/runtime/alpine.ts');
     assert.equal(hasAlpineStarted(), true);
 
     let registered = false;

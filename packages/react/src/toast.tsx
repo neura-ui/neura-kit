@@ -25,7 +25,7 @@ import { cx, useIsomorphicLayoutEffect } from './utils';
  * The queue, countdown, layout and swipe rule are the core's (createToastStack), shared with
  * the Alpine stack; the page side (shared/src/toast-view.ts) follows the Alpine adapter.
  * React renders the cards, with the markup and classes of
- * resources/views/neura/toast/item.blade.php; the view moves them.
+ * packages/laravel/resources/views/neura/toast/item.blade.php; the view moves them.
  */
 
 export type ToastType = core.ToastType;
@@ -46,7 +46,7 @@ export interface ToastApi {
     fromServer(toasts: ServerToast[] | null | undefined): void;
 }
 
-const ToastContext = createContext<ToastApi | null>(null);
+export const ToastContext = createContext<ToastApi | null>(null);
 
 /** Adds toasts to the nearest <ToastProvider>. */
 export function useToast(): ToastApi {

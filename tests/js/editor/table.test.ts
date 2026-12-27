@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { isLightFill } from '../../../packages/laravel/resources/js/features/editor/native/tables.ts';
 import {
     breaksBefore, deleteColumn, deleteRow, insertColumn, insertRow, layout, merge, rectOf, split,
     type Model,
-} from '../../../resources/js/features/editor/native/tablemodel.ts';
+} from '../../../packages/laravel/resources/js/features/editor/native/tablemodel.ts';
 
 /**
  * Tables with merged cells, as a grid of slots. Each picture below is the model laid out:
@@ -80,4 +81,9 @@ test('a table is cut across pages only between rows no merged cell spans', () =>
   assert.deepEqual(breaksBefore(model), [2, 3]);
   assert.deepEqual(breaksBefore(make([['a'], ['b'], ['c']])), [1, 2]);
   assert.deepEqual(breaksBefore(make([['a']])), []);
+});
+
+test('a fill is light when black reads better on it; seen through, it is not one', () => {
+    for (const color of ['#f4cccc', 'rgb(255, 242, 204)', 'rgba(217, 234, 211, 0.9)', '#EFEFEF']) assert.equal(isLightFill(color), true, color);
+    for (const color of ['#434343', 'rgb(103, 78, 167)', 'rgba(255, 255, 255, 0.1)', 'rgba(0, 0, 0, 0)', 'transparent', '']) assert.equal(isLightFill(color), false, color);
 });

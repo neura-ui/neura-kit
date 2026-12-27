@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validThreads } from '../../../resources/js/features/editor/native/threads.ts';
+import { validThreads } from '../../../packages/laravel/resources/js/features/editor/native/threads.ts';
 
 const thread = (overrides: Record<string, unknown> = {}) => ({
   id: 'c-abc1',
@@ -33,7 +33,7 @@ test('fields are strings of a sane length, resolved only when true', () => {
   assert.deepEqual([kept.comments[0].author, kept.comments[0].time, kept.comments[0].text.length], ['', '', 5000]);
 });
 
-import { commentRuns, mentionQuery, mentionsIn, putMention } from '../../../resources/js/features/editor/native/threads.ts';
+import { commentRuns, mentionQuery, mentionsIn, putMention } from '../../../packages/laravel/resources/js/features/editor/native/threads.ts';
 
 test('an edited comment and its mentions are kept, checked', () => {
   const [kept] = validThreads([thread({ comments: [{ author: 'A', time: 't', text: '@Léa ok', edited: '2026-11-08T11:00:00Z', mentions: [{ id: 7, name: 'Léa', email: 'lea@x.fr' }, { id: 'x' }, 'bad'] }] })]);

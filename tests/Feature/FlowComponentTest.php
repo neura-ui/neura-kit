@@ -3,6 +3,7 @@
 namespace Neura\Kit\Tests\Feature;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
 use Neura\Kit\Support\PackResolver;
 use Neura\Kit\Tests\TestCase;
 
@@ -126,6 +127,21 @@ class FlowComponentTest extends TestCase
 
         $this->assertSame('signal', $this->config(Blade::render('<x-neura::flow />'))['theme']);
         $this->assertSame('signal', PackResolver::flowTheme(null));
+    }
+
+    /**
+     * A fault of the view, not of the packages (they take the icons as they are): a node whose
+     * icon the kit does not have breaks the component that holds the flow, or the next one.
+     */
+    public function test_an_unknown_icon_breaks_the_page_after_the_flow()
+    {
+        $flow = '<x-neura::flow :nodes="[[\'id\' => \'a\', \'data\' => [\'icon\' => \'%s\']]]" />';
+        $page = fn (string $icon) => Blade::render('<x-neura::card>'.sprintf($flow, $icon).'</x-neura::card>');
+
+        $this->assertStringContainsString('data-flow-icon="bolt"', $page('bolt'));
+        $this->expectException(ViewException::class);
+        $this->expectExceptionMessage('Undefined array key 0');
+        $page('not-an-icon');
     }
 
     private function config(string $html): array

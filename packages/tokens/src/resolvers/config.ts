@@ -1,4 +1,5 @@
 import { components, globalStyle as configuredGlobalStyle } from '../generated/defaults';
+import type { MapConfig } from './map';
 import { lookup, type Value } from './php';
 
 /**
@@ -11,6 +12,8 @@ import { lookup, type Value } from './php';
 export interface NeuraKitStyleConfig {
     style?: Partial<Record<'rounded' | 'shadow' | 'color', string | null>>;
     components?: Record<string, Record<string, Value>>;
+    /** The `map` entry: its datasets (to serve them oneself), its credit, the app's own looks. */
+    map?: MapConfig;
 }
 
 /** What PackResolver::defaultGlobalStyle() falls back to. */

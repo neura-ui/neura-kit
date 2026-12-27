@@ -28,7 +28,7 @@ export interface NeuraKitContextValue {
     button: ButtonDefaults;
 }
 
-const english = i18n.createTranslator({ locale: 'en', messages: en });
+const english = /*#__PURE__*/ i18n.createTranslator({ locale: 'en', messages: en });
 
 const fallback: NeuraKitContextValue = {
     config: {},

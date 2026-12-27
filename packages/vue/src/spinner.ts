@@ -3,7 +3,7 @@ import { SPINNER_PATH, spinnerClasses } from '../../shared/src/classes';
 import { isBlank } from './utils';
 
 /**
- * resources/views/neura/spinner/index.blade.php in Vue; the classes are in
+ * packages/laravel/resources/views/neura/spinner/index.blade.php in Vue; the classes are in
  * shared/src/classes.ts. With a label (the prop or the `label` slot), the caller's
  * attributes go on the wrapper, as in the Blade view.
  */

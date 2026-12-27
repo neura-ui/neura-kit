@@ -3,9 +3,11 @@ import {
     h,
     inject,
     onBeforeUnmount,
+    onMounted,
     provide,
     ref,
     shallowRef,
+    useId,
     watch,
     watchEffect,
     type InjectionKey,
@@ -13,13 +15,16 @@ import {
     type VNodeChild,
 } from 'vue';
 import { DIALOG_TYPES, dialogInputClass, dialogManagerPanelClass, type DialogType } from '../../shared/src/classes';
+import { reveal } from '../../shared/src/dialog-focus';
+import { holdStyle } from '../../laravel/resources/js/shared/page-hold';
 import { createDialogQueue, type DialogApi as SharedDialogApi, type DialogEntry, type DialogResult } from '../../shared/src/dialog-queue';
 import { Button } from './button';
 import { OutlineIcon } from './icons';
+import { useHeldFocus } from './modal';
 import { FADE, RISE, transitionClasses, usePresence } from './presence';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
-import { canUseDOM, cx } from './utils';
+import { canUseDOM, cx, safeId } from './utils';
 
 /**
  * <neura::dialog-manager> in Vue: confirm, alert and prompt dialogs opened from code.
@@ -28,10 +33,10 @@ import { canUseDOM, cx } from './utils';
  *     const dialog = useDialog();
  *     if (await dialog.confirm({ title: 'Delete?', type: 'danger' })) …
  *
- * Same markup and classes as resources/views/neura/dialog-manager/index.blade.php; the
+ * Same markup and classes as packages/laravel/resources/views/neura/dialog-manager/index.blade.php; the
  * queue and the promises are shared/src/dialog-queue.ts, as in the React package. While an
  * `onConfirm` promise runs, the buttons wait and the confirm button spins. Unlike the
- * Blade manager, Escape cancels only the dialog in front, and the dialogs fade in and out.
+ * Blade manager, the dialogs fade in and out.
  */
 
 export type { DialogResult, DialogType };
@@ -61,7 +66,7 @@ export interface DialogOptions {
 
 export type DialogApi = SharedDialogApi<DialogOptions>;
 
-const DialogKey: InjectionKey<DialogApi> = Symbol('neura-kit-dialog');
+export const DialogKey: InjectionKey<DialogApi> = Symbol('neura-kit-dialog');
 
 export function useDialog(): DialogApi {
     const api = inject(DialogKey, null);
@@ -82,7 +87,11 @@ const DialogItem = defineComponent({
     setup(props, { emit }) {
         const kit = useNeuraKit();
         const root = ref<HTMLElement | null>(null);
+        const panel = ref<HTMLElement | null>(null);
         const presence = usePresence(() => !props.entry.closing, root, true);
+        const id = 'nk-question-' + safeId(useId());
+        useHeldFocus(() => !props.entry.closing, panel);
+        onMounted(() => reveal(root.value));
 
         watch([() => props.entry.closing, presence.mounted], ([closing, mounted]) => {
             if (closing && !mounted) emit('gone');
@@ -102,8 +111,12 @@ const DialogItem = defineComponent({
                     h(
                         'div',
                         {
+                            ref: panel,
                             role: 'alertdialog',
                             'aria-modal': 'true',
+                            'aria-labelledby': options.title ? `${id}-title` : undefined,
+                            'aria-describedby': options.message ? `${id}-message` : undefined,
+                            tabindex: -1,
                             class: cx(dialogManagerPanelClass(config, options.size), transitionClasses(stage, RISE)),
                             onClick: (event: MouseEvent) => event.stopPropagation(),
                         },
@@ -114,8 +127,8 @@ const DialogItem = defineComponent({
                                         h(OutlineIcon, { name: type.icon, class: type.color, 'data-slot': 'icon' }),
                                     ]),
                                     h('div', { class: 'flex-1 min-w-0' }, [
-                                        h('h3', { class: 'text-lg font-semibold text-fg mb-2' }, show(options.title) ?? ''),
-                                        options.message ? h('p', { class: 'text-sm text-fg-secondary mb-6' }, show(options.message)) : null,
+                                        h('h3', { id: `${id}-title`, class: 'text-lg font-heading font-semibold text-fg mb-2' }, show(options.title) ?? ''),
+                                        options.message ? h('p', { id: `${id}-message`, class: 'text-sm text-fg-secondary mb-6' }, show(options.message)) : null,
                                         options.showInput
                                             ? h('div', { class: 'mb-6' }, [
                                                   h('input', {
@@ -173,11 +186,7 @@ export const DialogProvider = defineComponent({
         // The page does not scroll under a dialog.
         watchEffect((onCleanup) => {
             if (!open() || !canUseDOM) return;
-            const before = document.body.style.overflow;
-            document.body.style.overflow = 'hidden';
-            onCleanup(() => {
-                document.body.style.overflow = before;
-            });
+            onCleanup(holdStyle(document.body, 'overflow', 'hidden').release);
         });
 
         // Escape cancels the dialog in front.

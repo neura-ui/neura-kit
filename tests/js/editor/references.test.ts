@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anchorsFor, slugify } from '../../../resources/js/features/editor/native/anchors.ts';
-import { filterPeople, initials, slashQuery } from '../../../resources/js/features/editor/native/commands.ts';
+import { anchorsFor, slugify } from '../../../packages/laravel/resources/js/features/editor/native/anchors.ts';
+import { filterPeople, initials, slashQuery } from '../../../packages/laravel/resources/js/features/editor/native/commands.ts';
 
 test('headings get readable anchors', () => {
   assert.equal(slugify('Résumé du 3ᵉ trimestre !'), 'resume-du-3e-trimestre');

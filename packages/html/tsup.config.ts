@@ -1,32 +1,82 @@
 import { defineConfig } from 'tsup';
+import { fileURLToPath } from 'node:url';
 
 /**
- * Two builds of src/index.ts, for pages without a build step:
- * - dist/neura-kit.js, an ES module that loads the heavier features (editor, file
- *   manager, flow…) from dist/chunks/ when the page's markup uses them;
- * - dist/neura-kit.global.js, one classic script with everything inside, for a page
- *   opened from file:// or a host that serves a single file.
- * `npm run build` empties dist/ first: both builds write there.
+ * Two builds for pages without a build step, each in two files: the kit, and the components
+ * a page asks for by their classes (src/components), loaded when it has one.
+ * - dist/neura-kit.js and neura-kit.components.js, ES modules that load what the page's
+ *   markup uses from dist/chunks/;
+ * - dist/neura-kit.global.js, one classic script, and neura-kit.components.global.js, every
+ *   component in one file, which only a page opened from file:// loads: served over HTTP,
+ *   the classic script takes the components from the modules.
+ * `npm run build` empties dist/ first: the builds write there.
+ *
+ * Written in ASCII: a page that does not say its encoding is read as Windows-1252, where an
+ * accented range of a regular expression is out of order and the whole script is refused.
  */
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
 const shared = {
-    entry: { 'neura-kit': 'src/index.ts' },
     target: 'es2020',
     platform: 'browser' as const,
     outDir: 'dist',
     clean: false,
     minify: true,
-    sourcemap: true,
+    // They weighed four times the scripts themselves.
+    sourcemap: false,
     loader: { '.html': 'text' as const },
+    define: {
+        'process.env.NODE_ENV': '"production"',
+        __VUE_OPTIONS_API__: 'false',
+        __VUE_PROD_DEVTOOLS__: 'false',
+        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
+    noExternal: ['vue', /^@neura-kit\//],
+};
+
+/** The packages' sources rather than their builds: the kit's own modules are then in the files once. */
+const alias = {
+    '@neura-kit/core/lang/en': at('../core/src/lang/en.ts'),
+    '@neura-kit/core': at('../core/src/index.ts'),
+    '@neura-kit/tokens': at('../tokens/src/index.ts'),
 };
 
 export default defineConfig([
     {
         ...shared,
+        entry: { 'neura-kit': 'src/index.ts', 'neura-kit.components': 'src/components/index.ts' },
         format: ['esm'],
         splitting: true,
         esbuildOptions(options) {
             options.chunkNames = 'chunks/[name]-[hash]';
+            options.charset = 'ascii';
+            options.alias = alias;
         },
     },
-    { ...shared, format: ['iife'] },
+    {
+        ...shared,
+        entry: { 'neura-kit': 'src/index.ts' },
+        format: ['iife'],
+        esbuildOptions(options) {
+            options.charset = 'ascii';
+            options.alias = alias;
+        },
+        esbuildPlugins: [
+            {
+                name: 'classic-loader',
+                setup(build) {
+                    build.onResolve({ filter: /^\.\/load$/ }, () => ({ path: at('src/components/load.global.ts') }));
+                },
+            },
+        ],
+    },
+    {
+        ...shared,
+        entry: { 'neura-kit.components': 'src/components/global.ts' },
+        format: ['iife'],
+        esbuildOptions(options) {
+            options.charset = 'ascii';
+            options.alias = alias;
+        },
+    },
 ]);

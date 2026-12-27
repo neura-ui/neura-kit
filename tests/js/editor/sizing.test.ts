@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dragColumns, dragWidth, toPercent } from '../../../resources/js/features/editor/native/sizing.ts';
+import { dragColumns, dragWidth, toPercent } from '../../../packages/laravel/resources/js/features/editor/native/sizing.ts';
 
 test('an image corner sets a width in percent of the page body', () => {
   assert.equal(dragWidth(300, 60, 600, 'right'), 60);
@@ -28,7 +28,7 @@ test('widths turn into percentages adding up to 100', () => {
   assert.deepEqual(toPercent([0, 0]), [50, 50]);
 });
 
-import { dragInsets, formatInsets, parseInsets, turnAngle, turnInsets, NO_CROP } from '../../../resources/js/features/editor/native/sizing.ts';
+import { dragInsets, formatInsets, parseInsets, turnAngle, turnInsets, NO_CROP } from '../../../packages/laravel/resources/js/features/editor/native/sizing.ts';
 
 test('a crop handle takes from its side, never past the other', () => {
   assert.deepEqual(dragInsets(NO_CROP, 'n', 0, 0.2), [0.2, 0, 0, 0]);
@@ -58,7 +58,7 @@ test('a crop is read back only when it makes sense', () => {
   assert.equal(parseInsets(null), null);
 });
 
-import { dropGap } from '../../../resources/js/features/editor/native/sizing.ts';
+import { dropGap } from '../../../packages/laravel/resources/js/features/editor/native/sizing.ts';
 
 test('a dropped image goes between the blocks nearest the pointer', () => {
   const spans = [{ top: 0, bottom: 20 }, { top: 30, bottom: 90 }, { top: 100, bottom: 120 }];
