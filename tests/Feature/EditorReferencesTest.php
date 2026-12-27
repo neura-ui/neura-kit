@@ -13,14 +13,14 @@ class EditorReferencesTest extends TestCase
 {
     public function test_people_to_mention_reach_the_script()
     {
-        $html = html_entity_decode(Blade::render(
+        $html = $this->unescapeUnicode(html_entity_decode(Blade::render(
             '<x-neura::editor :mentions="$people" mentions-url="/api/people" />',
             ['people' => [
                 ['id' => 7, 'name' => 'Zoé Martin', 'email' => 'zoe@example.com'],
                 (object) ['id' => 8, 'name' => 'Marc Akkari'],
                 ['id' => 9, 'name' => ''],
             ]]
-        ));
+        )));
 
         $this->assertStringContainsString('\\u0022id\\u0022:7,\\u0022name\\u0022:\\u0022Zoé Martin\\u0022,\\u0022email\\u0022:\\u0022zoe@example.com\\u0022', $html);
         $this->assertStringContainsString('\\u0022name\\u0022:\\u0022Marc Akkari\\u0022', $html);

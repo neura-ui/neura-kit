@@ -68,7 +68,7 @@ class EditorObjectsTest extends TestCase
     public function test_images_and_tables_speak_french()
     {
         app()->setLocale('fr');
-        $html = html_entity_decode(Blade::render('<x-neura::editor />'));
+        $html = $this->unescapeUnicode(html_entity_decode(Blade::render('<x-neura::editor />')));
 
         foreach ([
             'Fusionner les cellules', 'Annuler la fusion', 'Couleur de cellule', 'Bordures', 'Épaisse',
