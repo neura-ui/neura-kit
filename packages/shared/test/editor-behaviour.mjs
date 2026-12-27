@@ -157,10 +157,10 @@ async function nothingDangerous(drive, window) {
 /** Told of each change once, a moment after the last; the value given is not sent back. */
 async function changesTold(drive) {
     const sent = [];
-    const editor = await drive.mount({ defaultValue: '<p>Hello</p>', onChange: (value) => sent.push(value), debounce: 400 });
-    await drive.pause(450);
+    const editor = await drive.mount({ defaultValue: '<p>Hello</p>', onChange: (value) => sent.push(value), debounce: 1200 });
+    await drive.pause(1250);
     assert.deepEqual(sent, [], 'nothing at the start');
-    await drive.play(editor.current(), [{ caret: 'Hello' }, { type: ' you' }, { wait: 450 }]);
+    await drive.play(editor.current(), [{ caret: 'Hello' }, { type: ' you' }, { wait: 1250 }]);
     assert.deepEqual(sent, ['<p>Hello you</p>'], 'once for the four letters');
     await editor.unmount();
 

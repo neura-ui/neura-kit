@@ -3,11 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderToString } from 'react-dom/server';
 import { React, act, cleanup, errors, h, kit, render, teardown } from './support/dom.mjs';
+import { ignore } from '../../shared/test/dom.mjs';
 import { cornerCases } from './support/float-buttons.mjs';
 import { likeABrowser, stubMedia, stubMotion } from '../../shared/test/live.mjs';
 import { CORNER_CHECKS } from '../../shared/test/corners-behaviour.mjs';
 
 /** The float buttons and the sidebar's edge, under <StrictMode> (shared/test/corners-behaviour.mjs). */
+// React 18 says it of a page drawn as a server does while there is a window, as here. A server
+// has none, and the components then take useEffect: ssr.test.mjs holds them to say nothing there.
+ignore(/useLayoutEffect does nothing on the server/);
+
 const media = stubMedia(window);
 likeABrowser(window);
 stubMotion(window);

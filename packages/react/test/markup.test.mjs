@@ -2,6 +2,7 @@ import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { h, kit, React, render, cleanup, teardown, errors } from './support/dom.mjs';
+import { ignore } from '../../shared/test/dom.mjs';
 import { OVERLAY, bladeRoot, byName, checkSlider, compare, portals } from '../../shared/test/markup.mjs';
 import { KANBAN_OPTIONS } from '../../shared/test/kanban.mjs';
 import { COMPOSER_OPTIONS, TAGS_OPTIONS, calendarOptions, TIME_PICKER_OPTIONS, adapt, autocompleteOptions, colorPickerOptions, EMOJI_OPTIONS, phoneInputOptions, described, grow, navlistOptions, datePickerOptions, recurrenceOptions, EVENT_CALENDAR_OPTIONS } from '../../shared/test/described.mjs';
@@ -22,6 +23,10 @@ import { actionOptions } from '../../shared/test/actions.mjs';
 import { groupCases } from './support/groups.mjs';
 import { groupOptions } from '../../shared/test/groups.mjs';
 import { fieldCases, reactField } from './support/fields.mjs';
+
+// React 18 says it of a page drawn as a server does while there is a window, as here. A server
+// has none, and the components then take useEffect: ssr.test.mjs holds them to say nothing there.
+ignore(/useLayoutEffect does nothing on the server/);
 
 // The theme switcher's page, its theme not read yet: the static walk is the markup before Alpine runs.
 unreadTheme(window);
