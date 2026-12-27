@@ -12,12 +12,14 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use Inertia\Inertia;
 use InvalidArgumentException;
-use Neura\Kit\Components\Atoms\Table;
+use Livewire\LivewireManager;
 use Neura\Kit\Support\Table\Column;
 use Neura\Kit\Support\Table\TableCell;
 use Neura\Kit\Support\Table\TableData;
+use Neura\Kit\Tests\Support\PeopleTable;
 use Neura\Kit\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
 /**
  * TableData: the Livewire Table's columns and query pipeline as JSON, for React and Vue.
@@ -165,6 +167,7 @@ class TableDataTest extends TestCase
         $this->assertSame(2, $this->table(['perPage' => 'lots'])['pagination']['perPage'], 'not a number: the default');
     }
 
+    #[RequiresMethod(LivewireManager::class, 'component')]
     public function test_it_gives_the_rows_the_livewire_table_gives(): void
     {
         if (! class_exists(\Livewire\Component::class)) {
@@ -191,6 +194,7 @@ class TableDataTest extends TestCase
         }
     }
 
+    #[RequiresMethod(LivewireManager::class, 'component')]
     public function test_a_livewire_table_that_overrides_a_step_keeps_its_override(): void
     {
         if (! class_exists(\Livewire\Component::class)) {
@@ -386,18 +390,5 @@ class TableDataTest extends TestCase
         $page = $this->get('/people?sort=name&direction=desc', ['X-Inertia' => 'true'])->assertOk()->json();
 
         $this->assertSame(['Eve', 'Dee'], array_map(fn ($row) => $row['cells']['name']['text'], $page['props']['people']['rows']));
-    }
-}
-
-class PeopleTable extends Table
-{
-    protected function query(): QueryBuilder
-    {
-        return DB::table('people');
-    }
-
-    protected function columns(): array
-    {
-        return TableDataTest::columns();
     }
 }

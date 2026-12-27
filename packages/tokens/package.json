@@ -1,9 +1,26 @@
 {
     "name": "@neura-kit/tokens",
-    "version": "0.0.0",
+    "version": "4.0.0",
     "private": true,
     "description": "Neura Kit class lists, defaults and class resolvers, generated from the PHP packs. Runs in any JavaScript app; the CSS behind the classes is @neura-kit/theme.",
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/neura-ui/neura-kit.git",
+        "directory": "packages/tokens"
+    },
+    "homepage": "https://github.com/neura-ui/neura-kit/tree/main/packages/tokens#readme",
+    "bugs": {
+        "url": "https://github.com/neura-ui/neura-kit/issues"
+    },
+    "keywords": [
+        "neura-kit",
+        "design-tokens",
+        "tailwindcss"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
     "type": "module",
     "sideEffects": false,
     "files": [

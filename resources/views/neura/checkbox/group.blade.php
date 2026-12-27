@@ -15,7 +15,8 @@
 
 <div
     x-data="{
-        state: @entangle($attributes->wire('model')).live
+        {{-- wire:model inside a Livewire component binds the checked values; elsewhere the group keeps its own. --}}
+        state: @if (isset($__livewire) && filled($attributes->whereStartsWith('wire:model')->first())) @entangle($attributes->wire('model')).live @else [] @endif
     }"
     {{ $attributes->merge(['class' => is_array($classes) ? Arr::toCssClasses($classes) : $classes]) }}
     data-slot="checkbox-group"

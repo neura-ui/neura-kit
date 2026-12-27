@@ -1,9 +1,9 @@
 # Neura Kit
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.2.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0-green.svg)](CHANGELOG.md)
 
-Open-source UI component library for **Laravel**, **Livewire**, and **Alpine.js** — forms, tables, modals, toasts, dark mode, and 60+ Blade components with a consistent design system.
+Open-source UI component library for **Laravel** (Blade, Livewire, Inertia), **Alpine.js**, **React** and **Vue**: forms, tables, modals, toasts, dark mode, and over 100 Blade components with a consistent design system.
 
 | Resource | URL |
 |----------|-----|
@@ -11,7 +11,7 @@ Open-source UI component library for **Laravel**, **Livewire**, and **Alpine.js*
 | **Website** | [neuraui.dev](https://neuraui.dev/) |
 | **Changelog** | [CHANGELOG.md](CHANGELOG.md) |
 
-> **3.0** is fully open source (MIT). No license key, activation, or vendor dashboard required.
+> **4.0** makes Livewire optional and adds React and Vue packages: see [Where it runs](#where-it-runs) and [Upgrading to 4.0](#upgrading-to-40). The kit is open source (MIT): no license key, activation, or vendor dashboard.
 
 ---
 
@@ -34,9 +34,33 @@ The README covers a quick start. For installation steps, component props, layout
 
 - PHP 8.2+
 - Laravel 11, 12, or 13
-- Livewire 3 or 4
 - Tailwind CSS 4+
 - Alpine.js 3+
+- Livewire 3 or 4, only for the Livewire parts (see [Where it runs](#where-it-runs))
+
+---
+
+## Where it runs
+
+| Target | What works | Read |
+|--------|-----------|------|
+| **Blade** (Laravel, no Livewire) | Every `<neura::…>` component renders, and toasts from a controller (`NeuraToast::success()`) reach `<neura::toast>`. In the browser, the interactive components need Alpine, which Livewire starts: the kit's script does not start it without Livewire yet, so such a page is not interactive | [Quick start](#quick-start) |
+| **Livewire** | All of the above, plus the `Table` component, `ModalComponent` and `SideoverComponent` with their managers, the spotlight, chunked uploads (`WithDropzone`), `$this->toast()` and `$this->dialog()`, and the props that bind to a property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`) | [Modals (Livewire)](#modals-livewire) |
+| **Inertia** (React or Vue on Laravel) | Toasts from a controller shown by React or Vue (`neura-kit.inertia` middleware), tables as JSON (`TableData`), and the React and Vue components below | [packages/README.md](packages/README.md#from-a-laravel-server-toasts-and-tables) |
+| **React** or **Vue**, without Laravel | `Button`, `Spinner`, `Slider`, `Modal` (with its header, body and footer), `Dialog`, toasts and confirm, alert and prompt dialogs from code, the theme and the kit's strings. Same markup and classes as Blade, held to it by tests | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
+| **Plain HTML** | The compiled stylesheet (`@neura-kit/theme/neura-kit.css`) for the classes. There is no script bundle yet: the interactive components need Alpine through the Laravel Vite plugin, or React or Vue | [Theme CSS](packages/README.md#theme-css-without-laravel-neura-kittheme) |
+
+Not yet: 107 of the kit's 114 Blade components have no React or Vue version, and there is no React or Vue table component (`TableData` gives the data). An icon-only React or Vue `Button` needs an `aria-label` from the app: Blade names it after its Heroicon, but the packages take any icon.
+
+The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`) carry the kit's version and are not on npm yet.
+
+---
+
+## Upgrading to 4.0
+
+- **Using Livewire with the kit?** Require it yourself: `composer require livewire/livewire`. 4.0 no longer installs it.
+- **Reading the kit's toasts from `session('notify')`?** They are a list under `neura-kit.toasts` now: read `app(\Neura\Kit\Services\ToastService::class)->pending()`.
+- Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [changelog](CHANGELOG.md) lists every change.
 
 ---
 
@@ -45,7 +69,8 @@ The README covers a quick start. For installation steps, component props, layout
 ### 1. Install the package
 
 ```bash
-composer require neura-ui/neura-kit:^3.0
+composer require neura-ui/neura-kit:^4.0
+composer require livewire/livewire   # only for the Livewire parts
 ```
 
 ### 2. Register the Vite plugin

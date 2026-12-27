@@ -53,8 +53,8 @@ abstract class TestCase extends OrchestraTestCase
         parent::setUp();
 
         if (class_exists(\Livewire\Livewire::class)) {
-            \Livewire\Livewire::component('test-component', TestLivewireStub::class);
-            \Livewire\Livewire::component('test-livewire-component', TestLivewireStub::class);
+            \Livewire\Livewire::component('test-component', Support\TestLivewireStub::class);
+            \Livewire\Livewire::component('test-livewire-component', Support\TestLivewireStub::class);
         }
 
         $this->loadRoutesFrom();
@@ -117,13 +117,5 @@ abstract class TestCase extends OrchestraTestCase
             \Illuminate\Support\Facades\Route::post('/editor/import', \Neura\Kit\Actions\Editor\ImportDocument::class)
                 ->name('neura-kit.editor.import');
         });
-    }
-}
-
-class TestLivewireStub extends \Livewire\Component
-{
-    public function render(): string
-    {
-        return '<div>stub</div>';
     }
 }

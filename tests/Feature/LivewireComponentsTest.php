@@ -4,6 +4,8 @@ namespace Neura\Kit\Tests\Feature;
 
 use Illuminate\Support\Facades\Blade;
 use Neura\Kit\Tests\TestCase;
+use Livewire\LivewireManager;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
 class LivewireComponentsTest extends TestCase
 {
@@ -93,6 +95,7 @@ class LivewireComponentsTest extends TestCase
         $this->assertIsString($html);
     }
 
+    #[RequiresMethod(LivewireManager::class, 'component')]
     public function test_modal_manager_has_livewire_directive()
     {
         $components = [

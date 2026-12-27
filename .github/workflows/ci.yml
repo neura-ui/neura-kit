@@ -28,6 +28,11 @@ jobs:
             laravel: '13.*'
             testbench: '11.*'
             livewire: '^4.0'
+          # Livewire is optional from 4.0: the kit must boot and its suite pass without it.
+          - php: '8.4'
+            laravel: '13.*'
+            testbench: '11.*'
+            livewire: 'none'
     steps:
       - uses: actions/checkout@v5
 
@@ -41,11 +46,22 @@ jobs:
       # composer.lock is not committed, so each run resolves the matrix versions fresh.
       - name: Pin Laravel ${{ matrix.laravel }} and Livewire ${{ matrix.livewire }}
         run: |
-          composer require "livewire/livewire:${{ matrix.livewire }}" --no-interaction --no-update
+          if [ "${{ matrix.livewire }}" = "none" ]; then
+            composer remove livewire/livewire --dev --no-interaction --no-update
+          else
+            composer require "livewire/livewire:${{ matrix.livewire }}" --dev --no-interaction --no-update
+          fi
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Check that Livewire is not installed
+        if: matrix.livewire == 'none'
+        run: |
+          if composer show livewire/livewire > /dev/null 2>&1; then
+            echo "livewire/livewire is installed: something else requires it" && exit 1
+          fi
 
       - name: PHPUnit
         run: vendor/bin/phpunit

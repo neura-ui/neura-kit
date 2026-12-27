@@ -7,10 +7,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Livewire\LivewireManager;
 use Neura\Kit\Components\Atoms\Table;
 use Neura\Kit\Support\Table\Column;
+use Neura\Kit\Tests\Support\FilterableItemsTable;
 use Neura\Kit\Tests\TestCase;
+use PHPUnit\Framework\Attributes\RequiresMethod;
 
+#[RequiresMethod(LivewireManager::class, 'component')]
 class TableFilterTest extends TestCase
 {
     protected function getEnvironmentSetUp($app)
@@ -121,28 +125,5 @@ class TableFilterTest extends TestCase
         $table->filters = $filters;
 
         return $table->filtered()->orderBy('id')->get();
-    }
-}
-
-class FilterableItemsTable extends Table
-{
-    public function filtered(): QueryBuilder
-    {
-        return $this->applyFilters($this->query());
-    }
-
-    protected function query(): QueryBuilder
-    {
-        return DB::table('items');
-    }
-
-    protected function columns(): array
-    {
-        return [
-            Column::make('status', 'Status')->filterable('select', ['Active' => 'Active', 'Inactive' => 'Inactive']),
-            Column::make('is_active', 'Active')->filterable('boolean', ['1' => 'Yes, active', '0' => 'No, inactive']),
-            Column::make('city', 'City')->filterable(),
-            Column::make('created_on', 'Created')->filterable('date'),
-        ];
     }
 }

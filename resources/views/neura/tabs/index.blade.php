@@ -5,7 +5,8 @@
 
 <div
     x-data="{
-        activeTab: @if (filled($defaultTab)) @js($defaultTab) @else @entangle('activeTab').live @endif,
+        {{-- Inside a Livewire component, the tabs follow its activeTab; elsewhere they start on the first tab. --}}
+        activeTab: @if (filled($defaultTab)) @js($defaultTab) @elseif (isset($__livewire)) @entangle('activeTab').live @else null @endif,
         tabs: [],
         direction: 1,
         init() {

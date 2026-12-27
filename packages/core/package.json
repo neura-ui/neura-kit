@@ -1,9 +1,27 @@
 {
     "name": "@neura-kit/core",
-    "version": "0.0.0",
+    "version": "4.0.0",
     "private": true,
     "description": "Framework-agnostic behaviour of Neura Kit components, shared by the Alpine, React and Vue adapters, and their strings.",
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/neura-ui/neura-kit.git",
+        "directory": "packages/core"
+    },
+    "homepage": "https://github.com/neura-ui/neura-kit/tree/main/packages/core#readme",
+    "bugs": {
+        "url": "https://github.com/neura-ui/neura-kit/issues"
+    },
+    "keywords": [
+        "neura-kit",
+        "headless",
+        "ui",
+        "components"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
     "type": "module",
     "sideEffects": false,
     "files": [

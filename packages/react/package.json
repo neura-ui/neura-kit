@@ -1,9 +1,27 @@
 {
     "name": "@neura-kit/react",
-    "version": "0.0.0",
+    "version": "4.0.0",
     "private": true,
     "description": "Neura Kit components for React, without Laravel: the classes of @neura-kit/tokens, the behaviour of @neura-kit/core and the CSS of @neura-kit/theme.",
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/neura-ui/neura-kit.git",
+        "directory": "packages/react"
+    },
+    "homepage": "https://github.com/neura-ui/neura-kit/tree/main/packages/react#readme",
+    "bugs": {
+        "url": "https://github.com/neura-ui/neura-kit/issues"
+    },
+    "keywords": [
+        "neura-kit",
+        "react",
+        "components",
+        "tailwindcss"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
     "type": "module",
     "sideEffects": false,
     "files": [
@@ -27,9 +45,9 @@
         "test": "node --test \"test/**/*.test.mjs\""
     },
     "dependencies": {
-        "@neura-kit/core": "0.0.0",
-        "@neura-kit/theme": "0.0.0",
-        "@neura-kit/tokens": "0.0.0"
+        "@neura-kit/core": "4.0.0",
+        "@neura-kit/theme": "4.0.0",
+        "@neura-kit/tokens": "4.0.0"
     },
     "peerDependencies": {
         "react": "^18.2.0 || ^19.0.0",
