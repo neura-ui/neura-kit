@@ -116,7 +116,7 @@ function monthsOf(engine: CalendarEngine, settings: CalendarSettings) {
     return engine.grids().map((grid) =>
         h('div', { key: grid.key, class: CALENDAR_MONTH_CLASS }, [
             settings.dropdown ? menus(engine, settings) : h('div', { class: CALENDAR_CAPTION_CLASS, 'aria-live': 'polite' }, grid.label),
-            h('div', { role: 'grid' }, [
+            h('div', { role: 'grid', 'aria-label': grid.label }, [
                 h('div', { class: 'flex', role: 'row' }, weekDays.map((weekDay, index) => h('div', { key: index, class: settings.weekDay, role: 'columnheader' }, weekDay))),
                 daysOf(engine, settings, grid, focusable),
             ]),

@@ -1,7 +1,7 @@
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { errors, act, cleanup, h, kit, render, teardown } from './support/dom.mjs';
-import { noTransforms, stubMotion } from '../../shared/test/live.mjs';
+import { noTransforms, play, stubMotion } from '../../shared/test/live.mjs';
 import { layDays, reduceMotion } from '../../shared/test/calendars.mjs';
 import { holdClock, layMonth } from '../../shared/test/event-calendars.mjs';
 import { CHECKS, FRENCH, checkFrench } from '../../shared/test/event-calendar-behaviour.mjs';
@@ -26,6 +26,7 @@ const drive = {
             current: () => host.firstElementChild,
             update: (next) => rerender(h(kit.EventCalendar, next)),
             click: (selector) => act(async () => host.querySelector(selector).click()),
+            play: (steps) => play(host.firstElementChild, steps, { wrap: (fn) => act(fn), wait: (ms) => act(() => pause(ms)) }),
             unmount: async () => act(async () => root.unmount()),
         };
     },

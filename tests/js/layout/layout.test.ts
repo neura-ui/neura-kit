@@ -223,7 +223,7 @@ test('overlay: its fade is the x-transition of Blade’s overlay, in both layout
 /** A box laid out at `top`, `height` tall, in a scroller of `view` px showing from `scrollTop`. */
 function laidOut(sidebar: HTMLElement, { linkTop, view, scrollTop = 0, overflow = 'auto' }: { linkTop: number; view: number; scrollTop?: number; overflow?: string }) {
     const scroller = sidebar.querySelector<HTMLElement>('[data-slot=sidebar-content]')!;
-    const link = sidebar.querySelector<HTMLElement>('[data-active-link]');
+    const link = sidebar.querySelector<HTMLElement>('[data-active-link], [aria-current="page"]');
     scroller.style.overflowY = overflow;
     Object.defineProperties(scroller, { scrollHeight: { value: 2000, configurable: true }, clientHeight: { value: view, configurable: true } });
     scroller.scrollTop = scrollTop;
@@ -279,6 +279,26 @@ test('scroll to active: a link marked after mount is scrolled to once, and the w
     link.setAttribute('data-active-link', '');
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(scroller.scrollTop, 0, 'once only');
+    stop();
+    sidebar.remove();
+});
+
+test('scroll to active: a link written in plain HTML says it is the page with aria-current alone', async () => {
+    const sidebar = document.createElement('div');
+    sidebar.innerHTML = '<div data-slot="sidebar-content"><ul><li><a href="#" aria-current="page">A</a></li></ul></div>';
+    document.body.append(sidebar);
+    let scroller = laidOut(sidebar, { linkTop: 900, view: 400 });
+    assert.equal(scrollToActiveLink(sidebar), true);
+    assert.equal(scroller.scrollTop, 880);
+
+    // Marked later, by a script of the page.
+    const link = sidebar.querySelector('a')!;
+    link.removeAttribute('aria-current');
+    const stop = scrollToActiveWhenMarked(sidebar);
+    link.setAttribute('aria-current', 'page');
+    scroller = laidOut(sidebar, { linkTop: 900, view: 400 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(scroller.scrollTop, 880);
     stop();
     sidebar.remove();
 });

@@ -332,12 +332,12 @@ function rule(draw: Draw, item: RuleBuilderRule): VNode {
                   )
                 : null,
             needs && !many && config && type === 'text'
-                ? h('input', { type: 'text', class: `${s.size.control} min-w-28 ${FIELD}`, placeholder: attr(config?.placeholder || m.label('selectValue')), value: first, onInput: typed, disabled: m.isDisabled })
+                ? h('input', { type: 'text', class: `${s.size.control} min-w-28 ${FIELD}`, 'aria-label': attr(config.label), placeholder: attr(config?.placeholder || m.label('selectValue')), value: first, onInput: typed, disabled: m.isDisabled })
                 : null,
             needs && !many && config && type === 'number'
-                ? h('input', { type: 'number', step: 'any', inputmode: 'decimal', class: `${s.size.control} min-w-24 ${FIELD}`, placeholder: attr(config?.placeholder || m.label('selectValue')), value: first, onInput: typed, disabled: m.isDisabled })
+                ? h('input', { type: 'number', step: 'any', inputmode: 'decimal', class: `${s.size.control} min-w-24 ${FIELD}`, 'aria-label': attr(config.label), placeholder: attr(config?.placeholder || m.label('selectValue')), value: first, onInput: typed, disabled: m.isDisabled })
                 : null,
-            needs && config && type === 'date' ? h('input', { type: 'date', class: `${s.size.control} min-w-36 ${FIELD}`, value: first, onInput: typed, disabled: m.isDisabled }) : null,
+            needs && config && type === 'date' ? h('input', { type: 'date', class: `${s.size.control} min-w-36 ${FIELD}`, 'aria-label': attr(config.label), value: first, onInput: typed, disabled: m.isDisabled }) : null,
             many && (type === 'text' || type === 'number') ? freeList(draw, item, type === 'number', attr(config?.placeholder || m.label('addValue'))) : null,
             needs && type === 'select' && options.length < 2 ? h('span', { class: s.classes.staticValue }, chosen) : null,
             needs && type === 'select' && options.length > 1
@@ -362,6 +362,8 @@ function rule(draw: Draw, item: RuleBuilderRule): VNode {
                                   class: `${s.size.chip} inline-flex items-center justify-center rounded-md border border-dashed border-edge text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-40`,
                                   onClick: () => m.toggleOpen(multi),
                                   disabled: m.isDisabled,
+                                  'aria-label': m.label('selectValue'),
+                                  'aria-expanded': m.open === multi,
                               },
                               [icon('plus', 'size-3')],
                           ),
@@ -388,7 +390,7 @@ function chip(draw: Draw, item: RuleBuilderRule, value: unknown, label: string, 
     const { m, s } = draw;
     return h('span', { key, class: `${s.size.chip} inline-flex items-center rounded-md border border-edge/80 bg-surface text-fg` }, [
         h('span', label),
-        h('button', { type: 'button', class: 'ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40', onClick: () => m.removeMultiValue(item.id, value), disabled: m.isDisabled }, [icon('x-mark', 'size-3')]),
+        h('button', { type: 'button', class: 'ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40', onClick: () => m.removeMultiValue(item.id, value), disabled: m.isDisabled, 'aria-label': m.label('removeValue', { value: label }) }, [icon('x-mark', 'size-3')]),
     ]);
 }
 

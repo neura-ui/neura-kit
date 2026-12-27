@@ -1,5 +1,5 @@
 import { defineComponent, h, normalizeClass, type PropType, type VNode } from 'vue';
-import { BRAND_INITIAL_CLASS, BRAND_NAME_CLASS, boxClass, brandClass, brandInitial, brandLogoAlt, colAttributes, formMethod, gridClass, stackClass } from '../../shared/src/classes';
+import { BRAND_INITIAL_CLASS, BRAND_NAME_CLASS, boxClass, brandClass, brandInitial, brandLogoAlt, colAttributes, elementTag, formMethod, gridClass, gridTemplate, stackClass } from '../../shared/src/classes';
 import { cx } from '../../shared/src/utils';
 import { isBlank } from './utils';
 
@@ -14,6 +14,8 @@ const numeric = [Number, String] as PropType<number | string>;
 export const Box = defineComponent({
     name: 'NeuraBox',
     props: {
+        /** The element to draw: `ul`, `header`, `span`, `a`… A div by default. */
+        as: { type: String, default: undefined },
         padding: { type: String, default: undefined },
         variant: { type: String as PropType<'default' | 'bordered' | 'muted' | 'card'>, default: undefined },
         width: { type: String, default: undefined },
@@ -23,8 +25,8 @@ export const Box = defineComponent({
         position: { type: String, default: undefined },
         rounded: { type: String, default: undefined },
     },
-    setup(props, { slots }) {
-        return () => h('div', { class: boxClass(props), 'data-slot': 'box' }, slots.default?.());
+    setup(props, { slots, attrs }) {
+        return () => h(elementTag(props.as), { class: boxClass(props, normalizeClass(attrs.class)), 'data-slot': 'box' }, slots.default?.());
     },
 });
 
@@ -32,6 +34,8 @@ export const Box = defineComponent({
 export const Stack = defineComponent({
     name: 'NeuraStack',
     props: {
+        /** The element to draw: `ul`, `header`, `span`, `a`… A div by default. */
+        as: { type: String, default: undefined },
         align: { type: String, default: undefined },
         direction: { type: String as PropType<'vertical' | 'horizontal'>, default: undefined },
         gap: { type: String, default: undefined },
@@ -41,16 +45,20 @@ export const Stack = defineComponent({
         rounded: { type: String, default: undefined },
         display: { type: String as PropType<'flex' | 'inline-flex' | 'block' | 'grid' | 'contents'>, default: undefined },
         position: { type: String, default: undefined },
+        /** full, auto or fit. */
+        width: { type: String, default: undefined },
     },
     setup(props, { slots, attrs }) {
-        return () => h('div', { class: stackClass(props, normalizeClass(attrs.class)), 'data-slot': 'stack' }, slots.default?.());
+        return () => h(elementTag(props.as), { class: stackClass(props, normalizeClass(attrs.class)), 'data-slot': 'stack' }, slots.default?.());
     },
 });
 
-/** The view's `2xl` never reaches it (Blade reads it from the attributes it was taken out of): not offered here. */
+/** `xxl` is Blade's `2xl`. A list of tracks (`cols="200px 1fr"`, with brackets or `repeat`) goes in the style. */
 export const Grid = defineComponent({
     name: 'NeuraGrid',
     props: {
+        /** The element to draw: `ul`, `header`, `span`, `a`… A div by default. */
+        as: { type: String, default: undefined },
         cols: { type: numeric, default: undefined },
         gap: { type: String, default: undefined },
         responsive: { type: Boolean, default: true },
@@ -62,16 +70,18 @@ export const Grid = defineComponent({
         md: { type: numeric, default: undefined },
         lg: { type: numeric, default: undefined },
         xl: { type: numeric, default: undefined },
+        xxl: { type: numeric, default: undefined },
     },
-    setup(props, { slots }) {
-        return () => h('div', { class: gridClass(props), 'data-slot': 'grid' }, slots.default?.());
+    setup(props, { slots, attrs }) {
+        return () => {
+            const gridTemplateColumns = gridTemplate(props.cols, props.responsive);
+
+            return h(elementTag(props.as), { class: gridClass(props, normalizeClass(attrs.class)), style: gridTemplateColumns ? { gridTemplateColumns } : undefined, 'data-slot': 'grid' }, slots.default?.());
+        };
     },
 });
 
-/**
- * The props become data attributes and the `col-dynamic` class, as in Blade; nothing sets the
- * --col-span the kit CSS reads, there or here. Its `2xl` is not offered, as on the grid.
- */
+/** Where it sits in a `Grid`: `span`, `start`, `end`, and a span per breakpoint. `xxl` is Blade's `2xl`. */
 export const Col = defineComponent({
     name: 'NeuraCol',
     props: {
@@ -83,15 +93,16 @@ export const Col = defineComponent({
         md: { type: numeric, default: undefined },
         lg: { type: numeric, default: undefined },
         xl: { type: numeric, default: undefined },
+        xxl: { type: numeric, default: undefined },
         rowSpan: { type: numeric, default: undefined },
         rowStart: { type: numeric, default: undefined },
         rowEnd: { type: numeric, default: undefined },
     },
     setup(props, { slots }) {
         return () => {
-            const { className, data } = colAttributes(props);
+            const { className, data, style } = colAttributes(props);
 
-            return h('div', { class: className || undefined, ...data, 'data-slot': 'col' }, slots.default?.());
+            return h('div', { class: className || undefined, style, ...data, 'data-slot': 'col' }, slots.default?.());
         };
     },
 });

@@ -35,6 +35,8 @@
     $showToday = filled($showToday) && $showToday;
     $showReset = filled($showReset) && $showReset;
 
+    [$value, $minDate, $maxDate, $disabledDates, $presets] = [neura_date($value), neura_date($minDate), neura_date($maxDate), neura_date($disabledDates), neura_date($presets)];
+
     if ($range) {
         $value = $value ?? ['start' => null, 'end' => null];
     } elseif ($multiple) {
@@ -105,8 +107,8 @@
         {{-- Days only: compared as YYYY-MM-DD strings, a min of 2026-10-27T09:30 would disable the 27th itself --}}
         minDate: {{ $minDate ? json_encode($toDateStr($minDate)) : 'null' }},
         maxDate: {{ $maxDate ? json_encode($toDateStr($maxDate)) : 'null' }},
-        disabledDates: {{ json_encode($disabledDates) }},
-        disabledDaysOfWeek: {{ json_encode(array_map('intval', (array) $disabledDaysOfWeek)) }},
+        disabledDates: {{ json_encode(array_map($toDateStr, neura_list($disabledDates))) }},
+        disabledDaysOfWeek: {{ json_encode(array_map('intval', neura_list($disabledDaysOfWeek))) }},
         locale: {{ json_encode($locale) }},
         firstDayOfWeek: {{ json_encode((int) $firstDayOfWeek) }},
         monthsCount: {{ json_encode($monthsCount) }},
@@ -1110,7 +1112,7 @@
         >
             <div class="flex flex-col sm:flex-row">
                 @if ($hasPresets)
-                    <div class="mb-3 flex gap-1 overflow-x-auto border-b border-separator pb-3 sm:mb-0 sm:me-3 sm:min-w-28 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-e sm:pb-0 sm:pe-3">
+                    <div class="mb-3 flex flex-wrap gap-1 border-b border-separator pb-3 sm:mb-0 sm:me-3 sm:min-w-28 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-e sm:pb-0 sm:pe-3">
                         <template x-for="(presetValue, presetLabel) in presets" :key="presetLabel">
                             <button
                                 type="button"
@@ -1140,6 +1142,7 @@
                                 :aria-label="neura_trans('calendarPreviousMonth', null, 'Previous month')"
                                 x-on:click="previousMonth"
                                 x-bind:disabled="isDisabled || !canGoPrevious"
+                                x-bind:aria-disabled="isDisabled || !canGoPrevious ? 'true' : 'false'"
                             />
                         </div>
 
@@ -1151,6 +1154,7 @@
                                 :aria-label="neura_trans('calendarNextMonth', null, 'Next month')"
                                 x-on:click="nextMonth"
                                 x-bind:disabled="isDisabled || !canGoNext"
+                                x-bind:aria-disabled="isDisabled || !canGoNext ? 'true' : 'false'"
                             />
                         </div>
 
@@ -1210,7 +1214,7 @@
                                     ></div>
                                 @endif
 
-                                <div role="grid">
+                                <div role="grid" x-bind:aria-label="grid.label">
                                     <div class="flex" role="row">
                                         <template x-for="(weekDay, weekDayIndex) in weekDays" :key="weekDayIndex">
                                             <div
@@ -1221,8 +1225,10 @@
                                         </template>
                                     </div>
 
+                                    {{-- Drawn here in the page, the fill of the chosen days too: a Livewire render leaves it alone. --}}
                                     <div
                                         class="nk-cal-days"
+                                        wire:ignore
                                         x-on:pointermove="onDayPointer($event)"
                                         x-on:pointerleave="onDayPointerLeave($event)"
                                         x-on:pointerdown="onDayPointerDown($event)"
@@ -1294,6 +1300,7 @@
                                     class="flex-1"
                                     x-on:click="goToToday"
                                     x-bind:disabled="isDisabled"
+                                    x-bind:aria-disabled="isDisabled ? 'true' : 'false'"
                                 >
                                     {{ __('today') }}
                                 </neura::button>
@@ -1306,6 +1313,7 @@
                                     class="flex-1"
                                     x-on:click="reset"
                                     x-bind:disabled="isDisabled"
+                                    x-bind:aria-disabled="isDisabled ? 'true' : 'false'"
                                 >
                                     {{ __('reset') }}
                                 </neura::button>

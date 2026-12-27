@@ -1,4 +1,7 @@
+import { SIDEBAR_WIDTH_KEY, SidebarEdge, type SidebarEdgeOptions, type SidebarFold } from '../../laravel/resources/js/features/system/sidebar-edge';
 import { cx } from './utils';
+
+export { SidebarEdge, type SidebarEdgeOptions };
 
 /**
  * The app shell: <neura::layout> (packages/laravel/resources/views/neura/layout) and <neura::sidebar>
@@ -233,7 +236,6 @@ export const SIDEBAR_TOGGLE_MOBILE_CLASS =
     'relative inline-flex items-center justify-center size-9 rounded-lg cursor-pointer text-fg-muted hover:text-fg hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors duration-fast ease-standard';
 
 /** The toggle's name: the view writes it in English, whatever the page's language. */
-export const SIDEBAR_TOGGLE_LABEL = 'Toggle sidebar';
 
 export const SIDEBAR_SPACER_CLASS = 'flex-1 pointer-events-none';
 
@@ -284,7 +286,7 @@ export const LAYOUT_MAIN_CLASS = /*#__PURE__*/ cx(
     'min-h-0',
     'bg-surface',
     '[&>:has([data-slot=header])]:p-0',
-    '[&>:not(:has([data-slot=header]))]:p-2',
+    '[:where(&>:not(:has([data-slot=header])))]:p-2',
 );
 
 /* ---------------------------------------------------------------- the state ---- */
@@ -323,6 +325,8 @@ export interface LayoutModel {
     toggle(): void;
     /** Shuts the drawer, on a phone only. */
     closeSidebar(): void;
+    /** Whether it folds to a rail. */
+    readonly folds: boolean;
     /** Whether the sidebar folds, when the layout's `collapsable` changes. */
     setFolds(folds: boolean): void;
     updateBreakpoints(): void;
@@ -388,6 +392,9 @@ export function createLayoutModel(options: LayoutModelOptions = {}): LayoutModel
     const model: LayoutModel = {
         get state() {
             return state;
+        },
+        get folds() {
+            return folds;
         },
         subscribe(listener) {
             listeners.add(listener);
@@ -509,7 +516,7 @@ export function coarsePointer(): boolean {
 }
 
 /** What a finger presses for itself: never the sidebar's empty room. */
-const SIDEBAR_CONTROLS = 'a, button, input, select, textarea, label, summary, [role=button], [data-slot=sidebar-brand]';
+const SIDEBAR_CONTROLS = 'a, button, input, select, textarea, label, summary, [role=button], [data-slot=sidebar-brand], [data-slot=sidebar-resizer]';
 
 /**
  * A click in the sidebar (`press` in sidebar/index.blade.php):
@@ -530,7 +537,8 @@ export function sidebarClick(target: EventTarget | null, layout: LayoutModel | n
  * it is already in view. Returns whether there was a link to look at.
  */
 export function scrollToActiveLink(sidebar: Element): boolean {
-    const link = sidebar.querySelector('[data-active-link]');
+    // A link written in plain HTML says it with aria-current alone.
+    const link = sidebar.querySelector('[data-active-link]') ?? sidebar.querySelector('[aria-current="page"]');
     if (!link) return false;
 
     // The nearest box that actually scrolls: the content column, or the app's own scroller inside it.
@@ -559,7 +567,42 @@ export function scrollToActiveWhenMarked(sidebar: Element): () => void {
     const observer = new MutationObserver(() => {
         if (scrollToActiveLink(sidebar)) observer.disconnect();
     });
-    observer.observe(sidebar, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-active-link'] });
+    observer.observe(sidebar, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-active-link', 'aria-current'] });
 
     return () => observer.disconnect();
+}
+
+/* ------------------------------------------------- a sidebar that is resized ---- */
+
+/** The handle's limits, as sidebar/resizer.blade.php reads them: 256 wide, from 200 to 420. */
+export function sidebarEdge(width: number | string | null | undefined, min: number | string | null | undefined, max: number | string | null | undefined): SidebarEdgeOptions {
+    const whole = (value: number | string | null | undefined, otherwise: number) => {
+        const number = Number.parseInt(String(value ?? otherwise), 10);
+
+        return Number.isNaN(number) ? otherwise : number;
+    };
+    const least = Math.max(64, whole(min, 200));
+    const most = Math.max(least, whole(max, 420));
+
+    return { width: Math.min(most, Math.max(least, whole(width, 256))), min: least, max: most };
+}
+
+/** What a sidebar's handle folds: the layout it is in, if any. */
+export const sidebarFold = (model: LayoutModel | null): SidebarFold | null => model && { folds: model.folds, folded: model.state.collapsedSidebar, toggle: () => model.toggle() };
+
+/**
+ * The script Blade writes beside the handle, for a page read from a server: the width the visitor
+ * chose is there from the first paint. Word for word.
+ */
+export function sidebarWidthScript({ width, min, max }: SidebarEdgeOptions): string {
+    return [
+        '',
+        '    // Before the first paint: the page does not move when its scripts come.',
+        '    (function () {',
+        '        var kept = NaN;',
+        `        try { kept = parseFloat(localStorage.getItem('${SIDEBAR_WIDTH_KEY}')); } catch (e) {}`,
+        `        document.documentElement.style.setProperty('--nk-sidebar-size', Math.min(${max}, Math.max(${min}, isNaN(kept) ? ${width} : kept)) + 'px');`,
+        '    })();',
+        '',
+    ].join('\n');
 }

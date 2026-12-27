@@ -1,4 +1,5 @@
 import { onAlpineInit } from '../../runtime/alpine';
+import { onFormReset } from '../../shared/form-reset';
 import { prefersReducedMotion } from '../../shared/motion-tokens';
 
 /**
@@ -25,6 +26,8 @@ interface NumberFieldConfig {
     limitHint?: boolean;
     decimals?: number | null;
     wireProperty?: string | null;
+    /** wire:model.live: each change sends a request. Not said (a view published before it): it does too. */
+    wireLive?: boolean;
     fieldId?: string;
     hintId?: string;
     descriptionId?: string | null;
@@ -196,6 +199,8 @@ if (typeof window !== 'undefined') {
             limitHint: config.limitHint !== false,
             decimals: config.decimals === null || config.decimals === undefined ? null as number | null : Number(config.decimals),
             wireProperty: config.wireProperty || null,
+            wireLive: config.wireLive ?? true,
+            wireUnsent: false,
             fieldId: config.fieldId || '',
             hintId: config.hintId || '',
             descriptionId: config.descriptionId || null,
@@ -209,6 +214,7 @@ if (typeof window !== 'undefined') {
             pendingEdge: null as 'min' | 'max' | null,
             hintTimer: 0,
             holdTimer: 0,
+            stopReset: null as (() => void) | null,
             repeatTimer: 0,
 
             init() {
@@ -219,6 +225,15 @@ if (typeof window !== 'undefined') {
                         if (!Number.isNaN(next)) this.value = this.clamp(next);
                     }
                 }
+
+                // Its form set back: the value it began with, or the app's, in the field and in what is posted.
+                const first = this.value;
+                this.stopReset = onFormReset(() => this.$root, () => {
+                    this.editing = false;
+                    this.draft = '';
+                    if (!this.wireProperty && !this.$root._x_model) this.value = first;
+                    (this.$refs.input as HTMLInputElement).value = this.displayDigits();
+                });
 
                 this.$watch('value', (next: number, prev: number) => {
                     if (!this.booted) return;
@@ -250,6 +265,7 @@ if (typeof window !== 'undefined') {
             },
 
             destroy() {
+                this.stopReset?.();
                 this.release();
                 window.clearTimeout(this.hintTimer);
                 const root = this.$refs.reels as HTMLElement | undefined;
@@ -330,10 +346,13 @@ if (typeof window !== 'undefined') {
                 this.$root.classList.add('is-ready');
             },
 
-            pushWire() {
+            /** left: the field is left, what .blur, .change and .lazy wait for. */
+            pushWire(left = false) {
                 if (!this.booted || !this.wireProperty || !this.$wire) return;
-                if (this.$wire.get(this.wireProperty) === this.value) return;
-                this.$wire.set(this.wireProperty, this.value);
+                const late = left && this.wireUnsent;
+                if (this.$wire.get(this.wireProperty) === this.value && !late) return;
+                this.wireUnsent = !this.wireLive && !late;
+                this.$wire.set(this.wireProperty, this.value, !this.wireUnsent);
             },
 
             announce(edge: 'min' | 'max' | null) {

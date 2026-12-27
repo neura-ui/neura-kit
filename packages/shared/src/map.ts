@@ -1,5 +1,6 @@
 import { componentDefault, mapCredit, mapDataset, mapDivisionLevels, mapStyleName, mapStyles, roundedClass, shadowClass, type MapDivisionLevel, type NeuraKitStyleConfig } from '@neura-kit/tokens';
 import { NativeMap, type Levels, type MapDetail as NativeDetail, type MapDivisions, type MapMarker, type MapStyle } from '../../laravel/resources/js/features/data/map/NativeMap';
+import { territoriesOf, type Territory } from '../../laravel/resources/js/features/data/map/territories';
 import { sameData } from './same-data';
 import { cx, phpFloat, phpTruthy } from './utils';
 
@@ -10,17 +11,6 @@ import { cx, phpFloat, phpTruthy } from './utils';
  * file, in the viewport the view leaves empty. Here is what stands around it: what the view works
  * out in PHP (mapSettings(), mapData()), and what its Alpine adapter does (createMap()): the data
  * handed over and handed again when it changes, the look, the state, the events.
- *
- * Departures from Blade, each a fault of the view, its adapter or its script:
- * - Enter and Space on a marker or a city do what a click does (Blade's are buttons only a
- *   pointer can press);
- * - only the data that changed is handed over: other values leave the open popup and the markers
- *   (one may hold the focus) as they are;
- * - a value, a colour or a detail of null is none (Blade reads 0, and stops on the other two), as
- *   is a marker with no position (Blade puts it at 0, 0);
- * - the app's style is added to the view's height (Blade writes the attribute twice: the height is
- *   dropped);
- * - a map taken away asks for nothing more and says nothing more.
  */
 
 export type { MapDivisionLevel, MapMarker };
@@ -33,6 +23,13 @@ export type MapSource = string | MapGeoData;
 export type MapDetail = string | readonly string[] | { title?: string; lines?: readonly string[] };
 /** A figure by code or name; null, none. */
 export type MapValues = Readonly<Record<string, number | string | null | undefined>>;
+
+/** A far part of a country, by its name and the box it lies in: west, south, east, north. */
+export interface MapTerritory {
+    name?: string;
+    /** A west greater than its east crosses the antimeridian. */
+    box: readonly [number, number, number, number];
+}
 
 export interface MapSettingsProps {
     /** Latitude, longitude. */
@@ -57,6 +54,12 @@ export interface MapSettingsProps {
     cities?: MapSource | boolean | null;
     /** Split `country` into the zones of its cities. */
     zones?: boolean;
+    /**
+     * The far parts of `country` (Réunion, Hawaii, the Canary Islands…) beside it, each in a frame
+     * at its own scale, with a button to put them back: true, `apart` to start with them at their
+     * own place, or a list of your own.
+     */
+    territories?: boolean | 'apart' | (string & {}) | readonly MapTerritory[] | null;
     /** The shape properties that join it to its value, in order of preference. */
     valueKey?: string | readonly string[] | null;
     /** The shape properties that name it, in order of preference. */
@@ -146,6 +149,24 @@ const words = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1 $2').split
 const studly = (name: string) => name.split(/[\s_-]+/).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('');
 const headline = (name: string) => words(name).map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
 
+const numeric = (value: unknown) => (typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)));
+
+/** The view's $territoryConfig: null for a map that brings none near, a null list for those the kit knows. */
+function territoryConfig(territories: MapSettingsProps['territories'], country: string | null): { near: boolean; list: Territory[] | null } | null {
+    if (!country || !phpTruthy(territories)) return null;
+    if (!Array.isArray(territories)) return { near: territories !== 'apart', list: null };
+
+    const list = (territories as readonly (MapTerritory | null)[])
+        .filter((territory): territory is MapTerritory => Array.isArray(territory?.box) && territory.box.filter(numeric).length === 4)
+        .map(({ name, box }) => ({ name: name ?? '', box: box.map(phpFloat) as Territory['box'] }));
+
+    return list.length > 0 ? { near: true, list } : null;
+}
+
+/** The far territories a map may bring near: those of the list, or those known of the country. */
+const territoriesIn = ({ territories, country }: { territories?: { list: Territory[] | null } | null; country: string | null }): Territory[] =>
+    territories ? territories.list ?? territoriesOf(country) : [];
+
 export interface MapContext {
     config: NeuraKitStyleConfig;
     locale: string;
@@ -186,6 +207,7 @@ export function mapSettings(props: MapSettingsProps, { config, locale, t }: MapC
     const language = tag.split('-')[0].toUpperCase();
     const center = props.center ?? [20, 0];
     const height = props.height ?? '420px';
+    const territories = territoryConfig(props.territories, country);
     const boundaries = String(divisions ?? '').startsWith('adm') || String(drillDown ?? '').startsWith('adm');
 
     return {
@@ -199,6 +221,8 @@ export function mapSettings(props: MapSettingsProps, { config, locale, t }: MapC
         zoomOut: t('zoomOut'),
         controls: props.controls ?? true,
         drills: drillDown !== null,
+        territories: territories !== null,
+        territoriesLabel: t('mapTerritories'),
         stylesLabel: t('mapStyle'),
         offered: offered.length > 1 ? offered.map((name) => ({ name, label: t(`mapStyle${studly(name)}`, {}, headline(name)) })) : [],
         engine: {
@@ -225,6 +249,8 @@ export function mapSettings(props: MapSettingsProps, { config, locale, t }: MapC
             locale: tag,
             noData: t('noData'),
             credit: land || lakes ? mapCredit(boundaries, config) : null,
+            ...(territories ? { territories } : {}),
+            ...(country && present(props.maxZoom) ? { zoomLimit: true } : {}),
         },
     };
 }
@@ -273,6 +299,8 @@ export interface MapEvents {
     undrill: Record<string, never>;
     /** A visitor chose another look. */
     style: { style: string };
+    /** The country's far territories were brought beside it, or put back at their own place. */
+    territories: { near: boolean };
 }
 export interface MapView {
     lat: number;
@@ -285,7 +313,7 @@ export interface MapDrilled {
 }
 export type MapEventName = keyof MapEvents;
 /** The events by name: the DOM's are `map-` and the name, bubbling from the root as Blade's do. */
-export const MAP_EVENTS = ['busy', 'error', 'move', 'click', 'marker-click', 'city-click', 'feature-click', 'division-click', 'drill', 'undrill', 'style'] as const satisfies readonly MapEventName[];
+export const MAP_EVENTS = ['busy', 'error', 'move', 'click', 'marker-click', 'city-click', 'feature-click', 'division-click', 'drill', 'undrill', 'style', 'territories'] as const satisfies readonly MapEventName[];
 
 /** The state of the view's Alpine component. */
 export interface MapState {
@@ -294,6 +322,17 @@ export interface MapState {
     failed: boolean;
     /** The division opened by a click, while its own divisions are shown. */
     drilled: MapDrilled | null;
+    /** The country has far territories to bring near… */
+    distant: boolean;
+    /** …and they are. */
+    near: boolean;
+}
+
+/** The state a map starts in: the server's too. */
+export function mapState(engine: MapEngineConfig): MapState {
+    const distant = territoriesIn(engine).length > 0;
+
+    return { style: engine.style, loading: false, failed: false, drilled: null, distant, near: distant && engine.territories?.near === true };
 }
 
 /** What an app can ask of a map: what a Blade page reads and calls on it. */
@@ -308,6 +347,8 @@ export interface MapHandle extends Readonly<MapState> {
     back(): void;
     /** Another of the looks offered. */
     useStyle(name: string): void;
+    /** The far territories beside the country, or at their own place: the other way round without a word. */
+    toggleTerritories(near?: boolean): void;
 }
 
 /** What the adapter needs of the class beyond its public methods: see press(), hush() and configure(). */
@@ -318,6 +359,8 @@ interface MapInternals {
     setCities(): void;
     /** The map has yet to be framed on data still on its way. */
     fitWhenReady: boolean;
+    /** The view fit() left: a country is framed again as its room changes until the visitor moves the map. */
+    framed: string;
 }
 
 export interface MapHost {
@@ -329,17 +372,19 @@ export interface MapHost {
 export function createMap(viewport: HTMLElement, settings: { engine: MapEngineConfig; data: MapData }, host: MapHost) {
     let config = settings.engine;
     let data = settings.data;
-    let state: MapState = { style: config.style, loading: false, failed: false, drilled: null };
+    let state = mapState(config);
     let map: NativeMap | null = null;
     /** Which of the maps drawn here is speaking: one replaced, or taken away, is not heard. */
     let turn = 0;
+    /** The app moves its own territories: it is not told so. */
+    let quiet = false;
 
     const set = (next: Partial<MapState>) => {
         state = { ...state, ...next };
         host.changed(state);
     };
 
-    const start = (from?: MapView) => {
+    const start = (from?: MapView, framed = '') => {
         const mine = ++turn;
         const made = new NativeMap(
             viewport,
@@ -348,6 +393,7 @@ export function createMap(viewport: HTMLElement, settings: { engine: MapEngineCo
                 zoom: from ? from.zoom : config.zoom,
                 minZoom: config.minZoom,
                 maxZoom: config.maxZoom,
+                zoomLimit: Boolean(config.zoomLimit),
                 style: config.styles[state.style],
                 land: config.land,
                 lakes: config.lakes,
@@ -364,6 +410,7 @@ export function createMap(viewport: HTMLElement, settings: { engine: MapEngineCo
                 locale: config.locale,
                 noData: config.noData,
                 credit: config.credit,
+                territories: config.territories ? { near: state.near, list: territoriesIn(config) } : null,
             },
             (event, detail) => {
                 if (mine !== turn) return;
@@ -371,6 +418,10 @@ export function createMap(viewport: HTMLElement, settings: { engine: MapEngineCo
                 else if (event === 'error') set({ failed: true });
                 else if (event === 'drill') set({ drilled: { key: String(detail.key), name: (detail.name as string | null) ?? null } });
                 else if (event === 'undrill') set({ drilled: null });
+                else if (event === 'territories') {
+                    set({ near: Boolean(detail.near) });
+                    if (quiet) return;
+                }
                 host.emit(event as MapEventName, detail as never);
             },
         );
@@ -382,8 +433,9 @@ export function createMap(viewport: HTMLElement, settings: { engine: MapEngineCo
         made.setSelected(data.selected);
         made.setMarkers(data.markers);
 
-        // A focused country is framed on its mainland once its shape has loaded.
+        // A focused country is framed, with the islands close to it, once its shape has loaded.
         if (!from && (config.fit || config.country)) made.fit();
+        else if (from) (made as unknown as MapInternals).framed = framed;
     };
 
     const stop = () => {
@@ -422,6 +474,7 @@ export function createMap(viewport: HTMLElement, settings: { engine: MapEngineCo
             map?.setStyle(config.styles[name]);
             host.emit('style', { style: name });
         },
+        toggleTerritories: (near?: boolean) => map?.setTerritories(near ?? !state.near),
         /**
          * New props. Other data is handed over, each kind for itself, another look painted; anything
          * else is another map, from where the visitor had taken this one if it still shows the same place.
@@ -432,24 +485,37 @@ export function createMap(viewport: HTMLElement, settings: { engine: MapEngineCo
             config = next.engine;
             data = next.data;
 
-            const { style, styles, ...rest } = next.engine;
-            const { style: styleBefore, styles: stylesBefore, ...restBefore } = before;
+            const { style, styles, territories, ...rest } = next.engine;
+            const { style: styleBefore, styles: stylesBefore, territories: territoriesBefore, ...restBefore } = before;
             const look = style !== styleBefore || !Object.prototype.hasOwnProperty.call(styles, state.style) ? style : state.style;
             const repaint = look !== state.style || !sameData(styles[look], stylesBefore[state.style]);
 
-            if (!map || !sameData(rest, restBefore)) {
+            // The same territories stay where the visitor put them, until the app says otherwise.
+            const parts = (one: MapEngineConfig) => [one.country, one.territories ? { list: one.territories.list } : null];
+            const same = sameData(parts(config), parts(before));
+            const fresh = mapState(config);
+            const near = same && territories?.near === territoriesBefore?.near ? state.near : fresh.near;
+
+            if (!map || !same || !sameData(rest, restBefore)) {
                 const place = (one: MapEngineConfig) => [one.center, one.zoom, one.country, one.fit, one.divisions];
-                const settled = map && !state.drilled && !(map as unknown as MapInternals).fitWhenReady;
+                const last = map as unknown as MapInternals | null;
+                const settled = map && !state.drilled && !last?.fitWhenReady && same && near === state.near;
                 const from = map && settled && sameData(place(config), place(before)) ? map.view() : undefined;
+                const framed = last?.framed;
                 stop();
-                set({ style: look, loading: false, failed: false, drilled: null });
-                start(from);
+                set({ ...fresh, style: look, near });
+                start(from, framed);
                 return;
             }
 
             if (repaint) {
                 if (look !== state.style) set({ style: look });
                 map.setStyle(styles[look]);
+            }
+            if (near !== state.near) {
+                quiet = true;
+                map.setTerritories(near);
+                quiet = false;
             }
             if (!sameData(old.values, data.values)) map.setValues(data.values);
             if (!sameData(old.cityValues, data.cityValues)) map.setCityValues(data.cityValues);

@@ -14,6 +14,10 @@ import * as blocks from '../native/blocks';
 import * as images from '../native/images';
 import * as tables from '../native/tables';
 import * as chips from '../native/chips';
+import { autolink, autotext } from '../native/autotext';
+import { drawEquation, EQUATION_PARTS, makeEquation, paintEquation } from '../native/equation';
+import { templateHtml, type TemplateId } from '../native/templates';
+import type { Templates } from '../../gallery/gallery';
 import * as contents from '../native/contents';
 import * as footnotes from '../native/footnotes';
 import * as review from '../native/review';
@@ -23,11 +27,13 @@ import { authorColor, dayGroups, planSnapshot, type VersionMeta } from '../nativ
 import { dragColumns, dragInsets, dragWidth, NO_CROP, turnAngle, turnInsets, type CropHandle, type Insets } from '../native/sizing';
 import { blocksInRange, closestBlock } from '../native/dom';
 import { FORMAT_MARKS } from '../native/suggestions';
-import { assignIds, currentRange, restore as restoreSelection, save as saveSelection } from '../native/selection';
-import { breakParagraph, handleDrop, handleKeydown, handlePaste, insertFragment, insertLineBreak, type InputContext } from '../native/input';
+import { foldTools, menuEntries, type MenuEntry } from '../native/chrome';
+import { assignIds, blockTexts, changedAt, currentRange, restore as restoreSelection, restorePlace, save as saveSelection, savePlace, type Place } from '../native/selection';
+import { breakParagraph, bringInside, deleteSelection, handleDrop, handleKeydown, handlePaste, insertFragment, insertLineBreak, isWholeDocument, selectDocument, spansBlocks, type InputContext } from '../native/input';
 import { CHARACTERS, findCharacters, GROUPS, type CharacterEntry, type CharacterGroup } from '../native/characters';
 import { joinDictation, parseDictation } from '../native/dictation';
 import { History } from '../native/history';
+import { wholeBlocks } from '../native/parts';
 import { commentRuns, mentionQuery, mentionsIn, putMention, type CommentMention, type ReviewComment } from '../native/threads';
 import {
   DEFAULT_MARGINS,
@@ -47,11 +53,12 @@ import {
 } from '../native/marks';
 import { blockId, setCaret } from '../native/selection';
 import { compile, replacementFor } from '../native/search';
+import { countDocument } from '../native/count';
 import { clearMatches, findRanges, paintMatches, rangeIn, runOf, wordAt } from '../native/find';
 import { COMMANDS, filterCommands, filterPeople, fold, initials, slashQuery, type Person } from '../native/commands';
 import { applyCase } from '../native/casing';
 import type { CaseMode } from '../native/textcase';
-import { isSafeUrl, sanitizeHtml, sanitizeRegion } from '../native/sanitize';
+import { isSafeUrl, sanitizeHtml, sanitizeRegion, textToFragment } from '../native/sanitize';
 import { fromValue, toHtml, toJson, type JsonDoc } from '../native/serialize';
 import {
   FONT_FAMILIES,
@@ -88,6 +95,8 @@ export interface NativeEditorConfig {
   differentFirstPage?: boolean;
   /** Text columns on each page, 1 to 3. */
   columns?: number;
+  /** Put right what is typed: quotes, dashes, arrows, fractions, addresses. */
+  autotext?: boolean;
   exportUrl?: string | null;
   importUrl?: string | null;
   exportFormats?: string[];
@@ -96,6 +105,8 @@ export interface NativeEditorConfig {
   locale?: string;
   /** Words the script shows: style names, "/" commands, find results… (EN / FR from Blade). */
   phrases?: Phrases;
+  /** Which ready-made documents are offered: all, none, some by their id, the app's own (`value`: HTML). */
+  templates?: Templates;
   /** People "@" offers, and an endpoint to search more (`?q=`, JSON list). */
   mentions?: Person[];
   mentionsUrl?: string | null;
@@ -135,6 +146,11 @@ interface Phrases {
   marks?: Record<string, string>;
   aligns?: Record<string, string>;
   groups?: Record<string, string>;
+  /** What a choice chip says, by value, and the words of the ready-made blocks. */
+  choices?: Record<string, string>;
+  blocks?: Record<string, string>;
+  /** The ready-made documents: their title, and what can be done with one. */
+  gallery?: Record<string, string>;
   [key: string]: unknown;
 }
 
@@ -215,9 +231,16 @@ export const nativeEditor = (config: NativeEditorConfig) => {
   let cropFrom: Insets = NO_CROP;
   let cropUrl: string | null = null;
   let imageNoticeTimer: number | undefined;
+  let noticeTimer: number | undefined;
   // The table of contents and the chip picked by a click.
   let pickedToc: HTMLElement | null = null;
   let pickedChip: HTMLElement | null = null;
+  // The equation the dialog writes: one in the text, or a new one where the caret was.
+  let pickedEquation: HTMLElement | null = null;
+  let equationCaret: ReturnType<typeof saveSelection> = null;
+  // The ready-made documents are open, or on their way.
+  let galleryOpen = false;
+  let gallery: { close(): void } | null = null;
   // "@": people found by the search endpoint for the current query.
   let remotePeople: Person[] = [];
   let remoteAbort: AbortController | null = null;
@@ -253,6 +276,29 @@ export const nativeEditor = (config: NativeEditorConfig) => {
    * split twice and every paste inserted twice.
    */
   let booted = false;
+  // `$dispatch` from the editor's own element: a handler's sends from its button, which may have left the page by then.
+  let tell: (name: string, detail?: unknown) => void = () => {};
+  // What is listened to on the page, for `destroy()` to take off.
+  const detachPage: Array<() => void> = [];
+  const listenPage = (target: Window | Document, type: string, listener: () => void) => {
+    target.addEventListener(type, listener);
+    detachPage.push(() => target.removeEventListener(type, listener));
+  };
+
+  /**
+   * The selection, for what is shown of it. A toolbar and its menus ask for it a few hundred times
+   * at once, and each reading lays the page out when something was written since the last: read
+   * once for all that is asked in the same go.
+   */
+  let shown: { editor: HTMLElement; tick: number; range: Range | null } | null = null;
+  const shownRange = (editor: HTMLElement, tick: number): Range | null => {
+    if (shown?.editor !== editor || shown.tick !== tick) {
+      shown = { editor, tick, range: currentRange(editor) };
+      queueMicrotask(() => (shown = null));
+    }
+
+    return shown.range;
+  };
 
   /**
    * Run a mutation without the observer reacting to it.
@@ -375,8 +421,31 @@ export const nativeEditor = (config: NativeEditorConfig) => {
 
     // A picked chip: its card.
     chipOpen: false,
-    chipCard: { kind: 'person', label: '', email: '', initials: '', date: '', long: '' },
+    chipCard: { kind: 'person', label: '', email: '', initials: '', date: '', long: '', href: '', list: '', value: '' },
     chipBox: { left: 0, top: 0 },
+
+    // An equation being written.
+    equationOpen: false,
+    equationSource: '',
+    equationBlock: false,
+    /** Its buttons, drawn once the dialog has opened. */
+    equationParts: [] as typeof EQUATION_PARTS,
+
+    // The menus, searched.
+    menuSearchOpen: false,
+    menuSearchQuery: '',
+    menuSearchIndex: 0,
+    menuSearchAll: [] as MenuEntry[],
+
+    // What shows around the pages.
+    toolsFolded: false,
+    toolsOpen: false,
+    hasRuler: false,
+    rulerShown: true,
+    /** What the browser would not do, said for a few seconds. */
+    notice: '',
+    /** Whether quotes curl, dashes join and addresses become links as they are typed. */
+    autotextOn: config.autotext ?? true,
 
     // A picked table of contents: its toolbar.
     tocOpen: false,
@@ -445,6 +514,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     async init() {
       if (booted) return;
       booted = true;
+      tell = this.$dispatch;
 
       await this.$nextTick();
 
@@ -471,8 +541,10 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         footnotes.layoutPage(page, body, this.noteMode, say('noteHint', 'Footnote'));
 
       flow.applyGeometry();
+      this.tick += 1;
       flow.load(this.readValue(this.state));
       tables.paintTables(root);
+      tables.paintFills(root);
       this.decorateFigures();
       // A table of contents loaded from JSON arrives empty.
       if (this.prepare()) withoutObserver(() => flow?.reflow());
@@ -501,12 +573,14 @@ export const nativeEditor = (config: NativeEditorConfig) => {
             : String(next ?? '');
         if (current === incoming) return;
         withoutObserver(() => {
+          const place = savePlace(root!);
           flow?.load(this.readValue(next));
+          restorePlace(root!, place);
           this.afterChange('command');
         });
       });
 
-      window.addEventListener('livewire:navigating', this.destroy.bind(this));
+      listenPage(window, 'livewire:navigating', () => this.destroy());
       void this.startHistory();
     },
 
@@ -536,9 +610,9 @@ export const nativeEditor = (config: NativeEditorConfig) => {
 
         if (picked && this.imageKey(event)) return;
         if (pickedToc && this.tocKey(event)) return;
-        if (this.chipOpen && event.key === 'Escape') {
+        if (this.chipOpen && (event.key === 'Escape' || this.chipCard.kind === 'link')) {
           this.closeChip();
-          return;
+          if (event.key === 'Escape') return;
         }
         if (this.cellCount > 1 && this.cellKey(event)) return;
         if (this.slashOpen && this.slashKey(event)) return;
@@ -546,6 +620,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
           this.stopPainter();
           return;
         }
+        if (event.key === 'Enter' && !event.shiftKey) this.linkTyped();
         if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) this.maybeOpenSlash('/');
         // "@" may need AltGr (Ctrl+Alt), so modifiers do not rule it out.
         if (event.key === '@') this.maybeOpenSlash('@');
@@ -576,6 +651,13 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         });
       });
 
+      // A link shows where it goes; the caret still lands in it.
+      root.addEventListener('click', (event: MouseEvent) => {
+        const link = (event.target as HTMLElement | null)?.closest?.('[data-nk-content] a[href]') as HTMLElement | null;
+        if (!link || link.closest('nav[data-toc]') || this.hfMode || this.noteMode || !(window.getSelection()?.isCollapsed ?? true)) return;
+        this.openChip(link);
+      });
+
       // Images are picked whole; cells are picked by dragging across them;
       // a column border is dragged to resize.
       root.addEventListener('mousedown', (event: MouseEvent) => this.pointerDown(event));
@@ -591,8 +673,53 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         if (this.painterOn) setTimeout(() => this.applyPainter(), 0);
       });
 
+      // The browser's own "Select all" (its menu, a phone's) is told by a selection that starts on the
+      // editor itself with no button down. Between two regions that cannot be edited it would end as a
+      // caret outside the document: the document is what is meant.
+      root.addEventListener('selectstart', (event: Event) => {
+        if (event.target !== root || pressing || this.hfMode || this.noteMode) return;
+        event.preventDefault();
+        selectDocument(root!);
+      });
+      let pressing = false;
+      root.addEventListener('pointerdown', () => (pressing = true));
+      for (const over of ['pointerup', 'pointercancel']) {
+        listenPage(window, over, () => {
+          if (!pressing) return;
+          pressing = false;
+          setTimeout(() => root && syncToolbar(), 0);
+        });
+      }
+
+      // Typed, cut or deleted over several blocks: the browser would take pages, cells and what is
+      // between them. It is taken out here, and the text goes where it was.
+      root.addEventListener('beforeinput', (event: InputEvent) => {
+        const type = event.inputType;
+        const typed = type === 'insertText' || type === 'insertReplacementText';
+        if (!typed && !['insertParagraph', 'insertLineBreak'].includes(type) && (!type.startsWith('delete') || type === 'deleteByDrag')) return;
+        const range = this.blocksPicked();
+        if (!range || this.suggestingNow()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const text = typed ? (event.data ?? event.dataTransfer?.getData('text/plain') ?? '') : '';
+        // One step to undo with what is typed.
+        history?.breakCoalescing();
+        withoutObserver(() => {
+          const caret = deleteSelection(this.context(), range);
+          if (type === 'insertParagraph') breakParagraph(root!, caret);
+          if (type === 'insertLineBreak') insertLineBreak(caret);
+          this.afterChange('typing');
+        });
+        if (text) document.execCommand('insertText', false, text);
+      });
+      root.addEventListener('compositionstart', () => {
+        const range = this.suggestingNow() && root ? currentRange(root) : this.blocksPicked();
+        if (range && !range.collapsed) withoutObserver(() => deleteSelection(this.context(), range));
+      });
+
       // Suggesting: what the browser is about to type or delete becomes a suggestion.
       root.addEventListener('beforeinput', (event: InputEvent) => this.suggestInput(event));
+      root.addEventListener('input', (event: Event) => this.correctTyped(event as InputEvent));
       // What is dropped is cleaned, but for a move inside the document: it was already, and the
       // browser keeps its look and makes it one step to undo. A move is told by the text taken
       // out of here just before, in the same turn, which a drag from elsewhere never does.
@@ -615,9 +742,9 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       root.addEventListener('cut', (event: ClipboardEvent) => {
         if (this.editMode !== 'suggesting' || !root || this.noteMode || this.hfMode) return;
         const range = currentRange(root);
-        if (!range || range.collapsed || closestBlock(range.startContainer, root) !== closestBlock(range.endContainer, root)) return;
+        if (!range || range.collapsed) return;
         event.preventDefault();
-        event.clipboardData?.setData('text/plain', range.toString());
+        event.clipboardData?.setData('text/plain', window.getSelection()!.toString());
         withoutObserver(() => {
           review.suggestDeletion(root!, range.cloneRange(), this.authorName(), 'backward');
           this.afterChange('command');
@@ -694,9 +821,12 @@ export const nativeEditor = (config: NativeEditorConfig) => {
           event.preventDefault();
           void this.openHistory();
         } else if (mod && event.altKey && event.shiftKey && ['z', 'x', 'c'].includes(key)) {
-          // Google Docs' keys for Editing, Suggesting and Viewing.
+          // The usual keys for Editing, Suggesting and Viewing.
           event.preventDefault();
           this.setEditMode(key === 'z' ? 'editing' : key === 'x' ? 'suggesting' : 'viewing');
+        } else if (event.altKey && !mod && (event.key === '/' || event.key === '\u00f7')) {
+          event.preventDefault();
+          this.openMenuSearch();
         } else if (mod && !event.altKey && event.key === '/') {
           // "/" may need Shift (AZERTY), so it is not ruled out.
           event.preventDefault();
@@ -799,6 +929,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       this.$watch('zoom', () => picked && this.$nextTick(() => this.placeImage()));
 
       this.fitZoom();
+      this.watchTools();
 
       // Panels tied to the text follow it as the pages scroll; the right-click
       // menu closes, as a context menu does.
@@ -811,6 +942,8 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       }, { passive: true });
 
       const syncToolbar = () => {
+        const range = root && this.editable && !pressing && !this.hfMode && !this.noteMode ? currentRange(root) : null;
+        if (range) bringInside(root!, range);
         this.syncReview();
         // The caret moving elsewhere in the pages lets go of the picked image;
         // focus going to its alt-text field does not.
@@ -828,7 +961,9 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     _detachSelection: null as null | (() => void),
 
     destroy() {
-      if (snapshotTimer) clearTimeout(snapshotTimer);
+      detachPage.splice(0).forEach((detach) => detach());
+      // Leaving the page keeps the newest version, as `pagehide` does.
+      if (snapshotTimer) void this.snapshot();
       observer?.disconnect();
       observer = null;
       resizeObserver?.disconnect();
@@ -840,6 +975,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       this._detachSelection = null;
       this.initialized = false;
       booted = false;
+      gallery?.close();
     },
 
     /** Context handed to the input layer so it can call back in. */
@@ -873,7 +1009,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       });
 
       const html = this.snapshotHtml();
-      history?.record({ html, selection: saveSelection(root) }, kind);
+      history?.record({ html, selection: savePlace(root) }, kind);
 
       this.isSyncing = true;
       pushState?.(this.serialize());
@@ -884,6 +1020,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       this.pageCount = flow?.pageCount ?? 1;
       this.activePage = flow?.currentPage() ?? 1;
       tables.paintTables(root);
+      tables.paintFills(root);
       this.decorateFigures();
       this.refreshStats();
       this.watchImages();
@@ -964,21 +1101,9 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     refreshStats() {
       if (!root) return;
 
-      // Only the page bodies count. Reading the whole root would fold in
-      // the page footers and any other chrome, so an empty document would
-      // report a word count.
-      const text = Array.from(root.querySelectorAll<HTMLElement>('[data-nk-content]'))
-        .map((body) => body.textContent ?? '')
-        .join('\n');
-
-      // A table header repeated at the top of a page is counted once.
-      const repeated = Array.from(root.querySelectorAll<HTMLElement>('[data-nk-content] [data-nk-repeat]'))
-        .map((row) => row.textContent ?? '')
-        .join('\n');
-      const count = (value: string) => value.trim().split(/\s+/).filter(Boolean).length;
-
-      this.characters = text.replace(/\u200B/g, '').length - repeated.replace(/\u200B/g, '').length;
-      this.words = count(text) - count(repeated);
+      const { words, characters } = countDocument(root);
+      this.characters = characters;
+      this.words = words;
       this.outline = this.buildOutline();
 
       // Drives the CSS placeholder — an "empty" document is `<p><br></p>`,
@@ -1016,8 +1141,11 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         // node — every command after that would then find no range and do
         // nothing. The logical snapshot survives because the replacement
         // carries the same block id.
+        const placed = currentRange(root!);
+        if (placed) bringInside(root!, placed);
         const before = saveSelection(root!);
-        const range = currentRange(root!);
+        const found = currentRange(root!);
+        const range = found && wholeBlocks(root!, found);
         if (!range) {
           // No caret in the editor — put one at the top so the click still works.
           const first = root!.querySelector<HTMLElement>('[data-nk-content] > *');
@@ -1073,9 +1201,10 @@ export const nativeEditor = (config: NativeEditorConfig) => {
 
     // ---- history ---------------------------------------------------
     undo() {
+      const undone = history?.current.selection ?? null;
       const entry = history?.undo();
       if (!entry || !root) return;
-      this.applySnapshot(entry.html, entry.selection);
+      this.applySnapshot(entry.html, undone, true);
     },
 
     redo() {
@@ -1084,8 +1213,13 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       this.applySnapshot(entry.html, entry.selection);
     },
 
-    applySnapshot(html: string, selection: ReturnType<typeof saveSelection>) {
+    /**
+     * Put a document back as it was written out. The caret goes to `place`; undoing, only when the text
+     * is the same and just its look changed: otherwise it goes to where the text did.
+     */
+    applySnapshot(html: string, place: Place | null, undoing = false) {
       if (!root || !flow) return;
+      const before = undoing || !place ? blockTexts(root) : [];
 
       this.deselectImage();
       this.deselectToc();
@@ -1096,10 +1230,12 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         this.threads = review.takeThreads(fragment);
         flow!.load(fragment);
         tables.paintTables(root!);
+        tables.paintFills(root!);
         this.decorateFigures();
         if (this.prepare()) flow!.reflow();
         contents.paintTocPages(root!);
-        restoreSelection(root!, selection);
+        const changed = undoing || !place ? changedAt(before, blockTexts(root!)) : null;
+        restorePlace(root!, changed ?? place);
       });
 
       this.isSyncing = true;
@@ -1124,21 +1260,21 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     isActive(mark: MarkName, value?: string): boolean {
       this.tick;
       if (!root) return false;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return range ? hasMark(root, range, mark, value) : false;
     },
 
     activeMarkList(): MarkName[] {
       this.tick;
       if (!root) return [];
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return range ? Array.from(activeMarks(root, range)) : [];
     },
 
     currentStyle(): BlockName {
       this.tick;
       if (!root) return 'paragraph';
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return (range && blocks.currentBlockName(root, range)) || 'paragraph';
     },
 
@@ -1150,28 +1286,28 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     currentAlign(): Alignment {
       this.tick;
       if (!root) return 'left';
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return range ? blocks.currentAlignment(root, range) : 'left';
     },
 
     currentSpacing(): number {
       this.tick;
       if (!root) return 1.15;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return range ? blocks.currentLineSpacing(root, range) : 1.15;
     },
 
     currentFont(): string {
       this.tick;
       if (!root) return '';
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return (range && markValue(root, range, 'fontFamily')) || FONT_FAMILIES[0].value;
     },
 
     currentFontSize(): number {
       this.tick;
       if (!root) return 11;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       const value = range && markValue(root, range, 'fontSize');
       return value ? Math.round(parseFloat(value) / (4 / 3)) : 11;
     },
@@ -1179,14 +1315,14 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     isList(kind: 'ul' | 'ol'): boolean {
       this.tick;
       if (!root) return false;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return range ? blocks.inList(root, range, kind) : false;
     },
 
     isChecklist(): boolean {
       this.tick;
       if (!root) return false;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       return range ? blocks.inChecklist(root, range) : false;
     },
 
@@ -1208,7 +1344,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       this.run((editor, range) => {
         const apply = () => toggleMark(editor, range, mark, value);
         if (this.suggestingNow() && !range.collapsed && FORMAT_MARKS.includes(mark)) {
-          review.suggestFormat(editor, range, mark, Boolean(MARKS[mark].style), apply, this.authorName());
+          review.suggestFormat(editor, range, mark, Boolean(MARKS[mark].style ?? MARKS[mark].value), apply, this.authorName());
         } else {
           apply();
         }
@@ -1257,6 +1393,16 @@ export const nativeEditor = (config: NativeEditorConfig) => {
 
     setSpacing(spacing: number) {
       this.styleCommand((editor, range) => blocks.setLineSpacing(editor, range, spacing));
+    },
+
+    toggleRoom(side: 'before' | 'after') {
+      this.styleCommand((editor, range) => blocks.toggleRoom(editor, range, side));
+    },
+
+    hasRoom(side: 'before' | 'after'): boolean {
+      this.tick;
+      const range = root && shownRange(root, this.tick);
+      return range ? blocks.currentRoom(root!, range, side) : false;
     },
 
     toggleBulletList() {
@@ -1324,19 +1470,13 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     // ---- word count --------------------------------------------------
     openWordCount() {
       if (!root) return;
-      const text = Array.from(root.querySelectorAll<HTMLElement>('[data-nk-content]'))
-        .map((body) => body.textContent ?? '')
-        .join('\n')
-        .replace(/\u200B/g, '');
       const selection = window.getSelection();
       const range = currentRange(root);
       const picked = range && !range.collapsed ? (selection?.toString() ?? '') : '';
       const count = (value: string) => value.trim().split(/\s+/).filter(Boolean).length;
       this.wordStats = {
         pages: flow?.pageCount ?? 1,
-        words: count(text),
-        characters: text.length,
-        charactersNoSpaces: text.replace(/\s/g, '').length,
+        ...countDocument(root),
         selectionWords: count(picked),
         selectionCharacters: picked.length,
         hasSelection: picked.length > 0,
@@ -1736,14 +1876,18 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     openChip(chip: HTMLElement) {
       const info = chips.readChip(chip);
       const date = info.kind === 'date' ? chips.fromIso(info.date) : null;
+      const href = chip.tagName === 'A' ? (chip.getAttribute('href') ?? '') : '';
       pickedChip = chip;
       this.chipCard = {
-        kind: info.kind,
+        kind: href ? 'link' : info.kind,
         label: info.label,
         email: info.email,
         initials: initials(info.label),
         date: info.date,
         long: date ? this.formatDate(date, 'full') : '',
+        href,
+        list: info.list,
+        value: info.value,
       };
       this.chipOpen = true;
       this.$nextTick(() => this.placeChip());
@@ -1780,10 +1924,64 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       this.openChip(chip);
     },
 
+    // ---- choices, and links' cards -----------------------------------
+    /** What a list offers, as its chips say it. */
+    choicesOf(list: string): Array<{ value: string; label: string }> {
+      const values: readonly string[] = chips.CHOICES[list as chips.ChoiceList] ?? [];
+      return values.map((value) => ({ value, label: phrases.choices?.[value] ?? value }));
+    },
+
+    insertChoice(list: chips.ChoiceList = 'project') {
+      const [first] = this.choicesOf(list);
+      this.run((_editor, range) => chips.insertChip(range, chips.choiceChip(document, list, first.value, first.label)));
+    },
+
+    setChipChoice(value: string) {
+      const chip = pickedChip;
+      const choice = this.choicesOf(this.chipCard.list).find((one) => one.value === value);
+      if (!chip || !choice || !this.editable) return;
+      this.closeChip();
+      withoutObserver(() => {
+        chip.setAttribute('data-value', choice.value);
+        chip.textContent = choice.label;
+        this.afterChange('command');
+      });
+    },
+
+    async copyLink() {
+      try {
+        await navigator.clipboard.writeText(this.chipCard.href);
+      } catch {
+        // A browser that keeps its clipboard: the address stays there to be read.
+        return;
+      }
+      this.closeChip();
+    },
+
+    /** Change the picked link's address: the whole link is taken, so that the dialog writes over it. */
+    editPickedLink() {
+      const link = pickedChip;
+      this.closeChip();
+      if (!link || !root || !this.editable) return;
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      this.openLinkDialog();
+    },
+
     removeChip() {
       const chip = pickedChip;
       if (!chip || !root || !this.editable) return;
       this.closeChip();
+      if (chip.tagName === 'A') {
+        withoutObserver(() => {
+          blocks.unwrap(chip);
+          this.afterChange('command');
+        });
+        return;
+      }
       withoutObserver(() => {
         // The space the chip brought goes with it.
         const next = chip.nextSibling;
@@ -1792,6 +1990,310 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         chip.remove();
         if (block && !(block.textContent ?? '').length && !block.querySelector('br, img')) block.appendChild(document.createElement('br'));
         this.afterChange('command');
+      });
+    },
+
+    // ---- equations --------------------------------------------------
+    /** Write a new equation where the caret is, or the one picked. */
+    openEquation(equation: HTMLElement | null = null) {
+      if (!root || !this.editable) return;
+      pickedEquation = equation;
+      equationCaret = saveSelection(root);
+      this.equationSource = equation?.getAttribute('data-math') ?? '';
+      this.equationBlock = equation?.hasAttribute('data-math-block') ?? false;
+      this.equationParts = EQUATION_PARTS;
+      this.equationOpen = true;
+      this.$nextTick(() => {
+        for (const button of Array.from(root!.closest('.nk-native')?.querySelectorAll<HTMLElement>('[data-equation-part]') ?? [])) {
+          const part = EQUATION_PARTS.find((one) => one.id === button.dataset.equationPart);
+          if (part && !button.firstElementChild) button.append(drawEquation(document, part.show));
+        }
+        this.drawEquation();
+        (this.$refs.equationSource as HTMLTextAreaElement | undefined)?.focus();
+      });
+    },
+
+    /** Show the equation as it is being written. */
+    drawEquation() {
+      this.$refs.equationPreview?.replaceChildren(drawEquation(document, this.equationSource, true));
+    },
+
+    /** Put a part in at the caret, which goes where its first sign is wanted. */
+    insertEquationPart(insert: string) {
+      const field = this.$refs.equationSource as HTMLTextAreaElement | undefined;
+      if (!field) return;
+      const [start, end] = [field.selectionStart ?? this.equationSource.length, field.selectionEnd ?? this.equationSource.length];
+      const written = this.equationSource;
+      const hole = insert.indexOf('|');
+      const part = insert.replace('|', written.slice(start, end));
+      this.equationSource = written.slice(0, start) + part + written.slice(end);
+      this.$nextTick(() => {
+        field.focus();
+        const at = start + (hole < 0 ? part.length : hole + (end - start));
+        field.setSelectionRange(at, at);
+        this.drawEquation();
+      });
+    },
+
+    closeEquation() {
+      this.equationOpen = false;
+      pickedEquation = null;
+    },
+
+    /** Keep the equation as written; one left empty goes. */
+    applyEquation() {
+      const source = this.equationSource.trim();
+      const written = pickedEquation;
+      this.closeEquation();
+      if (!root) return;
+      if (written) {
+        withoutObserver(() => {
+          written.setAttribute('data-math', source);
+          written.toggleAttribute('data-math-block', this.equationBlock);
+          paintEquation(written);
+          this.afterChange('command');
+        });
+        return;
+      }
+      if (!source) return;
+      restoreSelection(root, equationCaret);
+      this.run((_editor, range) => chips.insertChip(range, makeEquation(document, source, this.equationBlock)));
+    },
+
+    // ---- ready-made blocks ------------------------------------------
+    insertTemplate(id: TemplateId) {
+      const now = new Date();
+      this.insertHtml(templateHtml(id, { say: (key, fallback) => phrases.blocks?.[key] ?? fallback, choice: (value) => phrases.choices?.[value] ?? value, today: { iso: chips.isoDate(now), label: this.formatDate(now) } }));
+      this.focus();
+    },
+
+    /** Whether there are ready-made documents to offer. */
+    get hasTemplates(): boolean {
+      const { templates } = config;
+      return this.editable && this.editMode !== 'viewing' && templates !== false && !(Array.isArray(templates) && !templates.length);
+    },
+
+    /** The ready-made documents, over the page: put in where the caret was, or in place of everything. */
+    async openTemplates() {
+      if (!root || !this.hasTemplates || galleryOpen) return;
+      galleryOpen = true;
+      const caret = saveSelection(root);
+      const [{ chosen, Gallery }, { documents }] = await Promise.all([import('../../gallery/gallery'), import('../../gallery/documents')]);
+      const ready = chosen(config.templates, documents(config.locale || document.documentElement.lang || 'en'));
+      if (!root?.isConnected || !booted || !ready.length) {
+        galleryOpen = false;
+        return;
+      }
+      const words = phrases.gallery ?? {};
+      const html = (id: string) => String(ready.find((one) => one.id === id)?.value ?? '');
+      const insert = ({ id }: { id: string }) => this.insertHtml(html(id));
+      // One step: undoing gives back what was there.
+      const replace = ({ id }: { id: string }) => {
+        withoutObserver(() => this.afterChange('command'));
+        this.applySnapshot(html(id), null);
+        // The caret was in what is gone.
+        root!.focus({ preventScroll: true });
+        const first = root!.querySelector<HTMLElement>('[data-nk-content] > *');
+        if (first) setCaret(root!, first);
+        withoutObserver(() => this.afterChange('command'));
+      };
+      const suggesting = this.editMode === 'suggesting';
+      const blank = Array.from(root.querySelectorAll('[data-nk-content]')).every((body) => !body.textContent?.replace(/\u200b/g, '').trim() && !body.querySelector('img, table, hr, [data-chip], [data-math]'));
+      gallery = new Gallery({
+        host: (document.fullscreenElement as HTMLElement | null) ?? document.body,
+        title: words.title ?? 'Templates', close: words.close ?? 'Close', size: { width: 794, height: 1123 }, card: 760,
+        templates: ready.map(({ value, ...one }) => ({ ...one, pages: () => {
+          const body = document.createElement('div');
+          body.className = 'nk-page-body';
+          body.append(sanitizeHtml(String(value ?? '')));
+          const page = document.createElement('div');
+          page.className = 'nk-native nk-gallery-doc';
+          page.append(document.createElement('div'));
+          page.firstElementChild!.className = 'nk-page';
+          page.firstElementChild!.append(body);
+          return [page];
+        } })),
+        actions: blank ? [{ label: words.use ?? 'Use this template', run: suggesting ? insert : replace }] : [{ label: words.add ?? 'Insert here', run: insert }, ...(suggesting ? [] : [{ label: words.replace ?? 'Replace everything', run: replace }])],
+        onClose: () => {
+          galleryOpen = false;
+          gallery = null;
+          // Closed with the editor, there is nothing to go back to.
+          if (!booted) return;
+          this.focus();
+          if (caret && root) restoreSelection(root, caret);
+        },
+      });
+    },
+
+    // ---- what is put right as it is typed ---------------------------
+    /** Where the caret is in its block and what is typed before it, or null where nothing is put right. */
+    typedBefore(): { block: HTMLElement; caret: number; text: string } | null {
+      if (!root || !this.editable || !this.autotextOn || this.noteMode || this.hfMode || this.editMode !== 'editing') return null;
+      const range = currentRange(root);
+      const block = range?.collapsed ? closestBlock(range.startContainer, root) : null;
+      if (!range || !block || block.tagName === 'PRE') return null;
+      const holder = range.startContainer.nodeType === Node.ELEMENT_NODE ? (range.startContainer as HTMLElement) : range.startContainer.parentElement;
+      if (holder?.closest('code')) return null;
+      const caret = offsetIn(block, range);
+      return { block, caret, text: runOf(block).text.slice(0, caret) };
+    },
+
+    /** Change what was just typed, as a step of its own: undoing gives back what was typed. */
+    correct(change: () => void) {
+      withoutObserver(() => {
+        this.afterChange('command');
+        change();
+        this.afterChange('command');
+      });
+    },
+
+    correctTyped(event: InputEvent) {
+      if (event.inputType !== 'insertText' || event.isComposing || this.slashOpen) return;
+      const typed = this.typedBefore();
+      if (!typed) return;
+      if (event.data === ' ') this.linkTyped(1);
+      const swap = autotext(typed.text, config.locale);
+      if (!swap) return;
+      const range = rangeIn(runOf(typed.block), typed.caret - swap.remove, typed.caret);
+      if (!range) return;
+      this.correct(() => {
+        // In the text itself: the bold or the colour it is in stays its own.
+        const first = range.startContainer as Text;
+        const from = range.startOffset;
+        range.deleteContents();
+        first.insertData(from, swap.text);
+        setCaret(root!, typed.block, typed.caret - swap.remove + swap.text.length);
+      });
+    },
+
+    /** Make a link of the address just typed; `after` is what was typed since. */
+    linkTyped(after = 0) {
+      const typed = this.typedBefore();
+      const address = typed && autolink(typed.text.slice(0, typed.text.length - after));
+      if (!typed || !address) return;
+      const range = rangeIn(runOf(typed.block), address.start, address.end);
+      if (!range || range.startContainer.parentElement?.closest('a')) return;
+      this.correct(() => {
+        applyMark(root!, range, 'link', address.href);
+        setCaret(root!, typed.block, typed.caret);
+      });
+    },
+
+    toggleAutotext() {
+      this.autotextOn = !this.autotextOn;
+    },
+
+    // ---- the menus and the tools ------------------------------------
+    /** Alt+/: every command of the menus, by its name. */
+    openMenuSearch() {
+      const host = root?.closest<HTMLElement>('.nk-native');
+      this.menuSearchAll = host ? menuEntries(host) : [];
+      this.menuSearchQuery = '';
+      this.menuSearchIndex = 0;
+      this.menuSearchOpen = this.menuSearchAll.length > 0;
+    },
+
+    menuSearchItems(): MenuEntry[] {
+      return filterCommands(this.menuSearchAll, this.menuSearchQuery).slice(0, 12);
+    },
+
+    runMenuEntry(entry: MenuEntry | undefined) {
+      if (!entry) return;
+      this.menuSearchOpen = false;
+      this.focus();
+      entry.run();
+    },
+
+    menuSearchKey(event: KeyboardEvent) {
+      const items = this.menuSearchItems();
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (items.length) this.menuSearchIndex = (this.menuSearchIndex + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        this.runMenuEntry(items[this.menuSearchIndex]);
+      }
+    },
+
+    /** Keep the toolbar on one line: the tools that do not fit wait behind a button. */
+    watchTools() {
+      const host = root?.closest('.nk-native');
+      const bar = host?.querySelector<HTMLElement>('.nk-native-toolbar');
+      this.hasRuler = Boolean(host?.querySelector('.nk-ruler'));
+      if (!bar || typeof ResizeObserver === 'undefined') return;
+      const fold = () => {
+        const folded = foldTools(bar);
+        if (this.toolsFolded === folded) return;
+        this.toolsFolded = folded;
+        if (!folded) this.toolsOpen = false;
+      };
+      const watcher = new ResizeObserver(fold);
+      watcher.observe(bar);
+      detachPage.push(() => watcher.disconnect());
+      this.$watch('editMode', () => this.$nextTick(fold));
+    },
+
+    toggleRuler() {
+      this.rulerShown = !this.rulerShown;
+      root?.closest('.nk-native')?.toggleAttribute('data-nk-ruler-off', !this.rulerShown);
+      this.$nextTick(() => this.fitZoom());
+    },
+
+    async toggleFullscreen() {
+      const host = root?.closest<HTMLElement>('.nk-native');
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await host?.requestFullscreen?.();
+      } catch {
+        // Not allowed in this frame: the editor stays as it is.
+      }
+    },
+
+    selectAll() {
+      if (!root) return;
+      root.focus({ preventScroll: true });
+      selectDocument(root);
+    },
+
+    /** The selection when it goes over several blocks, or the whole document. */
+    blocksPicked(): Range | null {
+      const range = root && this.editable && !this.noteMode && !this.hfMode ? currentRange(root) : null;
+      return range && (spansBlocks(root!, range) || isWholeDocument(root!, range)) ? range : null;
+    },
+
+    /** The Edit menu's cut and copy, which the browser does as from the keyboard. */
+    clip(action: 'cut' | 'copy') {
+      if (!root || !currentRange(root)) return;
+      if (action === 'cut' && !this.editable) return;
+      document.execCommand(action);
+    },
+
+    /** The Edit menu's paste. A browser that keeps its clipboard says so, and the keyboard still does it. */
+    async pasteFromMenu(plain = false) {
+      if (!root || !this.editable) return;
+      const saved = saveSelection(root);
+      let html = '';
+      let text = '';
+      try {
+        const items = plain ? [] : await navigator.clipboard.read();
+        for (const item of items) {
+          if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+          else if (item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text();
+        }
+        if (!html && !text) text = await navigator.clipboard.readText();
+      } catch {
+        this.tellUser(say('pasteBlocked', 'This browser keeps the clipboard for the keyboard: press Ctrl+V.'));
+        return;
+      }
+      restoreSelection(root, saved);
+      const range = currentRange(root);
+      if (!range || (!html && !text)) return;
+      if (this.editMode === 'suggesting') {
+        this.insertText((text || new DOMParser().parseFromString(html, 'text/html').body.textContent || '').replace(/\s*\n\s*/g, ' '));
+        return;
+      }
+      withoutObserver(() => {
+        insertFragment(this.context(), deleteSelection(this.context(), range), html ? sanitizeHtml(html) : textToFragment(text));
       });
     },
 
@@ -2072,8 +2574,8 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       const flush = () => {
         if (snapshotTimer) void this.snapshot();
       };
-      window.addEventListener('pagehide', flush);
-      document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+      listenPage(window, 'pagehide', flush);
+      listenPage(document, 'visibilitychange', () => document.visibilityState === 'hidden' && flush());
 
       try {
         this.versions = await versionStore.list();
@@ -2122,7 +2624,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
           versionHtml.set(id, html);
           this.versions = await versionStore.list();
           const version = this.versions.find((candidate) => candidate.id === id) ?? null;
-          this.$dispatch('editor-version', { action: plan, version });
+          tell('editor-version', { action: plan, version });
           return version;
         } catch (error) {
           this.historyFailed(error);
@@ -2137,7 +2639,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     historyFailed(error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
       console.warn(`[neura native editor] version history: ${reason}`);
-      this.$dispatch('editor-history-failed', { reason });
+      tell('editor-history-failed', { reason });
     },
 
     async versionContent(id: string): Promise<string | null> {
@@ -2219,6 +2721,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         this.threads = review.takeThreads(fragment);
         flow!.load(fragment);
         tables.paintTables(root!);
+        tables.paintFills(root!);
         this.decorateFigures();
         if (this.prepare()) flow!.reflow();
         contents.paintTocPages(root!);
@@ -2228,7 +2731,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       const name = version.name || this.versionTime(version.time);
       this.historyNotice = say('versionRestored', '“{name}” is the current version again.', { name });
       setTimeout(() => (this.historyNotice = ''), 4000);
-      this.$dispatch('editor-version', { action: 'restore', version: restored, from: version });
+      tell('editor-version', { action: 'restore', version: restored, from: version });
     },
 
     renameVersion(id: string) {
@@ -2248,7 +2751,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       try {
         await versionStore.update(id, { name });
         this.versions = await versionStore.list();
-        this.$dispatch('editor-version', { action: 'rename', version: this.versions.find((version) => version.id === id) ?? null });
+        tell('editor-version', { action: 'rename', version: this.versions.find((version) => version.id === id) ?? null });
       } catch (error) {
         this.historyFailed(error);
       }
@@ -2734,7 +3237,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       if (!range) return false;
 
       if (event.key === 'Backspace' || event.key === 'Delete') {
-        // Joining two blocks is not suggested: the input layer does it as usual.
+        // Joining two blocks and what goes over several are the input layer's, which suggests them.
         const block = closestBlock(range.startContainer, root);
         if (!block || closestBlock(range.endContainer, root) !== block) return false;
         if (range.collapsed) {
@@ -2755,7 +3258,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       if (this.editMode !== 'suggesting' || !root || this.noteMode || this.hfMode) return;
       const type = event.inputType;
       if (!type.startsWith('insert') && !type.startsWith('delete')) return;
-      if (type === 'insertCompositionText' || type === 'insertParagraph' || type === 'insertLineBreak') return;
+      if (type === 'insertCompositionText' || type === 'insertParagraph') return;
 
       const target = event.getTargetRanges?.()[0];
       const range = target ? document.createRange() : currentRange(root);
@@ -2764,12 +3267,17 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         range.setEnd(target.endContainer, target.endOffset);
       }
       if (!range || !root.contains(range.commonAncestorContainer)) return;
-      // Across blocks the input layer joins them, untracked.
-      if (closestBlock(range.startContainer, root) !== closestBlock(range.endContainer, root)) return;
+      // A new line in the paragraph is made at once; the words it replaces are a suggestion.
+      if (type === 'insertLineBreak' && range.collapsed) return;
 
       event.preventDefault();
       const author = this.authorName();
       withoutObserver(() => {
+        if (type === 'insertLineBreak') {
+          insertLineBreak(deleteSelection(this.context(), range));
+          this.afterChange('typing');
+          return;
+        }
         if (type.startsWith('insert')) {
           const text = (event.data ?? event.dataTransfer?.getData('text/plain') ?? '').replace(/\s*\n\s*/g, ' ');
           if (!text) return;
@@ -2947,6 +3455,11 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         case 'footnote': return this.insertFootnote();
         case 'mention': return this.startMention();
         case 'special': return this.openCharacters();
+        case 'choice': return this.insertChoice('project');
+        case 'equation': return this.openEquation();
+        case 'meeting':
+        case 'tracker':
+        case 'email': return this.insertTemplate(id);
       }
     },
 
@@ -2969,12 +3482,12 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         });
         return;
       }
-      this.run((editor, range) => {
-        range.deleteContents();
+      this.run((editor, selected) => {
+        const range = deleteSelection(this.context(), selected);
         const node = document.createTextNode(text);
         // An empty line's placeholder goes: the text is the line now.
         const block = closestBlock(range.startContainer, editor);
-        if (block && !(block.textContent ?? '').length && !block.querySelector('img, [data-chip], [data-footnote]')) {
+        if (block && !(block.textContent ?? '').length && !block.querySelector('img, [data-chip], [data-math], [data-footnote]')) {
           block.replaceChildren(node);
         } else {
           range.insertNode(node);
@@ -3015,7 +3528,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     tableInfo() {
       this.tick;
       if (!root) return null;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       if (!range) return null;
       const context = blocks.tableContext(root, range);
       if (!context) return null;
@@ -3054,6 +3567,18 @@ export const nativeEditor = (config: NativeEditorConfig) => {
 
     deleteTable() {
       this.run((editor, range) => blocks.deleteTable(editor, range));
+    },
+
+    canSortTable(): boolean {
+      this.tick;
+      const range = root && shownRange(root, this.tick);
+      const context = range && blocks.tableContext(root!, range);
+      return Boolean(context && tables.canSortTable(context.table));
+    },
+
+    /** Put the rows in order by the caret's column. */
+    sortTable(ascending: boolean) {
+      this.run((editor, range) => void tables.sortTable(editor, range, ascending, config.locale));
     },
 
     toggleHeaderRow() {
@@ -3190,6 +3715,13 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       if (pickedToc) this.deselectToc();
       if (this.chipOpen) this.closeChip();
 
+      const equation = target?.closest?.('[data-nk-content] [data-math]') as HTMLElement | null;
+      if (equation) {
+        event.preventDefault();
+        this.openEquation(equation);
+        return;
+      }
+
       const chip = target?.closest?.('[data-nk-content] [data-chip]') as HTMLElement | null;
       if (chip) {
         event.preventDefault();
@@ -3315,10 +3847,8 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     },
 
     /** Two cells to merge between: the picked corners, or a text selection across cells. */
-    mergePair(): [HTMLElement, HTMLElement] | null {
+    mergePair(range = root && currentRange(root)): [HTMLElement, HTMLElement] | null {
       if (cellAnchor && cellFocus) return [cellAnchor, cellFocus];
-      if (!root) return null;
-      const range = currentRange(root);
       if (!range || range.collapsed) return null;
       const cellIn = (node: Node) =>
         (node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement)?.closest<HTMLElement>('td, th') ?? null;
@@ -3330,7 +3860,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     canMerge(): boolean {
       this.tick;
       this.cellCount;
-      return this.mergePair() !== null;
+      return this.mergePair(root && shownRange(root, this.tick)) !== null;
     },
 
     canUnmerge(): boolean {
@@ -3688,6 +4218,12 @@ export const nativeEditor = (config: NativeEditorConfig) => {
       imageNoticeTimer = window.setTimeout(() => (this.imageNotice = ''), 6000);
     },
 
+    tellUser(message: string) {
+      this.notice = message;
+      window.clearTimeout(noticeTimer);
+      noticeTimer = window.setTimeout(() => (this.notice = ''), 6000);
+    },
+
     /**
      * Crop the picked image: the whole picture shows, the part kept is
      * framed with handles. Enter or Done keeps it, Escape leaves it as it was.
@@ -3830,10 +4366,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     /** A break: the next page, the next odd or even page, or a new line in the paragraph. */
     insertBreak(kind: blocks.BreakKind | 'line' = 'page') {
       if (kind === 'line') {
-        this.run((_editor, range) => {
-          range.deleteContents();
-          insertLineBreak(range);
-        });
+        this.run((_editor, range) => insertLineBreak(deleteSelection(this.context(), range)));
         return;
       }
       this.run((editor, range) => blocks.insertPageBreak(editor, range, kind));
@@ -4229,9 +4762,8 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     fitZoom() {
       if (this.zoomMode !== 'fit') return;
 
-      const canvas = (this as any).$el?.querySelector?.(
-        '.nk-native-canvas',
-      ) as HTMLElement | null;
+      // From the pages, not `$el`: asked for in the status bar, that is the bar's list.
+      const canvas = root?.closest<HTMLElement>('.nk-native-canvas');
       if (!canvas) return;
 
       const pageWidth = flow?.geometry.width ?? 794;
@@ -4269,6 +4801,8 @@ export const nativeEditor = (config: NativeEditorConfig) => {
         columns: this.columns,
       });
       this.pageCount = flow?.pageCount ?? 1;
+      // The ruler is drawn from the page's sizes, which nothing else says have changed.
+      this.tick += 1;
       this.fitZoom();
       this.syncHeaderFooter();
       this.$dispatch('page-setup-change', {
@@ -4329,7 +4863,7 @@ export const nativeEditor = (config: NativeEditorConfig) => {
     firstLineIndent(): number {
       this.tick;
       if (!root) return 0;
-      const range = currentRange(root);
+      const range = shownRange(root, this.tick);
       if (!range) return 0;
       const block = closestBlock(range.startContainer, root);
       // Read the inline style rather than a bookkeeping attribute: this way

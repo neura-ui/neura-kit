@@ -1,4 +1,4 @@
-@aware(['type' => 'text', 'name' => null, 'invalid' => false])
+@neuraAware('otp', ['type' => 'text', 'name' => null, 'invalid' => false])
 
 @php
     use Neura\Kit\Support\PackResolver;
@@ -25,12 +25,12 @@
 @endphp
 
 <input
-    {{ $attributes->merge([
-            'name' => $name,
+    {{ $attributes->except('invalid')->merge([
+            'name' => str_ends_with((string) $name, '[]') ? $name : null,
             'type' => $type,
         ])->class($classes) }}
     maxlength="1" required data-slot="otp-input" x-on:input="handleInput($el)" x-on:keydown.enter="handleInput($el)"
-    x-on:paste="handlePaste($event)" x-on:keydown.backspace="handleBackspace($event)" autocomplete="one-time-code"
+    x-on:paste.prevent="handlePaste($event)" x-on:keydown.backspace="handleBackspace($event)" autocomplete="one-time-code"
     x-on:keydown.right="$focus.within($refs.inputsWrapper).next()"
     x-on:keydown.up="$focus.within($refs.inputsWrapper).next()"
     x-on:keydown.left="$focus.within($refs.inputsWrapper).prev()"

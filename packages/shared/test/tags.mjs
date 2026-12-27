@@ -139,8 +139,7 @@ export function checkTagsState(state, mine, caught) {
     compare(blade, freeze(mine), { live: true, ids: /tags-input-[\w-]+/g });
     assert.equal(drawnText(mine), drawnText(blade), 'the text drawn');
     assert.equal(caught.focus, state.focus, 'the focus');
-    // Blade's first set is the tags it read at load, sent back to $wire: the packages send nothing then.
-    if (state.sets) assert.deepEqual(caught.sets, state.sets.slice(1), 'what the app was told');
+    if (state.sets) assert.deepEqual(caught.sets, state.sets, 'what the app was told');
     // The app's tags as a list (Blade's echo makes a list of one value).
     if ('value' in state) assert.deepEqual(asList(caught.value), asList(state.value), "the app's tags");
 }

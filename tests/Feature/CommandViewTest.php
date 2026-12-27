@@ -6,23 +6,31 @@ use Illuminate\Support\Facades\Blade;
 use Neura\Kit\Tests\TestCase;
 
 /**
- * What the command palette's Blade views get wrong in PHP, pinned: the React and Vue ports do
- * otherwise (packages/shared/test/command-behaviour.mjs). What its script gets wrong is pinned in
- * tests/js/parity/command-states.test.ts.
+ * What the command palette's Blade views do in PHP: what a command hands its script, and what they
+ * still get wrong, pinned (the React and Vue ports do otherwise, packages/shared/test/command-behaviour.mjs).
+ * What its script does is in tests/js/parity/command-states.test.ts.
  */
 class CommandViewTest extends TestCase
 {
-    /** The view keeps a command's id, name, description, icon, shortcut and action: nothing else reaches the script. */
-    public function test_a_commands_href_synonyms_and_livewire_method_are_dropped(): void
+    /** All of a command reaches the script: where it goes, what it calls, the words that find it. */
+    public function test_a_commands_href_synonyms_and_livewire_method_reach_the_script(): void
     {
-        $html = Blade::render('<x-neura::command :commands="$commands" />', ['commands' => [
-            ['id' => 'a', 'name' => 'A', 'href' => '/somewhere', 'navigate' => true, 'wireClick' => 'refresh', 'synonyms' => ['another'], 'action' => 'go()'],
-        ]]);
+        $commands = self::commands([
+            ['id' => 'a', 'name' => 'A', 'href' => '/somewhere', 'navigate' => true, 'synonyms' => ['another'], 'action' => 'go()'],
+            ['id' => 'b', 'name' => 'B', 'wireClick' => 'remove(3)'],
+        ]);
 
-        $this->assertStringContainsString('go()', $html);
-        foreach (['somewhere', 'navigate', 'wireClick', 'refresh', 'another'] as $dropped) {
-            $this->assertStringNotContainsString($dropped, $html);
-        }
+        $this->assertSame(['go()', '/somewhere', true, ['another'], null], [$commands[0]['action'], $commands[0]['href'], $commands[0]['navigate'], $commands[0]['synonyms'], $commands[0]['wireClick']]);
+        $this->assertSame([null, null, false, [], 'remove(3)'], [$commands[1]['action'], $commands[1]['href'], $commands[1]['navigate'], $commands[1]['synonyms'], $commands[1]['wireClick']]);
+    }
+
+    /** The commands the view hands its script. */
+    private static function commands(array $commands): array
+    {
+        $html = Blade::render('<x-neura::command :commands="$commands" />', ['commands' => $commands]);
+        preg_match("/commands: JSON\\.parse\\('(.*?)'\\)/s", $html, $found);
+
+        return json_decode(json_decode('"'.$found[1].'"'), true);
     }
 
     /** What is written in <x-neura::command> is not printed: command.items and command.item have no palette. */
@@ -46,17 +54,17 @@ class CommandViewTest extends TestCase
         }
     }
 
-    /** "No results found" is in no language file of the kit: English in every language. */
-    public function test_its_empty_words_are_english_in_every_language(): void
+    /** "No results found", in the language of the app. */
+    public function test_its_empty_words_are_the_apps_language(): void
     {
         app()->setLocale('fr');
 
-        $this->assertStringContainsString('No results found', Blade::render('<x-neura::command />'));
+        $this->assertStringContainsString('Aucun résultat trouvé', Blade::render('<x-neura::command />'));
     }
 
-    /** The palette has no attributes of its own: a class or an id is dropped. */
-    public function test_its_attributes_are_dropped(): void
+    /** Its attributes are its root's, a class beside the view's. */
+    public function test_its_attributes_are_its_roots(): void
     {
-        $this->assertStringNotContainsString('palette', Blade::render('<x-neura::command id="palette" class="palette" />'));
+        $this->assertMatchesRegularExpression('/<div x-data="CommandSpotlight[^>]* class="fixed inset-0 [^"]* mine" id="palette">/s', Blade::render('<x-neura::command id="palette" class="mine" />'));
     }
 }

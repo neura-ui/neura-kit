@@ -59,9 +59,9 @@
             />
         @else
             <div
-                class="bg-neutral-100 dark:bg-white/[0.06] flex items-center justify-center text-neutral-400 dark:text-neutral-500"
                 style="width: {{ $width }}px; height: {{ $height }}px;"
                 @class([
+                    'bg-neutral-100 dark:bg-white/[0.06] flex items-center justify-center text-neutral-400 dark:text-neutral-500',
                     'rounded-full' => $rounded === 'full',
                     'rounded-md' => $rounded === true && $rounded !== 'full',
                 ])

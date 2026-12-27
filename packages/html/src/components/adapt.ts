@@ -45,7 +45,11 @@ function select(host: HTMLElement, module: Record<string, Component>): Adapted |
     if (!(host instanceof HTMLSelectElement)) return null;
     const options = Array.from(host.options);
     const hint = options.find((option) => option.value === '');
-    const chosen = options.filter((option) => option.hasAttribute('selected') && option.value !== '').map((option) => option.value);
+    // As written, unless a script, or the browser on the way back to the page, has chosen since. A list that has nothing written shows its first option.
+    const written = options.filter((option) => option.defaultSelected);
+    const shown = host.multiple ? written : [written.at(-1) ?? options.find((option) => !option.disabled)];
+    const changed = options.some((option) => option.selected !== shown.includes(option));
+    const chosen = (changed ? options.filter((option) => option.selected) : written).filter((option) => option.value !== '').map((option) => option.value);
     const props: Values = {};
 
     if (hint && !host.dataset.placeholder) props.placeholder = text(hint);

@@ -27,7 +27,7 @@ import { menuClass, transitionClasses, xShow } from '../../shared/src/presence';
 import { cx } from '../../shared/src/utils';
 import { useMenuPresence, usePresence, type Presence } from './presence';
 import { useNeuraKit } from './provider';
-import { useIsomorphicLayoutEffect } from './utils';
+import { useFormReset, useIsomorphicLayoutEffect } from './utils';
 
 const HIDDEN = { display: 'none' } as const;
 
@@ -125,6 +125,8 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
         };
     }, []);
 
+    useFormReset(tel, () => engine.back(controlled ? undefined : (defaultValue ?? null)));
+
     // The countries offered, again when the lists change.
     const lists = JSON.stringify([settings.engine.onlyCountries, settings.engine.excludeCountries]);
     const offered = useRef(lists);
@@ -205,7 +207,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
                     className={settings.control}
                     defaultValue={first}
                     onInput={(event) => {
-                        engine.input(event.currentTarget.value);
+                        engine.input(event.currentTarget.value, (event.nativeEvent as InputEvent).inputType === 'deleteContentForward');
                         rest.onInput?.(event);
                     }}
                     onBlur={(event) => {

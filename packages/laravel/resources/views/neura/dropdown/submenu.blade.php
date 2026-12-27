@@ -57,15 +57,23 @@
 
         keepOpen() {
             clearTimeout(this.closeTimeout);
+        },
+
+        {{-- Back on its row, whose focus opens the menu: shut after it. --}}
+        backToTrigger() {
+            clearTimeout(this.openTimeout);
+            this.$refs.trigger.focus();
+            this.isOpen = false;
         }
     }"
     class="relative"
-    @mouseenter="openMenu()"
+    @if (! $disabled) @mouseenter="openMenu()" @endif
     @mouseleave="closeMenu()"
 >
     {{-- Trigger Item --}}
     <div
         x-ref="trigger"
+        @if (! $disabled)
         @focus="isOpen = true"
         @keydown.right.prevent.stop="
             isOpen = true;
@@ -74,6 +82,7 @@
                 if (el) $focus.focus($focus.within(el).getFirst());
             });
         "
+        @endif
         {{ $attributes->only(['class'])->merge(['class' => 'flex items-center justify-between gap-2 w-full px-2.5 py-1.5 text-ui leading-snug transition-colors duration-fast ease-standard text-start text-fg rounded-md cursor-pointer ' . ($disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-hover focus:bg-hover')]) }}
         tabindex="{{ $disabled ? '-1' : '0' }}"
         role="menuitem"
@@ -97,8 +106,8 @@
         x-ref="panel"
         x-anchor.{{ $position }}.offset.4="$refs.trigger"
         @mouseenter="keepOpen()"
-        @keydown.left.prevent.stop="isOpen = false; $focus.focus($refs.trigger)"
-        @keydown.escape.prevent.stop="isOpen = false; $focus.focus($refs.trigger)"
+        @keydown.left.prevent.stop="backToTrigger()"
+        @keydown.escape.prevent.stop="backToTrigger()"
         @keydown.down.prevent.stop="$focus.next()"
         @keydown.up.prevent.stop="$focus.prev()"
         @keydown.home.prevent.stop="$focus.first()"

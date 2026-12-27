@@ -40,32 +40,15 @@ class GetTranslations
     }
 
     /**
-     * First readable bundle wins: the app's own overrides come before the
-     * kit's, and English is the fallback for both.
+     * The strings neura_trans() gives in that locale. The kit's alone: what else the app
+     * translates is its own, and goes to no page through here.
      *
-     * @return array<string, mixed>
+     * @return array<string, string>
      */
     private function load(string $locale): array
     {
-        $candidates = [
-            resource_path("lang/{$locale}.json"),
-            resource_path('lang/en.json'),
-            __DIR__."/../../../resources/lang/{$locale}.json",
-            __DIR__.'/../../../resources/lang/en.json',
-        ];
+        $kit = json_decode((string) file_get_contents(__DIR__.'/../../../resources/lang/en.json'), true);
 
-        foreach ($candidates as $path) {
-            if (! file_exists($path)) {
-                continue;
-            }
-
-            $translations = json_decode((string) file_get_contents($path), true);
-
-            if (json_last_error() === JSON_ERROR_NONE && is_array($translations)) {
-                return $translations;
-            }
-        }
-
-        return [];
+        return array_intersect_key(neura_load_translations($locale), $kit ?? []);
     }
 }

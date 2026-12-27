@@ -1,3 +1,10 @@
+@php
+    // `:icon-after="null"` asks for no icon: the default below would take it for nothing said.
+    if (array_key_exists('iconAfter', get_defined_vars())) {
+        $iconAfter ??= '';
+    }
+@endphp
+
 @props([
     'name' => $attributes->whereStartsWith('wire:model')->first() ?? $attributes->whereStartsWith('x-model')->first(),
     'label' => null,
@@ -23,9 +30,21 @@
     // Plain Alpine state — Livewire/Alpine bind via x-modelable + wire:model / x-model on the root.
     // Avoid this.$wire.set(): in nested Livewire (modal-manager → modal), Alpine's $wire can
     // resolve to the parent manager and throw PublicPropertyNotFoundException.
-    $initialState = $multiple
-        ? (is_array($defaultValue) ? $defaultValue : ($defaultValue !== null ? [$defaultValue] : []))
-        : $defaultValue;
+    $initialState = $multiple ? neura_list($defaultValue) : $defaultValue;
+
+    $hasAction = isset($action) && $action->isNotEmpty();
+
+    // The button is the field: its id, which a <label for> looks for, and its name for screen readers.
+    // Livewire still knows the root by that id, from its wire:key.
+    $control = $attributes->only(['id', 'aria-label', 'aria-labelledby'])->filter(fn ($given) => filled($given));
+    if (! $control->hasAny(['aria-label', 'aria-labelledby']) && filled($label ?? $triggerLabel)) {
+        $control = $control->merge(['aria-label' => $label ?? $triggerLabel]);
+    }
+
+    // Named by a label, the button no longer says what is chosen: its value describes it.
+    if ($control->getAttributes() !== []) {
+        $control = $control->merge(['aria-describedby' => neura_id('select', $name, $control->getAttributes()).'-value']);
+    }
 @endphp
 
 <div x-data="{
@@ -33,6 +52,7 @@
     open: false,
     isTyping: false,
     activeIndex: null,
+    pointer: null,
     rested: null,
     activePanel: null,
     anchorWidth: null,
@@ -75,10 +95,24 @@
         };
         window.addEventListener('resize', handleResize);
 
+        // Where the pointer is, as the browser says it, for the options scrolled under it
+        const root = this.$el;
+        const followPointer = (event) => {
+            if (event.isTrusted) this.pointer = [event.clientX, event.clientY];
+        };
+        const pointerEvents = ['mousemove', 'mouseover', 'click'];
+        pointerEvents.forEach((name) => root.addEventListener(name, followPointer, true));
+
+        // The wheel turned: what comes under the pointer is hovered
+        const handleWheel = () => this.rested = null;
+        root.addEventListener('wheel', handleWheel, { passive: true });
+
         // Store cleanup function
         this.__cleanup = () => {
             document.removeEventListener('click', handleClickOutside, true);
             window.removeEventListener('resize', handleResize);
+            pointerEvents.forEach((name) => root.removeEventListener(name, followPointer, true));
+            root.removeEventListener('wheel', handleWheel);
         };
         
         // Initial options build with a small delay to ensure DOM is ready
@@ -90,6 +124,12 @@
 
         // Rebuild when bound state changes (wire:model / x-model via x-modelable)
         this.$watch('state', (next, prev) => {
+            // A PHP list with a gap in its keys (unset, filter) comes as an object
+            if (this.isMultiple && next && typeof next === 'object' && !Array.isArray(next)) {
+                this.state = Object.values(next);
+                return;
+            }
+
             this.rollDir = this.valueDirection(prev, next);
             this.$nextTick(() => {
                 this.rebuildOptions();
@@ -123,17 +163,8 @@
         })(this.__cleanup);
 
         // Filter options based on search
-        this.$watch('search', (val) => {
-            if (val.trim() === '') {
-                this.filteredOptions = this.options;
-            } else {
-                const searchTerm = val.toLowerCase().trim();
-                this.filteredOptions = this.options.filter(option => {
-                    const valueMatch = option.value?.toLowerCase().includes(searchTerm) ?? false;
-                    const labelMatch = option.label?.toLowerCase().includes(searchTerm) ?? false;
-                    return valueMatch || labelMatch;
-                });
-            }
+        this.$watch('search', () => {
+            this.filteredOptions = this.matchingOptions();
         });
     },
 
@@ -141,9 +172,23 @@
         this.__cleanup?.();
     },
 
+    matchingOptions() {
+        const searchTerm = this.search.toLowerCase().trim();
+        if (searchTerm === '') return this.options;
+
+        return this.options.filter(option => {
+            const valueMatch = option.value?.toLowerCase().includes(searchTerm) ?? false;
+            const labelMatch = option.label?.toLowerCase().includes(searchTerm) ?? false;
+            return valueMatch || labelMatch;
+        });
+    },
+
     rebuildOptions() {
+        // Those of a select in one of its panels are not its own
+        const list = this.$refs.optionList;
         const newOptions = Array
-            .from(this.$el.querySelectorAll('[data-slot=option]:not([hidden])'))
+            .from(list?.querySelectorAll('[data-slot=option]:not([hidden])') ?? [])
+            .filter((option) => option.closest('[role=listbox]') === list)
             .map((option) => ({
                 value: option.dataset.value,
                 label: option.dataset.label,
@@ -152,7 +197,7 @@
 
         // Always update and increment version to trigger reactivity
         this.options = newOptions;
-        this.filteredOptions = newOptions;
+        this.filteredOptions = this.matchingOptions();
         this.optionsVersion++; // Force reactivity update
         this.syncValueLabel(this.valueReady);
         this.valueReady = true;
@@ -281,7 +326,7 @@
 
     chipWidth(chip) {
         const probe = chip.cloneNode(true);
-        const anchor = this.$refs.selectTrigger?.querySelector('[data-slot=select-control]') || document.body;
+        const anchor = this.control() || document.body;
         probe.style.position = 'absolute';
         probe.style.left = '-9999px';
         probe.style.top = '0';
@@ -463,12 +508,19 @@
         return String(currentState) === String(value);
     },
 
+    // An option's value as it was given: its data-value is text
+    keepValue(el, value) {
+        el._nkValue = value;
+        return value;
+    },
+
+    givenValue(el) {
+        return '_nkValue' in el ? el._nkValue : el.dataset.value;
+    },
+
     select(value) {
         if (!this.isMultiple) {
-            this.isTyping = false;
-            this.search = '';
-            this.open = false;
-            this.activePanel = null;
+            this.shut();
             this.state = value; // Store the value directly
             return;
         }
@@ -494,6 +546,7 @@
     openPanel(name) {
         if (this.isDisabled) return;
 
+        const held = this.holdsFocus();
         this.open = true;
         this.syncAnchorWidth();
         this.activePanel = name;
@@ -502,41 +555,61 @@
         this.activeIndex = null;
 
         this.$nextTick(() => {
-            const panel = this.$el.querySelector(`[data-panel='${name}']`);
+            const panel = this.$refs.selectPopup?.querySelector(`[data-panel='${name}']`);
             const focusable = panel?.querySelector(
                 'input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([data-slot=select-panel-back])'
             );
-            focusable?.focus({ preventScroll: true });
+            if (focusable) {
+                focusable.focus({ preventScroll: true });
+            } else if (held) {
+                // What had the focus is in the list, which just went
+                (panel?.querySelector('[data-slot=select-panel-back]') ?? this.control())?.focus({ preventScroll: true });
+            }
         });
     },
 
     backPanel() {
+        const held = this.holdsFocus();
         this.activePanel = null;
 
         this.$nextTick(() => {
             if (this.isSearchable) {
                 this.$refs.searchControl?.focus({ preventScroll: true });
+            } else if (held) {
+                this.control()?.focus({ preventScroll: true });
             }
             this.scrollSelectionIntoView();
         });
     },
 
+    control() {
+        return this.$refs.selectTrigger?.querySelector('[data-slot=select-control]');
+    },
+
+    holdsFocus() {
+        return this.$refs.selectPopup?.contains(document.activeElement) ?? false;
+    },
+
+    // An option brought into view: what comes under a pointer that did not move is not hovered
+    showOption(option) {
+        if (!option) return;
+        this.rested = this.pointer;
+        option.element.scrollIntoView({ block: 'nearest' });
+    },
+
     scrollSelectionIntoView() {
-        const selected = this.$el.querySelector('[data-slot=option][data-selected]');
-        selected?.scrollIntoView({ block: 'nearest' });
+        this.showOption(this.options.find((option) => this.isSelected(option.value)));
     },
 
     // Arrow-key navigation that jumps from option to option, skipping
     // any focusable suffix actions inside the rows.
     focusOption(direction, event) {
-        const items = Array
-            .from(this.$el.querySelectorAll('[data-slot=option]'))
-            .filter(el => el.offsetParent !== null);
+        const items = this.options.filter(option => option.element.offsetParent !== null);
 
         if (!items.length) return;
 
         const current = event.target.closest('[data-slot=option]');
-        const index = items.indexOf(current);
+        const index = items.findIndex(option => option.element === current);
 
         let next;
         if (index === -1) {
@@ -545,9 +618,18 @@
             next = items[(index + direction + items.length) % items.length];
         }
 
-        next.focus({ preventScroll: true });
-        next.scrollIntoView({ block: 'nearest' });
-        this.activeIndex = this.getFilteredIndex(next.dataset.value);
+        next.element.focus({ preventScroll: true });
+        this.showOption(next);
+        this.activeIndex = this.getFilteredIndex(next.value);
+    },
+
+    // Enter on an option; a button in its row keeps its own
+    pickFocused(event) {
+        if (event.target.dataset?.slot !== 'option') return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        this.select(this.givenValue(event.target));
     },
 
     // One id an option on the page, whatever the number of selects; none where the search hides it.
@@ -556,8 +638,13 @@
     },
 
     clear() {
+        if (this.isDisabled) return;
+
+        if (this.open) {
+            this.close();
+            this.control()?.focus({ preventScroll: true });
+        }
         this.state = this.isMultiple ? [] : null;
-        this.open = false;
     },
 
     isItemShown(value) {
@@ -576,12 +663,35 @@
         this.$refs.searchControl?.focus();
     },
 
-    close() {
+    // The popup about to go: the focus it holds goes back to the button
+    shut() {
+        if (this.open && this.holdsFocus()) this.control()?.focus({ preventScroll: true });
+
         this.open = false;
         this.search = '';
         this.isTyping = false;
-        this.activeIndex = null;
         this.activePanel = null;
+    },
+
+    close() {
+        this.shut();
+        this.activeIndex = null;
+    },
+
+    // Escape shuts what is open here, not the modal around it
+    handleEscape(event) {
+        if (!this.open) return;
+
+        event.stopPropagation();
+        this.activePanel ? this.backPanel() : this.close();
+    },
+
+    // The icons lie over the button: a press on one is a press on the button
+    pressIcon(target) {
+        if (this.isDisabled || this.control()?.contains(target) || !target.closest('[data-slot=icon]')) return;
+
+        this.control()?.focus({ preventScroll: true });
+        this.toggle();
     },
 
     toggle() {
@@ -622,6 +732,7 @@
             } else {
                 this.activeIndex++;
             }
+            this.scrollToActive();
         }
 
         if (event.key === 'ArrowUp') {
@@ -631,12 +742,13 @@
             } else {
                 this.activeIndex--;
             }
+            this.scrollToActive();
         }
 
         if (event.key === 'Enter' && this.activeIndex !== null) {
             event.preventDefault();
             let option = this.filteredOptions[this.activeIndex];
-            if (option) this.select(option.value);
+            if (option) this.select(this.givenValue(option.element));
         }
 
         if (event.key === 'Home') {
@@ -650,6 +762,10 @@
             this.activeIndex = this.filteredOptions.length - 1;
             return;
         }
+    },
+
+    scrollToActive() {
+        this.$nextTick(() => this.showOption(this.filteredOptions[this.activeIndex]));
     },
 
     getFilteredIndex(value) {
@@ -666,9 +782,10 @@
         return true;
     },
 
+    // The pointer gone from an option it had clicked: the search field takes the focus back
     handleMouseLeave(el) {
-        if (this.isSearchable) {
-            el.blur();
+        if (this.isSearchable && document.activeElement === el) {
+            this.$refs.searchControl?.focus({ preventScroll: true });
         }
     },
 
@@ -717,13 +834,13 @@
 }"
     x-id="['select']"
     x-modelable="state"
-    x-on:keydown.escape="open && (activePanel ? backPanel() : close())"
+    x-on:keydown.escape="handleEscape($event)"
     x-bind:style="'--select-popup-w: ' + (anchorWidth ? anchorWidth + 'px' : '100%')"
     x-bind:class="open ? 'z-50' : ''"
-    {{ $attributes->whereDoesntStartWith(['value', 'name', 'label', 'triggerLabel', 'placeholder', 'searchable', 'searchPlaceholder', 'multiple', 'clearable', 'disabled', 'icon', 'iconAfter', 'invalid', 'triggerClass', 'maxVisible'])->class([
+    {{ $attributes->whereDoesntStartWith(['value', 'name', 'label', 'triggerLabel', 'placeholder', 'searchable', 'searchPlaceholder', 'multiple', 'clearable', 'disabled', 'icon', 'iconAfter', 'invalid', 'triggerClass', 'maxVisible'])->except(['id', 'aria-label', 'aria-labelledby'])->class([
         'relative [--popup-round:var(--radius-box)] [--popup-padding:--spacing(1)]',
         'dark:border-red-400! dark:shadow-red-400 text-red-400! placeholder:text-red-400!' => $invalid,
-    ]) }}>
+    ])->merge(['wire:key' => $attributes->get('id')]) }}>
 
     @if ($name)
         <input type="hidden" name="{{ $name }}"
@@ -732,22 +849,36 @@
 
     <div>
         <div class="relative" x-ref="selectAnchor">
-            @if (isset($action) && $action->isNotEmpty())
+            @if ($hasAction)
                 <div class="flex items-stretch gap-1.5">
                     <div class="relative flex-1 min-w-0">
-                        <neura::select.trigger />
+            @endif
+
+            <neura::select.trigger
+                :icon="$icon"
+                :icon-after="$iconAfter"
+                :disabled="$disabled"
+                :clearable="$clearable"
+                :searchable="$searchable"
+                :trigger-class="$triggerClass"
+                :invalid="$invalid"
+                :placeholder="$placeholder"
+                :size="$size"
+                :multiple="$multiple"
+                :control="$control"
+            />
+
+            @if ($hasAction)
                     </div>
 
                     <div data-slot="select-actions" {{ $action->attributes->merge(['class' => 'flex items-stretch gap-1.5 shrink-0']) }}>
                         {{ $action }}
                     </div>
                 </div>
-            @else
-                <neura::select.trigger />
             @endif
         </div>
 
-        <neura::select.options :searchPlaceholder="$searchPlaceholder">
+        <neura::select.options :searchable="$searchable" :multiple="$multiple" :searchPlaceholder="$searchPlaceholder">
             {{ $slot }}
 
             @isset($panels)

@@ -396,7 +396,7 @@ export const BreadcrumbsItem = forwardRef<HTMLElement, BreadcrumbsItemProps>(fun
             {icon ? withIcon(icon, 'nk-bc-icon', 'icon') : null}
             {filled(children) ? <span className="nk-bc-label">{children}</span> : null}
             {filled(badge) ? (
-                <Badge size="xs" variant="soft" color={badgeColor ?? 'neutral'} pill>
+                <Badge as="span" size="xs" variant="soft" color={badgeColor ?? 'neutral'} pill>
                     {badge}
                 </Badge>
             ) : null}

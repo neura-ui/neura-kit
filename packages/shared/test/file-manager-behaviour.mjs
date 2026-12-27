@@ -4,9 +4,8 @@ import { makeFile } from './file-gestures.mjs';
 
 /**
  * What the file manager's frozen states do not say: what becomes of the app's list and props,
- * `upload`, what the packages do where Blade is at fault (each pinned in
- * tests/js/parity/file-manager-states.test.ts), the words, the slots, and what is left once it
- * is gone. Run by packages/{react,vue}/test/file-manager.test.mjs.
+ * `upload`, what tests/js/parity/file-manager-states.test.ts checks of the view too, the words,
+ * the slots, and what is left once it is gone. Run by packages/{react,vue}/test/file-manager.test.mjs.
  */
 
 const tree = () => [

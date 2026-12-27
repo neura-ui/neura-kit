@@ -3,6 +3,7 @@ import {
     createMap,
     mapData,
     mapSettings,
+    mapState,
     type MapDataProps,
     type MapDetail,
     type MapDrilled,
@@ -15,6 +16,7 @@ import {
     type MapSettingsProps,
     type MapSource,
     type MapState,
+    type MapTerritory,
     type MapView,
 } from '../../shared/src/map';
 import { cx } from '../../shared/src/utils';
@@ -23,7 +25,7 @@ import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
 import { useIsomorphicLayoutEffect } from './utils';
 
-export type { MapDetail, MapDrilled, MapEvents, MapGeoData, MapHandle, MapMarker, MapSource, MapView };
+export type { MapDetail, MapDrilled, MapEvents, MapGeoData, MapHandle, MapMarker, MapSource, MapTerritory, MapView };
 
 /** What the map tells the app: the payload of the DOM event of the same name (`map-click`…), which leaves the root too. */
 export interface MapListeners {
@@ -38,6 +40,7 @@ export interface MapListeners {
     onMapDrill?: (detail: MapEvents['drill']) => void;
     onMapUndrill?: (detail: MapEvents['undrill']) => void;
     onMapStyle?: (detail: MapEvents['style']) => void;
+    onMapTerritories?: (detail: MapEvents['territories']) => void;
 }
 
 /**
@@ -53,10 +56,10 @@ const listener = (name: MapEventName) => `onMap${name.replace(/(?:^|-)(\w)/g, (_
 // Its name is given in the same call, marked pure: on a line of its own, it would keep the map in every app.
 export const NeuraMap = /*#__PURE__*/ Object.assign(/*#__PURE__*/ forwardRef<MapHandle, MapProps>(function NeuraMap(
     {
-        center, zoom, minZoom, maxZoom, mapStyle, mapStyles, land, lakes, graticule, labels, geojson, country, cities, zones, valueKey, nameKey, fit, scrollZoom,
+        center, zoom, minZoom, maxZoom, mapStyle, mapStyles, land, lakes, graticule, labels, geojson, country, cities, zones, territories, valueKey, nameKey, fit, scrollZoom,
         controls, height, variant, label, divisions, drillDown, labelKey, divisionsUrl, drillDownUrl, highlight,
         values, cityValues, colors, details, selected, markers,
-        onMapBusy, onMapError, onMapMove, onMapClick, onMapMarkerClick, onMapCityClick, onMapFeatureClick, onMapDivisionClick, onMapDrill, onMapUndrill, onMapStyle,
+        onMapBusy, onMapError, onMapMove, onMapClick, onMapMarkerClick, onMapCityClick, onMapFeatureClick, onMapDivisionClick, onMapDrill, onMapUndrill, onMapStyle, onMapTerritories,
         className, style, ...rest
     },
     ref,
@@ -64,7 +67,7 @@ export const NeuraMap = /*#__PURE__*/ Object.assign(/*#__PURE__*/ forwardRef<Map
     const kit = useNeuraKit();
     const settings = mapSettings(
         {
-            center, zoom, minZoom, maxZoom, mapStyle, mapStyles, land, lakes, graticule, labels, geojson, country, cities, zones, valueKey, nameKey, fit, scrollZoom,
+            center, zoom, minZoom, maxZoom, mapStyle, mapStyles, land, lakes, graticule, labels, geojson, country, cities, zones, territories, valueKey, nameKey, fit, scrollZoom,
             controls, height, variant, label, divisions, drillDown, labelKey, divisionsUrl, drillDownUrl, highlight,
         },
         kit,
@@ -75,10 +78,10 @@ export const NeuraMap = /*#__PURE__*/ Object.assign(/*#__PURE__*/ forwardRef<Map
     const listeners = useRef<MapListeners>({});
     const given = { engine: settings.engine, data: mapData({ values, cityValues, colors, details, selected, markers }) };
     const latest = useRef(given);
-    const [state, setState] = useState<MapState>({ style: settings.engine.style, loading: false, failed: false, drilled: null });
+    const [state, setState] = useState<MapState>(() => mapState(settings.engine));
 
     useIsomorphicLayoutEffect(() => {
-        listeners.current = { onMapBusy, onMapError, onMapMove, onMapClick, onMapMarkerClick, onMapCityClick, onMapFeatureClick, onMapDivisionClick, onMapDrill, onMapUndrill, onMapStyle };
+        listeners.current = { onMapBusy, onMapError, onMapMove, onMapClick, onMapMarkerClick, onMapCityClick, onMapFeatureClick, onMapDivisionClick, onMapDrill, onMapUndrill, onMapStyle, onMapTerritories };
         latest.current = given;
     });
 
@@ -123,11 +126,18 @@ export const NeuraMap = /*#__PURE__*/ Object.assign(/*#__PURE__*/ forwardRef<Map
             get drilled() {
                 return now().drilled;
             },
+            get distant() {
+                return now().distant;
+            },
+            get near() {
+                return now().near;
+            },
             zoomIn: () => engine.current?.zoomIn(),
             zoomOut: () => engine.current?.zoomOut(),
             fit: () => engine.current?.fit(),
             back: () => engine.current?.back(),
             useStyle: (name) => engine.current?.useStyle(name),
+            toggleTerritories: (near) => engine.current?.toggleTerritories(near),
         };
     }, []);
 
@@ -142,6 +152,19 @@ export const NeuraMap = /*#__PURE__*/ Object.assign(/*#__PURE__*/ forwardRef<Map
                     <button type="button" className="nk-map-control" aria-label={settings.zoomOut} onClick={() => engine.current?.zoomOut()}>
                         <OutlineIcon name="minus" data-slot="icon" className="size-4" />
                     </button>
+                    {settings.territories && (
+                        <button
+                            type="button"
+                            className={cx('nk-map-control', state.near && 'is-active')}
+                            style={state.distant ? undefined : { display: 'none' }}
+                            aria-pressed={state.near}
+                            aria-label={settings.territoriesLabel}
+                            title={settings.territoriesLabel}
+                            onClick={() => engine.current?.toggleTerritories()}
+                        >
+                            <OutlineIcon name="arrows-pointing-in" data-slot="icon" className="size-4" />
+                        </button>
+                    )}
                 </div>
             )}
             {settings.drills && (

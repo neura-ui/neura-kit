@@ -137,24 +137,6 @@ export const CHECKBOX_CARD_TEXT = 'flex flex-col gap-0.5 min-w-0';
 export const CHECKBOX_CARD_LABEL = 'font-medium text-fg text-sm leading-tight';
 export const CHECKBOX_CARD_DESCRIPTION = 'text-xs text-fg-muted leading-relaxed';
 
-/** PHP's crc32(): the card's description id is 'desc-' . crc32($label). */
-let table: Uint32Array | null = null;
-export function crc32(text: string): number {
-    if (!table) {
-        table = new Uint32Array(256);
-        for (let n = 0; n < 256; n++) {
-            let c = n;
-            for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-            table[n] = c >>> 0;
-        }
-    }
-    let crc = 0xffffffff;
-    for (const byte of new TextEncoder().encode(text)) crc = table[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-
-    return (crc ^ 0xffffffff) >>> 0;
-}
-export const cardDescriptionId = (label: string) => `desc-${crc32(label)}`;
-
 // packages/laravel/resources/views/neura/checkbox/group.blade.php
 const GROUP_CLASSES: Record<string, string> = { pills: 'flex gap-2 flex-wrap', cards: 'flex flex-col gap-2' };
 export const checkboxGroupClass = (variant: string | undefined) =>
@@ -193,7 +175,14 @@ export const radioIndicatorClass = () =>
 // packages/laravel/resources/views/neura/radio/item.blade.php
 const inputRounded = (config: NeuraKitStyleConfig) => roundedClass(componentDefault('input', 'rounded', config), config);
 
-export function radioLabelClass(variant: string | undefined, config: NeuraKitStyleConfig): string {
+/** From the keyboard alone: on the dot, else on the item itself (a card has its own). */
+const RADIO_DOT_FOCUS =
+    'peer-focus-visible:[&_[data-slot=radio-item-indicator]]:border-primary-500 peer-focus-visible:[&_[data-slot=radio-item-indicator]]:ring-2 peer-focus-visible:[&_[data-slot=radio-item-indicator]]:ring-primary-500/25 dark:peer-focus-visible:[&_[data-slot=radio-item-indicator]]:border-primary-400 dark:peer-focus-visible:[&_[data-slot=radio-item-indicator]]:ring-primary-400/25';
+const RADIO_FOCUS = 'peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/25 peer-focus-visible:ring-offset-1 dark:peer-focus-visible:ring-offset-neutral-950';
+
+export function radioLabelClass(variant: string | undefined, indicator: boolean, config: NeuraKitStyleConfig): string {
+    const plain = variant !== 'segmented' && variant !== 'cards' && variant !== 'pills';
+
     return cx(
         'flex-1 cursor-pointer text-sm font-medium flex items-center gap-3 transition-all duration-fast ease-standard select-none',
         'text-fg-secondary hover:text-fg',
@@ -203,9 +192,11 @@ export function radioLabelClass(variant: string | undefined, config: NeuraKitSty
         'peer-checked:[&_[data-slot=radio-item-indicator]]:after:opacity-100 peer-checked:[&_[data-slot=radio-item-indicator]]:after:scale-100',
         'peer-checked:[&_[data-slot=radio-item-indicator]]:shadow-sm',
         variant === 'segmented' && 'text-fg-muted hover:text-fg p-2 peer-checked:bg-white dark:peer-checked:bg-white/[0.08] hover:bg-neutral-50 dark:hover:bg-white/[0.06]',
-        variant === 'segmented' && inputRounded(config),
         variant === 'pills' &&
-            'px-3 py-1.5 rounded-full border border-neutral-200 dark:border-white/[0.12] bg-transparent text-fg-secondary hover:bg-neutral-50 dark:hover:bg-white/[0.04] hover:border-neutral-300 dark:hover:border-white/[0.18] peer-checked:bg-primary-50 dark:peer-checked:bg-primary-500/[0.12] peer-checked:text-primary-700 dark:peer-checked:text-primary-300 peer-checked:border-primary-200 dark:peer-checked:border-primary-500/25 focus-within:ring-2 focus-within:ring-primary-500/25',
+            'px-3 py-1.5 rounded-full border border-neutral-200 dark:border-white/[0.12] bg-transparent text-fg-secondary hover:bg-neutral-50 dark:hover:bg-white/[0.04] hover:border-neutral-300 dark:hover:border-white/[0.18] peer-checked:bg-primary-50 dark:peer-checked:bg-primary-500/[0.12] peer-checked:text-primary-700 dark:peer-checked:text-primary-300 peer-checked:border-primary-200 dark:peer-checked:border-primary-500/25',
+        plain && indicator && RADIO_DOT_FOCUS,
+        variant !== 'cards' && !(plain && indicator) && RADIO_FOCUS,
+        (variant === 'segmented' || (plain && !indicator)) && inputRounded(config),
     );
 }
 
@@ -213,7 +204,7 @@ export function radioItemClass(variant: string | undefined, disabled: boolean, c
     return cx(
         'relative isolate transition-all duration-fast ease-standard flex items-center w-full',
         variant === 'cards' &&
-            `group border ${inputRounded(config)} bg-transparent border-neutral-200 dark:border-white/[0.10] p-4 hover:bg-neutral-50/60 dark:hover:bg-white/[0.03] hover:border-neutral-300 dark:hover:border-white/[0.15] has-[:checked]:bg-primary-50/40 dark:has-[:checked]:bg-primary-500/[0.05] has-[:checked]:border-primary-200 dark:has-[:checked]:border-white/[0.10] focus-within:ring-2 focus-within:ring-primary-500/25 focus-within:ring-offset-1 dark:focus-within:ring-offset-neutral-950`,
+            `group border ${inputRounded(config)} bg-transparent border-neutral-200 dark:border-white/[0.10] p-4 hover:bg-neutral-50/60 dark:hover:bg-white/[0.03] hover:border-neutral-300 dark:hover:border-white/[0.15] has-[:checked]:bg-primary-50/40 dark:has-[:checked]:bg-primary-500/[0.05] has-[:checked]:border-primary-200 dark:has-[:checked]:border-white/[0.10] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500/25 has-[:focus-visible]:ring-offset-1 dark:has-[:focus-visible]:ring-offset-neutral-950`,
         disabled && 'opacity-50 cursor-not-allowed pointer-events-none',
     );
 }
@@ -243,8 +234,32 @@ export function radioParts(variant: string | undefined, indicator: boolean, hasI
     };
 }
 
-/** The item's ids, as the view writes them: "{value}-{name}" and "{value}-{name}-desc". */
-export const radioItemId = (value: string, name: string) => `${value}-${name}`;
+/**
+ * The item's ids, as the view writes them: "{value}-{name}" and "{value}-{name}-desc". A group
+ * with no name puts its own id there (`scope`): another may hold the same values.
+ */
+export const radioItemId = (value: string, scope: string) => `${value}-${scope}`;
+
+/**
+ * The arrow keys choose, as between native radios. The browser does it by their name, which a
+ * group may not have, and which two groups on the page may share.
+ */
+export function radioArrow(event: KeyboardEvent, list: HTMLElement): void {
+    const from = event.target as HTMLInputElement;
+    if (!/^Arrow/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const own = (radio: Element) => radio.closest('[role=radiogroup]') === list;
+    if (!from.matches('[data-slot=radio-item-control]') || !own(from)) return;
+
+    event.preventDefault();
+    const radios = [...list.querySelectorAll<HTMLInputElement>('[data-slot=radio-item-control]')].filter((radio) => own(radio) && !radio.disabled);
+    const next = event.key === 'ArrowDown' || event.key === (getComputedStyle(list).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+    const radio = radios.at((radios.indexOf(from) + (next ? 1 : -1)) % radios.length);
+    if (!radio || radio === from) return;
+
+    radio.focus();
+    radio.click();
+}
 
 // packages/laravel/resources/views/neura/radio/group.blade.php
 export const RADIO_GROUP_CLASS = 'w-full text-start';
@@ -254,7 +269,7 @@ export const RADIO_ERROR_CLASS = 'text-sm text-danger-500 mt-2 font-medium';
 export function radioListClass({ direction = 'vertical', variant, wrapperClass = '' }: { direction?: string; variant?: string; wrapperClass?: string }, config: NeuraKitStyleConfig): string {
     return cx(
         direction === 'vertical' && !wrapperClass.includes('grid') && 'space-y-2',
-        direction === 'horizontal' && 'flex gap-1 items-stretch',
+        direction === 'horizontal' && 'flex flex-wrap gap-1 items-stretch',
         variant === 'segmented' && 'bg-neutral-100 dark:bg-white/[0.04] w-fit p-1',
         variant === 'segmented' && inputRounded(config),
         wrapperClass,

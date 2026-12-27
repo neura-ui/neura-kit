@@ -55,6 +55,31 @@ class NeuraKitConfig
         ], $options);
     }
 
+    /**
+     * Float button: `offset` is its distance from the two edges of its corner, in pixels.
+     */
+    public static function floatButton(array $options = []): array
+    {
+        return self::mix([
+            'default' => [
+                'color' => self::GLOBAL,
+                'rounded' => Rounded::FULL->value,
+                'shadow' => Shadow::LG->value,
+                'size' => Size::LG->value,
+                'variant' => Variant::DARK->value,
+                'position' => 'bottom-right',
+                'offset' => 24,
+            ],
+            'packs' => [
+                'rounders' => Packs\Rounded::class,
+                'shadows' => Packs\Shadow::class,
+                'colors' => Packs\Button\Color::class,
+                'sizes' => Packs\Button\Size::class,
+                'icon-sizes' => Packs\Button\IconSize::class,
+            ],
+        ], $options);
+    }
+
     public static function confirmMorph(array $options = []): array
     {
         return self::mix([
@@ -378,12 +403,17 @@ class NeuraKitConfig
         ], $options);
     }
 
+    /**
+     * `mode` is what a sideover does to the page: `push` slides it aside to make room, `over`
+     * leaves it where it is, under the sideover.
+     */
     public static function sideover(array $options = []): array
     {
         return self::mix([
             'default' => [
                 'side' => 'right',
                 'width' => 'md',
+                'mode' => 'push',
                 'close-on-click-away' => true,
                 'close-on-escape' => true,
                 'shadow' => self::GLOBAL,
@@ -395,11 +425,36 @@ class NeuraKitConfig
             'component_defaults' => [
                 'sideover_side' => 'right',
                 'sideover_width' => 'md',
+                'sideover_mode' => 'push',
                 'close_sideover_on_click_away' => true,
                 'close_sideover_on_escape' => true,
                 'close_sideover_on_escape_is_forceful' => true,
                 'dispatch_close_event' => false,
                 'destroy_on_close' => true,
+            ],
+        ], $options);
+    }
+
+    /**
+     * `width` and `height` are pixels, or a CSS length in px, rem, vw, vh or %. A window does not
+     * get smaller than `min-width` by `min-height`, whoever resizes it.
+     */
+    public static function floatingWindow(array $options = []): array
+    {
+        return self::mix([
+            'default' => [
+                'width' => 480,
+                'height' => 600,
+                'min-width' => 280,
+                'min-height' => 200,
+                'placement' => 'bottom-right',
+                'close-on-escape' => true,
+                'rounded' => self::GLOBAL,
+                'shadow' => '2xl',
+            ],
+            'packs' => [
+                'rounders' => Packs\Rounded::class,
+                'shadows' => Packs\Shadow::class,
             ],
         ], $options);
     }
@@ -1073,6 +1128,38 @@ class NeuraKitConfig
     {
         return self::mix([
             'default' => [
+                'rounded' => self::GLOBAL,
+                'shadow' => self::GLOBAL,
+            ],
+            'packs' => [
+                'rounders' => Packs\Rounded::class,
+                'shadows' => Packs\Shadow::class,
+            ],
+        ], $options);
+    }
+
+    public static function sheets(array $options = []): array
+    {
+        return self::mix([
+            'default' => [
+                'height' => '36rem',
+                // The sign prices are written with, unless a sheet is given its own.
+                'currency' => '$',
+                'rounded' => self::GLOBAL,
+                'shadow' => self::GLOBAL,
+            ],
+            'packs' => [
+                'rounders' => Packs\Rounded::class,
+                'shadows' => Packs\Shadow::class,
+            ],
+        ], $options);
+    }
+
+    public static function slides(array $options = []): array
+    {
+        return self::mix([
+            'default' => [
+                'height' => '42rem',
                 'rounded' => self::GLOBAL,
                 'shadow' => self::GLOBAL,
             ],

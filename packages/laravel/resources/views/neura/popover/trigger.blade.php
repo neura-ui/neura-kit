@@ -1,4 +1,4 @@
-@aware([
+@neuraAware('popover', [
     'onHover' => false,
     'variant' => 'default',
 ])

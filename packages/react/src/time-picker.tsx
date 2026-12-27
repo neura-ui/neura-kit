@@ -95,9 +95,9 @@ export const TimePickerColumns = forwardRef<HTMLDivElement, TimePickerColumnsPro
                 changed: (time) => handlers.current.onChange?.(time),
             },
             {
-                cycle: look.cycle,
+                cycle: () => now.current.look.cycle,
                 step: () => now.current.look.step,
-                locale: look.locale,
+                locale: () => now.current.look.locale,
                 bounds: () => now.current.bounds,
                 disabled: () => now.current.disabled,
             },
@@ -115,6 +115,14 @@ export const TimePickerColumns = forwardRef<HTMLDivElement, TimePickerColumnsPro
             engine.destroy();
         };
     }, []);
+
+    // Another clock or language, once drawn.
+    const clock = useRef([look.cycle, look.locale]);
+    useIsomorphicLayoutEffect(() => {
+        if (clock.current[0] === look.cycle && clock.current[1] === look.locale) return;
+        clock.current = [look.cycle, look.locale];
+        engine.refresh();
+    }, [look.cycle, look.locale]);
 
     // The app's time (or the picker's row), when it changes.
     useIsomorphicLayoutEffect(() => {

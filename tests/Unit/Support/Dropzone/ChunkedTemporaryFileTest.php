@@ -6,6 +6,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Neura\Kit\Support\Dropzone\ChunkedTemporaryFile;
+use Neura\Kit\Support\Dropzone\DropzoneFiles;
 use Neura\Kit\Tests\TestCase;
 use Livewire\LivewireManager;
 use PHPUnit\Framework\Attributes\RequiresMethod;
@@ -40,9 +41,8 @@ class ChunkedTemporaryFileTest extends TestCase
         $file = ChunkedTemporaryFile::createFromChunkUpload($uuid);
 
         $this->assertInstanceOf(TemporaryUploadedFile::class, $file);
-        // Le nom du fichier dans Livewire est basé sur l'UUID, pas le nom original
-        $this->assertNotEmpty($file->getClientOriginalName());
-        // Mais on peut vérifier que le fichier existe
+        $this->assertSame('test-document.pdf', $file->getClientOriginalName());
+        $this->assertSame('pdf', $file->getClientOriginalExtension());
         $this->assertTrue(Storage::disk('local')->exists("livewire-tmp/{$uuid}"));
     }
 
@@ -66,6 +66,60 @@ class ChunkedTemporaryFileTest extends TestCase
         $file = ChunkedTemporaryFile::createFromChunkUpload($uuid);
 
         $this->assertInstanceOf(TemporaryUploadedFile::class, $file);
+        $this->assertSame([$uuid, ''], [$file->getClientOriginalName(), $file->getClientOriginalExtension()]);
+    }
+
+    /** @test */
+    public function it_reads_the_files_where_the_chunks_are_received()
+    {
+        $uuid = \Illuminate\Support\Str::uuid()->toString();
+        $this->createFakeChunkUpload($uuid, 'report.txt');
+
+        // Livewire as it installs, its files on the app's default disk and in the folder it is told.
+        config(['livewire.temporary_file_upload' => ['disk' => null, 'directory' => 'elsewhere'], 'filesystems.default' => 'public']);
+
+        $file = DropzoneFiles::from([['uuid' => $uuid]])->first();
+
+        $this->assertSame('Fake file content for testing', $file?->get());
+        $this->assertSame('report.txt', $file->getClientOriginalName());
+    }
+
+    /** @test */
+    public function it_ignores_what_is_no_file_of_a_dropzone()
+    {
+        foreach ([null, '', 'str', 5, ['uuid' => ['a']], ['uuid' => 5], ['uuid' => '../../x'], [5, null, ['uuid' => '../x'], [[]]]] as $given) {
+            $this->assertCount(0, DropzoneFiles::from($given), json_encode($given));
+        }
+    }
+
+    /** @test */
+    public function it_takes_the_files_livewire_uploads_itself()
+    {
+        Storage::disk('local')->put('livewire-tmp/photo.png', 'x');
+        $photo = new TemporaryUploadedFile('photo.png', 'local');
+
+        $this->assertSame([$photo], DropzoneFiles::from([$photo])->all());
+        $this->assertSame([$photo], DropzoneFiles::from($photo)->all());
+    }
+
+    /** @test */
+    public function it_stores_the_files_under_the_names_they_were_sent_with()
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('docs/report.txt', 'of someone else');
+
+        $sent = ['report.txt', 'report.txt', '../.htaccess', 'shell.php', 'shell.PHP.jpg', 'archive.tar.gz'];
+        $uuids = array_map(function (string $name): array {
+            $this->createFakeChunkUpload($uuid = \Illuminate\Support\Str::uuid()->toString(), $name);
+
+            return ['uuid' => $uuid];
+        }, $sent);
+
+        $paths = DropzoneFiles::from($uuids)->storeAllAs('docs', 'public');
+
+        $this->assertSame(['docs/report-2.txt', 'docs/report-3.txt', 'docs/htaccess', 'docs/shell_php.txt', 'docs/shell_PHP.jpg', 'docs/archive.tar.gz'], $paths);
+        $this->assertSame('of someone else', Storage::disk('public')->get('docs/report.txt'));
+        Storage::disk('public')->assertExists($paths);
     }
 
     /** @test */
@@ -115,6 +169,21 @@ class ChunkedTemporaryFileTest extends TestCase
         $this->assertEquals(1, $cleaned);
         $this->assertFalse(Storage::disk('local')->exists("livewire-tmp/{$oldUuid}"));
         $this->assertTrue(Storage::disk('local')->exists("livewire-tmp/{$recentUuid}"));
+    }
+
+    /** @test */
+    public function it_cleans_up_what_an_upload_left_behind()
+    {
+        $storage = Storage::disk('local');
+        foreach (['chunks/old/chunk_0', 'chunks/old/chunk_1', 'chunks/going/chunk_0', 'chunks/going/chunk_1', 'taken.meta', 'just-taken.meta'] as $file) {
+            $storage->put("livewire-tmp/{$file}", '{}');
+        }
+        foreach (['chunks/old/chunk_0', 'chunks/old/chunk_1', 'chunks/going/chunk_0', 'taken.meta'] as $file) {
+            touch($storage->path("livewire-tmp/{$file}"), now()->subDays(2)->timestamp);
+        }
+
+        $this->assertSame(1, ChunkedTemporaryFile::cleanup());
+        $this->assertSame(['livewire-tmp/chunks/going/chunk_0', 'livewire-tmp/chunks/going/chunk_1', 'livewire-tmp/just-taken.meta'], $storage->allFiles('livewire-tmp'));
     }
 
     /** @test */

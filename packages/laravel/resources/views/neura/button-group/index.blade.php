@@ -17,6 +17,7 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
+    [$items, $dropdown] = neura_plain([$items, $dropdown]);
     $items = array_values(is_array($items) ? $items : []);
     $dropdown = is_array($dropdown) ? $dropdown : [];
     $dropdownItems = array_values(is_array($dropdown['items'] ?? null) ? $dropdown['items'] : []);
@@ -182,6 +183,7 @@
             <div
                 x-show="open"
                 x-ref="menu"
+                x-trap="held"
                 x-cloak
                 @if ($orientation === 'vertical')
                     x-anchor.bottom-start.offset.6="$refs.trigger"

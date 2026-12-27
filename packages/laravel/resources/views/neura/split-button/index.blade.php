@@ -39,7 +39,7 @@
             'successLabel' => filled($success) ? (string) $success : null,
             'resetAfter' => ($reset === null || $reset === '') ? null : (int) $reset,
         ];
-    }, is_array($actions) ? $actions : []));
+    }, is_array($actions = neura_plain($actions)) ? $actions : []));
 
     $wireClick = $attributes->get('wire:click');
     if (is_string($wireClick) && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $wireClick)) {
@@ -118,7 +118,7 @@
     $rootAttributes = $attributes->merge([
         'x-data' => 'neuraSplitButton('.json_encode($config).')',
         'x-bind:data-state' => 'state',
-        'x-on:keydown.escape.prevent.stop' => 'closeMenu(true)',
+        'x-on:keydown.escape' => 'onEscape($event)',
     ])->class([
         'nk-split font-medium',
         $stripShadow($colorConfig['base'] ?? ''),
@@ -212,6 +212,7 @@
         <div
             x-show="open"
             x-ref="menu"
+            x-trap="held"
             x-cloak
             x-anchor.bottom-end.offset.4="$refs.trigger"
             x-on:click.away="if (!$root.contains($event.target)) closeMenu(false)"

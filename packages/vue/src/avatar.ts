@@ -123,7 +123,7 @@ export const Avatar = defineComponent({
             else element = h('button', { ...shared, type: 'button' }, inner);
 
             const slotBadge = slots.badge?.();
-            const badge = shows(slotBadge) ? slotBadge : props.badge === true ? [] : props.badge !== undefined && props.badge !== false && String(props.badge).trim() !== '' ? String(props.badge) : null;
+            const badge = shows(slotBadge) ? slotBadge : props.badge === true ? [] : props.badge != null && props.badge !== false && String(props.badge).trim() !== '' ? String(props.badge) : null;
 
             return h('div', { class: styles.root, 'data-slot': 'avatar', 'data-size': styles.size ?? '' }, [
                 element,

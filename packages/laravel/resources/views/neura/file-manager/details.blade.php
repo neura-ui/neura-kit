@@ -12,8 +12,8 @@
     class="hidden shrink-0 flex-col border-s border-edge bg-surface-raised/40 lg:flex {{ $sizes['panel'] }}"
     aria-label="{{ neura_trans('details') }}"
 >
-    <div class="flex items-center justify-between gap-2 border-b border-edge px-3 py-2">
-        <p class="{{ $sizes['meta'] }} font-semibold uppercase tracking-wide text-fg-muted">
+    <div class="flex shrink-0 box-content items-center justify-between border-b border-edge ps-4 pe-2 {{ $sizes['headHeight'] }}">
+        <p class="{{ $sizes['meta'] }} font-medium text-fg">
             {{ neura_trans('details') }}
         </p>
         <button
@@ -33,59 +33,46 @@
             </p>
         </template>
 
-        <template x-if="detailed">
-            <div class="space-y-4" :data-kind="detailed.kind">
-                <div class="flex flex-col items-center gap-2 rounded-xl border border-edge bg-surface p-4 text-center">
-                    <template x-if="detailed.thumbnail">
-                        <img :src="detailed.thumbnail" :alt="detailed.name" class="size-20 rounded-lg object-cover ring-1 ring-edge" />
-                    </template>
-
-                    <template x-if="!detailed.thumbnail">
-                        <span class="nk-fm-badge size-16 rounded-2xl" :data-kind="detailed.kind" aria-hidden="true">
-                            <svg class="size-8"><use :href="`#{{ $sprite }}-${icon(detailed)}`" /></svg>
-                        </span>
-                    </template>
-
-                    <p class="w-full break-words {{ $sizes['label'] }} font-medium text-fg" x-text="detailed.name"></p>
-                    <p class="{{ $sizes['meta'] }} uppercase tracking-wide text-fg-muted" x-text="detailed.extension || detailed.typeLabel"></p>
+        <template x-for="entry in (detailed ? [detailed] : [])" :key="entry.id">
+            <div class="flex flex-col gap-4">
+                <div class="nk-fm-details-art" :data-kind="entry.kind">
+                    <template x-if="entry.isFolder"><neura::file-manager.folder :$sprite /></template>
+                    <template x-if="!entry.isFolder"><neura::file-manager.thumb :$sprite /></template>
                 </div>
 
-                <dl class="space-y-2">
-                    <div class="flex items-baseline justify-between gap-3">
-                        <dt class="{{ $sizes['meta'] }} text-fg-muted">{{ neura_trans('size') }}</dt>
-                        <dd class="{{ $sizes['meta'] }} font-medium text-fg" x-text="detailed.sizeLabel"></dd>
+                <div class="flex flex-col gap-0.5 px-1">
+                    <p class="break-words {{ $sizes['label'] }} font-semibold text-fg" x-text="entry.name"></p>
+                    <p class="{{ $sizes['meta'] }} text-fg-muted" x-text="entry.typeLabel + ' · ' + entry.sizeLabel"></p>
+                </div>
+
+                <dl class="divide-y divide-edge border-y border-edge px-1">
+                    <div class="flex items-baseline justify-between gap-4 py-2">
+                        <dt class="{{ $sizes['meta'] }} shrink-0 text-fg-muted">{{ neura_trans('modified') }}</dt>
+                        <dd class="{{ $sizes['meta'] }} min-w-0 text-end text-fg" x-text="entry.modifiedTitle || entry.modifiedLabel"></dd>
                     </div>
-                    <div class="flex items-baseline justify-between gap-3">
-                        <dt class="{{ $sizes['meta'] }} text-fg-muted">{{ neura_trans('modified') }}</dt>
-                        <dd class="{{ $sizes['meta'] }} font-medium text-fg" x-text="detailed.modifiedTitle || detailed.modifiedLabel"></dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-3">
-                        <dt class="{{ $sizes['meta'] }} text-fg-muted">{{ neura_trans('type') }}</dt>
-                        <dd class="{{ $sizes['meta'] }} font-medium text-fg" x-text="detailed.typeLabel"></dd>
-                    </div>
-                    <div class="flex items-baseline justify-between gap-3">
+                    <div class="flex items-baseline justify-between gap-4 py-2">
                         <dt class="{{ $sizes['meta'] }} shrink-0 text-fg-muted">{{ neura_trans('path') }}</dt>
-                        <dd class="{{ $sizes['meta'] }} truncate font-medium text-fg" x-text="trail.map((crumb) => crumb.name).join(' / ')"></dd>
+                        <dd class="{{ $sizes['meta'] }} min-w-0 break-words text-end text-fg" x-text="trail.map((crumb) => crumb.name).join(' / ')"></dd>
                     </div>
                 </dl>
 
                 <div class="flex gap-2">
                     <button
                         type="button"
-                        class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-2 py-1.5 {{ $sizes['meta'] }} font-medium text-fg-secondary transition-colors hover:bg-hover hover:text-fg"
-                        x-on:click="open(detailed)"
+                        class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-2 py-2 {{ $sizes['meta'] }} font-medium text-fg-secondary transition-colors hover:bg-hover hover:text-fg"
+                        x-on:click="open(entry)"
                     >
-                        <neura::icon name="folder-open" class="size-3.5" x-show="detailed.isFolder" />
-                        <neura::icon name="eye" class="size-3.5" x-show="!detailed.isFolder" />
+                        <neura::icon name="folder-open" class="size-3.5" x-show="entry.isFolder" />
+                        <neura::icon name="eye" class="size-3.5" x-show="!entry.isFolder" />
                         {{ neura_trans('open') }}
                     </button>
 
                     @if ($downloadable)
                         <button
                             type="button"
-                            class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-2 py-1.5 {{ $sizes['meta'] }} font-medium text-fg-secondary transition-colors hover:bg-hover hover:text-fg"
-                            x-show="!detailed.isFolder"
-                            x-on:click="action('download', detailed)"
+                            class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-2 py-2 {{ $sizes['meta'] }} font-medium text-fg-secondary transition-colors hover:bg-hover hover:text-fg"
+                            x-show="!entry.isFolder"
+                            x-on:click="action('download', entry)"
                         >
                             <neura::icon name="arrow-down-tray" class="size-3.5" />
                             {{ neura_trans('download') }}

@@ -80,9 +80,13 @@ class Color extends BasePack
         $colors = ['red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'];
         $result = [];
 
+        // White cannot be read on the lightest ones.
+        $inks = ['amber' => 'text-amber-950', 'yellow' => 'text-yellow-950', 'lime' => 'text-lime-950'];
+
         foreach ($colors as $c) {
+            $ink = $inks[$c] ?? 'text-white';
             $result[$c] = [
-                'active' => "bg-{$c}-500 dark:bg-{$c}-500 text-white",
+                'active' => "bg-{$c}-500 dark:bg-{$c}-500 {$ink}",
                 'activeTab' => "border-{$c}-600 dark:border-{$c}-500 text-neutral-900 dark:text-neutral-50",
                 'activePill' => "bg-{$c}-100 dark:bg-{$c}-500/10 text-{$c}-700 dark:text-{$c}-400 shadow-sm",
                 'completed' => "bg-transparent border-{$c}-300 dark:border-{$c}-500/40 text-{$c}-500 dark:text-{$c}-400",

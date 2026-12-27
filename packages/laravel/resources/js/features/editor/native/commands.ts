@@ -2,13 +2,17 @@
  * The menus typing opens: "/" for commands, "@" for people and dates.
  *
  * Labels come from the editor's phrases at run time; `keywords` let a command
- * be found in either language and by its usual names (h1, todo, hr…). No
- * imports, so it runs in Node.
+ * be found in either language and by its usual names (h1, todo, hr…). It
+ * touches no page, so it runs in Node.
  */
+
+import { fold } from '../../../shared/text';
+
+export { fold };
 
 export interface CommandSpec {
   id: string;
-  group: 'text' | 'insert';
+  group: 'text' | 'insert' | 'blocks';
   keywords: string[];
   /** A 16×16 stroke icon. */
   icon: string;
@@ -35,13 +39,13 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'toc', group: 'insert', keywords: ['toc', 'contents', 'sommaire', 'table des matieres'], icon: 'M2.5 4h.01M2.5 8h.01M2.5 12h.01M5 4h8.5M6.5 8h7M6.5 12h7' },
   { id: 'footnote', group: 'insert', keywords: ['footnote', 'note', 'renvoi', 'bas de page'], icon: 'M3 12.5h10M4 3.5v5M10.5 3.5l2 2.5-2 2.5' },
   { id: 'special', group: 'insert', keywords: ['emoji', 'special', 'character', 'symbol', 'caractere', 'symbole'], icon: 'M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2' },
+  { id: 'choice', group: 'insert', keywords: ['status', 'statut', 'dropdown', 'liste', 'choice', 'choix', 'chip'], icon: 'M2.5 5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2zM6 7l2 2 2-2' },
+  { id: 'equation', group: 'insert', keywords: ['equation', 'math', 'maths', 'formula', 'formule', 'latex'], icon: 'M12 3.5H4.5L8.5 8l-4 4.5H12' },
   { id: 'mention', group: 'insert', keywords: ['mention', 'person', 'people', 'personne', 'chip', '@'], icon: 'M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM10.5 8v1a1.75 1.75 0 0 0 3.5 0V8a6 6 0 1 0-2.4 4.8' },
+  { id: 'meeting', group: 'blocks', keywords: ['meeting', 'notes', 'reunion', 'compte rendu'], icon: 'M3 2.5h10v11H3zM5.5 5.5h5M5.5 8h5M5.5 10.5h3' },
+  { id: 'tracker', group: 'blocks', keywords: ['tracker', 'tasks', 'taches', 'suivi', 'project', 'projet'], icon: 'M2.5 3h11v10h-11zM2.5 6.5h11M7 3v10M9 9.75l1 1 2-2' },
+  { id: 'email', group: 'blocks', keywords: ['email', 'mail', 'draft', 'brouillon', 'courriel'], icon: 'M2.5 4h11v8.5h-11zM2.5 4.5 8 9l5.5-4.5' },
 ];
-
-/** Lower case without accents, for matching typed text against labels. */
-export function fold(text: string): string {
-  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
 
 /**
  * The items a query keeps, best first: labels starting with it, then labels

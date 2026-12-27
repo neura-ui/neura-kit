@@ -40,6 +40,7 @@
     $bound = $attributes->whereStartsWith(['wire:model', 'x-model'])->isNotEmpty();
 
     // A list of allowed values (0,10 / 0,25 / 0,5 / 1 / 2 / 5) spaced evenly, or a linear scale.
+    [$value, $steps, $marks, $histogram] = neura_plain([$value, $steps, $marks, $histogram]);
     $steps = is_array($steps) && $steps !== [] ? array_values(array_map('floatval', $steps)) : null;
     if ($steps) {
         sort($steps);
@@ -110,7 +111,7 @@
         : [null];
 
     $config = [
-        'value' => $bound ? null : $value,
+        'value' => $bound ? null : (is_array($value) ? neura_list($value) : $value),
         'min' => $min,
         'max' => $max,
         'step' => $step,

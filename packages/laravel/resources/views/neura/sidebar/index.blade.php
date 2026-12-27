@@ -1,5 +1,5 @@
 
-@aware([
+@neuraAware('layout', [
     'collapsable' => true,
 ])
 
@@ -9,6 +9,10 @@
     'collapsable' => true,
     'brand' => null,
     'scrollToActive' => false,
+    'resizable' => false,
+    'width' => 256,
+    'minWidth' => 200,
+    'maxWidth' => 420,
 ])
 
 @php
@@ -97,4 +101,8 @@
 
         {{ $slot }}
     </div>
+
+    @if ($resizable)
+        <neura::sidebar.resizer :$width :min="$minWidth" :max="$maxWidth" />
+    @endif
 </div>

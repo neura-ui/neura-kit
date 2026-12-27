@@ -12,7 +12,7 @@
 ])
 
 @php
-    $items = collect(is_array($data) ? $data : [])
+    $items = collect(is_array($data = neura_plain($data)) ? $data : [])
         ->map(function ($item) {
             if (is_array($item)) {
                 return [

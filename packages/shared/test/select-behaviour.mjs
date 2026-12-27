@@ -5,8 +5,8 @@ import { SELECT_ACTION, SELECT_CONTROL, SELECT_SEARCH, SELECT_TRASH, selectFocus
 
 /**
  * What the select does in a page, the same in React and Vue: what its app hears, the options
- * and props its app changes, and the faults of the Blade view it does not have (each pinned in
- * tests/js/parity/select-states.test.ts or tests/Feature/SelectViewTest.php). `drive` mounts a
+ * and props its app changes, and what no recorded state holds (for Blade, asserted in
+ * tests/js/parity/select-states.test.ts and tests/Feature/SelectViewTest.php). `drive` mounts a
  * select (`options` as [value, label, props]) or an `element` built with drive.make.
  */
 
@@ -52,7 +52,7 @@ async function tells(drive) {
     await drive.play(root, [...OPEN, ...pick(3), SETTLED]);
     assert.deepEqual(heard, [3], 'a pick with the mouse: the number it was given');
     await drive.play(root, [...OPEN, key('ArrowDown'), key('Enter'), SETTLED]);
-    assert.deepEqual(heard, [3, 4], 'with the keys too, where Blade sends the text');
+    assert.deepEqual(heard, [3, 4], 'with the keys too');
     await drive.play(root, [...OPEN, { mouseenter: selectOption(6) }, { wait: 40 }, { key: 'Enter', on: 'focused' }, SETTLED]);
     assert.deepEqual(heard, [3, 4, 6], 'and from the list');
     await drive.play(root, [...OPEN, ...pick(6), SETTLED]);
@@ -165,7 +165,7 @@ async function searchKept(drive) {
     await drive.play(root, [key('Enter', SELECT_SEARCH), SETTLED]);
     assert.deepEqual(visible(root), ['fr', 'de'], 'the search kept');
     await drive.play(root, [key('ArrowDown', SELECT_SEARCH), key('Enter', SELECT_SEARCH), SETTLED]);
-    assert.deepEqual(heard, [['fr'], ['fr', 'de']], 'the keys pick what the list shows (Blade: an option it hides)');
+    assert.deepEqual(heard, [['fr'], ['fr', 'de']], 'the keys pick what the list shows');
     assert.deepEqual(active(root), ['de']);
 }
 
@@ -175,7 +175,7 @@ async function leftOption(drive, window) {
     await drive.play(root, [...OPEN, ...pick(2), SETTLED]);
     assert.equal(selectFocus(root), 'option uk');
     await drive.play(root, [{ mouseleave: selectOption(2) }]);
-    assert.equal(window.document.activeElement, one(root, SELECT_SEARCH), 'back in the search field (Blade: on nothing)');
+    assert.equal(window.document.activeElement, one(root, SELECT_SEARCH), 'back in the search field');
 }
 
 async function scrolled(drive, window) {
@@ -190,7 +190,7 @@ async function icons(drive) {
     const root = select.current();
     const chevron = `[data-slot=trigger] > ${SELECT_CONTROL} + [data-slot=icon]`;
     await drive.play(root, [{ click: chevron, detail: 1 }, { wait: 120 }]);
-    assert.ok(shown(root), 'a press on the chevrons opens (Blade: nothing, they lie over the button)');
+    assert.ok(shown(root), 'a press on the chevrons opens');
     assert.equal(selectFocus(root), 'control');
     await drive.play(root, [{ click: chevron, detail: 1 }, SETTLED]);
     assert.ok(!shown(root), 'and shuts');
@@ -254,7 +254,7 @@ async function nested(drive) {
     const outer = select.current();
     const small = one(outer, '[data-slot=select-panel]').querySelector('.relative:has([data-slot=select-control])').parentElement.parentElement;
     await drive.play(outer, [...OPEN, key('ArrowUp')]);
-    assert.deepEqual(active(outer), ['es'], "the last of its own (Blade: the panel's select's last)");
+    assert.deepEqual(active(outer), ['es'], "the last of its own, not of the panel's select");
     await drive.play(outer, [{ click: SELECT_ACTION }, SETTLED]);
     await drive.play(small, [...OPEN, ...pick(2), SETTLED]);
     assert.deepEqual(heard, ['y']);
@@ -268,7 +268,7 @@ async function optionAttributes(drive) {
     const select = await drive.mount({ options: [['a', 'A', { class: 'font-bold', 'data-test': 'a', title: 'First', onClick: () => clicked.push('a') }]] });
     const root = select.current();
     const [option] = options(root);
-    assert.deepEqual([option.classList.contains('font-bold'), option.dataset.test, option.title], [true, 'a', 'First'], 'they reach the option (Blade drops them)');
+    assert.deepEqual([option.classList.contains('font-bold'), option.dataset.test, option.title], [true, 'a', 'First'], 'they reach the option');
     await drive.play(root, [...OPEN, ...pick(1), SETTLED]);
     assert.deepEqual(clicked, ['a']);
     assert.equal(label(root), 'A');
@@ -287,9 +287,9 @@ async function inPlace(drive) {
     const plain = await button(() => at({}));
     const large = await button(() => at({}, { size: 'xl' }));
     assert.notDeepEqual(plain, large);
-    assert.deepEqual(await button(() => at({ config: { components: { select: { size: 'xl' } } } })), large, "the config's size (Blade never reads it)");
+    assert.deepEqual(await button(() => at({ config: { components: { select: { size: 'xl' } } } })), large, "the config's size");
     const modal = await button(() => h('div', null, make(kit.Modal, { open: true, inline: true, size: 'xl' }, { default: [at({})] })));
-    assert.deepEqual(modal, plain, "a modal's size is the modal's (Blade: the select's too)");
+    assert.deepEqual(modal, plain, "a modal's size is the modal's");
 }
 
 async function searchHeard(drive) {
@@ -309,7 +309,7 @@ async function actionDisabled(drive) {
     const pressed = [];
     const select = await drive.mount({}, { element: () => make(kit.Select, {}, { action: [make(kit.SelectAction, { disabled: true, label: 'Add' }), make(kit.SelectAction, { label: 'More', onClick: () => pressed.push('more') })] }) });
     const [add, more] = select.current().querySelectorAll(SELECT_ACTION);
-    assert.deepEqual([add.disabled, more.disabled], [true, false], "its own `disabled` kept (Blade's binding takes it off)");
+    assert.deepEqual([add.disabled, more.disabled], [true, false], 'its own `disabled` kept');
     await drive.play(select.current(), [{ click: `${SELECT_ACTION}[title=More]` }]);
     assert.deepEqual(pressed, ['more']);
 }

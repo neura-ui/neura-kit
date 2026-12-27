@@ -168,8 +168,7 @@ export function createComposer(initial: { maxRows: number; submitOnEnter: boolea
             if (!alive || !submitOnEnter) return;
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
-                // What the textarea holds now (Blade's reads its last fit, which text the app
-                // set leaves behind: it sends an emptied text).
+                // What the textarea holds now, not at its last fit, which text the app set leaves behind.
                 const el = host.textarea();
                 if (el && (el.value || '').trim()) {
                     // $dispatch() in a method the textarea's @keydown calls: from the textarea, with Alpine's {} detail.

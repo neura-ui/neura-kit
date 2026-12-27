@@ -10,6 +10,12 @@
 ])
 
 @php
+    use Illuminate\View\ComponentAttributeBag;
+    use Illuminate\View\ComponentSlot;
+
+    // A slot, or a text.
+    $attributesOf = fn ($content) => $content instanceof ComponentSlot ? $content->attributes : new ComponentAttributeBag;
+
     $headerClasses = [
         '[grid-area:header]',
         'z-40 min-h-[var(--header-height)]',
@@ -65,7 +71,7 @@
         @endif
 
         @if (isset($slot->brand) || isset($brand))
-            <div data-slot="header-brand" {{ $brand->attributes->merge(['class' => "flex items-center shrink-0 gap-2"]) }}>
+            <div data-slot="header-brand" {{ $attributesOf($brand)->merge(['class' => "flex items-center shrink-0 gap-2"]) }}>
                 {{ isset($slot->brand) ? $slot->brand : $brand }}
             </div>
         @endif
@@ -75,7 +81,7 @@
         </div>
 
         @if (isset($slot->actions) || isset($actions))
-            <div data-slot="header-actions" {{ $actions->attributes->merge(['class' => "flex items-center gap-1.5 sm:gap-2 shrink-0"]) }}>
+            <div data-slot="header-actions" {{ $attributesOf($actions)->merge(['class' => "flex items-center gap-1.5 sm:gap-2 shrink-0"]) }}>
                 {{ isset($slot->actions) ? $slot->actions : $actions }}
             </div>
         @endif

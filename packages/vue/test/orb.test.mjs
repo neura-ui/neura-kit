@@ -2,7 +2,7 @@ import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanup, h, kit, render, settle, teardown, Vue, wait } from './support/dom.mjs';
 import { likeABrowser, orbFilm, stubCanvas, stubMedia, stubMotion, stubReadyState } from '../../shared/test/live.mjs';
-import { checkOrbState, checkPreloaderBugsNotCopied, checkPreloaderState, checkPreloaderUnmount, checkReducedOrbFollowsInk, orbStates, preloaderStates } from '../../shared/test/orbs.mjs';
+import { checkOrbState, checkPreloaderShownAgain, checkPreloaderState, checkPreloaderUnmount, checkReducedOrbFollowsInk, orbStates, preloaderStates } from '../../shared/test/orbs.mjs';
 
 /**
  * The orb and the preloader against their Blade views as Alpine runs them
@@ -61,9 +61,9 @@ const drive = {
 for (const state of orbStates()) test(`orb: ${state.name}`, () => checkOrbState(state, drive));
 for (const state of preloaderStates()) test(`preloader: ${state.name}`, () => checkPreloaderState(state, drive));
 
-test('preloader: the two Blade bugs are not copied', () => checkPreloaderBugsNotCopied(drive));
+test('preloader: shown again by the page, it stays', () => checkPreloaderShownAgain(drive));
 test('preloader: taken off the page, it stops and gives the handle back', () => checkPreloaderUnmount(drive));
-test('orb: motion reduced, it follows its ink (Blade keeps the old one)', () => checkReducedOrbFollowsInk(drive));
+test('orb: motion reduced, it follows its ink', () => checkReducedOrbFollowsInk(drive));
 
 test('orb: a new mode or speed starts it again, and its props reach the canvas', async () => {
     motion.manual(true, null, { now: true });

@@ -155,6 +155,26 @@ class ComponentRenderingTest extends TestCase
         $this->assertSame('[]', $tags(['vue'], 'wire:model="tags"'));
     }
 
+    /** Two lists may each have a “Pro” card: a screen reader reads each its own description. */
+    public function test_a_checkbox_card_is_described_by_its_own_text()
+    {
+        $described = function (string $attributes): array {
+            $html = Blade::render("<x-neura::checkbox variant=\"cards\" {$attributes} />");
+            preg_match('/x-bind:aria-describedby="\'([^\']+)\'"/', $html, $by);
+            preg_match('/<span\s+id="([^"]+)"/', $html, $id);
+
+            return [$by[1] ?? null, $id[1] ?? null];
+        };
+
+        [$year, $yearId] = $described('label="Pro" description="A year"');
+        [$month] = $described('label="Pro" description="A month"');
+
+        $this->assertNotNull($year);
+        $this->assertSame($year, $yearId);
+        $this->assertNotSame($year, $month);
+        $this->assertSame([null, null], $described('label="Pro"'));
+    }
+
     /** A disabled box, by itself or by its group, hears no click and sends nothing; the variants already heard none. */
     public function test_a_disabled_checkbox_does_not_toggle()
     {
@@ -505,6 +525,18 @@ class ComponentRenderingTest extends TestCase
         return json_decode(html_entity_decode($match[1], ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
     }
 
+    public function test_error_component_draws_the_messages_of_a_list_and_skips_empty_ones()
+    {
+        $bag = new \Illuminate\Support\MessageBag(['documents.0' => ['Not a PDF.'], 'documents.2' => ['Not a PDF.', 'Too big.']]);
+        view()->share('errors', (new \Illuminate\Support\ViewErrorBag)->put('default', $bag));
+
+        $html = Blade::render('<x-neura::error name="documents.*" />');
+        $this->assertSame(1, substr_count($html, 'Not a PDF.'));
+        $this->assertStringContainsString('Too big.', $html);
+
+        $this->assertStringContainsString('<span>Second</span>', Blade::render('<x-neura::error :messages="[\'\', \'Second\']" />'));
+    }
+
     public function test_error_component_renders_slot_content_with_error_styles()
     {
         if (! class_exists(\BladeUI\Heroicons\BladeHeroiconsServiceProvider::class)) {
@@ -552,13 +584,70 @@ class ComponentRenderingTest extends TestCase
         $this->assertSame('notes', $textarea('<x-neura::textarea name="notes" wire:model="form.notes" />'));
     }
 
+    public function test_a_textarea_starts_with_its_value_or_its_slot(): void
+    {
+        $text = fn (string $blade, array $data = []): string => preg_match('#rows=3[^<]*?resize\(\)"\s+x-on:resize\.window="resize\(\)"\s+x-on:keydown="resize\(\)"\s*>(.*)</textarea>#s', Blade::render($blade, $data), $m) ? $m[1] : 'no textarea';
+
+        $this->assertSame('', $text('<x-neura::textarea name="bio" />'));
+        $this->assertSame('', $text('<x-neura::textarea name="bio" :value="null"></x-neura::textarea>'));
+        $this->assertSame('0', $text('<x-neura::textarea :value="0" />'));
+        $this->assertSame("  two\nlines ", $text('<x-neura::textarea :value="$value" />', ['value' => "  two\nlines "]));
+        $this->assertSame('&lt;/textarea&gt;&lt;b&gt;', $text('<x-neura::textarea :value="$value" />', ['value' => '</textarea><b>']));
+        $this->assertSame('a &lt; b', $text("<x-neura::textarea>\n    {{ \$value }}\n</x-neura::textarea>", ['value' => 'a < b']));
+        $this->assertSame("\n\nafter", $text('<x-neura::textarea :value="$value" />', ['value' => "\nafter"]), 'a browser drops the first line break');
+
+        // Bound to a model, its text is still the app's to set: neither is a `value` attribute.
+        $bound = Blade::render('<x-neura::textarea wire:model="notes" value="Draft" />');
+        $this->assertStringContainsString('wire:model="notes"', $bound);
+        $this->assertStringContainsString('>Draft</textarea>', $bound);
+        $this->assertDoesNotMatchRegularExpression('/\svalue="/', $bound);
+    }
+
+    public function test_a_link_holds_its_text_alone(): void
+    {
+        $html = Blade::render("See the <x-neura::link href=\"/privacy\">\n    privacy policy\n</x-neura::link>, or <x-neura::link href=\"/terms\">the terms</x-neura::link>.");
+
+        $this->assertStringContainsString('>privacy policy</a>, or <a', $html);
+        $this->assertStringEndsWith('>the terms</a>.', $html);
+    }
+
+    public function test_a_progress_bars_name_is_on_the_bar(): void
+    {
+        $bar = fn (string $attributes): string => preg_match('/<div class="flex-1[^>]*>/', $this->progress($attributes), $m) ? $m[0] : '';
+        $root = fn (string $attributes): string => strtok(ltrim($this->progress($attributes)), '>');
+
+        $this->assertStringContainsString('aria-label="Upload"', $bar('aria-label="Upload" id="up"'));
+        $this->assertStringNotContainsString('aria-label', $root('aria-label="Upload" id="up"'));
+        $this->assertStringContainsString('id="up"', $root('aria-label="Upload" id="up"'));
+        $this->assertStringContainsString('aria-labelledby="heading"', $bar('aria-labelledby="heading" label="Upload"'));
+        $this->assertStringNotContainsString('aria-label', $this->progress(''));
+
+        $labelled = $this->progress('label="Upload"');
+        $this->assertSame(1, preg_match('/<span\s+id="(progress-[^"]+-label)"[^>]*>Upload</', $labelled, $id));
+        $this->assertStringContainsString('aria-labelledby="'.$id[1].'"', $labelled);
+        $this->assertStringNotContainsString('<style', $labelled);
+    }
+
+    private function progress(string $attributes): string
+    {
+        return Blade::render('<x-neura::progress :value="40" '.$attributes.' />');
+    }
+
+    public function test_a_button_says_it_is_disabled_only_when_it_is(): void
+    {
+        foreach ([':disabled="false"' => 'false', ':disabled="null"' => 'false', '' => 'false', 'disabled' => 'true', 'disabled=""' => 'true', ':disabled="true"' => 'true'] as $written => $said) {
+            $this->assertStringContainsString("aria-disabled=\"{$said}\"", Blade::render("<x-neura::button {$written}>Save</x-neura::button>"), $written);
+        }
+    }
+
     public function test_a_textarea_bound_to_a_model_gets_no_name_of_its_own()
     {
         foreach (['<x-neura::textarea wire:model="form.notes" />', '<x-neura::textarea x-model="notes" />', '<x-neura::textarea />'] as $blade) {
             $this->assertDoesNotMatchRegularExpression('/\sname="/', Blade::render($blade), $blade);
         }
 
-        $this->assertStringContainsString("name: 'form.notes'", Blade::render('<x-neura::textarea wire:model="form.notes" />'));
+        // Its own script holds no `name` or `state`: x-model="name" is the app's.
+        $this->assertDoesNotMatchRegularExpression('/\b(name|state):/', Blade::render('<x-neura::textarea wire:model="form.notes" />'));
     }
 
     public function test_an_avatar_with_nothing_to_show_draws_the_user_icon()
@@ -586,6 +675,15 @@ class ComponentRenderingTest extends TestCase
         // class() escaped the class before the icon escaped it again: [:where(&amp;amp;)]:size-5.
         $this->assertStringContainsString('class="[:where(&amp;)]:size-5"', $html);
         $this->assertStringNotContainsString('&amp;amp;', $html);
+    }
+
+    public function test_a_dropzone_label_says_it_is_required_where_its_field_does(): void
+    {
+        $draw = fn (string $field, string $own): string => Blade::render("<neura::field {$field}><neura::dropzone label=\"Documents\" {$own} /></neura::field>");
+
+        foreach ([['required', '', 1], ['', 'required', 1], ['', '', 0], ['required', ':required="false"', 0]] as [$field, $own, $stars]) {
+            $this->assertSame($stars, preg_match_all('/Documents\s*(?:<!--.*?-->\s*)*<span[^>]*text-red-600/', $draw($field, $own)), "{$field} | {$own}");
+        }
     }
 
     public function test_a_breadcrumb_label_is_escaped_once_wherever_the_trail_repeats_it(): void

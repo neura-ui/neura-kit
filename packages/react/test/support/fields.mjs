@@ -1,20 +1,20 @@
-import { fieldOptions } from '../../../shared/test/described.mjs';
+import { NAMELESS } from '../../../shared/test/described.mjs';
 
 /**
  * The React side of the fields' hand-written fixture cases (MarkupFixturesTest::cases()): the
  * input's prefix and suffix are named slots there, props here. The static walk and the live
- * states build them from here; `options` are what each case allows (fieldOptions()).
+ * states build them from here; `options` are what each case allows.
  */
 export function fieldCases(kit, h, stand) {
     const { Input, Field, Label, ErrorMessage } = kit;
 
     return {
-        'input: prefix and suffix slots': { build: () => h(Input, { prefix: 'https://', suffix: h('b', null, '.com') }), options: fieldOptions({}) },
-        'input: prefix slot over its icon': { build: () => h(Input, { prefix: '@', prefixIcon: stand() }), options: fieldOptions({}) },
+        'input: prefix and suffix slots': { build: () => h(Input, { prefix: 'https://', suffix: h('b', null, '.com') }), options: NAMELESS },
+        'input: prefix slot over its icon': { build: () => h(Input, { prefix: '@', prefixIcon: stand() }), options: NAMELESS },
         'input: in a field': {
             build: () => h(Field, null, h(Label, null, 'Email'), h(Input, { name: 'email', type: 'email', invalid: true }), h(ErrorMessage, null, 'Required')),
-            options: fieldOptions({ name: 'email', invalid: true }),
         },
+        'label: of a field': { build: () => h(Field, null, h(Label, { htmlFor: 'email', className: 'mt-2' }, 'Email'), h(Input, { id: 'email', name: 'email' })) },
     };
 }
 

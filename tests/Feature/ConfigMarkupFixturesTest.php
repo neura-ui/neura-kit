@@ -114,7 +114,8 @@ class ConfigMarkupFixturesTest extends TestCase
                 }
             }
 
-            $results[] = $case + ['html' => trim(Blade::render($case['blade']))];
+            // The id of a box is random outside Livewire
+            $results[] = $case + ['html' => preg_replace('/nk-checkbox-[0-9a-f]{8}/', 'nk-checkbox-00000000', trim(Blade::render($case['blade'])))];
             Config::set('neura-kit', $original);
         }
 

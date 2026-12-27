@@ -52,6 +52,7 @@ import {
     selectBoxClass,
     selectHeadingClass,
     selectInitial,
+    selectNames,
     selectOptionClass,
     selectSettings,
     showNow,
@@ -138,6 +139,8 @@ export const slotText = (children: ReactNode) => textOf(children).trim();
 interface SelectBaseProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'children' | 'placeholder'> {
     /** With a name, a hidden input holds the value (several: joined with commas). */
     name?: string;
+    /** Its name for screen readers, where neither `aria-label`, `aria-labelledby` nor a `<label htmlFor>` gives one. */
+    label?: string;
     /** What the button shows with nothing chosen. */
     placeholder?: string | null;
     /** A field over the options that filters them, by label and by value. */
@@ -187,7 +190,7 @@ export interface SelectManyProps extends SelectBaseProps {
 export type SelectProps = SelectOneProps | SelectManyProps;
 
 export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
-    { value, defaultValue, onChange, name, placeholder, searchable, searchPlaceholder, multiple, clearable, disabled, invalid, icon, iconAfter, triggerClass, size, maxVisible, action, panels, className, style, children, onKeyDown, ...rest },
+    { value, defaultValue, onChange, name, placeholder, searchable, searchPlaceholder, multiple, clearable, disabled, invalid, icon, iconAfter, triggerClass, size, maxVisible, action, panels, className, style, children, onKeyDown, id: fieldId, label: fieldLabel, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, ...rest },
     ref,
 ) {
     const { config, t } = useNeuraKit();
@@ -303,12 +306,14 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
         [engine, settings.multiple, settings.searchable, settings.disabled, settings.size, id, version, holds],
     );
 
+    const names = selectNames({ id: fieldId, label: fieldLabel, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy }, id);
     const trigger = (
-        <div data-slot="trigger" role="combobox" className={settings.trigger} onClick={(event) => engine.press(event.target as Element)}>
+        <div data-slot="trigger" className={settings.trigger} onClick={(event) => engine.press(event.target as Element)}>
             {filled(icon) ? withIcon(icon, SELECT_ICON_CLASS, 'icon') : null}
             <button
                 ref={control}
                 type="button"
+                {...names.button}
                 aria-haspopup="listbox"
                 aria-expanded={state.open}
                 aria-activedescendant={settings.searchable ? undefined : optionId(state.activeIndex)}
@@ -324,7 +329,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
                 }}
             >
                 {settings.multiple ? (
-                    <span key="several" className={SELECT_FACES_CLASS}>
+                    <span key="several" id={names.value} className={SELECT_FACES_CLASS}>
                         <span ref={face} className={cx(SELECT_FACE_CLASS, engine.chosen ? SELECT_CHOSEN : SELECT_UNCHOSEN)}>
                             <span className="sr-only">{settings.placeholder}</span>
                             <span className={SELECT_REEL_CLASS} aria-hidden="true">
@@ -337,7 +342,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
                         </span>
                     </span>
                 ) : (
-                    <span key="one" className={cx(SELECT_VALUE_CLASS, engine.chosen ? SELECT_CHOSEN : SELECT_UNCHOSEN)}>
+                    <span key="one" id={names.value} className={cx(SELECT_VALUE_CLASS, engine.chosen ? SELECT_CHOSEN : SELECT_UNCHOSEN)}>
                         <span className="sr-only">{label}</span>
                         <span ref={reel} className={SELECT_REEL_CLASS} aria-hidden="true">
                             <span className={SELECT_CHIP_CLASS}>{firstLabel}</span>

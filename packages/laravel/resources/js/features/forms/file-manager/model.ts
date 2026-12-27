@@ -50,6 +50,8 @@ export type FileManagerEntry = FileManagerNode & {
   modifiedAt: number;
   count: number;
   preview: EntryPreview;
+  /** What shows out of a folder: its first files, pictures ahead. */
+  peek: Array<{ kind: FileManagerKind; src: string | null }>;
   /** Folder chain holding this entry — only filled by a whole-tree search. */
   pathIds?: string[];
   pathNames?: string[];
@@ -225,6 +227,14 @@ function previewOf(node: FileManagerNode, kind: FileManagerKind): EntryPreview {
   return { kind: 'tile', src: null, duration: null };
 }
 
+/** The three files a folder lets show, its pictures first. */
+function peekOf(children: FileManagerNode[] | undefined): FileManagerEntry['peek'] {
+  const files = (children ?? []).map((child) => ({ kind: detectKind(child), node: child })).filter(({ kind }) => kind !== 'folder');
+  const seen = files.map(({ kind, node }) => ({ kind, src: previewOf({ ...node, url: safeUrl(node.url), thumbnail: safeUrl(node.thumbnail) }, kind).src }));
+
+  return [...seen.filter((file) => file.src), ...seen.filter((file) => !file.src)].slice(0, 3);
+}
+
 export function decorate(source: FileManagerNode, locale: string | undefined, now: number, phrases: Phrases): FileManagerEntry {
   const node = { ...source, url: safeUrl(source.url), thumbnail: safeUrl(source.thumbnail) };
   const kind = detectKind(node);
@@ -251,5 +261,6 @@ export function decorate(source: FileManagerNode, locale: string | undefined, no
     modifiedTitle: fullDate(modifiedAt, locale),
     count: node.children?.length ?? 0,
     preview: isFolder ? { kind: 'tile', src: null, duration: null } : previewOf(node, kind),
+    peek: isFolder ? peekOf(node.children) : [],
   };
 }

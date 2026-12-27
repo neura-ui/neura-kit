@@ -303,8 +303,8 @@ class Color extends BasePack
             ],
             'amber' => [
                 'solid' => [
-                    'base' => 'bg-amber-600 text-white [&_svg]:text-white shadow-sm',
-                    'hover' => 'hover:bg-amber-700 dark:hover:bg-amber-500',
+                    'base' => 'bg-amber-600 text-amber-950 [&_svg]:text-amber-950 shadow-sm',
+                    'hover' => 'hover:bg-amber-500',
                 ],
                 'dark' => [
                     'base' => 'bg-amber-900 text-white [&_svg]:text-white dark:bg-amber-100 dark:text-amber-900 dark:[&_svg]:text-amber-900 shadow-sm',
@@ -325,7 +325,7 @@ class Color extends BasePack
             ],
             'yellow' => [
                 'solid' => [
-                    'base' => 'bg-yellow-500 text-white [&_svg]:text-white shadow-sm',
+                    'base' => 'bg-yellow-500 text-yellow-950 [&_svg]:text-yellow-950 shadow-sm',
                     'hover' => 'hover:bg-yellow-600 dark:hover:bg-yellow-400',
                 ],
                 'dark' => [
@@ -347,8 +347,8 @@ class Color extends BasePack
             ],
             'lime' => [
                 'solid' => [
-                    'base' => 'bg-lime-600 text-white [&_svg]:text-white shadow-sm',
-                    'hover' => 'hover:bg-lime-700 dark:hover:bg-lime-500',
+                    'base' => 'bg-lime-600 text-lime-950 [&_svg]:text-lime-950 shadow-sm',
+                    'hover' => 'hover:bg-lime-500',
                 ],
                 'dark' => [
                     'base' => 'bg-lime-900 text-white [&_svg]:text-white dark:bg-lime-100 dark:text-lime-900 dark:[&_svg]:text-lime-900 shadow-sm',

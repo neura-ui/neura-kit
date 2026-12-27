@@ -1,12 +1,11 @@
-@aware([
-    'disabled' => false,
-    'reverse' => false
-])
+@neuraAware('accordion.item', ['disabled' => false])
+@neuraAware('accordion', ['reverse' => false])
 
 <button
     @click="isVisible = !isVisible"
     :aria-expanded="isVisible"
     {{ $attributes->merge([
+        'type' => 'button',
         'class' => Arr::toCssClasses([
             'flex w-full items-center gap-2 justify-start px-6 py-4 text-xl font-bold dark:text-white',
             'cursor-pointer' => !$disabled,

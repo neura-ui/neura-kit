@@ -119,7 +119,7 @@ export type { DatePickerProps, DatePickerValue } from './date-picker';
 export { Recurrence } from './recurrence';
 export type { RecurrenceProps } from './recurrence';
 export { Kanban } from './kanban';
-export type { KanbanAction, KanbanAssignee, KanbanCard, KanbanCardMove, KanbanColumn, KanbanColumnMove, KanbanProps } from './kanban';
+export type { KanbanAction, KanbanAssignee, KanbanCard, KanbanCardMove, KanbanCardPlace, KanbanColumn, KanbanColumnMove, KanbanProps } from './kanban';
 export { Wizard, WizardNavigation, WizardStep, WizardSteps, useWizard } from './wizard';
 export type { WizardNavigationProps, WizardProps, WizardStepProps, WizardStepsProps, WizardAction, WizardAnswer, WizardErrors, WizardOrientation, WizardScope, WizardStepItem, WizardStepScope } from './wizard';
 export type { SignaturePadProps } from './signature-pad';
@@ -231,6 +231,24 @@ export {
     type SideoverManagerApi,
 } from './overlay-managers';
 export {
+    FloatingWindow,
+    FloatingWindowBody,
+    FloatingWindowFooter,
+    FloatingWindowHeader,
+    FloatingWindowManagerProvider,
+    useFloatingWindow,
+    useFloatingWindowManager,
+    type FloatingWindowAttributes,
+    type FloatingWindowBodyProps,
+    type FloatingWindowFooterProps,
+    type FloatingWindowHeaderProps,
+    type FloatingWindowManagerApi,
+    type FloatingWindowManagerProviderProps,
+    type FloatingWindowOptions,
+    type FloatingWindowProps,
+    type WindowPlacement,
+} from './floating-window';
+export {
     SpotlightProvider,
     useSpotlight,
     type SpotlightAction,
@@ -265,6 +283,7 @@ export type {
     EditorPageSetup,
     EditorPageSize,
     EditorPerson,
+    EditorTemplates,
     EditorThread,
     EditorValue,
     EditorVersion,
@@ -273,18 +292,36 @@ export type {
     EditorVersionStore,
 } from '../../shared/src/editor';
 export { Chart, type ChartData, type ChartDataset, type ChartHandle, type ChartInstance, type ChartOptions, type ChartProps, type ChartType } from './chart';
-export { NeuraMap as Map, type MapDetail, type MapDrilled, type MapEvents, type MapGeoData, type MapHandle, type MapListeners, type MapMarker, type MapProps, type MapSource, type MapView } from './map';
+export { NeuraMap as Map, type MapDetail, type MapDrilled, type MapEvents, type MapGeoData, type MapHandle, type MapListeners, type MapMarker, type MapProps, type MapSource, type MapTerritory, type MapView } from './map';
 export { NetworkMap, type NetworkCompany, type NetworkContact, type NetworkEvents, type NetworkMapHandle, type NetworkMapListeners, type NetworkMapProps, type NetworkScale, type NetworkTeamMember } from './network-map';
 export { Dropzone, type DropzoneProps } from './dropzone';
 export type { DropzoneFile, DropzoneResult, DropzoneUpload, DropzoneUploadOptions, DropzoneValue } from '../../shared/src/dropzone';
 export { FileManager, type FileManagerEvents, type FileManagerProps, type FileManagerShortcut } from './file-manager';
 export type { FileManagerEntry, FileManagerMatcher, FileManagerNode, FileManagerSort, FileManagerUpload, FileManagerUploadOptions } from '../../shared/src/file-manager';
+export { SimpleTable, SimpleTableBody, SimpleTableCell, SimpleTableHead, SimpleTableHeading, SimpleTableRow } from './simple-table';
+export type { SimpleTableCellProps, SimpleTableHeadingProps, SimpleTableProps } from './simple-table';
 export { Table } from './table';
 export type { TableAction, TableBulkAction, TableCellRenderer, TableEmpty, TableIcons, TableProps, TableToolbarAction } from './table';
 export type { TableBulkRows, TableColumnOptions, TableConfirm, TableEditor, TableEditorType } from '../../shared/src/table-view';
 export { EventCalendar, type EventCalendarProps } from './event-calendar';
-export type { EventCalendarEvent, EventCalendarEvents, EventCalendarViewName } from '../../shared/src/event-calendar';
+export type { EventCalendarChange, EventCalendarEvent, EventCalendarEvents, EventCalendarPlace, EventCalendarViewName } from '../../shared/src/event-calendar';
 export { TimeGrid, type TimeGridProps } from './time-grid';
 export type { TimeGridDays, TimeGridLevel, TimeGridRange, TimeGridSlot, TimeGridValue, TimeGridWeekday } from '../../shared/src/time-grid';
 export { Filters, type FiltersField, type FiltersFilter, type FiltersInput, type FiltersOption, type FiltersProps } from './filters';
 export { EmojiPicker, type EmojiPickerProps } from './emoji-picker';
+export {
+    FloatButton,
+    FloatButtonBackToTop,
+    FloatButtonGroup,
+    FloatButtonItem,
+    FloatButtonMenu,
+    type FloatButtonBackToTopProps,
+    type FloatButtonGroupProps,
+    type FloatButtonItemProps,
+    type FloatButtonMenuItem,
+    type FloatButtonMenuProps,
+    type FloatButtonProps,
+} from './float-button';
+export type { FloatBadge, FloatDirection, FloatPosition } from '../../shared/src/float-button';
+export { Sheets, Slides, type SheetsProps, type SlidesProps } from './office';
+export type { OfficeDocument, OfficeEngine, OfficeHandle, OfficeTemplates, OfficeValue, SheetsSelection, SlidesSelection } from '../../shared/src/office';

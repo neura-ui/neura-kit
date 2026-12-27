@@ -1,17 +1,18 @@
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, watch, type PropType, type StyleValue } from 'vue';
 import {
-    SIGNATURE_INKS,
-    SIGNATURE_NIBS,
-    SIGNATURE_NOTE,
+    INKS,
+    NIBS,
     SIGNATURE_TOOLS,
     createSignaturePad,
     signaturePadId,
     signaturePadLabel,
     signaturePadSettings,
+    signatureSay,
     signaturePadSigned,
     signatureToolOff,
     type Ink,
     type Nib,
+    type SignatureSay,
     type Stroke,
 } from '../../shared/src/signature-pad';
 import { cx } from '../../shared/src/utils';
@@ -62,6 +63,7 @@ export const SignaturePad = defineComponent({
     },
     setup(props, { attrs, emit }) {
         const kit = useNeuraKit();
+        const word: SignatureSay = (...asked) => signatureSay(kit.value.t)(...asked);
         const version = ref(0);
         const root = ref<HTMLElement | null>(null);
         const pad = ref<HTMLElement | null>(null);
@@ -95,10 +97,12 @@ export const SignaturePad = defineComponent({
                 },
                 generated,
                 kit.value.config,
+                word,
             ),
         );
         let mounted = false;
         const engine = createSignaturePad(settings.value.engine, {
+            word,
             pad: () => pad.value,
             stage: () => stage.value,
             wipe: () => wipe.value,
@@ -152,26 +156,26 @@ export const SignaturePad = defineComponent({
         );
 
         const state = engine.state;
-        const act = { Undo: () => engine.undo(), Redo: () => engine.redo(), Clear: () => engine.clear(), Replay: () => engine.replay() };
+        const act = { undo: () => engine.undo(), redo: () => engine.redo(), clear: () => engine.clear(), replay: () => engine.replay() };
 
         return () => {
             void version.value;
             const look = settings.value;
             const { class: className, style, onKeydown, ...others } = attrs;
             const off = (tool: Parameters<typeof signatureToolOff>[1]) => signatureToolOff(state, tool);
-            const radio = (kind: 'swatch' | 'width', one: { value: string; label: string }, on: boolean, pick: () => void) =>
+            const radio = (kind: 'swatch' | 'width', one: Ink | Nib, on: boolean, pick: () => void) =>
                 h(
                     'button',
                     {
                         type: 'button',
                         class: kind === 'swatch' ? 'nk-sign-swatch' : 'nk-sign-width',
                         role: 'radio',
-                        'aria-label': one.label,
+                        'aria-label': word(one),
                         'aria-checked': String(on),
                         tabindex: on ? 0 : -1,
                         onClick: pick,
                     },
-                    [kind === 'swatch' ? h('span', { class: 'nk-sign-dot', 'data-ink': one.value }) : h('span', { class: 'nk-sign-mark', 'data-nib': one.value })],
+                    [kind === 'swatch' ? h('span', { class: 'nk-sign-dot', 'data-ink': one }) : h('span', { class: 'nk-sign-mark', 'data-nib': one })],
                 );
 
             return h(
@@ -201,7 +205,7 @@ export const SignaturePad = defineComponent({
                             tabindex: state.disabled ? -1 : 0,
                             'aria-roledescription': 'signature pad',
                             'aria-describedby': look.noteId,
-                            'aria-label': signaturePadLabel(state),
+                            'aria-label': signaturePadLabel(state, word),
                             onPointerdown: (event: PointerEvent) => engine.start(event),
                         },
                         [
@@ -218,28 +222,28 @@ export const SignaturePad = defineComponent({
                         ],
                     ),
                     h('div', { class: 'nk-sign-tools' }, [
-                        h('div', { class: 'nk-sign-radios', role: 'radiogroup', 'aria-label': 'Ink color', ref: colors }, [
+                        h('div', { class: 'nk-sign-radios', role: 'radiogroup', 'aria-label': word('ink'), ref: colors }, [
                             h('span', { class: 'nk-sign-glide', ref: colorGlide, 'aria-hidden': 'true' }),
-                            ...SIGNATURE_INKS.map((one) => radio('swatch', one, state.ink === one.value, () => engine.setInk(one.value))),
+                            ...INKS.map((one) => radio('swatch', one, state.ink === one, () => engine.setInk(one))),
                         ]),
-                        h('div', { class: 'nk-sign-radios', role: 'radiogroup', 'aria-label': 'Nib width', ref: widths }, [
+                        h('div', { class: 'nk-sign-radios', role: 'radiogroup', 'aria-label': word('nib'), ref: widths }, [
                             h('span', { class: 'nk-sign-glide', ref: widthGlide, 'aria-hidden': 'true' }),
-                            ...SIGNATURE_NIBS.map((one) => radio('width', one, state.nib === one.value, () => engine.setNib(one.value))),
+                            ...NIBS.map((one) => radio('width', one, state.nib === one, () => engine.setNib(one))),
                         ]),
                         ...SIGNATURE_TOOLS.map(([tool, d]) =>
-                            h('button', { type: 'button', class: 'nk-sign-tool', 'aria-label': tool, title: tool, onClick: act[tool], disabled: off(tool) }, [
+                            h('button', { type: 'button', class: 'nk-sign-tool', 'aria-label': word(tool), title: word(tool), onClick: act[tool], disabled: off(tool) }, [
                                 h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, [
                                     h('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
                                 ]),
                             ]),
                         ),
                         h('div', { class: 'nk-sign-save' }, [
-                            h('span', { class: 'nk-sign-save-label' }, 'Save as'),
-                            h('button', { type: 'button', class: 'nk-sign-export', onClick: () => engine.save('png'), disabled: off('Export') }, 'PNG'),
-                            h('button', { type: 'button', class: 'nk-sign-export', onClick: () => engine.save('svg'), disabled: off('Export') }, 'SVG'),
+                            h('span', { class: 'nk-sign-save-label' }, word('saveAs')),
+                            h('button', { type: 'button', class: 'nk-sign-export', onClick: () => engine.save('png'), disabled: off('export') }, 'PNG'),
+                            h('button', { type: 'button', class: 'nk-sign-export', onClick: () => engine.save('svg'), disabled: off('export') }, 'SVG'),
                         ]),
                     ]),
-                    h('p', { class: 'nk-sign-note', id: look.noteId }, SIGNATURE_NOTE),
+                    h('p', { class: 'nk-sign-note', id: look.noteId }, word('note')),
                     h('span', { class: 'sr-only', 'aria-live': 'polite' }, state.live),
                     look.fieldName ? h('input', { ref: input, type: 'hidden', name: look.fieldName }) : null,
                 ],

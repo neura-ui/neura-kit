@@ -10,7 +10,7 @@
     use Illuminate\Support\Arr;
     use Neura\Kit\Support\PackResolver;
 
-    $galleryImages = collect($images ?? []);
+    $galleryImages = collect($images)->values();
     $galleryRoundedClass = PackResolver::rounded(neura_config('image-gallery', 'rounded'));
     $columnClasses = match($columns) {
         2 => 'grid-cols-2',
@@ -28,16 +28,34 @@
         imageGalleryActiveUrl: null,
         imageGalleryImageIndex: null,
         imageGallery: @js($galleryImages->toArray()),
+        imageGalleryTrapped: false,
+        imageGalleryTrapping: false,
+        imageGalleryTimer: null,
         
         imageGalleryOpen(event) {
+            clearTimeout(this.imageGalleryTimer);
             this.imageGalleryImageIndex = event.target.dataset.index;
             this.imageGalleryActiveUrl = event.target.src;
             this.imageGalleryOpened = true;
+            this.imageGalleryTrap();
         },
         
         imageGalleryClose() {
             this.imageGalleryOpened = false;
-            setTimeout(() => this.imageGalleryActiveUrl = null, 300);
+            if (! this.imageGalleryTrapping) this.imageGalleryTrapped = false;
+            clearTimeout(this.imageGalleryTimer);
+            this.imageGalleryTimer = setTimeout(() => this.imageGalleryActiveUrl = null, 300);
+        },
+        
+        {{-- x-trap comes on 15 ms after it is asked to, then hides the page a tick later, even for a
+             viewer shut meanwhile: one shut that soon lets the page go once both are done --}}
+        imageGalleryTrap() {
+            if (this.imageGalleryTrapped) return;
+            this.imageGalleryTrapped = this.imageGalleryTrapping = true;
+            this.$nextTick(() => setTimeout(() => this.$nextTick(() => {
+                this.imageGalleryTrapping = false;
+                this.imageGalleryTrapped = this.imageGalleryOpened;
+            }), 15));
         },
         
         imageGalleryNext() {
@@ -101,14 +119,15 @@
             x-transition:leave-end="opacity-0" 
             @click="imageGalleryClose" 
             @keydown.window.escape="imageGalleryClose" 
-            x-trap.inert.noscroll="imageGalleryOpened"
+            x-trap.inert="imageGalleryTrapped"
+            x-hold-page="imageGalleryTrapped"
             class="fixed inset-0 z-99 flex items-center justify-center bg-black/50 dark:bg-black/70 backdrop-blur-sm select-none cursor-zoom-out"
             x-cloak
         >
             <div class="flex relative justify-center items-center w-11/12 xl:w-4/5 h-11/12"> 
                 <button
                     type="button"
-                    @click.stop="$dispatch('image-gallery-prev')"
+                    @click.stop="$dispatch('image-gallery-prev'){{ $keyboardNavigation ? '' : '; imageGalleryPrev()' }}"
                     class="flex absolute left-0 justify-center items-center w-14 h-14 text-white rounded-full translate-x-10 cursor-pointer xl:-translate-x-24 2xl:-translate-x-32 bg-white/10 hover:bg-white/20 transition-colors"
                     x-bind:aria-label="window.t('previousImage')"
                 >
@@ -129,7 +148,7 @@
 
                 <button
                     type="button"
-                    @click.stop="$dispatch('image-gallery-next')"
+                    @click.stop="$dispatch('image-gallery-next'){{ $keyboardNavigation ? '' : '; imageGalleryNext()' }}"
                     class="flex absolute right-0 justify-center items-center w-14 h-14 text-white rounded-full -translate-x-10 cursor-pointer xl:translate-x-24 2xl:translate-x-32 bg-white/10 hover:bg-white/20 transition-colors"
                     x-bind:aria-label="window.t('nextImage')"
                 >

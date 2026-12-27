@@ -7,7 +7,7 @@ import { GALLERIES, galleryPage, listenGalleries } from '../../../packages/share
 
 /**
  * The image gallery (<neura::image-gallery>, its inline Alpine, its viewer teleported to the
- * body and trapped by x-trap.inert.noscroll from @alpinejs/focus) as Alpine runs it: each state
+ * body, trapped by x-trap.inert from @alpinejs/focus, the page held by x-hold-page) as Alpine runs it: each state
  * of GALLERIES drawn from its described case in tests/fixtures/markup.json, then played (a
  * picture clicked, the viewer's buttons, the arrows, the page's events, Escape, a click on it).
  * Recorded with the gallery and its viewer as drawn, the page (its scroll, what is hidden from
@@ -27,6 +27,7 @@ const heard = listenGalleries(window);
 // window.t, with the kit's English strings handed over as the plain HTML bundle does.
 (window as any).NeuraKitPreloadedTranslations = { messages: en, locale: 'en' };
 await import('../../../packages/laravel/resources/js/features/system/translations.ts');
+await import('../../../packages/laravel/resources/js/features/overlays/hold-page.ts');
 const focusModule: any = await import('@alpinejs/focus');
 Alpine.plugin(typeof focusModule.default === 'function' ? focusModule.default : focusModule.default.default);
 start();
@@ -94,57 +95,77 @@ test('the Blade image gallery, as Alpine runs it, is frozen in gallery-states.js
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-test("Blade's viewer buttons, keys off, do nothing (the components move it)", async () => {
+const src = () => viewerOf()!.querySelector('img')!.getAttribute('src');
+const opened = (root: Element) => (Alpine as any).$data(root).imageGalleryOpened;
+const ESCAPE = { key: 'Escape', on: 'focused' };
+/** Shut, its trap off, and taken away. */
+async function away(root: Element) {
+    if (opened(root)) (Alpine as any).$data(root).imageGalleryClose();
+    await wait(400);
+    await settle();
+    await cleanup();
+    assert.deepEqual(errors, []);
+}
+
+test("the viewer's buttons move it with the keys off too; the arrows and the page's events do not", async () => {
     const root = await mount(blade('image gallery: no keys, its class'));
     await wait(20);
-    await play(root, [{ click: 'img[data-index="2"]' }, { wait: 400 }, { click: 'button[aria-label="Next image"]' }, { click: 'button[aria-label="Previous image"]' }, { click: 'button[aria-label="Previous image"]' }], steps);
-    assert.equal((Alpine as any).$data(root).imageGalleryImageIndex, '2', 'still the second');
-    assert.equal(viewerOf()!.querySelector('img')!.getAttribute('src'), 'http://localhost/img/b.jpg');
-    (Alpine as any).$data(root).imageGalleryClose();
-    await wait(400);
-    await cleanup();
-    assert.deepEqual(errors, []);
+    heard.length = 0;
+    await play(root, [{ click: 'img[data-index="2"]' }, { wait: 400 }, { click: 'button[aria-label="Next image"]' }], steps);
+    assert.equal(src(), 'http://localhost/img/c.jpg');
+    await play(root, [{ click: 'button[aria-label="Previous image"]' }, { click: 'button[aria-label="Previous image"]' }], steps);
+    assert.equal(src(), 'http://localhost/img/a.jpg');
+    assert.deepEqual(heard, ['image-gallery-next', 'image-gallery-prev', 'image-gallery-prev'], 'the page is still told');
+    await play(root, [{ keyup: 'ArrowRight' }, { emit: 'image-gallery-next' }], steps);
+    assert.equal(src(), 'http://localhost/img/a.jpg');
+    await away(root);
 });
 
-test("Blade's viewer shut within 15 ms still traps the page (the components let it go)", async () => {
+test('a viewer shut before its trap comes on (15 ms) lets the page go', async () => {
+    const root = await mount(blade('image gallery: pictures'));
+    const outside = document.body.appendChild(document.createElement('button'));
+    await wait(20);
+    outside.focus();
+    for (const after of [0, 5, 14, 20, 40]) {
+        (root.querySelector('img[data-index="2"]') as HTMLElement).click();
+        await wait(after);
+        (Alpine as any).$data(root).imageGalleryClose();
+        await wait(200);
+        await settle();
+        assert.equal(opened(root), false);
+        assert.equal(root.parentElement!.hasAttribute('aria-hidden'), false, `${after} ms: the page not hidden`);
+        assert.equal(document.documentElement.style.overflow, '', `${after} ms: its scroll given back`);
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        document.body.dispatchEvent(tab);
+        assert.equal(tab.defaultPrevented, false, `${after} ms: Tab free`);
+        assert.ok(document.activeElement === outside, `${after} ms: the focus back where it was`);
+    }
+    // Opened again within those 15 ms: held, as any viewer open.
+    (root.querySelector('img[data-index="2"]') as HTMLElement).click();
+    (Alpine as any).$data(root).imageGalleryClose();
+    (root.querySelector('img[data-index="1"]') as HTMLElement).click();
+    await wait(400);
+    await settle();
+    assert.deepEqual([opened(root), root.parentElement!.getAttribute('aria-hidden'), document.documentElement.style.overflow, src()], [true, 'true', 'hidden', 'http://localhost/img/a.jpg']);
+    outside.remove();
+    await away(root);
+});
+
+test('a picture opened within 300 ms of a shut, or of an Escape elsewhere, is kept', async () => {
     const root = await mount(blade('image gallery: pictures'));
     await wait(20);
-    (root.querySelector('img[data-index="2"]') as HTMLElement).click();
-    await wait(5);
-    (Alpine as any).$data(root).imageGalleryClose();
-    await settle();
-    await wait(100);
-    await settle();
-    assert.equal((Alpine as any).$data(root).imageGalleryOpened, false, 'shut');
-    assert.equal(root.parentElement!.getAttribute('aria-hidden'), 'true', 'yet the page is hidden from screen readers');
-    // And the trap holds the keyboard: Tab goes nowhere (no tabbable node in a hidden viewer).
-    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    document.body.dispatchEvent(tab);
-    assert.equal(tab.defaultPrevented, true, 'and Tab is held');
-    // Opened and shut again, it lets the page go.
-    (root.querySelector('img[data-index="2"]') as HTMLElement).click();
-    await wait(400);
-    (Alpine as any).$data(root).imageGalleryClose();
-    await wait(400);
-    await settle();
-    assert.equal(root.parentElement!.hasAttribute('aria-hidden'), false);
-    await cleanup();
-    assert.deepEqual(errors, []);
+    // The viewer shut: an Escape for something else on the page.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await play(root, [{ wait: 50 }, { click: 'img[data-index="3"]' }, { wait: 400 }], steps);
+    assert.deepEqual([opened(root), src()], [true, 'http://localhost/img/c.jpg']);
+    await play(root, [ESCAPE, { wait: 100 }, { click: 'img[data-index="1"]' }, { wait: 400 }], steps);
+    assert.deepEqual([opened(root), src()], [true, 'http://localhost/img/a.jpg']);
+    await play(root, [ESCAPE, { wait: 400 }], steps);
+    assert.deepEqual([opened(root), src()], [false, null], 'dropped once shut for good');
+    await away(root);
 });
 
-test("Blade's viewer opened again within 300 ms of shutting loses its picture (the components keep it)", async () => {
-    const root = await mount(blade('image gallery: pictures'));
-    await wait(20);
-    await play(root, [{ click: 'img[data-index="2"]' }, { wait: 400 }, { key: 'Escape', on: 'focused' }, { wait: 100 }, { click: 'img[data-index="1"]' }, { wait: 400 }], steps);
-    assert.equal((Alpine as any).$data(root).imageGalleryOpened, true, 'open');
-    assert.equal(viewerOf()!.querySelector('img')!.hasAttribute('src'), false, 'with no picture: the first shut nulled it');
-    (Alpine as any).$data(root).imageGalleryClose();
-    await wait(400);
-    await cleanup();
-    assert.deepEqual(errors, []);
-});
-
-test("Blade's viewer gives the focus back where it was (as the components do)", async () => {
+test('the viewer gives the focus back where it was', async () => {
     const outside = document.createElement('button');
     outside.textContent = 'Before';
     document.body.appendChild(outside);
@@ -153,26 +174,8 @@ test("Blade's viewer gives the focus back where it was (as the components do)", 
     outside.focus();
     await play(root, [{ click: 'img[data-index="2"]' }, { wait: 400 }], steps);
     assert.equal(document.activeElement?.getAttribute('aria-label'), 'Previous image', 'in the viewer');
-    await play(root, [{ key: 'Escape', on: 'focused' }, { wait: 400 }], steps);
+    await play(root, [ESCAPE, { wait: 400 }], steps);
     assert.equal(document.activeElement, outside, 'back on the button');
-    await cleanup();
     outside.remove();
-    assert.deepEqual(errors, []);
-});
-
-test("Blade's viewer opened within 300 ms of an Escape anywhere loses its picture, shut or not (the components keep it)", async () => {
-    const root = await mount(blade('image gallery: pictures'));
-    await wait(20);
-    // The viewer shut: an Escape for something else on the page.
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    await wait(50);
-    (root.querySelector('img[data-index="1"]') as HTMLElement).click();
-    await wait(400);
-    await settle();
-    assert.equal((Alpine as any).$data(root).imageGalleryOpened, true, 'open');
-    assert.equal(viewerOf()!.querySelector('img')!.hasAttribute('src'), false, 'with no picture');
-    (Alpine as any).$data(root).imageGalleryClose();
-    await wait(400);
-    await cleanup();
-    assert.deepEqual(errors, []);
+    await away(root);
 });

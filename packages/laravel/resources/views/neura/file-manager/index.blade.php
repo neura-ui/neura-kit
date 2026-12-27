@@ -38,7 +38,6 @@
 
 @php
     use Illuminate\Support\Arr;
-    use Illuminate\Support\Str;
     use Neura\Kit\Support\CssColor;
     use Neura\Kit\Support\PackResolver;
 
@@ -54,7 +53,7 @@
     $multiple = $selectable && filled($multiple) && $multiple;
     $details = filled($details) && $details;
 
-    $uid = 'nk-fm-'.Str::random(8);
+    $uid = neura_id('nk-fm');
 
     // The accent everything state-driven is painted with; the type badges keep their own hues.
     $accent = CssColor::resolve((string) ($color ?: neura_config('file-manager', 'color') ?: 'primary'));
@@ -106,6 +105,8 @@
     $menuDangerClasses = 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 '
         .$sizes['meta'].' text-danger-600 transition-colors hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-950/40';
 
+    $shortcuts = neura_list($shortcuts);
+
     $entryProps = [
         'sizes' => $sizes,
         'colors' => $colors,
@@ -122,7 +123,7 @@
 <div
     data-nk-file-manager
     x-data="neuraFileManager({
-        items: @js($items),
+        items: @js(neura_list($items)),
         view: @js($view),
         thumbSize: @js($thumbSize),
         filters: @js((bool) $filters),
@@ -131,7 +132,7 @@
         preview: @js((bool) $preview),
         uploadPicker: @js((bool) $uploadPicker),
         starrable: @js((bool) $starrable),
-        shortcuts: @js(array_values(array_map(fn ($shortcut) => ['id' => (string) $shortcut['id'], 'label' => (string) ($shortcut['label'] ?? $shortcut['id'])], $shortcuts))),
+        shortcuts: @js(array_map(fn ($shortcut) => ['id' => (string) $shortcut['id'], 'label' => (string) ($shortcut['label'] ?? $shortcut['id'])], $shortcuts)),
         sort: @js($sort),
         direction: @js($direction),
         sortable: @js((bool) $sortable),
@@ -150,10 +151,15 @@
         rootLabel: @js($rootLabel ?? neura_trans('home')),
         locale: @js(str_replace('_', '-', app()->getLocale())),
     })"
-    x-on:dragenter.prevent="handleDragEnter($event)"
+    @if ($uploadable)
+        x-on:dragenter.prevent="handleDragEnter($event)"
+        x-on:drop.prevent="handleDrop($event)"
+    @else
+        x-on:dragenter.prevent
+        x-on:drop.prevent
+    @endif
     x-on:dragover.prevent
     x-on:dragleave.prevent="handleDragLeave()"
-    x-on:drop.prevent="handleDrop($event)"
     x-on:contextmenu.prevent="openMenu($event)"
     x-on:click="closeMenu()"
     x-on:keydown.escape="closeMenu()"
@@ -165,11 +171,15 @@
     {{ $attributes->class(['nk-file-manager relative', $shellClasses])->merge(['style' => "--nk-fm-accent: {$accent};".($height ? " height: {$height};" : '')]) }}
 >
     <neura::file-manager.sprite :id="$uid" :icons="array_values($kindIcons)" />
+    <neura::file-manager.sheets :id="$uid" />
+    @if ($sortable)
+        <neura::file-manager.carried :sprite="$uid" />
+    @endif
 
     {{-- Toolbar ------------------------------------------------------------ --}}
     {{-- Selecting by touch: the selection's actions take the toolbar's place. --}}
     @if ($selectable)
-        <div data-fm-touch-bar class="{{ $barClasses }} bg-[var(--nk-fm-accent-soft)]" x-show="touchSelect" x-cloak>
+        <div data-fm-touch-bar class="{{ $barClasses }} bg-[var(--nk-fm-accent-soft)]" x-show="touchSelect" x-cloak x-effect="selected.length === 0 && (movePicker = false)">
             <button type="button" class="{{ $actionClasses }} size-11" x-on:click="clearSelection()" aria-label="{{ neura_trans('clearSelection') }}">
                 <neura::icon name="x-mark" class="size-5" />
             </button>
@@ -177,7 +187,8 @@
             @if ($downloadable)
                 <button type="button" class="{{ $actionClasses }} size-11" x-on:click="action('download')" aria-label="{{ neura_trans('download') }}"><neura::icon name="arrow-down-tray" class="size-5" /></button>
             @endif
-            <button type="button" class="{{ $actionClasses }} size-11" x-on:click="movePicker = true" aria-label="{{ neura_trans('move') }}"><neura::icon name="folder-arrow-down" class="size-5" /></button>
+            {{-- Once this click is over: the folders, drawn then, would hear it as one beside them. --}}
+            <button type="button" class="{{ $actionClasses }} size-11" x-on:click="$nextTick(() => (movePicker = true))" aria-label="{{ neura_trans('move') }}"><neura::icon name="folder-arrow-down" class="size-5" /></button>
             @if ($deletable)
                 <button type="button" class="{{ $actionClasses }} size-11 text-danger-600" x-on:click="action('delete')" aria-label="{{ neura_trans('delete') }}"><neura::icon name="trash" class="size-5" /></button>
             @endif
@@ -204,6 +215,12 @@
             :disabled="path.length === 0"
             :class="path.length === 0 && 'opacity-40 pointer-events-none'"
             :aria-label="@js(neura_trans('goUp'))"
+            @if ($sortable)
+                :data-drop="drag.crumb !== undefined && drag.up || null"
+                x-on:dragover="path.length > 0 && onCrumbDragOver($event, path[path.length - 2] ?? null, true)"
+                x-on:dragleave="onCrumbDragLeave(path[path.length - 2] ?? null)"
+                x-on:drop="path.length > 0 && onCrumbDrop($event, path[path.length - 2] ?? null)"
+            @endif
         >
             <neura::icon name="arrow-left" class="{{ $sizes['glyph'] }}" />
         </button>
@@ -226,6 +243,12 @@
                             :aria-current="index === visibleTrail.length - 1 ? 'page' : null"
                             :aria-label="crumb.ellipsis ? @js(neura_trans('goUp')) : null"
                             x-on:click="goTo(crumb.id)"
+                            @if ($sortable)
+                                :data-drop="drag.crumb === crumb.id && !drag.up || null"
+                                x-on:dragover="onCrumbDragOver($event, crumb.id)"
+                                x-on:dragleave="onCrumbDragLeave(crumb.id)"
+                                x-on:drop="onCrumbDrop($event, crumb.id)"
+                            @endif
                             x-text="crumb.name"
                         ></button>
                     </li>
@@ -421,6 +444,7 @@
                     @else
                         x-on:click="$dispatch('file-manager:upload-request', { path: [...path] })"
                     @endif
+                    title="{{ neura_trans('upload') }}"
                 >
                     <neura::icon name="arrow-up-tray" class="{{ $sizes['glyph'] }}" />
                     <span class="hidden @[54rem]/fm:inline">{{ neura_trans('upload') }}</span>
@@ -454,164 +478,184 @@
     {{-- Body ---------------------------------------------------------------- --}}
     <div class="relative flex min-h-0 flex-1">
         @if ($selectable)
-            <neura::file-manager.selection-bar
-                :sizes="$sizes"
-                :downloadable="$downloadable"
-                :deletable="$deletable"
-                :renamable="$renamable"
-            />
+            <template x-if="touchSelect && movePicker">
+                <neura::file-manager.move-picker :sprite="$uid" touch />
+            </template>
         @endif
         @if ($sidebar)
-            <neura::file-manager.sidebar :sizes="$sizes" :shortcuts="$shortcuts" />
+            <neura::file-manager.sidebar :$sizes :sprite="$uid" :$shortcuts :$sortable />
             <div class="nk-fm-scrim" x-show="sidebarOpen" x-cloak x-on:click="sidebarOpen = false" aria-hidden="true"></div>
         @endif
-        <div
-            {{-- Container query: the metadata columns collapse when the details
-                 panel narrows the list, not when the viewport does. --}}
-            {{-- The pack min-height is a floor for auto-height usage only: with an
-                 explicit `height` it would stop the body shrinking and push the
-                 status bar over the last row. --}}
-            class="@container/list relative min-w-0 flex-1 overflow-y-auto outline-none {{ $height ? '' : $sizes['body'] }}"
-            :class="selected.length > 0 && !touchSelect && 'pb-16'"
-            tabindex="0"
-            role="listbox"
-            :aria-multiselectable="@js($multiple)"
-            aria-label="{{ neura_trans('files') }}"
-            x-on:keydown="onKeydown($event)"
-            x-on:click.self="onBodyClick()"
-            x-on:pointerdown="startLasso($event)"
-        >
-            <div class="nk-fm-lasso" x-show="lasso" x-cloak :style="lasso && { left: lasso.left + 'px', top: lasso.top + 'px', width: (lasso.right - lasso.left) + 'px', height: (lasso.bottom - lasso.top) + 'px' }"></div>
-            {{-- Loading placeholder, sized like real rows to avoid a layout jump --}}
-            <ul x-show="loading" x-cloak class="animate-pulse" role="presentation" aria-hidden="true">
-                @for ($i = 0; $i < 6; $i++)
-                    <li class="flex items-center border-b border-edge {{ $sizes['row'] }}">
-                        <span class="{{ $sizes['icon'] }} shrink-0 rounded bg-hover"></span>
-                        <span class="h-3 flex-1 rounded bg-hover" style="max-width: {{ [70, 45, 60, 38, 55, 48][$i] }}%"></span>
-                        <span class="hidden h-3 w-16 shrink-0 rounded bg-hover @[30rem]/list:block"></span>
-                        <span class="hidden h-3 w-28 shrink-0 rounded bg-hover @[44rem]/list:block"></span>
-                    </li>
-                @endfor
-            </ul>
+        <div class="@container/files relative flex min-w-0 flex-1">
+            @if ($selectable)
+                <neura::file-manager.selection-bar
+                    :sprite="$uid"
+                    :sizes="$sizes"
+                    :downloadable="$downloadable"
+                    :deletable="$deletable"
+                    :renamable="$renamable"
+                />
+            @endif
+            <div
+                {{-- Container query: the metadata columns collapse when the details
+                     panel narrows the list, not when the viewport does. --}}
+                {{-- The pack min-height is a floor for auto-height usage only: with an
+                     explicit `height` it would stop the body shrinking and push the
+                     status bar over the last row. --}}
+                class="@container/list relative min-w-0 flex-1 overflow-y-auto outline-none {{ $height ? '' : $sizes['body'] }}"
+                :class="selected.length > 0 && !touchSelect && 'pb-16'"
+                tabindex="0"
+                role="listbox"
+                :aria-multiselectable="@js($multiple)"
+                aria-label="{{ neura_trans('files') }}"
+                x-on:keydown="onKeydown($event)"
+                x-on:click.self="onBodyClick()"
+                x-on:pointerdown="startLasso($event)"
+                x-ref="list"
+                @if ($sortable)
+                    :data-drop="drag.here || null"
+                    x-on:dragover="onListDragOver($event)"
+                    x-on:dragleave="onListDragLeave($event)"
+                    x-on:drop="onListDrop($event)"
+                @endif
+            >
+                <div class="nk-fm-lasso" x-show="lasso" x-cloak :style="lasso && { left: lasso.left + 'px', top: lasso.top + 'px', width: (lasso.right - lasso.left) + 'px', height: (lasso.bottom - lasso.top) + 'px' }"></div>
+                {{-- Loading placeholder, sized like real rows to avoid a layout jump --}}
+                <ul x-show="loading" x-cloak class="animate-pulse" role="presentation" aria-hidden="true">
+                    @for ($i = 0; $i < 6; $i++)
+                        <li class="nk-fm-row flex items-center {{ $sizes['row'] }}">
+                            @if ($multiple)
+                                <span class="nk-fm-check w-6 shrink-0"></span>
+                            @endif
+                            <span class="{{ $sizes['mark'] }} shrink-0 rounded-lg bg-hover"></span>
+                            <span class="h-3 flex-1 rounded bg-hover" style="max-width: {{ [70, 45, 60, 38, 55, 48][$i] }}%"></span>
+                            <span class="hidden h-3 w-16 shrink-0 rounded bg-hover @[30rem]/list:block"></span>
+                            <span class="hidden h-3 w-28 shrink-0 rounded bg-hover @[44rem]/list:block"></span>
+                        </li>
+                    @endfor
+                </ul>
 
-            {{-- List view --}}
-            <div x-show="view === 'list' && !loading">
-                <div
-                    class="sticky top-0 z-10 flex items-center border-b {{ $sizes['row'] }} {{ $colors['head'] }} {{ $sizes['meta'] }} font-medium text-fg-muted"
-                >
-                    @if ($multiple)
-                        <span class="flex w-6 shrink-0 items-center">
-                            <input
-                                type="checkbox"
-                                class="size-3.5 rounded border-edge accent-[var(--nk-fm-accent)]"
-                                :checked="allSelected"
-                                :indeterminate="someSelected"
-                                x-on:change="toggleAll()"
-                                aria-label="{{ neura_trans('selectAll') }}"
+                {{-- List view --}}
+                <div x-show="view === 'list' && !loading">
+                    <div class="nk-fm-head sticky top-0 z-10 border-b {{ $colors['head'] }}">
+                        <div class="flex items-center {{ $sizes['headHeight'] }} {{ $sizes['head'] }} {{ $sizes['meta'] }} text-fg-muted">
+                            @if ($multiple)
+                                <span class="nk-fm-check flex w-6 shrink-0 items-center">
+                                    <input
+                                        type="checkbox"
+                                        class="size-3.5 rounded border-edge accent-[var(--nk-fm-accent)]"
+                                        :checked="allSelected"
+                                        x-effect="$el.indeterminate = someSelected"
+                                        x-on:change="toggleAll()"
+                                        aria-label="{{ neura_trans('selectAll') }}"
+                                    />
+                                </span>
+                            @endif
+
+                            <button type="button" class="flex min-w-0 flex-1 items-center gap-1 text-start transition-colors hover:text-fg aria-[sort=ascending]:text-fg aria-[sort=descending]:text-fg"
+                                x-on:click="sortBy('name')"
+                                :aria-sort="sort === 'name' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                {{ neura_trans('name') }}
+                                <neura::icon name="chevron-up" class="size-3" x-show="sortIcon('name') === 'asc'" />
+                                <neura::icon name="chevron-down" class="size-3" x-show="sortIcon('name') === 'desc'" />
+                            </button>
+
+                            <button type="button" class="hidden w-28 shrink-0 items-center gap-1 text-start transition-colors hover:text-fg aria-[sort=ascending]:text-fg aria-[sort=descending]:text-fg @[36rem]/list:flex"
+                                x-on:click="sortBy('kind')"
+                                :aria-sort="sort === 'kind' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                {{ neura_trans('type') }}
+                                <neura::icon name="chevron-up" class="size-3" x-show="sortIcon('kind') === 'asc'" />
+                                <neura::icon name="chevron-down" class="size-3" x-show="sortIcon('kind') === 'desc'" />
+                            </button>
+
+                            <button type="button" class="hidden w-20 shrink-0 items-center justify-end gap-1 text-end transition-colors hover:text-fg aria-[sort=ascending]:text-fg aria-[sort=descending]:text-fg @[30rem]/list:flex"
+                                x-on:click="sortBy('size')"
+                                :aria-sort="sort === 'size' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                {{ neura_trans('size') }}
+                                <neura::icon name="chevron-up" class="size-3" x-show="sortIcon('size') === 'asc'" />
+                                <neura::icon name="chevron-down" class="size-3" x-show="sortIcon('size') === 'desc'" />
+                            </button>
+
+                            <button type="button" class="hidden w-36 shrink-0 items-center ps-4 gap-1 text-start transition-colors hover:text-fg aria-[sort=ascending]:text-fg aria-[sort=descending]:text-fg @[44rem]/list:flex"
+                                x-on:click="sortBy('modified')"
+                                :aria-sort="sort === 'modified' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
+                                {{ neura_trans('modified') }}
+                                <neura::icon name="chevron-up" class="size-3" x-show="sortIcon('modified') === 'asc'" />
+                                <neura::icon name="chevron-down" class="size-3" x-show="sortIcon('modified') === 'desc'" />
+                            </button>
+
+                            <span class="{{ $entryProps['actionsWidth'] }} shrink-0"></span>
+                        </div>
+                    </div>
+
+                    <ul role="list" data-fm-list>
+                        <template x-for="entry in entries" :key="entry.id">
+                            <neura::file-manager.row
+                                :sizes="$entryProps['sizes']"
+                                :colors="$entryProps['colors']"
+                                :sprite="$entryProps['sprite']"
+                                :selectable="$entryProps['selectable']"
+                                :multiple="$multiple"
+                                :downloadable="$entryProps['downloadable']"
+                                :deletable="$entryProps['deletable']"
+                                :sortable="$entryProps['sortable']"
+                                :starrable="$entryProps['starrable']"
+                                :actions-width="$entryProps['actionsWidth']"
                             />
-                        </span>
-                    @endif
-
-                    <button type="button" class="flex min-w-0 flex-1 items-center gap-1 text-start transition-colors hover:text-fg"
-                        x-on:click="sortBy('name')"
-                        :aria-sort="sort === 'name' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        {{ neura_trans('name') }}
-                        <neura::icon name="bars-arrow-up" class="size-3" x-show="sortIcon('name') === 'asc'" />
-                        <neura::icon name="bars-arrow-down" class="size-3" x-show="sortIcon('name') === 'desc'" />
-                    </button>
-
-                    <button type="button" class="hidden w-28 shrink-0 items-center gap-1 text-start transition-colors hover:text-fg @[36rem]/list:flex"
-                        x-on:click="sortBy('kind')"
-                        :aria-sort="sort === 'kind' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        {{ neura_trans('type') }}
-                        <neura::icon name="bars-arrow-up" class="size-3" x-show="sortIcon('kind') === 'asc'" />
-                        <neura::icon name="bars-arrow-down" class="size-3" x-show="sortIcon('kind') === 'desc'" />
-                    </button>
-
-                    <button type="button" class="hidden w-24 shrink-0 items-center gap-1 text-start transition-colors hover:text-fg @[30rem]/list:flex"
-                        x-on:click="sortBy('size')"
-                        :aria-sort="sort === 'size' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        {{ neura_trans('size') }}
-                        <neura::icon name="bars-arrow-up" class="size-3" x-show="sortIcon('size') === 'asc'" />
-                        <neura::icon name="bars-arrow-down" class="size-3" x-show="sortIcon('size') === 'desc'" />
-                    </button>
-
-                    <button type="button" class="hidden w-36 shrink-0 items-center gap-1 text-start transition-colors hover:text-fg @[44rem]/list:flex"
-                        x-on:click="sortBy('modified')"
-                        :aria-sort="sort === 'modified' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        {{ neura_trans('modified') }}
-                        <neura::icon name="bars-arrow-up" class="size-3" x-show="sortIcon('modified') === 'asc'" />
-                        <neura::icon name="bars-arrow-down" class="size-3" x-show="sortIcon('modified') === 'desc'" />
-                    </button>
-
-                    <span class="{{ $entryProps['actionsWidth'] }} shrink-0"></span>
+                        </template>
+                    </ul>
                 </div>
 
-                <ul role="list" data-fm-list>
-                    <template x-for="entry in entries" :key="entry.id">
-                        <neura::file-manager.row
-                            :sizes="$entryProps['sizes']"
-                            :colors="$entryProps['colors']"
-                            :sprite="$entryProps['sprite']"
-                            :selectable="$entryProps['selectable']"
-                            :multiple="$multiple"
-                            :downloadable="$entryProps['downloadable']"
-                            :deletable="$entryProps['deletable']"
-                            :sortable="$entryProps['sortable']"
-                            :starrable="$entryProps['starrable']"
-                            :actions-width="$entryProps['actionsWidth']"
-                        />
-                    </template>
-                </ul>
-            </div>
+                {{-- Grid view: folders first, then files. --}}
+                <div x-show="view === 'grid' && !loading" x-cloak class="flex flex-col gap-4 p-3" :style="{ '--nk-fm-thumb': thumbWidth + 'px' }">
+                    <section x-show="folderEntries.length > 0" aria-label="{{ neura_trans('folders') }}">
+                        <p class="mb-2 px-1 {{ $sizes['meta'] }} font-semibold uppercase tracking-wide text-fg-muted" x-show="fileEntries.length > 0">{{ neura_trans('folders') }}</p>
+                        <ul class="nk-fm-cards nk-fm-cards-folders" role="list" x-ref="folderGrid">
+                            <template x-for="entry in folderEntries" :key="entry.id">
+                                <neura::file-manager.folder-card
+                                    :sizes="$entryProps['sizes']"
+                                    :colors="$entryProps['colors']"
+                                    :sprite="$entryProps['sprite']"
+                                    :selectable="$entryProps['selectable']"
+                                    :sortable="$entryProps['sortable']"
+                                    :starrable="$entryProps['starrable']"
+                                />
+                            </template>
+                        </ul>
+                    </section>
+                    <section x-show="fileEntries.length > 0" aria-label="{{ neura_trans('filesTitle') }}">
+                        <p class="mb-2 px-1 {{ $sizes['meta'] }} font-semibold uppercase tracking-wide text-fg-muted" x-show="folderEntries.length > 0">{{ neura_trans('filesTitle') }}</p>
+                        <ul class="nk-fm-cards" role="list" x-ref="grid">
+                            <template x-for="entry in fileEntries" :key="entry.id">
+                                <neura::file-manager.tile
+                                    :sizes="$entryProps['sizes']"
+                                    :colors="$entryProps['colors']"
+                                    :sprite="$entryProps['sprite']"
+                                    :selectable="$entryProps['selectable']"
+                                    :sortable="$entryProps['sortable']"
+                                    :starrable="$entryProps['starrable']"
+                                />
+                            </template>
+                        </ul>
+                    </section>
+                </div>
 
-            {{-- Grid view: folders first, as compact cards; files below, as cards with a preview. --}}
-            <div x-show="view === 'grid' && !loading" x-cloak class="flex flex-col gap-4 p-3" :style="{ '--nk-fm-thumb': thumbWidth + 'px' }">
-                <section x-show="folderEntries.length > 0" aria-label="{{ neura_trans('folders') }}">
-                    <p class="mb-2 px-1 {{ $sizes['meta'] }} font-semibold uppercase tracking-wide text-fg-muted" x-show="fileEntries.length > 0">{{ neura_trans('folders') }}</p>
-                    <ul class="nk-fm-grid nk-fm-grid-folders" role="list" x-ref="folderGrid">
-                        <template x-for="entry in folderEntries" :key="entry.id">
-                            <neura::file-manager.folder-card
-                                :sizes="$entryProps['sizes']"
-                                :colors="$entryProps['colors']"
-                                :sprite="$entryProps['sprite']"
-                                :selectable="$entryProps['selectable']"
-                                :sortable="$entryProps['sortable']"
-                            />
-                        </template>
-                    </ul>
-                </section>
-                <section x-show="fileEntries.length > 0" aria-label="{{ neura_trans('filesTitle') }}">
-                    <p class="mb-2 px-1 {{ $sizes['meta'] }} font-semibold uppercase tracking-wide text-fg-muted" x-show="folderEntries.length > 0">{{ neura_trans('filesTitle') }}</p>
-                    <ul class="nk-fm-grid" role="list" x-ref="grid">
-                        <template x-for="entry in fileEntries" :key="entry.id">
-                            <neura::file-manager.tile
-                                :sizes="$entryProps['sizes']"
-                                :colors="$entryProps['colors']"
-                                :sprite="$entryProps['sprite']"
-                                :selectable="$entryProps['selectable']"
-                                :sortable="$entryProps['sortable']"
-                            />
-                        </template>
-                    </ul>
-                </section>
-            </div>
-
-            {{-- Empty state --}}
-            <div x-show="isEmpty && !loading" x-cloak class="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-                @isset($empty)
-                    {{ $empty }}
-                @else
-                    <span class="flex size-12 items-center justify-center rounded-2xl bg-hover text-fg-muted ring-1 ring-edge">
-                        <neura::icon name="folder-open" class="size-6" />
-                    </span>
-                    <p class="{{ $sizes['label'] }} font-medium text-fg" x-text="isFiltered
-                        ? @js(neura_trans('noResultsFound'))
-                        : @js(neura_trans('emptyFolder'))"></p>
-                    <p class="{{ $sizes['meta'] }} text-fg-muted" x-text="isFiltered
-                        ? @js(neura_trans('tryDifferentSearch'))
-                        : @js(neura_trans('dropFilesHere'))"></p>
-                @endisset
+                {{-- Empty state --}}
+                <div x-show="isEmpty && !loading" x-cloak class="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
+                    @isset($empty)
+                        {{ $empty }}
+                    @else
+                        <span class="flex size-12 items-center justify-center rounded-2xl bg-hover text-fg-muted ring-1 ring-edge">
+                            <neura::icon name="folder-open" class="size-6" />
+                        </span>
+                        <p class="{{ $sizes['label'] }} font-medium text-fg" x-text="isFiltered
+                            ? @js(neura_trans('noResultsFound'))
+                            : @js(neura_trans('emptyFolder'))"></p>
+                        <p class="{{ $sizes['meta'] }} text-fg-muted" x-text="isFiltered
+                            ? @js(neura_trans('tryDifferentSearch'))
+                            : @js(neura_trans('dropFilesHere'))"></p>
+                    @endisset
+                </div>
             </div>
         </div>
 
@@ -634,22 +678,12 @@
         </span>
     </div>
 
-    {{-- Drop overlay -------------------------------------------------------- --}}
-    <div
-        x-show="dropping"
-        x-cloak
-        x-transition.opacity.duration.120ms
-        class="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2
-            bg-primary-50/85 text-center backdrop-blur-[2px] dark:bg-primary-950/80"
-    >
-        <span class="flex size-12 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 ring-1 ring-primary-300 dark:bg-primary-900/70 dark:text-primary-300 dark:ring-primary-700">
-            <neura::icon name="arrow-up-tray" class="size-6" />
-        </span>
-        <p class="{{ $sizes['label'] }} font-semibold text-primary-700 dark:text-primary-200">
-            {{ neura_trans('dropToUpload') }}
-        </p>
-        <p class="{{ $sizes['meta'] }} text-primary-600/80 dark:text-primary-300/80">
-            <span x-text="trail[trail.length - 1]?.name"></span>
+    {{-- Files of the desktop held over: where they would go. The folders stay in sight, each takes them. --}}
+    <div x-show="dropping" x-cloak x-transition.opacity.duration.120ms class="nk-fm-dropping">
+        <p class="nk-fm-dropping-place">
+            <neura::icon name="arrow-up-tray" class="size-4 shrink-0" />
+            <span class="shrink-0">{{ neura_trans('dropToUpload') }}</span>
+            <span class="min-w-0 truncate opacity-70" x-text="uploadLabel"></span>
         </p>
     </div>
 

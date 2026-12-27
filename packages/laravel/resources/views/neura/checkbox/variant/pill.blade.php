@@ -8,10 +8,6 @@
     'indicator' => true,
 ])
 
-@props([
-    'label' => null,
-])
-
 @php
     use Neura\Kit\Support\PackResolver;
 

@@ -2,7 +2,7 @@ import { forwardRef, useId, useReducer, useRef, useState, type CSSProperties, ty
 import { NUMBER_FIELD_ICONS, numberFieldId, numberFieldMachine, numberFieldSettings } from '../../shared/src/number-field';
 import { cx, filledValue } from '../../shared/src/utils';
 import { useNeuraKit } from './provider';
-import { useIsomorphicLayoutEffect } from './utils';
+import { useFormReset, useIsomorphicLayoutEffect } from './utils';
 
 /**
  * <neura::number-field> in React, drawn as its Blade view draws it and run as its Alpine
@@ -51,7 +51,7 @@ export const NumberField = forwardRef<HTMLDivElement, NumberFieldProps>(function
     { label = 'Amount', value, defaultValue, onChange, min = 0, max = null, step = 1, largeStep = null, prefix = '', suffix = '', suffixOne = '', suffixMany = '', description = null, scrub = false, limitHint = true, decimals = null, name, id, size, variant, color, rounded, shadow, disabled = false, className, style, ...rest },
     ref,
 ) {
-    const { config } = useNeuraKit();
+    const { config, t } = useNeuraKit();
     const redraw = useReducer((n: number) => n + 1, 0)[1];
     const live = useRef(false);
     const reels = useRef<HTMLSpanElement>(null);
@@ -90,6 +90,7 @@ export const NumberField = forwardRef<HTMLDivElement, NumberFieldProps>(function
             machine.stop();
         };
     }, []);
+    useFormReset(input, () => machine.back(value ?? defaultValue ?? 0));
     const given = useRef(value);
     useIsomorphicLayoutEffect(() => {
         if (given.current === value) return;
@@ -142,7 +143,7 @@ export const NumberField = forwardRef<HTMLDivElement, NumberFieldProps>(function
                     ref={dec}
                     type="button"
                     className="nk-num-step"
-                    aria-label={`Decrease ${settings.label}`}
+                    aria-label={t('numberDecrease', { label: settings.label }, 'Decrease {label}')}
                     disabled={m.disabled}
                     aria-disabled={m.atMin() ? 'true' : 'false'}
                     onPointerDown={(event) => m.hold(event, -1)}
@@ -188,7 +189,7 @@ export const NumberField = forwardRef<HTMLDivElement, NumberFieldProps>(function
                     ref={inc}
                     type="button"
                     className="nk-num-step"
-                    aria-label={`Increase ${settings.label}`}
+                    aria-label={t('numberIncrease', { label: settings.label }, 'Increase {label}')}
                     disabled={m.disabled}
                     aria-disabled={m.atMax() ? 'true' : 'false'}
                     onPointerDown={(event) => m.hold(event, 1)}

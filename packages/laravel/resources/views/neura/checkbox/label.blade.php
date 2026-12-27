@@ -1,5 +1,7 @@
 @aware(['label', 'size'])
 
+@props(['id' => null])
+
 @php
     $classes = [
         // typography & color (match form label)
@@ -22,6 +24,6 @@
     ];
 @endphp
 
-<label @class($classes) data-slot="checkbox-label">
+<label @if ($id) id="{{ $id }}" @endif @class($classes) data-slot="checkbox-label">
     {{ $label }}
 </label>

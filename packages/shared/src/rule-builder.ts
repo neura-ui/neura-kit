@@ -114,7 +114,7 @@ export interface RuleBuilderSize {
 /** The words the view takes from the translations (lang/*.json). */
 const LABEL_KEYS = [
     'when', 'then', 'and', 'or', 'addRule', 'addGroup', 'addCondition', 'addAction', 'ifTrue', 'ifFalse', 'groupLabel', 'lockedCondition',
-    'selectField', 'selectOperator', 'selectValue', 'selectAction', 'dragToReorder', 'removeRule', 'removeGroup', 'removeAction', 'toggleCombinator', 'addValue',
+    'selectField', 'selectOperator', 'selectValue', 'selectAction', 'dragToReorder', 'removeRule', 'removeGroup', 'removeAction', 'toggleCombinator', 'addValue', 'removeValue',
 ] as const;
 
 const OPERATOR_KEYS: Record<string, string> = {

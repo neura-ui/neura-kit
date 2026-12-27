@@ -2,6 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
+import { stubWire } from '../support/wire.ts';
 import { DATA, freeze, likeABrowser, play, stubMedia, stubRows } from '../../../packages/shared/test/live.mjs';
 
 /**
@@ -22,6 +23,7 @@ stubRows(window);
 await import('../../../packages/laravel/resources/js/features/data/json-viewer.ts');
 await import('../../../packages/laravel/resources/js/features/data/activity-rings.ts');
 await import('../../../packages/laravel/resources/js/features/data/tree.ts');
+const wire = stubWire();
 start();
 after(teardown);
 
@@ -80,4 +82,52 @@ test('the Blade data widgets, as Alpine runs them, are frozen in data-states.jso
     const known = JSON.parse(readFileSync(FIXTURE, 'utf8'));
     assert.deepEqual(states.map((s) => s.name), known.map((s: any) => s.name), 'The states changed: rewrite the fixture.');
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade views or their Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
+});
+
+test('the tree: each move is sent once; a plain wire:model waits for the next request, only .live sends it at once', async () => {
+    const view = blade('tree: all open');
+    const move = DATA.find((state: any) => state.name === 'tree: a file dropped after a file')!;
+    for (const [said, live] of [[' wireLive: false,', false], [' wireLive: true,', true], ['', true]] as const) {
+        wire.give({ files: null });
+        const root = await mount(view.replace('wireModel: null,', `wireModel: 'files',${said}`));
+        await settle();
+        assert.deepEqual(wire.sent, [], 'nothing sent at load');
+        await play(root, move.steps, {
+            wait: async (ms: number) => {
+                await wait(ms);
+                await settle();
+            },
+        });
+        assert.deepEqual(wire.sent.map(([, now]) => now), [live], said ? `sent once,${said}` : 'a view published before wireLive: as it did');
+        assert.deepEqual(wire.sent.at(-1)![0], JSON.parse(JSON.stringify(wire.value('files'))));
+        await cleanup();
+    }
+    wire.give(null);
+    assert.deepEqual(errors, []);
+});
+
+test('the tree: what a new render brings reaches it, the folders open and the row selected kept, and is not sent back', async () => {
+    wire.give({ files: null });
+    const root = await mount(blade('tree: selectable').replace('wireModel: null,', "wireModel: 'files', wireLive: true,").replace('expandAll: true', 'expandAll: false'));
+    await settle();
+    const rows = () => [...root.querySelectorAll<HTMLElement>('[role=treeitem]')];
+    const names = () => rows().map((row) => row.querySelector('span')!.textContent);
+    rows()[0].querySelector('button')!.click();
+    await settle();
+    rows()[1].click();
+    await settle();
+    assert.deepEqual(names(), ['src', 'app.ts', 'logo.png', 'lib', 'Documents', 'empty', 'Read me']);
+
+    // Livewire rewrites the root's data-live.
+    const { items } = JSON.parse(root.getAttribute('data-live')!);
+    items[0].children[0].name = 'main.ts';
+    items[0].children.push({ id: 'new', type: 'file', name: 'new.ts' });
+    root.setAttribute('data-live', JSON.stringify({ items }));
+    await settle();
+    assert.deepEqual(names(), ['src', 'main.ts', 'logo.png', 'lib', 'new.ts', 'Documents', 'empty', 'Read me']);
+    assert.equal(rows()[1].getAttribute('aria-selected'), 'true');
+    assert.deepEqual(wire.sent, []);
+    wire.give(null);
+    await cleanup();
+    assert.deepEqual(errors, []);
 });

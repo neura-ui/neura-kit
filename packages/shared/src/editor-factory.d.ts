@@ -1,6 +1,9 @@
 import type { BreakKind, Numbering } from '../../laravel/resources/js/features/editor/native/blocks';
+import type { ChoiceList } from '../../laravel/resources/js/features/editor/native/chips';
+import type { MenuEntry } from '../../laravel/resources/js/features/editor/native/chrome';
 import type { CharacterEntry, CharacterGroup } from '../../laravel/resources/js/features/editor/native/characters';
 import type { Person } from '../../laravel/resources/js/features/editor/native/commands';
+import type { TemplateId } from '../../laravel/resources/js/features/editor/native/templates';
 import type { TocStyle } from '../../laravel/resources/js/features/editor/native/contents';
 import type { Margins, Orientation, PageSize } from '../../laravel/resources/js/features/editor/native/pagination';
 import type { Suggestion } from '../../laravel/resources/js/features/editor/native/review';
@@ -93,7 +96,7 @@ export interface NativeEditor {
     commandItems: {
         label: string;
         id: string;
-        group: "text" | "insert";
+        group: "text" | "insert" | "blocks";
         keywords: string[];
         icon: string;
     }[];
@@ -144,7 +147,29 @@ export interface NativeEditor {
         initials: string;
         date: string;
         long: string;
+        href: string;
+        list: string;
+        value: string;
     };
+    equationOpen: boolean;
+    equationSource: string;
+    equationBlock: boolean;
+    equationParts: Array<{
+        id: string;
+        group: string;
+        insert: string;
+        show: string;
+    }>;
+    menuSearchOpen: boolean;
+    menuSearchQuery: string;
+    menuSearchIndex: number;
+    menuSearchAll: MenuEntry[];
+    toolsFolded: boolean;
+    toolsOpen: boolean;
+    hasRuler: boolean;
+    rulerShown: boolean;
+    autotextOn: boolean;
+    notice: string;
     chipBox: {
         left: number;
         top: number;
@@ -320,6 +345,36 @@ export interface NativeEditor {
     deleteToc(): void;
     jumpToHeading(anchor: string): void;
     openCharacters(): void;
+    choicesOf(list: string): Array<{
+        value: string;
+        label: string;
+    }>;
+    insertChoice(list?: ChoiceList): void;
+    setChipChoice(value: string): void;
+    copyLink(): Promise<void>;
+    editPickedLink(): void;
+    openEquation(equation?: HTMLElement | null): void;
+    drawEquation(): void;
+    insertEquationPart(insert: string): void;
+    closeEquation(): void;
+    applyEquation(): void;
+    insertTemplate(id: TemplateId): void;
+    readonly hasTemplates: boolean;
+    openTemplates(): Promise<void>;
+    toggleAutotext(): void;
+    openMenuSearch(): void;
+    menuSearchItems(): MenuEntry[];
+    menuSearchKey(event: KeyboardEvent): void;
+    runMenuEntry(entry: MenuEntry | undefined): void;
+    toggleRuler(): void;
+    toggleFullscreen(): Promise<void>;
+    selectAll(): void;
+    clip(action: 'cut' | 'copy'): void;
+    pasteFromMenu(plain?: boolean): Promise<void>;
+    toggleRoom(side: 'before' | 'after'): void;
+    hasRoom(side: 'before' | 'after'): boolean;
+    canSortTable(): boolean;
+    sortTable(ascending: boolean): void;
     characterList(): CharacterEntry[];
     insertCharacter(char: string): void;
     characterFace(char: string): string;

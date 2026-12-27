@@ -191,3 +191,41 @@ export async function checkTimeDialHomePin(drive) {
     await drive.key(stage(dial.current()), 'ArrowRight');
     assert.deepEqual(shown(), ['PAR', 'NYC'], 'Tokyo, home now, hidden');
 }
+
+const PEOPLE = [{ id: 'u1', name: 'Ada' }];
+/** [the component, its props, the value it begins with, what is typed in it, what it posts then, at first] */
+const FIELDS = [
+    ['NumberField', { label: 'Guests', name: 'f', max: 20 }, 2, '9', 'f=9', 'f=2', '2'],
+    ['ColorPicker', { name: 'f' }, '#ff0000', '#00ff00', 'f=#00ff00', 'f=#ff0000', '#FF0000'],
+    ['PhoneInput', { name: 'f', defaultCountry: 'FR' }, '+33612345678', '799887766', 'f=+33799887766', 'f=+33612345678', '6 12 34 56 78'],
+    ['MentionInput', { name: 'f', people: PEOPLE, mentions: [{ id: 'u1', kind: 'person', label: 'Ada', start: 3, end: 7 }] }, 'Hi @Ada', 'Bye', 'f=Bye&f_mentions=Bye', 'f=Hi @Ada&f_mentions=Hi <@u1>', 'Hi @Ada'],
+];
+const posted = (form) => [...form.querySelectorAll('[name]')].map((field) => `${field.name}=${field.value}`).sort().join('&');
+
+/** A form set back: each field shows again what it posts, the value it began with, or the app's. */
+export async function checkFormBack(drive) {
+    for (const [name, props, first, typed, sent, back, shown] of FIELDS) {
+        for (const held of [false, true]) {
+            const heard = [];
+            const box = await drive.mount(name, { ...props, ...(held ? drive.model(first, (value) => heard.push(value)) : { defaultValue: first }) });
+            const host = box.current().parentElement;
+            const form = document.createElement('form');
+            host.before(form);
+            form.append(host);
+            const field = form.querySelector('.nk-num-input, textarea, input[data-slot=control], input[type=tel]');
+            await drive.write(field, typed);
+            if (name === 'NumberField') await drive.key(field, 'Enter');
+            assert.equal(posted(form), sent, `${name}: typed`);
+            const told = heard.length;
+            // The app takes what is typed: it is its value that comes back.
+            if (held) await box.update({ ...props, ...drive.model(heard.at(-1), (value) => heard.push(value)) });
+            const kept = held ? [posted(form), field.value] : [back, shown];
+            form.reset();
+            await drive.pause(30);
+            assert.deepEqual([posted(form), field.value], kept, `${name}, ${held ? "the app's" : 'its own'}: set back`);
+            assert.equal(heard.length, told, `${name}: the app hears nothing of it`);
+            await box.unmount();
+            form.remove();
+        }
+    }
+}

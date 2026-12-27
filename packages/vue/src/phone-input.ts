@@ -26,6 +26,7 @@ import { menuClass, transitionClasses, xShow } from '../../shared/src/presence';
 import { cx } from '../../shared/src/utils';
 import { useMenuPresence, usePresence } from './presence';
 import { useNeuraKit } from './provider';
+import { useFormReset } from './utils';
 
 const HIDDEN = { display: 'none' };
 
@@ -106,6 +107,8 @@ export const PhoneInput = defineComponent({
             engine.destroy();
         });
 
+        useFormReset(tel, () => engine.back(controlled() ? undefined : (props.defaultValue ?? null)));
+
         // The countries offered, again when the lists change; the app's number, when it changes.
         watch(
             () => JSON.stringify([settings.value.engine.onlyCountries, settings.value.engine.excludeCountries]),
@@ -169,7 +172,7 @@ export const PhoneInput = defineComponent({
                         autocomplete: 'tel',
                         class: look.control,
                         value: state.nationalNumber,
-                        onInput: [(event: Event) => engine.input((event.target as HTMLInputElement).value), others.onInput].filter(Boolean),
+                        onInput: [(event: Event) => engine.input((event.target as HTMLInputElement).value, (event as InputEvent).inputType === 'deleteContentForward'), others.onInput].filter(Boolean),
                         onBlur: [() => engine.blur(), others.onBlur].filter(Boolean),
                         onKeydown: [(event: KeyboardEvent) => event.key === 'Enter' && event.preventDefault(), others.onKeydown].filter(Boolean),
                     }),

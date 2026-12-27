@@ -20,7 +20,14 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $id = $name ?? (string) Str::uuid();
+    $id = $name ?? neura_id('nk-switch', $label);
+
+    // The switch itself is what the app names, not the box around it.
+    $aria = $attributes->only(['aria-label', 'aria-labelledby']);
+    $attributes = $attributes->except(['aria-label', 'aria-labelledby']);
+    if ($aria->isEmpty() && filled($label)) {
+        $aria = $aria->merge(['aria-labelledby' => $id.'-label']);
+    }
 
     $colors = PackResolver::inputColor('switch');
     $thumbShadowClass = PackResolver::shadow(neura_config('toggle', 'shadow'));
@@ -76,7 +83,7 @@
 }" @click="toggle">
 
     <div class="{{ Arr::toCssClasses($containerClasses) }}">
-        <button type="button" role="switch" aria-labelledby="{{ $id }}-label" @disabled($disabled)
+        <button type="button" role="switch" {{ $aria }} @disabled($disabled)
             x-bind:aria-checked="checked" @click.stop="toggle" @class($switchBaseClasses)
             x-bind:class="checked ? '{{ $colors['trackActive'] }} {{ $onClass }}' : '{{ $colors['track'] }} {{ $offClass }}'">
             <span @class($thumbBaseClasses)

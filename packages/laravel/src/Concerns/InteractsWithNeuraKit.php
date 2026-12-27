@@ -6,6 +6,7 @@ namespace Neura\Kit\Concerns;
 
 use Neura\Kit\Support\Clipboard\ClipboardCall;
 use Neura\Kit\Support\Dialog\DialogCall;
+use Neura\Kit\Support\FloatingWindow\FloatingWindowCall;
 use Neura\Kit\Support\Modal\ModalCall;
 use Neura\Kit\Support\Sideover\SideoverCall;
 use Neura\Kit\Support\Spotlight\SpotlightCall;
@@ -26,6 +27,11 @@ trait InteractsWithNeuraKit
     public function sideover(string $sideover): SideoverCall
     {
         return new SideoverCall($this, $sideover);
+    }
+
+    public function floatingWindow(string $window): FloatingWindowCall
+    {
+        return new FloatingWindowCall($this, $window);
     }
 
     public function dialog(?string $title): DialogCall

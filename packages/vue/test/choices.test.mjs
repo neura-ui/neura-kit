@@ -45,7 +45,7 @@ test('a pill and a card toggle once per click too, the card also from its own bo
     assert.deepEqual(heard, [['pill', true], ['card', true], ['card', false]]);
 });
 
-test('Space and Enter toggle the focused box; on a card\'s own box a key toggles once (Blade toggles twice)', async () => {
+test('Space and Enter toggle the focused box; on a card\'s own box a key toggles once', async () => {
     const heard = [];
     const { host } = await render(() =>
         h('div', null, [
@@ -134,7 +134,7 @@ test('a form sends a ticked, enabled checkbox: its value, or "on"', async () => 
     assert.deepEqual(sent(form), [['terms', 'yes'], ['news', 'on'], ['plain', 'on']]);
 });
 
-test('the label names the box (Blade leaves it unnamed); the default slot stands for the label in every variant', async () => {
+test('the label names the box; the default slot stands for the label in every variant', async () => {
     const { host } = await render(() =>
         h('div', null, [
             h(Checkbox, { label: 'Named' }),
@@ -235,15 +235,45 @@ test('a radio is chosen from its label; v-model follows; a parent that keeps its
     assert.deepEqual([...again.host.querySelectorAll('input[type=radio]')].map((input) => input.checked), [true, false]);
 });
 
-test('two groups with no name and the same values: each label chooses its own group\'s radio (Blade\'s chooses the first\'s)', async () => {
+test('two groups with no name and the same values: each label chooses its own group\'s radio', async () => {
     const heard = [];
     const group = (name) => h(RadioGroup, { key: name, 'onUpdate:modelValue': (value) => heard.push([name, value]) }, () => [h(RadioItem, { value: 'a', label: 'A' }), h(RadioItem, { value: 'b', label: 'B' })]);
     const { host } = await render(() => h('div', null, [group('first'), group('second')]));
     const second = host.querySelectorAll('[data-slot=group-controller]')[1];
-    await click(second.querySelector('label[for="b-"]'));
+    const ids = [...host.querySelectorAll('input')].map(({ id }) => id);
+    assert.deepEqual([new Set(ids).size, ids.every((id) => host.querySelector(`label[for="${id}"]`))], [4, true], `ids: ${ids}`);
+    await click(second.querySelectorAll('label')[1]);
     assert.deepEqual(heard, [['second', 'b']]);
     assert.equal(second.querySelectorAll('input')[1].checked, true);
     assert.equal(host.querySelectorAll('[data-slot=group-controller]')[0].querySelectorAll('input')[1].checked, false);
+});
+
+test('the arrow keys choose within the group: past a disabled item, around its ends, and not in another group of the same name', async () => {
+    const heard = [];
+    const group = (name) => h(RadioGroup, { key: name, name: 'same', 'onUpdate:modelValue': (value) => heard.push([name, value]) }, () => [h(RadioItem, { value: 'a', label: 'A' }), h(RadioItem, { value: 'b', label: 'B', disabled: true }), h(RadioItem, { value: 'c', label: 'C' })]);
+    const { host } = await render(() => h('div', null, [group('first'), group('second')]));
+    const [first, second] = host.querySelectorAll('[role=radiogroup]');
+    const radios = (group) => [...group.querySelectorAll('input')];
+    const [a, off, c] = radios(first);
+    assert.ok(radios(first).every((radio) => !radio.hidden));
+
+    a.focus();
+    await key(a, 'ArrowDown');
+    assert.deepEqual(heard, [['first', 'c']]);
+    is(document.activeElement, c);
+    await key(c, 'ArrowRight');
+    is(document.activeElement, a, 'the last goes on to the first');
+    await key(a, 'ArrowUp');
+    is(document.activeElement, c, 'and the first back to the last');
+    await key(c, 'ArrowLeft', { ctrlKey: true });
+    is(document.activeElement, c, "a shortcut is not the group's");
+    first.style.direction = 'rtl';
+    await key(c, 'ArrowRight');
+    is(document.activeElement, a);
+
+    assert.deepEqual(heard.map(([, value]) => value), ['c', 'a', 'c', 'a']);
+    assert.deepEqual([radios(first).map((radio) => radio.checked), off.disabled], [[true, false, false], true]);
+    assert.deepEqual(radios(second).map((radio) => radio.checked), [false, false, false], 'the other group of the same name stays');
 });
 
 test('the first item marked `checked` stands for the value; defaultValue wins over it', async () => {
@@ -274,7 +304,7 @@ test('a form sends the chosen radio under the group\'s name, and a switch "1" or
     assert.deepEqual(sent(form), [['plan', 'pro'], ['notify', '1']]);
 });
 
-test('a radio item puts its class and attributes on its root (Blade drops them); a card item shows its default slot', async () => {
+test('a radio item puts its class and attributes on its root; a card item shows its default slot', async () => {
     const { host } = await render(() => h(RadioGroup, { name: 'g', variant: 'cards' }, () => [h(RadioItem, { value: 'a', label: 'A', class: 'extra', 'data-test': 'item' }, () => 'More')]));
     const item = host.querySelector('[role=radiogroup] > div');
     assert.ok(item.classList.contains('extra'));

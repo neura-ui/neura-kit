@@ -93,6 +93,15 @@ abstract class SideoverComponent extends Component implements SideoverComponentC
         return (string) (static::getDefaults()['sideover_width'] ?? 'md');
     }
 
+    /**
+     * What it does to the page: `push` slides it aside, by as much as the sideover is wide;
+     * `over` leaves it where it is, and the sideover covers it.
+     */
+    public static function sideoverMode(): string
+    {
+        return (string) (static::getDefaults()['sideover_mode'] ?? 'push');
+    }
+
     public static function sideoverWidthClass(): string
     {
         $width = static::sideoverWidth();

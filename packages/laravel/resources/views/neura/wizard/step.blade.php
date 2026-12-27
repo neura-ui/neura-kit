@@ -1,7 +1,7 @@
-@aware([
-    'stepProperty',
-    'currentStep',
-    'id',
+@neuraAware('wizard', [
+    'stepProperty' => null,
+    'currentStep' => null,
+    'id' => null,
 ])
 
 @props([
@@ -12,6 +12,8 @@
 ])
 
 @php
+    use Neura\Kit\Support\Wizard\State;
+
     $prefix = $id ?: 'neura-wizard';
 @endphp
 
@@ -24,7 +26,8 @@
     aria-labelledby="{{ $prefix }}-tab-{{ $step }}"
     x-cloak
     x-data="{
-        step: @if ($stepProperty) @entangle($stepProperty).live @else {{ (int) ($currentStep ?: 1) }} @endif,
+        @if ($stepProperty) step: @entangle($stepProperty).live, @else {{ State::clientStep($currentStep) }} @endif
+
         get isActive() {
             return Number(this.step) === {{ (int) $step }};
         },

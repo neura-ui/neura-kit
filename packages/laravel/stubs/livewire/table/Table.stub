@@ -11,7 +11,7 @@ class [class] extends BaseTable
 {
     public int $perPage = 10;
 
-    public function query(): Builder|QueryBuilder
+    protected function query(): Builder|QueryBuilder
     {
         // TODO: Return your query builder
         // Example with Eloquent:
@@ -23,7 +23,7 @@ class [class] extends BaseTable
         throw new \Exception('Please implement the query() method');
     }
 
-    public function columns(): array
+    protected function columns(): array
     {
         return [
             Column::text('id', 'ID')

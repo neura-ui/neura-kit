@@ -9,19 +9,27 @@
  * document, and the flow engine puts the pages right afterwards.
  */
 
+import { adopt } from './adopt';
 import {
   blocksInRange,
   closestBlock,
   emptyParagraph,
   isBlock,
+  isElement,
   isEmptyBlock,
+  isText,
+  standsAlone,
   tag,
+  topLevelAncestor,
+  trimRange,
+  wrapLoose,
 } from './dom';
-import { toggleMark } from './marks';
+import { applyMark, toggleMark } from './marks';
 import * as blocks from './blocks';
 import * as images from './images';
 import * as review from './review';
-import { blockId, currentRange, setCaret } from './selection';
+import { isList, wholeBlocks } from './parts';
+import { blockId, blockParts, currentRange, setCaret } from './selection';
 import { sanitizeHtml, sanitizeRegion, textToFragment, isSafeUrl } from './sanitize';
 import type { BlockName } from './schema';
 
@@ -38,6 +46,90 @@ export interface InputContext {
    * become suggestions instead of happening at once.
    */
   suggesting?: { author: string } | null;
+}
+
+/** What the pages hold, from the first to the last: their headers and footers are not the document's. */
+function documentRange(root: HTMLElement): Range | null {
+  const bodies = root.querySelectorAll<HTMLElement>('[data-nk-page] > [data-nk-content]');
+  const last = bodies[bodies.length - 1];
+  if (!last) return null;
+  const range = root.ownerDocument!.createRange();
+  range.setStart(bodies[0], 0);
+  range.setEnd(last, last.childNodes.length);
+  return range;
+}
+
+/** Selects the document. The browser's own "Select all" takes the page hosts too, which an edit then empties. */
+export function selectDocument(root: HTMLElement): void {
+  const range = documentRange(root);
+  if (!range) return;
+  const selection = root.ownerDocument!.defaultView?.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+
+/**
+ * A selection left outside the document, on a page itself, its header or its footer, is brought back:
+ * a caret to the nearest text, a longer one to the whole document. What is typed out there is in no
+ * document. Focusing the editor with Tab, a press on a header and the browser's own menu all do it.
+ * So is a caret between two blocks or in a rule, where a key would act on the page.
+ */
+export function bringInside(root: HTMLElement, range: Range): void {
+  const element = (node: Node): Element | null => (node.nodeType === 1 ? (node as Element) : node.parentElement);
+  const stray = (node: Node): boolean => {
+    const el = element(node);
+    return el === root || Boolean(el?.matches('[data-nk-page]') || el?.closest('[data-nk-header], [data-nk-footer]')) || (range.collapsed && !closestBlock(node, root) && !el?.closest('[contenteditable="false"]'));
+  };
+  if (!stray(range.startContainer) || !stray(range.endContainer)) return;
+  if (!range.collapsed) {
+    selectDocument(root);
+    return;
+  }
+
+  const page = element(range.startContainer)?.closest('[data-nk-page]') ?? root;
+  const body = page.querySelector<HTMLElement>('[data-nk-content]');
+  if (!body) return;
+  const inside = root.ownerDocument!.createRange();
+  inside.selectNodeContents(body);
+  const texts = blocksInRange(inside, root).filter((block) => !block.closest('nav, [contenteditable="false"]'));
+  // The text that follows on the page, or else the end of its last.
+  const next = texts.find((block) => range.comparePoint(block, 0) >= 0);
+  const block = next ?? texts[texts.length - 1];
+  if (block) setCaret(root, block, next ? 0 : (block.textContent ?? '').length);
+}
+
+/** Whether a selection leaves nothing of the document out. One within a block is that block's own. */
+export function isWholeDocument(root: HTMLElement, range: Range): boolean {
+  const whole = range.collapsed ? null : documentRange(root);
+  if (!whole) return false;
+  const block = closestBlock(range.startContainer, root);
+  if (block && block === closestBlock(range.endContainer, root)) return false;
+
+  const holds = (rest: Range): boolean => {
+    const copy = rest.cloneContents();
+    return Boolean(copy.textContent?.replace(/\u200b/g, '').trim() || copy.querySelector('img, hr, table, nav, [data-chip], [data-math]'));
+  };
+  if (range.compareBoundaryPoints(Range.START_TO_START, whole) > 0) {
+    const before = whole.cloneRange();
+    before.setEnd(range.startContainer, range.startOffset);
+    if (holds(before)) return false;
+  }
+  if (range.compareBoundaryPoints(Range.END_TO_END, whole) < 0) {
+    const after = whole.cloneRange();
+    after.setStart(range.endContainer, range.endOffset);
+    if (holds(after)) return false;
+  }
+  return true;
+}
+
+/** The document gone, one empty paragraph is left with the caret in it; the pages keep their headers and footers. */
+export function clearDocument(root: HTMLElement): void {
+  const bodies = Array.from(root.querySelectorAll<HTMLElement>('[data-nk-page] > [data-nk-content]'));
+  if (!bodies.length) return;
+  bodies.forEach((body) => body.replaceChildren());
+  const paragraph = emptyParagraph(root.ownerDocument!);
+  bodies[0].appendChild(paragraph);
+  setCaret(root, paragraph, 0);
 }
 
 /** The leaf block before `block` in document order, across page hosts. */
@@ -84,6 +176,26 @@ function offsetInBlock(block: HTMLElement, range: Range): number {
   return probe.toString().length;
 }
 
+/** How much text a block holds before the list nested in it, if any. */
+function ownLength(block: HTMLElement): number {
+  let length = 0;
+  for (const child of Array.from(block.childNodes)) {
+    if (isList(child)) break;
+    length += (child.textContent ?? '').length;
+  }
+  return length;
+}
+
+const cellOf = (node: Node | null): HTMLElement | null =>
+  (isElement(node) ? node : (node?.parentElement ?? null))?.closest<HTMLElement>('td, th') ?? null;
+
+/** Leave a break in a block that holds nothing any more, so a caret can sit in it. */
+function keepOpen(block: HTMLElement): void {
+  if (isEmptyBlock(block) && !block.querySelector('br, [data-chip], [data-math], [data-footnote], ul, ol')) {
+    block.replaceChildren(block.ownerDocument!.createElement('br'));
+  }
+}
+
 /** Remove a block along with any container it just emptied. */
 function removeBlock(block: HTMLElement): void {
   const parent = block.parentElement;
@@ -92,6 +204,140 @@ function removeBlock(block: HTMLElement): void {
   if (parent && ['ul', 'ol', 'tbody', 'table'].includes(tag(parent)) && !parent.firstElementChild) {
     removeBlock(parent);
   }
+}
+
+/**
+ * Move what a block holds to the end of another one's text, and remove it. A list nested in it
+ * stays a list: under the item it joins, or after the paragraph.
+ */
+function joinInto(target: HTMLElement, source: HTMLElement): void {
+  if (!(target.textContent ?? '').length) target.querySelector(':scope > br:only-child')?.remove();
+  const nested = Array.from(target.children).find(isList) ?? null;
+  const lists: Element[] = [];
+  for (const child of Array.from(source.childNodes)) {
+    if (isList(child)) lists.push(child as Element);
+    else if (tag(child) === 'br' && !child.nextSibling) child.parentNode!.removeChild(child);
+    else target.insertBefore(child, nested);
+  }
+  if (tag(target) === 'li') target.append(...lists);
+  else target.after(...lists);
+  removeBlock(source);
+  target.normalize();
+  keepOpen(target);
+}
+
+/** The part of a range that lies in an element, or null when none does. */
+function within(range: Range, element: Element): Range | null {
+  if (!range.intersectsNode(element)) return null;
+  const inside = element.ownerDocument.createRange();
+  inside.selectNodeContents(element);
+  if (range.compareBoundaryPoints(Range.START_TO_START, inside) > 0) inside.setStart(range.startContainer, range.startOffset);
+  if (range.compareBoundaryPoints(Range.END_TO_END, inside) < 0) inside.setEnd(range.endContainer, range.endOffset);
+  return inside;
+}
+
+/** Whether a selection goes from one block to another, or takes in what no block holds. */
+export function spansBlocks(root: HTMLElement, range: Range): boolean {
+  if (range.collapsed) return false;
+  const block = closestBlock(range.startContainer, root);
+  return !block || block !== closestBlock(range.endContainer, root);
+}
+
+/**
+ * Take out what a selection over several blocks holds, and join what is left of the first and the
+ * last. Page by page, so no header or footer goes with it; and a table keeps its cells, of which
+ * only the text goes, unless all of it is selected from outside.
+ */
+function deleteAcross(root: HTMLElement, range: Range): void {
+  const doc = root.ownerDocument!;
+  trimRange(range, root);
+  const first = closestBlock(range.startContainer, root);
+  const last = closestBlock(range.endContainer, root);
+  const offset = first ? offsetInBlock(first, range) : 0;
+  [first, last].forEach((block) => block && blockId(block));
+  const bodies = Array.from(root.querySelectorAll<HTMLElement>('[data-nk-content]'));
+  const startCell = cellOf(range.startContainer);
+  const endCell = cellOf(range.endContainer);
+
+  if (startCell === endCell) {
+    for (const body of startCell ? [startCell] : bodies) within(range, body)?.deleteContents();
+    if (first?.isConnected && last?.isConnected && first !== last && tag(first) !== 'figure' && tag(last) !== 'figure') {
+      // Nothing left of the first: the last keeps its own look.
+      if (!startCell && offset === 0 && !ownLength(first) && ownLength(last) && !Array.from(first.children).some(isList)) {
+        removeBlock(first);
+        setCaret(root, last, 0);
+        return;
+      }
+      joinInto(first, last);
+    }
+  } else {
+    // From a table, into one, or from one to another: the cells stay.
+    const tableOf = (cell: HTMLElement | null): HTMLElement[] => {
+      const table = cell && (topLevelAncestor(cell, cell.closest<HTMLElement>('[data-nk-content]')!) as HTMLElement);
+      const id = table?.getAttribute('data-nk-id');
+      return table ? (id ? blockParts(root, id) : [table]) : [];
+    };
+    const from = tableOf(startCell);
+    const to = tableOf(endCell);
+    const between = doc.createRange();
+    between.setStart(range.startContainer, range.startOffset);
+    between.setEnd(range.endContainer, range.endOffset);
+    if (from.length) between.setStartAfter(from[from.length - 1]);
+    if (to.length) between.setEndBefore(to[0]);
+    for (const table of new Set([...from, ...to])) {
+      for (const cell of Array.from(table.querySelectorAll<HTMLElement>('td, th'))) {
+        if (cell.querySelector('table')) continue;
+        within(range, cell)?.deleteContents();
+        keepOpen(cell);
+      }
+    }
+    if (from[0] !== to[0] && !between.collapsed) for (const body of bodies) within(between, body)?.deleteContents();
+  }
+
+  for (const block of [first, last]) if (block?.isConnected) keepOpen(block);
+  const caret = first?.isConnected ? first : last?.isConnected ? last : null;
+  if (caret) setCaret(root, caret, caret === first ? offset : 0);
+  else {
+    // The selection held all of its blocks.
+    const body = bodies.find((one) => one.isConnected);
+    if (body && !body.firstElementChild) body.appendChild(emptyParagraph(doc));
+    const at = currentRange(root);
+    if (at) {
+      at.collapse(true);
+      bringInside(root, at);
+    }
+  }
+}
+
+function collapsedAt(range: Range, start: boolean): Range {
+  const point = range.cloneRange();
+  point.collapse(start);
+  return point;
+}
+
+/**
+ * Take the selection out — or, while suggesting, suggest it — and return where the caret is left.
+ * What replaces it is the caller's, which tells the change once both are done.
+ */
+export function deleteSelection(context: InputContext, range: Range, direction: 'backward' | 'forward' = 'forward'): Range {
+  const { root } = context;
+  if (range.collapsed) return range;
+  if (spansBlocks(root, range)) range = wholeBlocks(root, range);
+
+  if (context.suggesting) {
+    const caret = review.suggestDeletion(root, range, context.suggesting.author, direction);
+    return caret ?? collapsedAt(range, true);
+  }
+  if (isWholeDocument(root, range)) clearDocument(root);
+  else if (spansBlocks(root, range)) deleteAcross(root, range);
+  else {
+    const block = closestBlock(range.startContainer, root);
+    range.deleteContents();
+    if (block) keepOpen(block);
+    if (block && !(block.textContent ?? '').length) setCaret(root, block, 0);
+    return block && !(block.textContent ?? '').length ? (currentRange(root) ?? range) : range;
+  }
+  return currentRange(root) ?? range;
 }
 
 /** Split the block at the caret, returning the new block that follows it. */
@@ -146,15 +392,11 @@ export function breakParagraph(root: HTMLElement, range: Range): void {
 }
 
 /** Enter: split the block, or lift out of an empty list item. */
-function handleEnter(context: InputContext, range: Range): boolean {
+function handleEnter(context: InputContext, selected: Range): boolean {
   const { root } = context;
+  const range = wholeBlocks(root, deleteSelection(context, selected));
   const block = closestBlock(range.startContainer, root);
   if (!block) return false;
-
-  if (!range.collapsed) {
-    range.deleteContents();
-    range.collapse(true);
-  }
 
   // A cell is one block of its own: Enter starts a new line in it rather than
   // splitting it into two cells side by side.
@@ -207,11 +449,52 @@ export function insertLineBreak(range: Range): void {
   selection?.addRange(caret);
 }
 
-/** Backspace at the very start of a block merges it into the previous one. */
-function handleBackspaceAtStart(context: InputContext, range: Range): boolean {
+/** What comes right before (-1) or after (1) a block of the document itself, on the page beside too. */
+function besideOf(block: HTMLElement, step: -1 | 1): Element | null {
+  const body = block.parentElement;
+  if (!body?.matches('[data-nk-content]')) return null;
+  const sibling = step < 0 ? block.previousElementSibling : block.nextElementSibling;
+  if (sibling) return sibling;
+  const page = body.closest('[data-nk-page]');
+  const beside = (step < 0 ? page?.previousElementSibling : page?.nextElementSibling)?.querySelector('[data-nk-content]');
+  return (step < 0 ? beside?.lastElementChild : beside?.firstElementChild) ?? null;
+}
+
+/** Take out the letter before (-1) or after (1) an offset of a block. */
+function deleteLetter(context: InputContext, block: HTMLElement, offset: number, step: -1 | 1): boolean {
   const { root } = context;
+  const text = block.textContent ?? '';
+  // What is seen as one letter may be several characters: an accent, an emoji.
+  const letters = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text));
+  const letter = letters.find(({ index, segment }) => (step < 0 ? index + segment.length >= offset : index + segment.length > offset));
+  if (!letter) return true;
+
+  setCaret(root, block, step < 0 ? letter.index : offset);
+  const start = currentRange(root);
+  setCaret(root, block, step < 0 ? offset : letter.index + letter.segment.length);
+  const end = currentRange(root);
+  if (!start || !end) return true;
+  start.setEnd(end.endContainer, end.endOffset);
+  const caret = deleteSelection(context, start, step < 0 ? 'backward' : 'forward');
+  if (!context.suggesting) setCaret(root, block, step < 0 ? letter.index : offset);
+  else caret.collapse(true);
+  context.changed();
+  return true;
+}
+
+/** Backspace at the very start of a block merges it into the previous one. */
+function handleBackspaceAtStart(context: InputContext, caret: Range): boolean {
+  const { root } = context;
+  const range = wholeBlocks(root, caret);
   const block = closestBlock(range.startContainer, root);
   if (!block) return false;
+
+  // Only the start of what a page cut off it: the letter before goes, on the page before.
+  const at = offsetInBlock(block, range);
+  if (at > 0) return deleteLetter(context, block, at, -1);
+
+  // The start of a cell is as far as it goes.
+  if (tag(block) === 'td' || tag(block) === 'th') return true;
 
   // An indented or listed block first steps back out, like Docs.
   if (tag(block) === 'li' || blocks.indentOf(block) > 0) {
@@ -220,49 +503,24 @@ function handleBackspaceAtStart(context: InputContext, range: Range): boolean {
     return true;
   }
 
-  // The caret may be at the top of a page only because the flow engine cut this
-  // paragraph in half there. Logically it is mid-sentence, so Backspace must
-  // delete the character before it rather than "merge" a paragraph with itself.
-  const partOf = block.getAttribute('data-nk-part');
-  const previousPart = block.previousElementSibling ?? previousBlock(block, root);
-  if (
-    partOf &&
-    Number(partOf) > 0 &&
-    previousPart &&
-    previousPart.getAttribute('data-nk-id') === block.getAttribute('data-nk-id')
-  ) {
-    const text = previousPart.textContent ?? '';
-    if (text.length > 0) {
-      setCaret(root, previousPart as HTMLElement, text.length - 1);
-      const trimmed = currentRange(root);
-      if (trimmed) {
-        trimmed.setEnd(trimmed.startContainer, Math.min(
-          (trimmed.startContainer.textContent ?? '').length,
-          trimmed.startOffset + 1
-        ));
-        trimmed.deleteContents();
-      }
-      context.changed();
-      return true;
-    }
-  }
-
   // A rule, table or image sitting directly above is deleted rather than
   // merged into — there is nothing to merge text with.
-  const sibling = block.previousElementSibling;
+  const sibling = besideOf(block, -1);
   // At the top of a page a break started, Backspace takes the break away.
   if (sibling && sibling.hasAttribute('data-nk-break')) {
     sibling.remove();
     context.changed();
     return true;
   }
-  if (sibling && ['hr', 'table', 'figure'].includes(tag(sibling))) {
+  if (sibling && ['hr', 'table', 'figure', 'nav'].includes(tag(sibling))) {
     removeBlock(sibling as HTMLElement);
     context.changed();
     return true;
   }
 
   const previous = previousBlock(block, root);
+  // A cell is never joined to another, nor what follows a table to its last one.
+  if (cellOf(block) !== cellOf(previous)) return true;
   if (!previous) {
     // Start of the document: only reset the style.
     if (blocks.blockNameOf(block) !== 'paragraph') {
@@ -273,7 +531,7 @@ function handleBackspaceAtStart(context: InputContext, range: Range): boolean {
     return true; // swallow, nothing before to merge with
   }
 
-  const previousLength = (previous.textContent ?? '').length;
+  const previousLength = ownLength(previous);
 
   if (tag(previous) === 'figure') {
     removeBlock(previous);
@@ -284,95 +542,55 @@ function handleBackspaceAtStart(context: InputContext, range: Range): boolean {
   // Suggesting: the two paragraphs are marked to be joined, the caret goes up.
   if (context.suggesting) {
     const joined = review.suggestJoin(root, block, context.suggesting.author);
-    setCaret(root, previous, joined ? previousLength : (previous.textContent ?? '').length);
+    setCaret(root, previous, joined ? previousLength : ownLength(previous));
     context.changed();
     return true;
   }
 
-  if (previous.querySelector('br:only-child')) previous.querySelector('br')?.remove();
-  while (block.firstChild) {
-    const child = block.firstChild;
-    if (tag(child) === 'br' && !child.nextSibling) {
-      block.removeChild(child);
-      break;
-    }
-    previous.appendChild(child);
-  }
-
-  removeBlock(block);
-  previous.normalize();
+  joinInto(previous, block);
   setCaret(root, previous, previousLength);
   context.changed();
   return true;
 }
 
 /** Delete at the very end of a block pulls the next block up into it. */
-function handleDeleteAtEnd(context: InputContext, range: Range): boolean {
+function handleDeleteAtEnd(context: InputContext, caret: Range): boolean {
   const { root } = context;
+  const range = wholeBlocks(root, caret);
   const block = closestBlock(range.startContainer, root);
   if (!block) return false;
 
+  const offset = ownLength(block);
+  // Only the end of what a page cut: the letter after goes, on the next page.
+  const at = offsetInBlock(block, range);
+  if (at < offset) return deleteLetter(context, block, at, 1);
+
+  // What comes right after with no text to join: a rule, a break, an image, a table.
+  const beside = besideOf(block, 1);
+  if (beside && (beside.hasAttribute('data-nk-break') || ['hr', 'figure', 'table', 'nav'].includes(tag(beside)))) {
+    removeBlock(beside as HTMLElement);
+    context.changed();
+    return true;
+  }
+
   const next = nextBlock(block, root);
-  if (!next) return true;
+  if (!next || cellOf(next) !== cellOf(block)) return true;
 
-  const offset = (block.textContent ?? '').length;
-
-  if (['hr', 'figure', 'table'].includes(tag(next))) {
+  if (tag(next) === 'figure') {
     removeBlock(next);
     context.changed();
     return true;
   }
 
-  // The next part of this very paragraph (a page cut it) is no paragraph to join.
-  if (context.suggesting && next.getAttribute('data-nk-id') !== block.getAttribute('data-nk-id')) {
+  if (context.suggesting) {
     review.suggestJoin(root, next, context.suggesting.author);
     setCaret(root, block, offset);
     context.changed();
     return true;
   }
 
-  block.querySelector('br:only-child')?.remove();
-  while (next.firstChild) {
-    const child = next.firstChild;
-    if (tag(child) === 'br' && !child.nextSibling) {
-      next.removeChild(child);
-      break;
-    }
-    block.appendChild(child);
-  }
-
-  removeBlock(next);
-  block.normalize();
+  joinInto(block, next);
   setCaret(root, block, offset);
-  context.changed();
-  return true;
-}
-
-/** A selection covering several blocks is collapsed manually, then merged. */
-function deleteAcrossBlocks(context: InputContext, range: Range): boolean {
-  const { root } = context;
-  const touched = blocksInRange(range, root);
-  if (touched.length < 2) return false;
-
-  const first = touched[0];
-  const offset = offsetInBlock(first, range);
-
-  range.deleteContents();
-
-  // `deleteContents` leaves both boundary blocks behind; fold the tail back in.
-  const last = touched[touched.length - 1];
-  if (last.isConnected && last !== first && first.isConnected) {
-    while (last.firstChild) first.appendChild(last.firstChild);
-    removeBlock(last);
-  }
-
-  for (const block of touched.slice(1, -1)) {
-    if (block.isConnected && isEmptyBlock(block)) removeBlock(block);
-  }
-
-  if (!first.firstChild) first.appendChild(root.ownerDocument!.createElement('br'));
-  first.normalize();
-  setCaret(root, first, offset);
   context.changed();
   return true;
 }
@@ -393,7 +611,7 @@ const AUTOFORMAT: Array<{ pattern: RegExp; apply: (root: HTMLElement, range: Ran
 function tryAutoformat(context: InputContext, range: Range): boolean {
   const { root } = context;
   const block = closestBlock(range.startContainer, root);
-  if (!block || tag(block) === 'li' || tag(block) === 'pre') return false;
+  if (!block || tag(block) === 'li' || tag(block) === 'pre' || Number(block.getAttribute('data-nk-part') ?? 0) > 0) return false;
 
   const offset = offsetInBlock(block, range);
   const prefix = (block.textContent ?? '').slice(0, offset);
@@ -401,15 +619,20 @@ function tryAutoformat(context: InputContext, range: Range): boolean {
   const rule = AUTOFORMAT.find((entry) => entry.pattern.test(prefix));
   if (!rule) return false;
 
-  // Drop the marker characters, then apply the style.
+  // Drop the marker characters, then apply the style. The block is another element after it, with the same id.
   const doc = root.ownerDocument!;
+  range = wholeBlocks(root, range);
+  const id = blockId(block);
   const cut = doc.createRange();
   cut.setStart(block, 0);
   cut.setEnd(range.startContainer, range.startOffset);
   cut.deleteContents();
 
-  const fresh = currentRange(root) ?? range;
-  rule.apply(root, fresh);
+  keepOpen(block);
+  setCaret(root, block, 0);
+  rule.apply(root, currentRange(root) ?? range);
+  const styled = blockParts(root, id)[0];
+  if (styled) setCaret(root, styled, 0);
   context.changed();
   return true;
 }
@@ -427,13 +650,22 @@ const HEADING_KEYS: Record<string, BlockName> = {
 /** Central keydown handler. Returns true when the event was consumed. */
 export function handleKeydown(event: KeyboardEvent, context: InputContext): boolean {
   const { root } = context;
-  const range = currentRange(root);
+  let range = currentRange(root);
   if (!range) return false;
+  if (range.collapsed && !closestBlock(range.startContainer, root)) {
+    bringInside(root, range);
+    range = currentRange(root) ?? range;
+  }
 
   // ---- shortcuts -------------------------------------------------------
   if (isMod(event)) {
     const key = event.key.toLowerCase();
 
+    if (key === 'a' && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      selectDocument(root);
+      return true;
+    }
     if (key === 'z' && !event.shiftKey) {
       event.preventDefault();
       context.undo();
@@ -519,14 +751,16 @@ export function handleKeydown(event: KeyboardEvent, context: InputContext): bool
     return true;
   }
 
+  if ((event.key === 'Backspace' || event.key === 'Delete') && !range.collapsed) {
+    // Within one block the browser does it.
+    if (!spansBlocks(root, range) && !isWholeDocument(root, range)) return false;
+    event.preventDefault();
+    deleteSelection(context, range, event.key === 'Delete' ? 'forward' : 'backward');
+    context.changed();
+    return true;
+  }
+
   if (event.key === 'Backspace') {
-    if (!range.collapsed) {
-      if (deleteAcrossBlocks(context, range)) {
-        event.preventDefault();
-        return true;
-      }
-      return false;
-    }
     const block = closestBlock(range.startContainer, root);
     if (block && offsetInBlock(block, range) === 0) {
       event.preventDefault();
@@ -536,15 +770,8 @@ export function handleKeydown(event: KeyboardEvent, context: InputContext): bool
   }
 
   if (event.key === 'Delete') {
-    if (!range.collapsed) {
-      if (deleteAcrossBlocks(context, range)) {
-        event.preventDefault();
-        return true;
-      }
-      return false;
-    }
     const block = closestBlock(range.startContainer, root);
-    if (block && offsetInBlock(block, range) >= (block.textContent ?? '').length) {
+    if (block && offsetInBlock(block, range) === ownLength(block)) {
       event.preventDefault();
       return handleDeleteAtEnd(context, range);
     }
@@ -575,20 +802,23 @@ export function handlePaste(event: ClipboardEvent, context: InputContext): void 
   const html = data.getData('text/html');
   const text = data.getData('text/plain');
 
-  if (!range.collapsed) {
-    if (!deleteAcrossBlocks(context, range)) range.deleteContents();
-  }
-
-  const target = currentRange(root) ?? range;
-
-  // A bare URL over a selection becomes a link on that text, as users expect.
-  if (!html && text && isSafeUrl(text) && /^https?:\/\//i.test(text.trim())) {
-    toggleMark(root, target, 'link', text.trim());
+  // A bare URL over a few words becomes a link on them, as users expect; on its own, one that reads as it is.
+  const address = !html && /^https?:\/\/\S+$/i.test(text.trim()) && isSafeUrl(text) ? text.trim() : '';
+  if (address && !range.collapsed && !spansBlocks(root, range)) {
+    applyMark(root, range, 'link', address);
     context.changed();
     return;
   }
 
+  const target = deleteSelection(context, range);
   const fragment = html ? sanitizeHtml(html) : textToFragment(text);
+  if (address) {
+    const link = root.ownerDocument!.createElement('a');
+    link.setAttribute('href', address);
+    link.setAttribute('rel', 'noopener noreferrer nofollow');
+    link.append(...Array.from(fragment.firstElementChild!.childNodes));
+    fragment.replaceChildren(link);
+  }
   // Comment threads stay with their own document.
   fragment.querySelectorAll('aside[data-comments]').forEach((aside) => aside.remove());
   insertFragment(context, target, fragment);
@@ -633,11 +863,58 @@ export function handleDrop(event: InputEvent, context: InputContext, place: 'bod
   selection?.addRange(range);
 }
 
+/** The last block of what was put in that a caret can go on writing in, or null after a rule, an image or a table. */
+function lastText(element: HTMLElement): HTMLElement | null {
+  if (isList(element)) {
+    const items = element.querySelectorAll<HTMLElement>('li');
+    return items[items.length - 1] ?? null;
+  }
+  return isBlock(element) && tag(element) !== 'figure' ? element : null;
+}
+
+/** What is pasted as lines of text: where only text goes, a cell, a caption or a code block. */
+function linesOf(pieces: HTMLElement[]): Node[][] {
+  return pieces.flatMap((piece) =>
+    isList(piece)
+      ? Array.from(piece.querySelectorAll('li'), (item) => Array.from(item.childNodes).filter((node) => !isList(node)))
+      : [Array.from(piece.childNodes)]
+  );
+}
+
+/** Put nodes at a caret and leave it after them. */
+function insertInline(root: HTMLElement, range: Range, nodes: Node[]): void {
+  const doc = root.ownerDocument!;
+  const block = closestBlock(range.startContainer, root);
+  // A line kept open by a break alone gives way to its text.
+  if (block && nodes.length && !(block.textContent ?? '').length) {
+    const hold = block.querySelector(':scope > br:only-child');
+    if (hold) {
+      range.setStartBefore(hold);
+      range.collapse(true);
+      hold.remove();
+    }
+  }
+  const last = nodes[nodes.length - 1];
+  const content = doc.createDocumentFragment();
+  content.append(...nodes);
+  range.insertNode(content);
+  if (!last) return;
+
+  const after = doc.createRange();
+  if (isText(last)) after.setStart(last, last.length);
+  else after.setStartAfter(last);
+  after.collapse(true);
+  const selection = doc.defaultView?.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(after);
+}
+
 /**
  * Insert cleaned content at the caret.
  *
- * Inline-only content is spliced into the current block; anything containing
- * blocks splits the current block and lands between the halves.
+ * Text goes in the line, and so does a single paragraph. Of several blocks, the first carries on
+ * the line the caret is in and the last takes what followed it. In a list they are items; in a
+ * cell, a caption or a code block, lines; and a table, an image or a rule goes after those.
  */
 export function insertFragment(
   context: InputContext,
@@ -645,55 +922,111 @@ export function insertFragment(
   fragment: DocumentFragment
 ): void {
   const { root } = context;
-  const block = closestBlock(range.startContainer, root);
+  const doc = root.ownerDocument!;
+  range = wholeBlocks(root, range);
+
+  if (!closestBlock(range.startContainer, root)) {
+    bringInside(root, collapsedAt(range, true));
+    range = currentRange(root) ?? range;
+  }
+  let block = closestBlock(range.startContainer, root);
   if (!block) return;
+  if (tag(block) === 'figure') {
+    block = images.paragraphAfter(block);
+    setCaret(root, block, 0);
+    range = currentRange(root) ?? range;
+  }
 
-  const children = Array.from(fragment.childNodes);
-  const hasBlocks = children.some((node) => isBlock(node) || ['ul', 'ol', 'table'].includes(tag(node)));
+  // The line ends the clipboard puts around what was copied are not part of it.
+  for (const edge of ['firstChild', 'lastChild'] as const) {
+    while (isText(fragment[edge]) && /^\s*[\r\n]\s*$/.test(fragment[edge]!.nodeValue ?? '')) fragment[edge]!.remove();
+  }
 
-  if (!hasBlocks) {
-    range.insertNode(fragment);
-    block.normalize();
-    const last = children[children.length - 1];
-    if (last) {
-      const after = root.ownerDocument!.createRange();
-      after.setStartAfter(last);
-      after.collapse(true);
-      const selection = root.ownerDocument!.defaultView?.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(after);
-    }
+  const empty = isEmptyBlock(block) && !block.querySelector('[data-chip], [data-math], [data-footnote]');
+  if (!Array.from(fragment.childNodes).some((node) => standsAlone(node) || tag(node) === 'li')) {
+    insertInline(root, range, Array.from(fragment.childNodes));
     context.changed();
     return;
   }
 
-  const tail = splitBlockAtCaret(root, range);
-  const anchor = tail ?? block.nextSibling;
-  const host = block.parentElement;
-  if (!host) return;
+  wrapLoose(fragment);
+  adopt(fragment);
+  const pieces = Array.from(fragment.children) as HTMLElement[];
+  const isTextPiece = (piece: HTMLElement): boolean => isBlock(piece) && tag(piece) !== 'figure';
 
-  let lastInserted: HTMLElement | null = null;
-  for (const node of children) {
-    if (node.nodeType === Node.TEXT_NODE && !node.nodeValue?.trim()) continue;
-
-    const element =
-      node.nodeType === Node.ELEMENT_NODE
-        ? (node as HTMLElement)
-        : (() => {
-            const paragraph = root.ownerDocument!.createElement('p');
-            paragraph.appendChild(node);
-            return paragraph;
-          })();
-
-    host.insertBefore(element, anchor as Node | null);
-    blockId(element);
-    lastInserted = element;
+  if (pieces.length === 1 && isTextPiece(pieces[0]) && (!empty || tag(pieces[0]) === 'p')) {
+    insertInline(root, range, Array.from(pieces[0].childNodes).filter((node) => !(tag(node) === 'br' && !node.nextSibling)));
+    context.changed();
+    return;
   }
 
-  // Drop the empty halves the split left behind.
-  if (isEmptyBlock(block) && lastInserted) removeBlock(block);
-  if (tail && isEmptyBlock(tail) && lastInserted) removeBlock(tail);
+  const inCell = cellOf(block) !== null;
+  const object = (piece: HTMLElement): boolean => !isTextPiece(piece) && !isList(piece);
+  const apart = inCell || !block.parentElement?.matches('[data-nk-content]') || tag(block) === 'pre' ? pieces.filter(object) : [];
+  const flowing = pieces.filter((piece) => !apart.includes(piece));
+  const container = block.closest<HTMLElement>('[data-nk-content]');
+  const outside = container && topLevelAncestor(block, container);
 
-  if (lastInserted) setCaret(root, lastInserted, (lastInserted.textContent ?? '').length);
+  if (['td', 'th', 'figcaption', 'pre'].includes(tag(block))) {
+    const name = tag(block);
+    const nodes = linesOf(flowing).flatMap((line, index) => {
+      const content: Node[] = name === 'pre' || name === 'figcaption' ? [doc.createTextNode(line.map((node) => node.textContent ?? '').join(''))] : line;
+      if (!index) return content;
+      return [name === 'pre' ? doc.createTextNode('\n') : name === 'figcaption' ? doc.createTextNode(' ') : doc.createElement('br'), ...content];
+    });
+    insertInline(root, range, nodes);
+  } else if (flowing.length) {
+    const list = tag(block) === 'li';
+    const items = list
+      ? flowing.flatMap((piece) => {
+          if (isList(piece)) return Array.from(piece.children) as HTMLElement[];
+          const item = doc.createElement('li');
+          item.append(...Array.from(piece.childNodes));
+          return [item];
+        })
+      : flowing;
+    // Among tasks they are tasks to do, and no box is left among others.
+    if (list) {
+      for (const item of items) {
+        if (block.hasAttribute('data-checked') && !item.hasAttribute('data-checked')) item.setAttribute('data-checked', 'false');
+        else if (!block.hasAttribute('data-checked')) item.removeAttribute('data-checked');
+      }
+    }
+
+    const tail = splitBlockAtCaret(root, range)!;
+    // The first carries on the line, unless there is none to carry on.
+    if (!isEmptyBlock(block) && isTextPiece(items[0]) && ['p', 'li'].includes(tag(items[0]))) {
+      const first = items.shift()!;
+      const nested = Array.from(first.children).filter(isList);
+      nested.forEach((one) => one.remove());
+      block.append(...Array.from(first.childNodes));
+      block.append(...nested);
+      block.normalize();
+    }
+    tail.before(...items);
+    items.forEach(blockId);
+
+    const last = items.length ? lastText(items[items.length - 1]) : block;
+    if (last && (isEmptyBlock(tail) || ['p', 'li'].includes(tag(last)))) {
+      const end = ownLength(last);
+      joinInto(last, tail);
+      setCaret(root, last, end);
+    } else {
+      setCaret(root, tail, 0);
+    }
+    if (items.length && isEmptyBlock(block) && !block.querySelector('ul, ol')) removeBlock(block);
+  }
+
+  // What the line cannot hold goes after the list or the table it is in, and writing goes on below.
+  if (apart.length && outside) {
+    outside.after(...apart);
+    apart.forEach(blockId);
+    let below = apart[apart.length - 1].nextElementSibling as HTMLElement | null;
+    if (!below || !isTextPiece(below)) {
+      below = emptyParagraph(doc);
+      apart[apart.length - 1].after(below);
+    }
+    setCaret(root, below, 0);
+  }
   context.changed();
 }

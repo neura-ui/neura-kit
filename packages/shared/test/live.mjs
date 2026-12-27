@@ -131,17 +131,20 @@ export function freeze(el) {
     const from = [el, ...el.querySelectorAll('*')];
     const to = [copy, ...copy.querySelectorAll('*')];
     // A tooltip's and a dropdown's ids: Alpine's $id() counts (nk-tooltip-1), the components take useId().
-    // The radio group's, the switch's and the checkbox label's: uniqid(), a uuid or useId().
+    // The radio group's, the switch's and a checkbox's label and description: random in Blade, useId() here.
+    // A radio of a group with no name ends with that id; with nothing in Blade ("b-").
     const generated = (text) =>
         text
             .replace(/\bnk-tooltip-[\w-]+/g, 'nk-tooltip-ID')
             .replace(/\bdropdown-panel-[\w-]+/g, 'dropdown-panel-ID')
             .replace(/\bradio-group-[a-zA-Z0-9_]+/g, 'radio-group-ID')
+            .replace(/(?<=^\w+-)(?=$|-desc$)/, 'radio-group-ID')
             .replace(/\bnk-switch-[a-zA-Z0-9_]+/g, 'nk-switch-ID')
-            .replace(/\bnk-checkbox-[a-zA-Z0-9_]+/g, 'nk-checkbox-ID');
+            .replace(/\bnk-checkbox-[a-zA-Z0-9_]+/g, 'nk-checkbox-ID')
+            .replace(/\bdesc-[a-zA-Z0-9_]+/g, 'desc-ID');
     to.forEach((node, index) => {
         if (node.hasAttribute('data-id')) node.setAttribute('data-id', 'ID');
-        for (const name of ['id', 'aria-describedby', 'aria-labelledby', 'for']) if (node.hasAttribute(name)) node.setAttribute(name, generated(node.getAttribute(name)));
+        for (const name of ['id', 'aria-describedby', 'aria-labelledby', 'aria-controls', 'for']) if (node.hasAttribute(name)) node.setAttribute(name, generated(node.getAttribute(name)));
         if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') node.setAttribute('value', from[index].value);
         // A checkbox's or a radio's ticked state is a property: written out.
         if (node.tagName === 'INPUT' && (node.type === 'checkbox' || node.type === 'radio')) node.toggleAttribute('checked', from[index].checked);
@@ -167,12 +170,11 @@ export async function liveStates() {
     return JSON.parse(readFileSync(new URL('../../../tests/fixtures/live-markup.json', import.meta.url), 'utf8'));
 }
 
-/** What the dialog manager's components add on purpose: a slot name on the root, a role on the panel. */
+/** What the dialog manager's components add on purpose: a slot name on the root. */
 const dialog = 'root > div.fixed[0]';
 export const MANAGED = {
     ownAt: {
         [dialog]: ['data-slot'],
-        [`${dialog} > div.flex[1] > div.relative[0]`]: ['role', 'aria-modal'],
     },
 };
 
@@ -239,6 +241,7 @@ export const OVERLAYS = [
     { name: 'popover: clicked inside', case: 'popover: default', steps: [{ click: '.cursor-pointer' }, { click: '.nk-menu-motion' }] },
     { name: 'popover: closed with Escape', case: 'popover: default', steps: [{ click: '.cursor-pointer' }, { key: 'Escape', on: '.nk-menu-motion' }] },
     { name: 'popover: placed and sized, opened', case: 'popover: position, offset, size', steps: [{ click: '.cursor-pointer' }] },
+    { name: 'popover: as wide as its trigger, opened', case: 'popover: as wide as its trigger', steps: [{ click: '.cursor-pointer' }] },
     { name: "popover: the overlay's own, opened", case: "popover: the overlay's own", steps: [{ click: '.cursor-pointer' }] },
     { name: 'popover: on hover, hovered', case: 'popover: on hover', steps: [{ mouseenter: '.cursor-pointer' }, { wait: 150 }] },
     { name: 'popover: on hover, left', case: 'popover: on hover', steps: [{ mouseenter: '.cursor-pointer' }, { wait: 150 }, { mouseleave: '.cursor-pointer' }, { wait: 250 }] },
@@ -262,8 +265,10 @@ export const OVERLAYS = [
     { name: 'dropdown: arrow up from the top', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { focus: '[data-slot=dropdown-item]' }, { key: 'ArrowUp', on: 'focused' }] },
     { name: 'dropdown: submenu hovered', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { mouseenter: '[role=menu] > .relative' }, { wait: 100 }] },
     { name: 'dropdown: submenu hovered then left', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { mouseenter: '[role=menu] > .relative' }, { wait: 100 }, { mouseleave: '[role=menu] > .relative' }, { wait: 200 }] },
-    { name: 'dropdown: submenu, right arrow', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { focus: '[aria-haspopup]' }, { key: 'ArrowRight', on: '[aria-haspopup]' }] },
-    // The left arrow from a submenu is left out: Blade's opens again at once (a Blade bug), React's and Vue's stay shut.
+    { name: 'dropdown: submenu, right arrow', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { focus: '[role=menuitem][aria-haspopup]' }, { key: 'ArrowRight', on: '[role=menuitem][aria-haspopup]' }] },
+    { name: 'dropdown: submenu, left arrow: back on its row, shut', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { focus: '[role=menuitem][aria-haspopup]' }, { key: 'ArrowRight', on: '[role=menuitem][aria-haspopup]' }, { wait: 50 }, { key: 'ArrowLeft', on: 'focused' }, { wait: 200 }] },
+    { name: 'dropdown: submenu, Escape: back on its row, shut', case: 'dropdown: everything in the menu', steps: [{ click: '.rounded-field' }, { focus: '[role=menuitem][aria-haspopup]' }, { key: 'ArrowRight', on: '[role=menuitem][aria-haspopup]' }, { wait: 50 }, { key: 'Escape', on: 'focused' }, { wait: 200 }] },
+    { name: 'dropdown: in a portal, Escape', case: 'dropdown: in a portal', steps: [{ click: '.rounded-field' }, { key: 'Escape', on: '[data-slot=dropdown-item]' }] },
     { name: 'context menu: opened', case: 'context menu: everything', steps: [{ contextmenu: '.inline-block', x: 40, y: 30 }] },
     { name: 'context menu: item clicked', case: 'context menu: everything', steps: [{ contextmenu: '.inline-block', x: 40, y: 30 }, { click: '[role=menuitem]' }] },
     { name: 'context menu: Escape', case: 'context menu: everything', steps: [{ contextmenu: '.inline-block', x: 40, y: 30 }, { key: 'Escape', on: '[role=menuitem]' }] },
@@ -282,6 +287,8 @@ export const OVERLAYS = [
     { name: 'input: copied', case: 'input: every button', steps: [{ type: 'hunter2', on: 'input' }, { click: '[data-slot=input-actions] > :nth-child(1)' }, { wait: 50 }] },
     { name: 'input: copied, two seconds on', case: 'input: every button', steps: [{ type: 'hunter2', on: 'input' }, { click: '[data-slot=input-actions] > :nth-child(1)' }, { wait: 2100 }] },
     { name: 'input: nothing to copy', case: 'input: every button', steps: [{ click: '[data-slot=input-actions] > :nth-child(1)' }, { wait: 50 }] },
+    { name: 'input: disabled, its clear button pressed', case: 'input: disabled, a clear button', steps: [{ click: '[data-slot=input-option]' }] },
+    { name: 'input: read-only, its clear button pressed', case: 'input: read-only, a clear button', steps: [{ click: '[data-slot=input-option]' }] },
     { name: 'input: four on the right, at rest', case: 'input: four on the right', steps: [] },
     { name: 'textarea: shown', case: 'textarea: default', steps: [] },
     { name: 'textarea: five rows, shown', case: 'textarea: everything', steps: [] },
@@ -327,7 +334,7 @@ export const OVERLAYS = [
     { name: 'radio: chosen', case: 'radio: default', steps: [{ click: 'label[for="pro-plan"]' }, { wait: 50 }] },
     { name: 'radio: a disabled item clicked', case: 'radio: default', steps: [{ click: 'label[for="team-plan"]' }, { wait: 50 }] },
     { name: 'radio: two checked, the first wins', case: 'radio: two checked', steps: [] },
-    { name: 'radio: no name, chosen', case: 'radio: no name', steps: [{ click: 'label[for="b-"]' }, { wait: 50 }] },
+    { name: 'radio: no name, chosen', case: 'radio: no name', steps: [{ click: '[role=radiogroup] > div:nth-of-type(2) label' }, { wait: 50 }] },
     { name: 'radio: segmented, chosen', case: 'radio: segmented', steps: [{ click: 'label[for="grid-view"]' }, { wait: 50 }] },
     { name: 'radio: cards, chosen', case: 'radio: cards', steps: [{ click: 'label[for="pro-plan"]' }, { wait: 50 }] },
     { name: 'radio: pills, chosen', case: 'radio: pills', steps: [{ click: 'label[for="cool-tone"]' }, { wait: 50 }] },
@@ -347,6 +354,7 @@ export const OVERLAYS = [
     { name: 'accordion: opened and shut', case: 'accordion: items with a trigger', steps: [{ click: 'div[role=region]:nth-child(1) > button' }, { wait: 350 }, { click: 'div[role=region]:nth-child(1) > button' }, { wait: 350 }] },
     { name: 'accordion: expanded, at rest', case: 'accordion: reversed, expanded, disabled', steps: [{ wait: 350 }] },
     { name: 'accordion: expanded, shut', case: 'accordion: reversed, expanded, disabled', steps: [{ click: 'div[role=region]:nth-child(1) > button' }, { wait: 350 }] },
+    { name: 'accordion: a disabled item clicked, the open one stays', case: 'accordion: reversed, expanded, disabled', steps: [{ wait: 350 }, { click: 'div[role=region]:nth-child(2) > button' }, { wait: 350 }] },
     { name: 'accordion: two expanded, the last wins', case: 'accordion: two expanded', steps: [{ wait: 350 }] },
     { name: 'accordion: expanded and disabled, at rest', case: 'accordion: expanded and disabled', steps: [{ wait: 350 }] },
     { name: 'accordion: its own trigger, opened', case: 'accordion: own trigger and content', steps: [{ click: 'button' }, { wait: 350 }] },
@@ -361,6 +369,8 @@ export const OVERLAYS = [
     { name: 'tabs: pills, the first chosen', case: 'tabs: pills', steps: [{ click: '[data-tab-trigger="one"]' }, { wait: 100 }] },
     { name: 'tabs: no default tab, the second chosen', case: 'tabs: no default tab', steps: [{ wait: 50 }, { click: '[data-tab-trigger="two"]' }, { wait: 100 }] },
     { name: 'tabs: numbers, the first chosen', case: 'tabs: numbers', steps: [{ click: '[data-tab-trigger="1"]' }, { wait: 100 }] },
+    { name: 'tabs: numbers, no default tab, the first', case: 'tabs: numbers, no default tab', steps: [{ wait: 50 }] },
+    { name: 'tabs: numbers, no default tab, the second chosen', case: 'tabs: numbers, no default tab', steps: [{ wait: 50 }, { click: '[data-tab-trigger="2"]' }, { wait: 100 }] },
     { name: 'tabs: without an indicator, the second chosen', case: 'tabs: unknown variant', steps: [{ click: '[data-tab-trigger="two"]' }, { wait: 100 }] },
     { name: 'rating: at rest', case: 'rating: value and name', steps: [] },
     { name: 'rating: between notes, rounded once running', case: 'rating: a value between notes', steps: [] },
@@ -407,6 +417,7 @@ export const OVERLAYS = [
     { name: 'otp: pasted', case: 'otp: default', steps: [{ wait: 20 }, { paste: '1a2 3', on: 'input:nth-of-type(1)' }] },
     { name: 'otp: pasted from the second', case: 'otp: default', steps: [{ wait: 20 }, { type: '1', on: 'input:nth-of-type(1)' }, { paste: '98', on: 'input:nth-of-type(2)' }] },
     { name: 'otp: pasted, longer than the row', case: 'otp: with a separator', steps: [{ wait: 20 }, { paste: '12345678', on: 'input:nth-of-type(1)' }] },
+    { name: 'otp: six, named, the code its form sends', case: 'otp: six, named, password', steps: [{ wait: 20 }, { paste: '123456', on: 'input:nth-of-type(1)' }, { wait: 50 }] },
     { name: 'otp: Enter on an empty box', case: 'otp: default', steps: [{ wait: 20 }, { key: 'Enter', on: 'input:nth-of-type(1)' }] },
     { name: 'otp: a digit typed, then ArrowLeft', case: 'otp: default', steps: [{ wait: 20 }, { type: '1', on: 'input:nth-of-type(1)' }, { focus: 'input:nth-of-type(2)' }, { key: 'ArrowLeft', on: 'focused' }, { wait: 20 }] },
     { name: 'navlist group: at rest', case: 'navlist group: default, collapsable', steps: [{ wait: 50 }] },
@@ -695,7 +706,7 @@ export async function play(root, steps, { wrap = async (fn) => fn(), wait, sync,
             } else if (step.move) {
                 // `x`: where on the element, from its left edge (a box `size` gave it).
                 const el = find(step.move);
-                const event = new Pointer('pointermove', { bubbles: true, cancelable: true, clientX: step.x ?? 0, clientY: step.y ?? 0, pointerType: step.pointer ?? 'mouse', ...(step.pressure === undefined ? {} : { pressure: step.pressure }) });
+                const event = new Pointer('pointermove', { bubbles: true, cancelable: true, clientX: step.x ?? 0, clientY: step.y ?? 0, pointerType: step.pointer ?? 'mouse', altKey: !!step.alt, ...(step.pressure === undefined ? {} : { pressure: step.pressure }) });
                 if (event.pointerType !== (step.pointer ?? 'mouse')) Object.defineProperty(event, 'pointerType', { value: step.pointer ?? 'mouse' });
                 if (event.clientX !== (step.x ?? 0)) Object.defineProperty(event, 'clientX', { value: step.x ?? 0 });
                 if (event.clientY !== (step.y ?? 0)) Object.defineProperty(event, 'clientY', { value: step.y ?? 0 });
@@ -783,7 +794,7 @@ export async function play(root, steps, { wrap = async (fn) => fn(), wait, sync,
                 // `focused`: wherever the focus is now. `composing`: a key of an input method's
                 // composition (isComposing), which happy-dom's KeyboardEvent does not take.
                 const el = step.on === 'focused' ? root.ownerDocument.activeElement : find(step.on);
-                const event = new window.KeyboardEvent('keydown', { key: step.key, bubbles: true, cancelable: true, shiftKey: !!step.shift, ctrlKey: !!step.ctrl });
+                const event = new window.KeyboardEvent('keydown', { key: step.key, bubbles: true, cancelable: true, shiftKey: !!step.shift, ctrlKey: !!step.ctrl, altKey: !!step.alt });
                 if (step.composing) Object.defineProperty(event, 'isComposing', { value: true });
                 el.dispatchEvent(event);
             } else if (step.keyup) {
@@ -1708,6 +1719,7 @@ export const DATA = [
         'json viewer: every level open',
         LIST,
         'json viewer: text that is not JSON',
+        'json viewer: JSON text',
         'json viewer: a number',
         'json viewer: a list at the top',
         'json viewer: a long string',
@@ -1756,6 +1768,12 @@ export const DATA = [
     { name: 'json: a search in pages', case: LIST, steps: [{ type: '1', on: JSON_SEARCH }] },
     { name: 'json: a search, then cleared by hand', case: USER, steps: [{ type: 'lon', on: JSON_SEARCH }, { type: '', on: JSON_SEARCH }] },
     { name: 'json: a search past what a long string shows', case: 'json viewer: a long string', steps: [{ type: 'needle', on: JSON_SEARCH }] },
+    // Rows: root, empty, a.b, a, b.
+    { name: 'json: a key with a dot, pressed', case: 'json viewer: a key with a dot', steps: [{ click: JSON_ROW(3) }] },
+    { name: 'json: a key with a dot, then left to the root', case: 'json viewer: a key with a dot', steps: [{ click: JSON_ROW(3) }, { key: 'ArrowLeft', on: JSON_TREE }] },
+    { name: 'json: the row whose path it repeats, then left to its parent', case: 'json viewer: a key with a dot', steps: [{ click: JSON_ROW(5) }, { key: 'ArrowLeft', on: JSON_TREE }] },
+    { name: 'json: a search for the key with a dot', case: 'json viewer: a key with a dot', steps: [{ type: 'a.b', on: JSON_SEARCH }] },
+    { name: 'json: Enter on "Show more" is the button\'s', case: LIST, steps: [{ key: 'Enter', on: '.nk-json-more' }] },
     { name: 'json: a search for a brace', case: USER, steps: [{ type: '{', on: JSON_SEARCH }] },
     // Copying.
     { name: 'json: a value copied', case: USER, steps: [{ click: `${JSON_ROW(2)} .nk-json-actions button:nth-of-type(1)` }] },
@@ -1770,7 +1788,7 @@ export const DATA = [
     ...TREE_STATES(),
 ];
 
-/** The tree: rows opened, selected, dragged and dropped. Dropping a folder into its own branch, and with `onlyFolders`, are the components' own (data-behaviour.mjs). */
+/** The tree: rows opened, selected, dragged and dropped. */
 function TREE_STATES() {
     const ROW = (n) => `div[role=treeitem]:nth-of-type(${n})`;
     const CHEVRON = (n) => `${ROW(n)} > button`;
@@ -1778,7 +1796,7 @@ function TREE_STATES() {
     const OPEN = 'tree: all open';
     const PICK = 'tree: selectable';
     const MANY = 'tree: many selected';
-    const rest = ['files and folders', 'all open', 'selectable', 'many selected', 'small, ghost', 'large, bordered', 'odd size and variant', 'no icons', 'folders only', 'empty', 'its class'];
+    const rest = ['files and folders', 'all open', 'selectable', 'many selected', 'small, ghost', 'large, bordered', 'odd size and variant', 'no icons', 'folders only', 'empty', 'its class', 'its id'];
     // All open, the rows are: src, app.ts, logo.png, lib, util.ts, Documents, guide.md, shot.png, empty, Read me.
     const over = (from, to, y) => [{ drag: 'dragstart', on: ROW(from) }, { drag: 'dragover', on: ROW(to), y }, { wait: 300 }];
     return [
@@ -1816,6 +1834,10 @@ function TREE_STATES() {
         { name: 'tree: a file dropped into an empty folder', case: FILES, steps: [...over(4, 3, 16), { drag: 'drop', on: ROW(3) }, { wait: 300 }] },
         { name: 'tree: a folder dropped after a file', case: OPEN, steps: [...over(4, 8, 24), { drag: 'drop', on: ROW(8) }, { wait: 300 }] },
         { name: 'tree: a folder dropped before a folder', case: OPEN, steps: [...over(6, 1, 4), { drag: 'drop', on: ROW(1) }, { wait: 300 }] },
+        { name: 'tree: a folder over its own branch', case: OPEN, steps: over(1, 4, 16) },
+        { name: 'tree: a folder dropped into its own branch', case: OPEN, steps: [...over(1, 4, 16), { drag: 'drop', on: ROW(4) }, { wait: 300 }] },
+        { name: 'tree: a folder dropped after a file of its own', case: OPEN, steps: [...over(1, 5, 24), { drag: 'drop', on: ROW(5) }, { wait: 300 }] },
+        { name: 'tree: folders only, a folder dropped into another', case: 'tree: folders only', steps: [...over(2, 3, 16), { drag: 'drop', on: ROW(3) }, { wait: 300 }] },
         { name: 'tree: dropped on itself', case: OPEN, steps: [...over(2, 3, 8), { drag: 'drop', on: ROW(2) }, { wait: 300 }] },
         { name: 'tree: dropped with nothing dragged', case: OPEN, steps: [{ drag: 'drop', on: ROW(3) }, { wait: 300 }] },
         { name: 'tree: a selected row moved', case: PICK, steps: [{ click: ROW(2), detail: 1 }, ...over(2, 7, 8), { drag: 'drop', on: ROW(7) }, { wait: 300 }] },
@@ -1977,6 +1999,8 @@ function RINGS_STATES() {
         { name: 'rings: played to the end', case: THREE, steps: [{ wait: 900 }] },
         { name: 'rings: another day, played to the end', case: THREE, steps: [{ wait: 900 }, { click: DAY(1) }, { wait: 900 }] },
         { name: 'rings: a goal pressed', case: THREE, reduced: true, steps: [{ click: LEGEND(2) }] },
+        { name: 'rings: a goal pointed at', case: THREE, reduced: true, steps: [{ mouseenter: LEGEND(2) }] },
+        { name: 'rings: a goal pointed at, then left', case: THREE, reduced: true, steps: [{ mouseenter: LEGEND(2) }, { mouseleave: LEGEND(2) }] },
         { name: 'rings: a goal pressed twice', case: THREE, reduced: true, steps: [{ click: LEGEND(2) }, { click: LEGEND(2) }] },
         { name: 'rings: one goal, then another', case: THREE, reduced: true, steps: [{ click: LEGEND(1) }, { click: LEGEND(3) }] },
         { name: 'rings: the focused one pressed', case: 'activity rings: one focused', reduced: true, steps: [{ click: LEGEND(2) }] },
@@ -2689,6 +2713,8 @@ export function preloaderSnap(root, label) {
     return {
         label,
         on: !!el,
+        // The script takes it away, not the stylesheet's own time limit.
+        scripted: el ? el.hasAttribute('data-scripted') : null,
         display: el ? (el.style.display || '') : null,
         transition: el ? [...el.classList].filter((name) => /^(transition|ease-standard|duration-standard|opacity-0|opacity-100|motion-reduce:transition-none)$/.test(name) && !SHELL_HAS.has(name)).sort().join(' ') : null,
         handle: typeof window.NeuraKitPreloader === 'object' && window.NeuraKitPreloader !== null,

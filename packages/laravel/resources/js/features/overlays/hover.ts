@@ -96,9 +96,11 @@ onAlpineInit(() => {
                 });
             },
 
-            destroy() {
+            destroy(this: any) {
                 window.clearTimeout(timer);
                 observer?.disconnect();
+                // Taken off the page open: the skip window shuts all the same.
+                if (this.open) window.NeuraKitTooltipWarm?.closed();
             },
 
             /** The tooltip has something to add: not disabled, and with `overflow`, the text is cut. */
@@ -209,12 +211,13 @@ onAlpineInit(() => {
             },
 
             hide(this: any, refocus = false) {
-                clear();
                 this.open = false;
                 if (refocus) {
                     const trigger = this.$refs.trigger as HTMLElement | undefined;
                     trigger?.querySelector<HTMLElement>('a, button, [tabindex]')?.focus();
                 }
+                // Last: that focus would open the card again.
+                clear();
             },
         };
     });

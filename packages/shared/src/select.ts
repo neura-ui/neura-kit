@@ -10,26 +10,8 @@ import { cx, own, phpInt, phpTruthy } from './utils';
  * its options picked with the mouse, the arrows or Enter, searched in a field, one or several,
  * and panels that take the list's place in the same popup.
  *
- * Departures from Blade, each a fault of the views (pinned in tests/js/parity/select-states.test.ts
- * and tests/Feature/SelectViewTest.php):
- * - after a pick with several choices the search still filters what the keys walk (Blade's
- *   rebuildOptions() puts every option back under them: Enter picks one the list hides);
- * - the chosen option is scrolled into view as the list opens, and the highlight as the arrows
- *   walk it (Blade's search for the one starts from the button, `this.$el` in a handler the
- *   button runs, and nothing scrolls the other);
- * - a panel's first field takes the focus as the panel opens (the same `this.$el`);
- * - the focus never falls to the page: back on the button when the popup shuts with it, on the
- *   search field when the pointer leaves the option it clicked, on a panel's back button when
- *   the panel has no field (Blade leaves it on what it hides, or blurs it);
- * - a press on the button's icons opens the list (Blade's sit over the button and take the click);
- * - Escape on the button shuts the list only, not the modal around it;
- * - an option's value reaches the app as it was given, whatever picked it (Blade's keys send the
- *   text of its data-value, a click the value itself);
- * - a select inside a panel keeps its options to itself;
- * - the size is the select's, or the config's (Blade's trigger takes the size of any component
- *   around it, a modal's, and never reads `select.size`);
- * - the app's class and attributes reach an option, an action keeps its own `disabled` (Blade's
- *   binding, the select's, takes it off), and a slot's text is escaped once.
+ * The size is the select's, or the config's (Blade's takes a modal's around it, when it has none:
+ * tests/Feature/SelectViewTest.php).
  *
  * Kept as Blade: a server draws the placeholder even with a value (the label is the option's,
  * read once the page runs); `label` and `triggerLabel` are not drawn; the search field is named
@@ -155,6 +137,25 @@ export function selectActionClass(config: NeuraKitStyleConfig = {}): string {
 
 /** PHP's ucfirst(): an ASCII first letter in upper case. */
 export const ucfirst = (text: string) => text.replace(/^[a-z]/, (letter) => letter.toUpperCase());
+
+export interface SelectNames {
+    id?: string;
+    label?: string;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
+}
+
+/**
+ * What names the select, on its button, which is the field: the id a <label for> looks for, and
+ * its name for screen readers. Named by a label, the button no longer says what is chosen: its
+ * value (`value`, that element's id) describes it.
+ */
+export function selectNames({ id, label, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy }: SelectNames, own: string) {
+    const name = ariaLabel || (labelledBy ? undefined : label) || undefined;
+    const value = id || labelledBy || name ? `${own}-value` : undefined;
+
+    return { button: { id: id || undefined, 'aria-label': name, 'aria-labelledby': labelledBy || undefined, 'aria-describedby': value }, value };
+}
 
 /** The views' @props and @php: the flags, the words and the classes. */
 export function selectSettings(props: SelectSettingsProps, config: NeuraKitStyleConfig = {}, t: Translate = (key) => key) {

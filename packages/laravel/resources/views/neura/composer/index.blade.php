@@ -80,7 +80,7 @@
             @if($submitOnEnter)
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
-                if (!this.empty) this.$dispatch('composer-submit');
+                if ((this.$refs.textarea.value || '').trim()) this.$dispatch('composer-submit');
             }
             @endif
         },
@@ -91,6 +91,7 @@
             const lh = parseFloat(styles.lineHeight);
             if (!Number.isNaN(lh)) lineHeight = lh;
             resize();
+            if ($refs.textarea._x_model) $watch(() => $refs.textarea._x_model.get(), () => $nextTick(() => resize())); {{-- text set by the app --}}
         });
     "
 >

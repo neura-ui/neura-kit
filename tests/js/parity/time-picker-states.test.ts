@@ -138,7 +138,7 @@ test('the Blade time picker, as Alpine runs it, is frozen in time-picker-states.
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-// What the views do otherwise, each Blade's own, pinned here.
+// Beside the states: what the packages do too.
 
 const click = async (root: Element, selector: string) => {
     (root.querySelector(selector) as HTMLElement).click();
@@ -146,22 +146,7 @@ const click = async (root: Element, selector: string) => {
     await settle();
 };
 
-test("Blade's Add and Remove buttons say they are disabled when they are not (the button view's aria-disabled for any :disabled; the packages say false)", async () => {
-    withWire = false;
-    const root = await mount(blade('time picker: several, a name'));
-    await wait(20);
-    await settle();
-    const add = root.querySelector(TIME_ADD) as HTMLButtonElement;
-    const remove = root.querySelector(timeRemove(1)) as HTMLButtonElement;
-    assert.equal(add.getAttribute('aria-disabled'), 'true');
-    assert.equal(remove.getAttribute('aria-disabled'), 'true');
-    assert.equal(add.disabled || remove.disabled, false, 'yet neither is disabled');
-    await click(root, TIME_ADD);
-    assert.equal(root.querySelectorAll('[data-slot=time-picker-row]').length, 3, 'and Add adds');
-    await cleanup();
-});
-
-test("Blade lets a range's start pass its end while it has none (the packages' From column stops at the end)", async () => {
+test("a range's start stops at its end while it has none, and moves it once it has one", async () => {
     withWire = false;
     sets.length = 0;
     const host = await mount(`<div x-data='{ held: null, get hours() { return this.held }, set hours(value) { this.held = value } }'>${blade('time picker: range, x-model')}</div>`);
@@ -172,14 +157,14 @@ test("Blade lets a range's start pass its end while it has none (the packages' F
     await click(host, timeOption(1, 'end', 'period', 1));
     assert.deepEqual((Alpine as any).$data(host).held, { start: null, end: '10:00' });
     const late = host.querySelector(timeOption(1, 'start', 'hour', 12)) as HTMLButtonElement;
-    assert.equal(late.disabled, false, 'eleven is offered as a start');
-    await click(host, timeOption(1, 'start', 'hour', 12));
-    assert.deepEqual((Alpine as any).$data(host).held, { start: '11:00', end: '10:00' }, 'From 11:00 To 10:00');
-    assert.equal((host.querySelector(timeField(1)) as HTMLInputElement).value, '11:00 AM – 10:00 AM');
+    assert.equal(late.disabled, true, 'eleven is no start');
+    await click(host, timeOption(1, 'start', 'hour', 10));
+    await click(host, timeOption(1, 'start', 'minute', 12));
+    assert.deepEqual((Alpine as any).$data(host).held, { start: '09:55', end: '10:55' }, 'and once it has one, moving it moves the end');
     await cleanup();
 });
 
-test('Blade sends a slot added and not timed yet when another is removed, and the app keeps it once the slot is gone (the packages send no untimed slot)', async () => {
+test('a slot added and not timed yet is neither sent nor posted when another is removed', async () => {
     withWire = false;
     sets.length = 0;
     const host = await mount(`<div x-data='{ held: ["08:00", "20:15"], get time() { return this.held }, set time(value) { window.timeSets.push(JSON.parse(JSON.stringify(value))); this.held = value } }'>${blade('time picker: several, a name').replace('x-data="{', 'x-model="time" x-data="{')}</div>`);
@@ -187,31 +172,62 @@ test('Blade sends a slot added and not timed yet when another is removed, and th
     await settle();
     await click(host, TIME_ADD);
     await click(host, timeRemove(1));
-    assert.deepEqual(sets, [['20:15', '']], 'an empty time sent');
-    assert.deepEqual([...host.querySelectorAll('input[type=hidden]')].map((input) => (input as HTMLInputElement).value), ['20:15', ''], 'and posted with the form');
+    assert.deepEqual(sets, [['20:15']]);
+    assert.deepEqual([...host.querySelectorAll('input[type=hidden]')].map((input) => (input as HTMLInputElement).value), ['20:15']);
+    assert.equal(host.querySelectorAll('[data-slot=time-picker-row]').length, 2, 'the slot stays to be timed');
     document.body.click();
     await wait(250);
     await settle();
-    assert.equal(host.querySelectorAll('[data-slot=time-picker-row]').length, 1, 'the slot gone');
-    assert.deepEqual((Alpine as any).$data(host).held, ['20:15', ''], 'the app still holds it');
+    assert.equal(host.querySelectorAll('[data-slot=time-picker-row]').length, 1, 'then goes');
+    assert.deepEqual((Alpine as any).$data(host).held, ['20:15']);
     await cleanup();
 });
 
-test("Blade drops the app's class (the view keeps it out of its attributes; the packages draw it)", async () => {
-    withWire = false;
-    const root = await mount(blade('time picker: its attributes'));
-    assert.equal(root.getAttribute('class'), 'w-full');
-    assert.equal(root.id, 'when');
-    await cleanup();
-});
+/** The case, its x-model as the view writes it for another name (tests/Feature/TimePickerComponentTest.php). */
+const bindTo = (kase: string, attribute: string) => blade(kase).replace(/x-model(?:\.[\w.]+)?="\w+"/, () => attribute);
 
-test("Blade's columns bind an x-model named like one of their own fields to it: x-model=\"time\" reaches no app (the packages take a value)", async () => {
+test('an x-model named like a field of the picker or of its columns reaches the app', async () => {
     withWire = false;
-    const host = await mount(`<div x-data="{ time: '16:40' }">${blade('time columns: x-model').replace('x-model="start"', 'x-model="time"')}</div>`);
+    const columns = await mount(`<div x-data="{ time: '16:40' }">${bindTo('time columns: x-model', 'x-model.parent="time"')}</div>`);
     await wait(20);
     await settle();
-    assert.equal(host.querySelector('[data-slot=time-columns] .tabular-nums')!.textContent, '--:--', "the app's time not shown");
-    await click(host, timeOption(0, 'start', 'hour', 4));
-    assert.equal((Alpine as any).$data(host).time, '16:40', 'nor sent');
+    assert.equal(columns.querySelector('[data-slot=time-columns] .tabular-nums')!.textContent, '4:40 PM', "the app's time shown");
+    await click(columns, timeOption(0, 'start', 'hour', 4));
+    assert.equal((Alpine as any).$data(columns).time, '15:40', 'and sent');
     await cleanup();
+
+    const picker = await mount(`<div x-data="{ value: '07:45' }">${bindTo('time picker: x-model', 'x-model.parent="value"')}</div>`);
+    await wait(20);
+    await settle();
+    assert.equal((picker.querySelector(timeField(1)) as HTMLInputElement).value, '7:45 AM');
+    await click(picker, timeField(1));
+    await click(picker, timeOption(1, 'start', 'hour', 3));
+    assert.equal((Alpine as any).$data(picker).value, '02:45');
+    await cleanup();
+});
+
+test('the views know each name of their own x-data, which an x-model may share', async () => {
+    withWire = false;
+    for (const [file, kase] of [['index', 'time picker: default'], ['columns', 'time columns: default']]) {
+        const view = readFileSync(new URL(`../../../packages/laravel/resources/views/neura/time-picker/${file}.blade.php`, import.meta.url), 'utf8');
+        const known = [...view.slice(view.indexOf('$own ='), view.indexOf('$attributes->setAttributes')).matchAll(/'([\w ]{3,})'/g)].map(([, names]) => names).join('').trim().split(/ +/);
+        const root = await mount(blade(kase));
+        assert.deepEqual(known.sort(), Object.keys((root as any)._x_dataStack[0]).sort(), file);
+        await cleanup();
+    }
+});
+
+test('straight under an x-for, the picker and its columns are bound to its variable', async () => {
+    withWire = false;
+    for (const kase of ['time picker: x-model', 'time columns: x-model']) {
+        const host = await mount(`<div x-data="{ slots: [{ time: '09:00' }] }"><template x-for="slot in slots">${bindTo(kase, 'x-model="slot.time"')}</template></div>`);
+        await wait(20);
+        await settle();
+        const alone = kase.startsWith('time columns');
+        assert.equal(alone ? host.querySelector('.tabular-nums')!.textContent : (host.querySelector(timeField(1)) as HTMLInputElement).value, '9:00 AM', kase);
+        if (!alone) await click(host, timeField(1));
+        await click(host, timeOption(alone ? 0 : 1, 'start', 'hour', 3));
+        assert.equal((Alpine as any).$data(host).slots[0].time, '02:00', kase);
+        await cleanup();
+    }
 });

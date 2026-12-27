@@ -21,7 +21,8 @@ const active = () => document.activeElement;
 // Elements compared by identity: on a failure, assert.equal would print the whole DOM graph (for minutes).
 const is = (actual, expected, message) => assert.ok(actual === expected, message);
 const panelOf = (root) => root.querySelector('[id^=dropdown-panel-]');
-const buttonOf = (host) => host.querySelector('.rounded-field');
+/** The one Tab stop: what the dropdown was given as its button, else the element around it. */
+const buttonOf = (host) => host.querySelector('.rounded-field button') ?? host.querySelector('.rounded-field');
 const mouse = (type, el, bubbles) => el.dispatchEvent(new window.MouseEvent(type, { bubbles, cancelable: true, relatedTarget: null }));
 const enter = (el) => (mouse('mouseover', el, true), mouse('mouseenter', el, false), settle());
 const leave = (el) => (mouse('mouseout', el, true), mouse('mouseleave', el, false), settle());
@@ -77,7 +78,6 @@ test('the focus going elsewhere on the page closes the dropdown and stays where 
         await focus(outside);
         assert.ok(await until(() => !visible(panel)), 'the focus outside closes it');
         await wait(30);
-        // Blade takes the focus back to the button, away from what was clicked or tabbed to.
         is(active(), outside, 'the focus stays where it went');
     } finally {
         outside.remove();
@@ -119,7 +119,6 @@ test('a disabled dropdown does not open, and one disabled while open closes', as
     await settle();
     assert.ok(await until(() => !visible(panel)), 'disabled while open: closed');
     assert.equal(button.getAttribute('aria-disabled'), 'true');
-    assert.equal(button.getAttribute('tabindex'), '-1');
     await click(button);
     await wait(50);
     assert.ok(!visible(panel), 'a click leaves a disabled dropdown shut');
@@ -138,7 +137,6 @@ test('a dropdown in a portal puts its panel in the body, closes it with Escape t
     await click(panel.querySelector('[data-slot=dropdown-item]'));
     await wait(30);
     assert.ok(settled(panel), 'a click inside the panel keeps it open');
-    // The view's Escape never reaches the dropdown from the body: a Blade bug.
     await key(panel.querySelector('[data-slot=dropdown-item]'), 'Escape');
     assert.ok(await until(() => !visible(panel)), 'Escape in the body closes it');
     is(active(), buttonOf(host), 'the focus back on the button');
@@ -191,7 +189,6 @@ test('a submenu opens on focus; the right arrow moves into it, Escape and the le
     await key(spam, 'Escape');
     assert.ok(await until(() => active() === trigger), 'Escape gives the focus back to its row');
     assert.ok(await until(() => !visible(panel)), 'and closes it');
-    // Blade's row opens it again on that focus, so it cannot be closed from the keyboard.
     await wait(150);
     assert.ok(!settled(panel) && trigger.getAttribute('aria-expanded') === 'false', 'it stays shut');
     assert.ok(settled(panelOf(host)), 'the dropdown stays open');
@@ -211,7 +208,6 @@ test('a disabled submenu does not open, on hover, focus or the right arrow', asy
     await focus(trigger);
     await key(trigger, 'ArrowRight');
     await wait(60);
-    // Blade's opens all the same: a Blade bug.
     assert.ok(!visible(panel), 'it stays shut');
     assert.equal(trigger.getAttribute('aria-expanded'), 'false');
 });
@@ -262,6 +258,19 @@ test('one context menu is open at a time; a press outside closes it, a press in 
     assert.ok(settled(secondMenu), 'a press in the menu or on its area keeps it open');
     await press(document.body);
     assert.ok(await until(() => open().length === 0), 'a press outside closes it');
+});
+
+test('an item with an address is a link, and closes the menu; a disabled one leads nowhere', async () => {
+    const { host } = await render(() => h(ContextMenu, null, { default: () => h('div', null, 'Area'), content: () => [h(ContextMenuItem, { label: 'Open', href: '/files/1', target: '_blank' }), h(ContextMenuItem, { label: 'Gone', href: '/files/2', disabled: true })] }));
+    const [menu] = contextMenus();
+    await right(host.firstElementChild, 20, 20);
+    assert.ok(await until(() => settled(menu)), 'opened');
+    const [open, off] = menu.querySelectorAll('[role=menuitem]');
+    assert.deepEqual([open.tagName, open.getAttribute('href'), open.getAttribute('target'), open.getAttribute('type')], ['A', '/files/1', '_blank', null]);
+    assert.deepEqual([off.tagName, off.getAttribute('href'), off.disabled], ['BUTTON', null, true]);
+    open.addEventListener('click', (event) => event.preventDefault());
+    await fire(open, new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+    assert.ok(await until(() => !visible(menu)), 'closed');
 });
 
 test('Escape, a scroll, a resize, a Livewire navigation or a click on an item closes it; a disabled item does not', async () => {
@@ -317,7 +326,6 @@ test('a context menu taken off the page leaves nothing in the body and no listen
         Object.assign(window, { addEventListener: originals.add, removeEventListener: originals.remove });
     }
     assert.equal(contextMenus().length, 0, 'nothing left in the body');
-    // The view never removes its scroll and resize listeners: a Blade bug.
     for (const type of ['scroll', 'resize', 'keydown']) assert.equal(counts.get(`window:${type}`) ?? 0, 0, `${type}: as many removed as added`);
 });
 

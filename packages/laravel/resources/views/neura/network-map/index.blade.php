@@ -24,7 +24,7 @@
      * bars around it are drawn here.
      */
     $text = fn (mixed $value): ?string => $value === null || $value === '' ? null : (string) $value;
-    $listed = fn (mixed $items): array => array_values(array_filter((array) $items, fn ($item): bool => is_array($item) && $text($item['id'] ?? null) !== null));
+    $listed = fn (mixed $items): array => array_values(array_filter((array) neura_plain($items), fn ($item): bool => is_array($item) && $text($item['id'] ?? null) !== null));
     $entry = fn (array $item, array $more): array => array_filter([
         'id' => (string) $item['id'],
         'name' => (string) ($item['name'] ?? $item['id']),

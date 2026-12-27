@@ -2,124 +2,61 @@
 
 namespace Neura\Kit\Concerns;
 
-use Neura\Kit\Support\Dropzone\ChunkedTemporaryFile;
-use Neura\Kit\Support\Dropzone\DropzoneFiles;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Neura\Kit\Support\Dropzone\DropzoneFiles;
 
 /**
- * Trait pour les composants Livewire utilisant le dropzone
- * 
- * Fournit des méthodes helper pour convertir les données du dropzone
- * en TemporaryUploadedFile utilisables directement.
- * 
- * Usage:
- * ```php
- * class MyComponent extends Component
- * {
- *     use WithDropzone;
- *     
- *     public $documents = [];
- *     
- *     public function save()
+ * For a Livewire component with a dropzone: what the browser sent, as files ready to store.
+ *
+ *     class Documents extends Component
  *     {
- *         // Obtenir les fichiers en tant que TemporaryUploadedFile
- *         $files = $this->getDropzoneFiles('documents');
- *         
- *         foreach ($files as $file) {
- *             $file->store('documents');
+ *         use WithDropzone;
+ *
+ *         public $documents = [];
+ *
+ *         public function save()
+ *         {
+ *             foreach ($this->getDropzoneFiles('documents') as $file) {
+ *                 $file->store('documents');
+ *             }
+ *
+ *             // or at once
+ *             $paths = $this->storeDropzoneFiles('documents', 'uploads/documents');
  *         }
- *         
- *         // Ou stocker directement
- *         $paths = $this->storeDropzoneFiles('documents', 'uploads/documents');
  *     }
- * }
- * ```
+ *
+ * All protected: a public method of a Livewire component can be called by the browser, which would
+ * then choose the property to empty, and the disk and the folder a file goes to.
  */
 trait WithDropzone
 {
-    /**
-     * Obtenir les fichiers du dropzone en tant que TemporaryUploadedFile
-     * 
-     * @param string $property Nom de la propriété Livewire
-     * @return DropzoneFiles Collection de TemporaryUploadedFile
-     */
-    public function getDropzoneFiles(string $property): DropzoneFiles
+    protected function getDropzoneFiles(string $property): DropzoneFiles
     {
-        $data = $this->{$property} ?? [];
-        return DropzoneFiles::from($data);
+        return DropzoneFiles::from($this->{$property} ?? []);
     }
-    
-    /**
-     * Obtenir un seul fichier du dropzone (pour les uploads non-multiples)
-     * 
-     * @param string $property Nom de la propriété Livewire
-     * @return TemporaryUploadedFile|null
-     */
-    public function getDropzoneFile(string $property): ?TemporaryUploadedFile
+
+    /** The file of a dropzone that takes one; the first of a dropzone that takes several. */
+    protected function getDropzoneFile(string $property): ?TemporaryUploadedFile
     {
-        $data = $this->{$property} ?? null;
-        
-        if (empty($data)) {
-            return null;
-        }
-        
-        // Si c'est déjà un TemporaryUploadedFile
-        if ($data instanceof TemporaryUploadedFile) {
-            return $data;
-        }
-        
-        // Si c'est un array avec uuid
-        if (is_array($data) && isset($data['uuid'])) {
-            return ChunkedTemporaryFile::fromDropzone($data);
-        }
-        
-        // Si c'est un array de fichiers, prendre le premier
-        if (is_array($data) && isset($data[0])) {
-            return ChunkedTemporaryFile::fromDropzone($data[0]);
-        }
-        
-        return null;
+        return $this->getDropzoneFiles($property)->first();
     }
-    
+
     /**
-     * Stocker tous les fichiers du dropzone
-     * 
-     * @param string $property Nom de la propriété Livewire
-     * @param string $path Chemin de stockage
-     * @param string|null $disk Disque de stockage (null = default)
-     * @return array Chemins des fichiers stockés
+     * @param  string|null  $disk  The app's default disk unless given.
+     * @return array<int, string> The paths of the stored files.
      */
-    public function storeDropzoneFiles(string $property, string $path, ?string $disk = null): array
+    protected function storeDropzoneFiles(string $property, string $path, ?string $disk = null): array
     {
         return $this->getDropzoneFiles($property)->storeAll($path, $disk);
     }
-    
-    /**
-     * Stocker un seul fichier du dropzone
-     * 
-     * @param string $property Nom de la propriété Livewire
-     * @param string $path Chemin de stockage
-     * @param string|null $disk Disque de stockage (null = default)
-     * @return string|null Chemin du fichier stocké
-     */
-    public function storeDropzoneFile(string $property, string $path, ?string $disk = null): ?string
+
+    /** @param  string|null  $disk  The app's default disk unless given. */
+    protected function storeDropzoneFile(string $property, string $path, ?string $disk = null): ?string
     {
-        $file = $this->getDropzoneFile($property);
-        
-        if (!$file) {
-            return null;
-        }
-        
-        return $file->store($path, $disk ?? config('filesystems.default'));
+        return $this->getDropzoneFile($property)?->store($path, $disk ?? config('filesystems.default')) ?: null;
     }
-    
-    /**
-     * Vider les fichiers du dropzone après traitement
-     * 
-     * @param string $property Nom de la propriété Livewire
-     * @return void
-     */
-    public function clearDropzone(string $property): void
+
+    protected function clearDropzone(string $property): void
     {
         $this->{$property} = [];
     }

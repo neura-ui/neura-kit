@@ -10,6 +10,9 @@ import { onAlpineInit } from '../../runtime/alpine';
 type JsonType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
 
 interface JsonNode {
+    /** Its path, unless another node has it already. */
+    id: string;
+    parent: string;
     key: string;
     path: string;
     type: JsonType;
@@ -128,19 +131,7 @@ function build(value: unknown, key: string, path: string, phrases: Phrases): Jso
             ? `${count} ${count === 1 ? phrases.key : phrases.keys}`
             : '';
 
-    return { key, path, type, preview: shown.preview, title: shown.title, meta, raw: value, children };
-}
-
-function ancestors(path: string): string[] {
-    const list: string[] = [];
-    let current = path;
-    while (current.includes('.') || current.includes('[')) {
-        current = current.endsWith(']')
-            ? current.slice(0, current.lastIndexOf('['))
-            : current.slice(0, current.lastIndexOf('.'));
-        if (current) list.push(current);
-    }
-    return list;
+    return { id: path, parent: '', key, path, type, preview: shown.preview, title: shown.title, meta, raw: value, children };
 }
 
 onAlpineInit(() => {
@@ -159,6 +150,8 @@ onAlpineInit(() => {
         status: '',
         hitCursor: 0,
         hits: [] as string[],
+        /** The branches that hold a hit. */
+        around: {} as Record<string, boolean>,
         open: {} as Record<string, boolean>,
         pages: {} as Record<string, number>,
         highlight: 'opacity: 0',
@@ -170,7 +163,7 @@ onAlpineInit(() => {
             this.root = build(config.data ?? null, this.rootName, this.rootName, phrases);
             this.index(this.root);
             this.seedOpen(this.root, 0, config.defaultExpandDepth ?? 1);
-            this.selected = this.root.path;
+            this.selected = this.root.id;
             this.$watch('query', () => {
                 this.reindex();
                 this.hitCursor = 0;
@@ -180,13 +173,16 @@ onAlpineInit(() => {
             this.queueFrame();
         },
 
-        index(node: JsonNode): void {
-            this.lookup[node.path] = node;
-            node.children.forEach((child) => this.index(child));
+        index(node: JsonNode, parent = ''): void {
+            // Two keys can read as one path: `a.b` beside the `b` of `a`.
+            for (let n = 2; this.lookup[node.id]; n++) node.id = `${node.path}#${n}`;
+            node.parent = parent;
+            this.lookup[node.id] = node;
+            node.children.forEach((child) => this.index(child, node.id));
         },
 
         seedOpen(node: JsonNode, depth: number, limit: number): void {
-            if (depth < limit && node.children.length) this.open[node.path] = true;
+            if (depth < limit && node.children.length) this.open[node.id] = true;
             if (depth + 1 < limit) node.children.forEach((child) => this.seedOpen(child, depth + 1, limit));
         },
 
@@ -202,24 +198,27 @@ onAlpineInit(() => {
             if (query && this.root) {
                 const walk = (node: JsonNode) => {
                     if (hits.length >= 2000) return;
-                    if (this.textHits(node, query)) hits.push(node.path);
+                    if (this.textHits(node, query)) hits.push(node.id);
                     node.children.forEach(walk);
                 };
                 walk(this.root);
             }
+            const around: Record<string, boolean> = {};
+            for (const hit of hits) {
+                for (let id = this.lookup[hit].parent; id && !around[id]; id = this.lookup[id].parent) around[id] = true;
+            }
             this.hits = hits;
+            this.around = around;
         },
 
         hitInside(node: JsonNode): boolean {
-            const dot = `${node.path}.`;
-            const bracket = `${node.path}[`;
-            return this.hits.some((path) => path.startsWith(dot) || path.startsWith(bracket));
+            return Boolean(this.around[node.id]);
         },
 
         isOpen(node: JsonNode): boolean {
             const query = this.query.trim();
-            if (query && (this.hits.includes(node.path) || this.hitInside(node))) return true;
-            return Boolean(this.open[node.path]);
+            if (query && (this.hits.includes(node.id) || this.hitInside(node))) return true;
+            return Boolean(this.open[node.id]);
         },
 
         get visible(): JsonRow[] {
@@ -231,14 +230,14 @@ onAlpineInit(() => {
 
         flatten(node: JsonNode, level: number, parentMatched: boolean, rows: JsonRow[]): void {
             const query = this.query.trim().toLowerCase();
-            const selfHit = Boolean(query) && this.hits.includes(node.path);
+            const selfHit = Boolean(query) && this.hits.includes(node.id);
             const inside = Boolean(query) && this.hitInside(node);
             if (query && !selfHit && !inside && !parentMatched && node !== this.root) return;
 
             const branch = node.children.length > 0;
             const open = branch && this.isOpen(node);
             rows.push({
-                id: `${node.path}`,
+                id: node.id,
                 path: node.path,
                 key: node.key,
                 type: node.type,
@@ -258,9 +257,9 @@ onAlpineInit(() => {
             const keyMatched = selfHit && (node.type === 'object' || node.type === 'array');
             const eligible = node.children.filter((child) => {
                 if (!query || keyMatched || parentMatched) return true;
-                return this.hits.includes(child.path) || this.hitInside(child);
+                return this.hits.includes(child.id) || this.hitInside(child);
             });
-            const limit = (this.pages[node.path] || 1) * this.pageSize;
+            const limit = (this.pages[node.id] || 1) * this.pageSize;
             const shown = eligible.slice(0, limit);
             shown.forEach((child, index) => {
                 const before = rows.length;
@@ -272,7 +271,7 @@ onAlpineInit(() => {
             });
             if (eligible.length > shown.length) {
                 rows.push({
-                    id: `${node.path}::more`,
+                    id: `${node.id}::more`,
                     path: `${node.path}::more`,
                     key: '',
                     type: 'null',
@@ -308,8 +307,8 @@ onAlpineInit(() => {
                 this.showMore(row);
                 return;
             }
-            this.selected = row.path;
-            const at = this.hits.indexOf(row.path);
+            this.selected = row.id;
+            const at = this.hits.indexOf(row.id);
             if (at >= 0) this.hitCursor = at;
             (this.$refs.tree as HTMLElement | undefined)?.focus({ preventScroll: true });
             this.queueFrame();
@@ -317,18 +316,18 @@ onAlpineInit(() => {
 
         toggle(row: JsonRow): void {
             if (!row.branch) return;
-            const node = this.lookup[row.path];
+            const node = this.lookup[row.id];
             if (!node) return;
-            this.open[row.path] = !this.isOpen(node);
-            this.selected = row.path;
+            this.open[row.id] = !this.isOpen(node);
+            this.selected = row.id;
             (this.$refs.tree as HTMLElement | undefined)?.focus({ preventScroll: true });
             this.queueFrame();
         },
 
         showMore(row: JsonRow): void {
-            const path = row.path.replace(/::more$/, '');
-            this.pages[path] = (this.pages[path] || 1) + 1;
-            this.selected = path;
+            const id = row.id.replace(/::more$/, '');
+            this.pages[id] = (this.pages[id] || 1) + 1;
+            this.selected = id;
             this.queueFrame();
         },
 
@@ -358,10 +357,10 @@ onAlpineInit(() => {
         },
 
         async copy(row: JsonRow, kind: 'value' | 'path'): Promise<void> {
-            const path = row.more ? row.path.replace(/::more$/, '') : row.path;
-            const node = this.lookup[path];
+            const id = row.more ? row.id.replace(/::more$/, '') : row.id;
+            const node = this.lookup[id];
             const text = kind === 'path'
-                ? path
+                ? node?.path ?? ''
                 : node?.type === 'string'
                     ? String(node.raw)
                     : JSON.stringify(node?.raw ?? null, null, 2);
@@ -373,10 +372,10 @@ onAlpineInit(() => {
                 this.status = this.phrases.failed;
                 return;
             }
-            this.copied = `${path}:${kind}`;
+            this.copied = `${id}:${kind}`;
             this.status = this.phrases.copied;
             window.setTimeout(() => {
-                if (this.copied === `${path}:${kind}`) this.copied = '';
+                if (this.copied === `${id}:${kind}`) this.copied = '';
             }, 1200);
         },
 
@@ -384,7 +383,7 @@ onAlpineInit(() => {
             const node = this.selectedNode;
             if (!node) return;
             this.copy({
-                id: node.path,
+                id: node.id,
                 path: node.path,
                 key: node.key,
                 type: node.type,
@@ -406,6 +405,8 @@ onAlpineInit(() => {
                 this.onSearchKey(event);
                 return;
             }
+            // A button of the viewer takes its own Enter and Space.
+            if ((event.key === 'Enter' || event.key === ' ') && target?.closest('button')) return;
             if (event.key === '/') {
                 event.preventDefault();
                 (this.$refs.search as HTMLInputElement | undefined)?.focus();
@@ -423,7 +424,7 @@ onAlpineInit(() => {
             } else if (event.key === 'ArrowDown') {
                 event.preventDefault();
                 const first = this.visible[0];
-                if (first) this.selected = first.path;
+                if (first) this.selected = first.id;
                 (this.$refs.tree as HTMLElement | undefined)?.focus();
                 this.queueFrame();
             }
@@ -439,7 +440,7 @@ onAlpineInit(() => {
         onTreeKey(event: KeyboardEvent): void {
             const rows = this.visible;
             if (!rows.length) return;
-            const index = Math.max(0, rows.findIndex((row) => row.path === this.selected));
+            const index = Math.max(0, rows.findIndex((row) => row.id === this.selected));
             const current = rows[index];
 
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'c') {
@@ -451,30 +452,30 @@ onAlpineInit(() => {
 
             if (event.key === 'ArrowDown') {
                 event.preventDefault();
-                this.selected = rows[Math.min(rows.length - 1, index + 1)].path;
+                this.selected = rows[Math.min(rows.length - 1, index + 1)].id;
             } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
-                this.selected = rows[Math.max(0, index - 1)].path;
+                this.selected = rows[Math.max(0, index - 1)].id;
             } else if (event.key === 'Home') {
                 event.preventDefault();
-                this.selected = rows[0].path;
+                this.selected = rows[0].id;
             } else if (event.key === 'End') {
                 event.preventDefault();
-                this.selected = rows[rows.length - 1].path;
+                this.selected = rows[rows.length - 1].id;
             } else if (event.key === 'ArrowRight') {
                 event.preventDefault();
                 if (current?.branch && !current.open) this.toggle(current);
                 else if (current?.branch && current.open) {
                     const next = rows[index + 1];
-                    if (next && !next.more) this.selected = next.path;
+                    if (next && !next.more) this.selected = next.id;
                 }
             } else if (event.key === 'ArrowLeft') {
                 event.preventDefault();
-                const node = current && !current.more ? this.lookup[current.path] : null;
-                const forced = Boolean(node && this.query.trim() && (this.hits.includes(node.path) || this.hitInside(node)));
+                const node = current && !current.more ? this.lookup[current.id] : null;
+                const forced = Boolean(node && this.query.trim() && (this.hits.includes(node.id) || this.hitInside(node)));
                 if (current?.branch && current.open && !forced) this.toggle(current);
                 else if (current) {
-                    const parent = ancestors(current.more ? current.path.replace(/::more$/, '') : current.path)[0];
+                    const parent = this.lookup[current.id.replace(/::more$/, '')]?.parent;
                     if (parent) this.selected = parent;
                 }
             } else if (event.key === 'Enter' || event.key === ' ') {

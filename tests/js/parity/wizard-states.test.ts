@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Alpine, cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
 import { likeABrowser } from '../../../packages/shared/test/live.mjs';
 import { untilStill } from '../../../packages/shared/test/still.mjs';
-import { WIZARDS, playWizard, shownPanels, wizardButton, wizardServer, wizardTabs } from '../../../packages/shared/test/wizard.mjs';
+import { WIZARDS, focusLikeABrowser, playWizard, shownPanels, wizardButton, wizardServer, wizardTabs } from '../../../packages/shared/test/wizard.mjs';
 
 /**
  * The wizard (<neura::wizard> and its parts, their inline Alpine) as Alpine runs it: each
@@ -22,6 +22,7 @@ const markup = JSON.parse(readFileSync(new URL('../../fixtures/markup.json', imp
 const blade = (name: string) => markup.find((entry: any) => entry.name === name).html as string;
 
 likeABrowser(window);
+focusLikeABrowser(window);
 
 const server = wizardServer() as any;
 const held = Alpine.reactive({ step: 1 }) as { step: number };
@@ -55,7 +56,9 @@ Alpine.magic('wire', () => ({ id: `page-${page}` }));
 const METHODS: Record<string, () => number> = { next: () => held.step + 1, previous: () => held.step - 1, complete: () => held.step + 1, restart: () => 1 };
 
 /** livewire.esm.js, toggleBooleanStateDirective(), for the elements that wait on a method. */
+let shows = true;
 function loading(method: string, on: boolean) {
+    if (!shows) return;
     for (const el of document.querySelectorAll<HTMLElement>('*')) {
         const target = el.getAttribute('wire:target') ?? el.getAttribute('wire:click');
         if (target !== method) continue;
@@ -127,55 +130,130 @@ test('the Blade wizard, as Alpine runs it, is frozen in wizard-states.json', asy
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-// What the views do otherwise than the components, each Blade's own fault, pinned here.
-
 const TABS = 'wizard: tabs';
 
-test("Blade's Next, Back and Finish lose the focus when they go away", async () => {
-    for (const [start, press] of [[2, 'next'], [2, 'previous'], [3, 'complete']] as Array<[number, string]>) {
+test('the focus follows a button that goes away: to the step\u2019s panel, or to the last button shown', async () => {
+    for (const [start, press, to] of [[2, 'next', 'neura-wizard-panel-3'], [2, 'previous', 'neura-wizard-panel-1'], [3, 'complete', 'Start Over']] as Array<[number, string, string]>) {
         const root = await draw(blade(TABS), start);
         const button = wizardButton(root, press)!;
         await playWizard(root, [{ press }], { wait, server });
-        // The browser takes the focus off an element no longer drawn: it is nowhere.
         assert.equal(button.style.display, 'none', press);
-        assert.ok(document.activeElement === button || document.activeElement === document.body, press);
+        assert.equal(document.activeElement!.id || document.activeElement!.textContent!.trim(), to, press);
         await cleanup();
     }
 });
 
-test('a second click on Next in Blade, while the server answers, goes two steps', async () => {
-    const root = await draw(blade(TABS));
-    const button = wizardButton(root, 'next')!;
-    button.click();
-    button.click();
+test('Finish, disabled while the server answers, has its focus back when the step stays', async () => {
+    const root = await draw(blade(TABS), 3);
+    const finish = wizardButton(root, 'complete')!;
+    server.answer = 'refuse';
+    finish.focus();
+    finish.click();
+    assert.equal(finish.hasAttribute('disabled'), true);
+    // A browser takes the focus off a disabled button.
+    finish.blur();
+    await wait(60);
+    assert.equal(finish.hasAttribute('disabled'), false);
+    assert.ok(document.activeElement === finish);
+    await cleanup();
+});
+
+test('a focus moved while the server answers is left where it is', async () => {
+    const elsewhere = document.body.appendChild(document.createElement('button'));
+    for (const move of [() => elsewhere.focus(), () => (document.activeElement as HTMLElement).blur()]) {
+        const root = await draw(blade(TABS), 2);
+        await playWizard(root, [{ press: 'next', answer: 'hold' }], { wait, server });
+        move();
+        const now = document.activeElement;
+        await playWizard(root, [{ release: true }], { wait, server });
+        assert.deepEqual(shownPanels(root), [3]);
+        assert.ok(document.activeElement === now);
+        await cleanup();
+    }
+    elsewhere.remove();
+});
+
+test('one answer at a time: a click while the server answers is dropped, the next one is heard', async () => {
+    const root = await draw(blade(TABS), 2);
+    await playWizard(root, [{ press: 'next', answer: 'hold' }], { wait, server });
+    wizardButton(root, 'next')!.click();
+    wizardButton(root, 'previous')!.click();
+    await playWizard(root, [{ release: true }], { wait, server });
+    assert.deepEqual([server.calls, went], [[['next', 2]], [3]]);
+    // Refused, or failed: asked again.
+    await playWizard(root, [{ press: 'complete', answer: 'refuse' }, { press: 'complete' }], { wait, server });
+    assert.deepEqual([server.calls.length, went], [3, [3, 4]]);
+    await cleanup();
+
+    // Livewire says it waits some ms after the click: two clicks at once are one all the same.
+    shows = false;
+    const next = wizardButton(await draw(blade(TABS)), 'next')!;
+    next.click();
+    next.click();
+    await wait(60);
+    assert.deepEqual([server.calls.length, went], [1, [2]]);
+    next.click();
     await wait(60);
     assert.deepEqual([server.calls.length, went], [2, [2, 3]]);
+    shows = true;
     await cleanup();
 });
 
-test("no tab of Blade's header is in the reach of Tab once finished", async () => {
-    const root = await draw(blade(TABS), 4);
-    assert.deepEqual(wizardTabs(root).map((tab: Element) => tab.getAttribute('tabindex')), ['-1', '-1', '-1']);
+const ALONE = JSON.parse(readFileSync(new URL('../../fixtures/wizard-client-only.json', import.meta.url), 'utf8'));
+const labelled = (root: Element, label: string) => [...root.querySelectorAll<HTMLElement>('button[data-slot=button]')].find((button) => button.textContent!.trim() === label)!;
+const buttons = (root: Element) => ['Back', 'Next', 'Finish', 'Start Over'].filter((label) => labelled(root, label).style.display !== 'none');
+const stands = (root: Element) => [shownPanels(root), wizardTabs(root).map((tab: Element) => tab.getAttribute('data-state')), buttons(root)];
+const press = async (root: Element, label: string) => {
+    labelled(root, label).focus();
+    labelled(root, label).click();
+    await wait(60);
+};
+
+test('without a server the parts share the step, from Next to Finish and Start Over', async () => {
+    const root = await draw(ALONE.wizard);
+    assert.deepEqual(stands(root), [[1], ['active', 'inactive', 'inactive'], ['Next']]);
+    await press(root, 'Next');
+    assert.deepEqual(stands(root), [[2], ['complete', 'active', 'inactive'], ['Back', 'Next']]);
+    await press(root, 'Next');
+    assert.deepEqual(stands(root), [[3], ['complete', 'complete', 'active'], ['Back', 'Finish']]);
+    assert.equal(document.activeElement!.id, 'alone-panel-3');
+    wizardTabs(root)[0].click();
+    await wait(60);
+    assert.deepEqual(stands(root), [[1], ['active', 'inactive', 'inactive'], ['Next']], 'a step reached, from the header');
+    wizardTabs(root)[2].click();
+    await wait(60);
+    await press(root, 'Finish');
+    assert.deepEqual(stands(root), [[], ['complete', 'complete', 'complete'], ['Start Over']]);
+    await press(root, 'Start Over');
+    assert.deepEqual(stands(root), [[1], ['active', 'inactive', 'inactive'], ['Next']]);
+    wizardTabs(root)[2].click();
+    await wait(60);
+    assert.deepEqual(shownPanels(root), [1], 'the steps reached are to reach again');
+    assert.deepEqual(server.calls, []);
     await cleanup();
 });
 
-test('two Blade wizards with no id have the same ids', async () => {
+test('two wizards without a server each have their step, and a part on its own has its own', async () => {
+    const host = await draw(`<div>${ALONE.wizard}${ALONE['on the second, markers']}${ALONE['navigation on its own']}</div>`);
+    const [first, second, alone] = [...host.children];
+    await press(first, 'Next');
+    await press(first, 'Next');
+    assert.deepEqual([shownPanels(first), shownPanels(second)], [[3], [2]]);
+    await press(second, 'Back');
+    assert.deepEqual([shownPanels(first), shownPanels(second)], [[3], [1]]);
+    assert.deepEqual(buttons(alone), ['Next']);
+    await press(alone, 'Next');
+    assert.deepEqual([buttons(alone), shownPanels(first), shownPanels(second)], [['Back', 'Next'], [3], [1]]);
+    await cleanup();
+});
+
+// The views draw the parts before the wizard around them, so none can hand the others an id of
+// its own that Livewire would find again at the next request: an app gives each its `id`.
+test('two wizards given no id have the same ids', async () => {
     const root = await draw(`<div>${blade(TABS)}${blade('wizard: markers')}</div>`);
     const ids = wizardTabs(root).map((tab: Element) => tab.id);
     assert.equal(new Set(ids).size, ids.length / 2);
     await cleanup();
 });
 
-test("a Blade wizard's parts without a server each hold their own step", async () => {
-    // <neura::wizard :step-property="false">, which the docs offer: next() moves the buttons alone.
-    const alone = blade(TABS)
-        .replaceAll(/step:\s*window\.Livewire\.find\('wizard'\)\.entangle\('step'\)\.live\s*,/g, 'step: 1,')
-        .replace('wire:click="next"', 'x-on:click="next()"')
-        .replace('wire:click="previous"', 'x-on:click="previous()"');
-    const root = await draw(alone);
-    wizardButton(root, 'next')!.click();
-    await wait(60);
-    assert.notEqual(wizardButton(root, 'previous')!.style.display, 'none', 'the buttons are on the second step');
-    assert.deepEqual([shownPanels(root), wizardTabs(root).map((tab: Element) => tab.getAttribute('data-state'))], [[1], ['active', 'inactive', 'inactive']], 'the panels and the header on the first');
-    await cleanup();
-});
+test('no errors', () => assert.deepEqual(errors, []));

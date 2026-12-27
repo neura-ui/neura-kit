@@ -264,7 +264,7 @@ const choices = [
     ...component('switch', { sample: ({ size }) => switched(size), more: { size: { default: 'md', options: ['md', 'sm', 'lg'] } } }),
 
     // A control and its text: <label class="choice"><input type="checkbox" class="checkbox"> Remember me</label>
-    ...one('choice', 'flex items-center gap-x-3 cursor-pointer select-none text-start text-sm text-fg has-[:disabled]:cursor-not-allowed has-[>.radio]:font-medium has-[>.radio]:leading-tight has-[>.radio]:text-fg-secondary has-[>.radio]:hover:text-fg [&:has(>.checkbox,>.switch):has(.choice-text)]:items-start has-[>.radio:disabled]:opacity-50 [&:has(>.radio)_.choice-text]:text-xs [&:has(>.radio)_.choice-text]:leading-relaxed [&:has(>.radio)_.choice-text]:mt-0'),
+    ...one('choice', 'flex items-center gap-x-3 cursor-pointer select-none text-start text-sm text-fg has-[:disabled]:cursor-not-allowed has-[>.radio]:font-medium has-[>.radio]:leading-tight has-[>.radio]:text-fg-secondary has-[>.radio]:hover:text-fg [&:has(>.checkbox,>.switch):has(.choice-text)]:items-start [&:has(>.switch)_.choice-title]:leading-6 has-[>.radio:disabled]:opacity-50 [&:has(>.radio)_.choice-text]:text-xs [&:has(>.radio)_.choice-text]:leading-relaxed [&:has(>.radio)_.choice-text]:mt-0'),
     ...one('choice-title', 'block'),
     ...one('choice-text', choice.CHECKBOX_DESCRIPTION_CLASS.replace('col-start-2', 'block font-normal mt-1')),
     ...component('choice-pill', {
@@ -423,6 +423,11 @@ const together = [
         main: { axis: 'variant', default: 'default', options: TABLES },
         more: { density: { default: 'normal', options: ['normal', 'compact', 'comfortable'] } },
     }),
+
+    // <table class="simple-table"><thead>…</thead><tbody>…</tbody></table>, bare: in a card, or in the page
+    ...one('simple-table', ui.simpleTableClass({})),
+    ...['compact', 'comfortable'].flatMap((density) => one(`simple-table-${density}`, ui.SIMPLE_TABLE_DENSITIES[density])),
+    ...one('simple-table-hover', ui.SIMPLE_TABLE_HOVER_CLASS),
 ];
 
 /** Each group of rules, in the order of the sheet: what is added to a class comes after it. */

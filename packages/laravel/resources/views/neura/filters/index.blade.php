@@ -58,7 +58,7 @@
         'tags' => 'is_any_of',
     ];
 
-    $normalizedFields = collect($fields)->map(function ($field) use ($operatorSets, $defaultOperators) {
+    $normalizedFields = collect(neura_list($fields))->map(function ($field) use ($operatorSets, $defaultOperators) {
         $type = $field['type'] ?? 'select';
 
         return [
@@ -85,8 +85,8 @@
 
     $fieldConfigs = $normalizedFields->keyBy('key');
 
-    $initialFilters = collect($value ?? [])->map(fn ($filter) => [
-        'id' => $filter['id'] ?? 'f' . Str::random(8),
+    $initialFilters = collect(neura_plain($value ?? []))->map(fn ($filter) => [
+        'id' => $filter['id'] ?? neura_id('f', $filter['field']),
         'field' => $filter['field'],
         'operator' => $filter['operator'] ?? ($fieldConfigs[$filter['field']]['defaultOperator'] ?? 'is'),
         'values' => array_values((array) ($filter['values'] ?? [])),
@@ -144,9 +144,16 @@
         valueSearch: '',
         highlightedField: null,
         sessionFilterIds: {},
+        bar: null,
+        lastModel: null,
+
+        init() {
+            this.bar = this.$root;
+        },
 
         emit() {
             const snapshot = JSON.parse(JSON.stringify(this.filters));
+            this.lastModel = JSON.stringify(snapshot);
             this.$dispatch('filters-changed', { filters: snapshot });
             this.$root?._x_model?.set(snapshot);
 
@@ -164,14 +171,20 @@
             try { value = model.get(); } catch (e) { return; }
             if (value === undefined || value === null) return;
 
-            if (JSON.stringify(value) === JSON.stringify(this.filters)) return;
+            {{-- Only what the app changed: a chip being typed in is ahead of the model until it is sent --}}
+            const json = JSON.stringify(value);
+            if (json === this.lastModel) return;
+            this.lastModel = json;
+            if (json === JSON.stringify(this.filters)) return;
 
-            this.filters = value.map(f => ({
+            {{-- Object.values: a PHP list with a gap in its keys (unset, filter) comes as an object --}}
+            this.filters = Object.values(value).map(f => ({
                 id: f.id ?? this.uid(),
                 field: f.field,
                 operator: f.operator ?? this.fieldConfigs[f.field]?.defaultOperator ?? 'is',
-                values: Array.isArray(f.values) ? f.values : [],
+                values: typeof (f.values ?? []) === 'object' ? Object.values(f.values ?? []) : [],
             }));
+            this.closeGone();
         },
 
         uid() {
@@ -185,7 +198,7 @@
             this.closeAll();
             this.open = 'menu';
             this.highlightedField = this.visibleFieldKeys[0] ?? null;
-            this.$nextTick(() => this.$refs.menuSearchInput?.focus());
+            this.focusOn(() => this.step().querySelector('input'));
         },
 
         closeAll() {
@@ -195,6 +208,73 @@
             this.valueSearch = '';
             this.highlightedField = null;
             this.sessionFilterIds = {};
+        },
+
+        {{-- A menu whose filter is gone is not open any more --}}
+        closeGone() {
+            if (this.open && this.open !== 'menu' && ! this.filters.some(f => this.open === 'op:' + f.id || this.open === 'val:' + f.id)) this.closeAll();
+        },
+
+        {{-- Escape shuts the menu open and stops there: a modal around the bar stays --}}
+        onEscape(event) {
+            if (this.open === null || this.composing(event)) return;
+            const key = this.open;
+            const panel = key === 'menu' ? this.menu() : this.opener(key)?.nextElementSibling;
+            const inside = panel?.contains(document.activeElement);
+            event.stopPropagation();
+            this.closeAll();
+            if (inside) this.focusOn(() => this.opener(key));
+        },
+
+        {{-- A key pressed to compose a character (an accent, a syllable), not to answer --}}
+        composing(event) {
+            return event.isComposing || event.keyCode === 229;
+        },
+
+        {{-- The focus, once what takes it is shown: an x-show shows on the next frame --}}
+        focusOn(find) {
+            const reach = (tries) => {
+                const el = find();
+                if (el && ! el.closest('[style*=\'display: none\']')) el.focus();
+                else if (tries) requestAnimationFrame(() => reach(tries - 1));
+            };
+            this.$nextTick(() => reach(4));
+        },
+
+        {{-- The parts below are found from the bar, not with $refs or $root: what was pressed may be gone --}}
+        menu() {
+            return this.bar.querySelector(':scope > .relative > .nk-menu-motion');
+        },
+
+        {{-- What the Add menu shows: its fields, or the options of one --}}
+        step() {
+            if (this.menuField === null) return this.menu().firstElementChild;
+            const drills = this.fieldsList.filter(f => this.fieldConfigs[f.key].options.length);
+            return this.menu().children[1 + drills.findIndex(f => f.key === this.menuField)];
+        },
+
+        {{-- A chip's parts, from the field every chip holds --}}
+        chip(id) {
+            const input = Array.from(this.bar.querySelectorAll('[data-filter-input]')).find(el => el.dataset.filterInput === String(id));
+            const chip = input?.parentElement.parentElement;
+            return chip && {
+                input,
+                operator: chip.children[1].querySelector('button'),
+                value: input.parentElement.querySelector(':scope > button'),
+                remove: chip.lastElementChild,
+            };
+        },
+
+        tagsInput(id) {
+            return Array.from(this.bar.querySelectorAll('[data-filter-tags]')).find(el => el.dataset.filterTags === String(id) && el.parentElement.style.display !== 'none');
+        },
+
+        {{-- What opens a menu: the Add button (or the trigger slot's), a chip's operator, its value --}}
+        opener(key) {
+            if (key !== 'menu') return this.chip(key.slice(key.indexOf(':') + 1))?.[key.startsWith('op:') ? 'operator' : 'value'];
+            const focusable = 'button, a[href], input, select, textarea, [tabindex]';
+            const before = this.menu().previousElementSibling;
+            return before.matches(focusable) ? before : before.querySelector(focusable);
         },
 
         fieldSelectable(key) {
@@ -218,6 +298,15 @@
             this.highlightedField = keys[(index + delta + keys.length) % keys.length] ?? keys[0];
         },
 
+        onSearchKeydown(event) {
+            if (this.composing(event)) return;
+            if (event.key === 'ArrowDown') this.moveHighlight(1);
+            else if (event.key === 'ArrowUp') this.moveHighlight(-1);
+            else if (event.key === 'Enter') this.highlightedField && this.chooseField(this.highlightedField);
+            else return;
+            event.preventDefault();
+        },
+
         chooseField(key) {
             const config = this.fieldConfigs[key];
             if (! config) return;
@@ -225,7 +314,7 @@
             if (config.options.length && (config.type === 'select' || config.type === 'multiselect')) {
                 this.menuField = key;
                 this.valueSearch = '';
-                this.$nextTick(() => this.$refs.menuOptionSearchInput?.focus());
+                this.focusOn(() => this.step().querySelector('input') ?? this.step().querySelector('.overflow-y-auto button') ?? this.step().querySelector('button'));
                 return;
             }
 
@@ -234,11 +323,18 @@
 
             if (config.type === 'tags') {
                 this.open = 'val:' + filter.id;
-                this.$nextTick(() => this.$root.querySelector(`[data-filter-tags='${filter.id}']`)?.focus());
+                this.focusOn(() => this.tagsInput(filter.id));
                 return;
             }
 
-            this.$nextTick(() => this.$root.querySelector(`[data-filter-input='${filter.id}']`)?.focus());
+            this.focusOn(() => this.chip(filter.id)?.[this.isTyped(filter) ? 'input' : 'value']);
+        },
+
+        backToFields() {
+            const from = this.menuField;
+            this.menuField = null;
+            this.valueSearch = '';
+            this.focusOn(() => this.step().querySelector('input') ?? this.step().querySelectorAll('button')[this.fieldsList.findIndex(f => f.key === from)]);
         },
 
         isTyped(filter) {
@@ -261,7 +357,19 @@
             this.emit();
         },
 
+        {{-- Its button goes with it: the next one has the focus, else the field --}}
+        clickTagRemove(filter, value) {
+            const index = filter.values.indexOf(value);
+            this.removeTagValue(filter, value);
+            this.focusOn(() => {
+                const input = this.tagsInput(filter.id);
+                const buttons = input?.nextElementSibling.querySelectorAll('button') ?? [];
+                return buttons[Math.min(index, buttons.length - 1)] ?? input;
+            });
+        },
+
         onTagKeydown(filter, event) {
+            if (this.composing(event)) return;
             if (event.key === 'Enter' || event.key === ',' || event.key === ';') {
                 event.preventDefault();
                 this.addTagValues(filter, event.target.value);
@@ -285,8 +393,9 @@
             const config = this.fieldConfigs[key];
 
             if (config.type !== 'multiselect') {
-                this.addFilter(key, [value]);
+                const added = this.addFilter(key, [value]);
                 this.closeAll();
+                this.focusOn(() => this.anySelectable ? this.opener('menu') : this.chip(added.id)?.value);
                 return;
             }
 
@@ -315,6 +424,7 @@
             filter.operator = operator;
             if (operator === 'empty' || operator === 'not_empty') filter.values = [];
             this.open = null;
+            this.focusOn(() => this.chip(filter.id)?.operator);
             this.emit();
         },
 
@@ -328,12 +438,18 @@
             } else {
                 filter.values = [value];
                 this.open = null;
+                this.focusOn(() => this.chip(filter.id)?.value);
             }
             this.emit();
         },
 
+        {{-- The focus goes to the filter beside it, or to the Add button --}}
         removeFilter(id) {
+            const index = this.filters.findIndex(f => f.id === id);
             this.filters = this.filters.filter(f => f.id !== id);
+            this.closeGone();
+            const beside = this.filters[Math.min(index, this.filters.length - 1)];
+            this.focusOn(() => beside ? this.chip(beside.id)?.remove : this.opener('menu'));
             this.emit();
         },
 
@@ -341,6 +457,7 @@
             if (! this.filters.length) return;
             this.filters = [];
             this.closeAll();
+            this.focusOn(() => this.opener('menu'));
             this.emit();
         },
 
@@ -379,7 +496,7 @@
         }
     }"
     x-effect="syncFromModel()"
-    x-on:keydown.escape="closeAll()"
+    x-on:keydown.escape="onEscape($event)"
     {{ $attributes->merge([
         'class' => 'flex flex-wrap items-center gap-2' . ($disabled ? ' opacity-50' : ''),
         'style' => '--nk-filter-round: ' . $roundedValue,
@@ -391,7 +508,7 @@
 
     {{-- Active filter chips --}}
     <template x-for="filter in filters" :key="filter.id">
-        <div class="inline-flex {{ $sizeConfig['chip'] }} items-stretch divide-x divide-edge {{ $roundedClass }} {{ $variantConfig['chip'] }} {{ $shadowClass }}">
+        <div class="inline-flex max-w-full {{ $sizeConfig['chip'] }} items-stretch divide-x divide-edge {{ $roundedClass }} {{ $variantConfig['chip'] }} {{ $shadowClass }}">
             {{-- Field label --}}
             <div class="{{ $segmentClass }} {{ $roundedStart }} text-fg-secondary">
                 @foreach ($normalizedFields as $field)
@@ -453,20 +570,21 @@
                 </div>
             </div>
 
-            {{-- Value editor. Width stays on the longest label for this field. --}}
-            <div class="relative flex items-stretch">
+            {{-- Value editor. Width stays on the longest label for this field, as far as there is room. --}}
+            <div class="relative flex min-w-0 items-stretch">
                     {{-- Text input --}}
                     <input
                         x-show="showValue(filter) && isTyped(filter)"
                         x-bind:type="fieldConfigs[filter.field]?.type === 'number' ? 'number' : 'text'"
                         step="any"
-                        class="{{ $segmentClass }} {{ $sizeConfig['input'] }} bg-transparent text-fg placeholder:text-fg-muted focus:outline-none"
+                        class="{{ $segmentClass }} {{ $sizeConfig['input'] }} min-w-0 bg-transparent text-fg placeholder:text-fg-muted focus:outline-none"
                         x-bind:data-filter-input="filter.id"
+                        x-bind:aria-label="fieldConfigs[filter.field]?.label ?? filter.field"
                         x-bind:placeholder="fieldConfigs[filter.field]?.placeholder ?? ''"
                         x-bind:disabled="isDisabled"
                         x-model="filter.values[0]"
                         x-on:input.stop="emit()"
-                        x-on:keydown.enter="$event.target.blur()"
+                        x-on:keydown.enter="composing($event) || $event.target.blur()"
                     />
                     <span
                         class="{{ $segmentClass }} {{ $sizeConfig['input'] }} text-fg-muted"
@@ -478,11 +596,11 @@
                     <button
                         x-show="! isTyped(filter)"
                         type="button"
-                        class="{{ $segmentClass }} cursor-pointer text-fg transition-colors duration-fast ease-standard hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
+                        class="{{ $segmentClass }} min-w-0 cursor-pointer text-fg transition-colors duration-fast ease-standard hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent"
                         x-bind:disabled="isDisabled || !showValue(filter)"
                         x-on:click="if (showValue(filter)) togglePanel('val:' + filter.id)"
                     >
-                        <span class="inline-grid justify-items-start">
+                        <span class="inline-grid min-w-0 justify-items-start overflow-hidden">
                             @foreach ($normalizedFields as $field)
                                 @if (! in_array($field['type'], ['text', 'number'], true))
                                     <template x-if="filter.field === '{{ $field['key'] }}'">
@@ -552,8 +670,8 @@
                                                 <button
                                                     type="button"
                                                     class="flex shrink-0 cursor-pointer items-center rounded p-0.5 text-fg-muted transition-colors duration-fast ease-standard hover:bg-hover hover:text-fg"
-                                                    x-bind:aria-label="'Remove ' + value"
-                                                    x-on:click.stop="removeTagValue(filter, value)"
+                                                    x-bind:aria-label="@js(neura_trans('filtersRemove', null, 'Remove {name}')).replace('{name}', () => value)"
+                                                    x-on:click.stop="clickTagRemove(filter, value)"
                                                 >
                                                     <neura::icon name="x-mark" variant="micro" class="size-3.5" />
                                                 </button>
@@ -616,7 +734,7 @@
                 type="button"
                 class="flex cursor-pointer items-center {{ $roundedEnd }} {{ $sizeConfig['remove'] }} text-fg-muted transition-colors duration-fast ease-standard hover:bg-hover hover:text-fg"
                 x-bind:disabled="isDisabled"
-                x-bind:aria-label="'Remove ' + (fieldConfigs[filter.field]?.label ?? filter.field) + ' filter'"
+                x-bind:aria-label="@js(neura_trans('removeFilter')).replace('{name}', () => fieldConfigs[filter.field]?.label ?? filter.field)"
                 x-on:click="removeFilter(filter.id)"
             >
                 <neura::icon name="x-mark" variant="micro" class="{{ $sizeConfig['icon'] }}" />
@@ -625,7 +743,7 @@
     </template>
 
     {{-- Add-filter trigger + menu --}}
-    <div class="relative" x-show="anySelectable">
+    <div class="relative" x-show="anySelectable || open === 'menu'">
         @isset($trigger)
             <div x-on:click="toggleMenu()">
                 {{ $trigger }}
@@ -638,6 +756,7 @@
                 :rounded="$rounded"
                 icon="funnel"
                 :disabled="$disabled"
+                aria-disabled="{{ $disabled ? 'true' : 'false' }}"
                 x-on:click="toggleMenu()"
             >
                 {{ $label }}
@@ -665,12 +784,9 @@
                         type="text"
                         class="{{ $panelSearchClass }}"
                         placeholder="{{ __('filter') }}..."
-                        x-ref="menuSearchInput"
                         x-model="menuSearch"
                         x-on:input.stop="highlightedField = visibleFieldKeys[0] ?? null"
-                        x-on:keydown.arrow-down.prevent="moveHighlight(1)"
-                        x-on:keydown.arrow-up.prevent="moveHighlight(-1)"
-                        x-on:keydown.enter.prevent="highlightedField && chooseField(highlightedField)"
+                        x-on:keydown="onSearchKeydown($event)"
                     />
                 @endif
 
@@ -706,8 +822,8 @@
                             <button
                                 type="button"
                                 class="flex cursor-pointer items-center rounded p-1 text-fg-muted transition-colors duration-fast ease-standard hover:bg-hover hover:text-fg"
-                                aria-label="Back"
-                                x-on:click="menuField = null; valueSearch = ''"
+                                aria-label="{{ neura_trans('back') }}"
+                                x-on:click="backToFields()"
                             >
                                 <neura::icon name="chevron-left" variant="micro" class="size-3.5" />
                             </button>
@@ -720,7 +836,6 @@
                                 type="text"
                                 class="{{ $panelSearchClass }}"
                                 placeholder="{{ __('search') }}..."
-                                x-ref="menuOptionSearchInput"
                                 x-model="valueSearch"
                             />
                         @endif
@@ -768,6 +883,7 @@
             x-cloak
             x-show="filters.length > 0"
             x-bind:disabled="isDisabled"
+            aria-disabled="{{ $disabled ? 'true' : 'false' }}"
             x-on:click="clearAll()"
         >
             {{ __('clearAll') }}

@@ -38,7 +38,6 @@ import {
     RADIO_TITLE_ROW,
     SWITCH_DESCRIPTION_CLASS,
     SWITCH_LABEL_CLASS,
-    cardDescriptionId,
     checkboxCardClass,
     checkboxGroupClass,
     checkboxIconClass,
@@ -48,6 +47,7 @@ import {
     checkboxPillClass,
     checkboxPillIconClass,
     checkboxState,
+    radioArrow,
     radioDescriptionClass,
     radioGroupLabelClass,
     radioIndicatorClass,
@@ -64,7 +64,7 @@ import {
 import { withIcon } from './icon';
 import { usePresence } from './presence';
 import { useNeuraKit } from './provider';
-import { cx, filled } from './utils';
+import { cx, filled, safeId } from './utils';
 
 /**
  * <neura::checkbox> (with <neura::checkbox.group>), <neura::radio.group> (with
@@ -74,7 +74,6 @@ import { cx, filled } from './utils';
  * where the views put them: on the root.
  */
 
-const safeId = (id: string) => id.replace(/[^a-zA-Z0-9_]/g, '');
 
 /** A shown-or-hidden icon with the check's x-transition:enter, kept in the page as x-show keeps it. */
 function Shown({ shown, className, motion = true, children }: { shown: boolean; className: string; motion?: boolean; children: (props: { ref: MutableRefObject<SVGSVGElement | null>; className: string; style?: { display: 'none' } }) => ReactElement }) {
@@ -176,18 +175,23 @@ interface IndicatorProps {
     onKeyDown?: (event: KeyboardEvent) => void;
     labelledBy?: string;
     label?: string;
+    /** Drawn in a card, which is the checkbox itself. */
+    drawn?: boolean;
 }
 
-function Indicator({ look, on, mixed, className, onKeyDown, labelledBy, label }: IndicatorProps) {
+function Indicator({ look, on, mixed, className, onKeyDown, labelledBy, label, drawn = false }: IndicatorProps) {
     const { config } = useNeuraKit();
     // The view writes type="button" and disabled on this <div>.
-    const extra = { type: 'button', ...(look.disabled ? { disabled: true, 'aria-disabled': 'true' } : {}) } as Record<string, unknown>;
+    const extra = {
+        ...(drawn ? { 'aria-hidden': 'true' } : { type: 'button', role: 'checkbox', tabIndex: look.disabled ? -1 : 0, ...(look.disabled ? { 'aria-disabled': 'true' } : {}) }),
+        ...(look.disabled ? { disabled: true } : {}),
+    } as Record<string, unknown>;
+    const { 'aria-checked': checked, 'aria-invalid': invalid, ...state } = controlState(on, mixed, look.invalid);
 
     return (
         <div
-            {...controlState(on, mixed, look.invalid)}
-            tabIndex={look.disabled ? -1 : 0}
-            role="checkbox"
+            {...(drawn ? {} : { 'aria-checked': checked, 'aria-invalid': invalid })}
+            {...state}
             {...extra}
             aria-labelledby={labelledBy}
             aria-label={label}
@@ -218,7 +222,8 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
         setGiven(indeterminate);
         setMixed(indeterminate);
     }
-    const labelId = 'nk-checkbox-' + safeId(useId());
+    const ownId = safeId(useId());
+    const [labelId, descriptionId] = [`nk-checkbox-${ownId}`, `desc-${ownId}`];
     const text = filled(label) ? label : children;
 
     const toggle = () => {
@@ -241,7 +246,7 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
             </span>
         );
     } else if (kind === 'cards') {
-        const describedBy = typeof text === 'string' && text ? cardDescriptionId(text) : undefined;
+        const describedBy = filled(description) ? descriptionId : undefined;
         body = (
             <div {...controlState(on, mixed, look.invalid)} aria-describedby={describedBy} tabIndex={look.disabled ? -1 : 0} role="checkbox" className={checkboxCardClass(look)} onKeyDown={look.disabled ? undefined : onKeyDown}>
                 {filled(icon) && <div className={cx(CHECKBOX_CARD_ICON_BOX, on && !mixed && CHECKBOX_CARD_ICON_BOX_ON)}>{withIcon(icon, 'size-5', 'icon')}</div>}
@@ -253,7 +258,7 @@ export const Checkbox = forwardRef<HTMLDivElement, CheckboxProps>(function Check
                         </span>
                     )}
                 </div>
-                {(indicator ?? group?.indicator ?? true) && <Indicator {...control} className="z-10 shrink-0" />}
+                {(indicator ?? group?.indicator ?? true) && <Indicator {...control} className="z-10 shrink-0" drawn />}
             </div>
         );
     } else {
@@ -343,6 +348,8 @@ export const CheckboxGroup = forwardRef<HTMLDivElement, CheckboxGroupProps>(func
 
 interface RadioContext {
     name: string;
+    /** What the items' ids end with: the name, or the group's own id. */
+    scope: string;
     current: string | null;
     select: (value: string) => void;
     /** The first item marked `checked`, which stands for the value while there is none. */
@@ -393,7 +400,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
         [controlled],
     );
     const id = 'radio-group-' + safeId(useId());
-    const context = useMemo(() => ({ name, current, select, first, variant, disabled, indicator }), [name, current, select, variant, disabled, indicator]);
+    const context = useMemo(() => ({ name, scope: name || id, current, select, first, variant, disabled, indicator }), [name, id, current, select, variant, disabled, indicator]);
 
     return (
         <RadioGroupContext.Provider value={context}>
@@ -403,7 +410,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
                         {label}
                     </label>
                 )}
-                <div role="radiogroup" className={radioListClass({ direction, variant, wrapperClass }, config)} aria-labelledby={filled(label) ? `${id}-label` : undefined}>
+                <div role="radiogroup" onKeyDown={(event) => radioArrow(event.nativeEvent, event.currentTarget)} className={radioListClass({ direction, variant, wrapperClass }, config)} aria-labelledby={filled(label) ? `${id}-label` : undefined}>
                     {children}
                 </div>
                 {filled(error) && <p className={RADIO_ERROR_CLASS}>{error}</p>}
@@ -412,7 +419,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
     );
 });
 
-const LONE: RadioContext = { name: '', current: null, select: () => {}, first: { current: undefined }, variant: 'default', disabled: false, indicator: true };
+const LONE: RadioContext = { name: '', scope: '', current: null, select: () => {}, first: { current: undefined }, variant: 'default', disabled: false, indicator: true };
 
 export interface RadioItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
     value: string;
@@ -432,7 +439,7 @@ export const RadioItem = forwardRef<HTMLDivElement, RadioItemProps>(function Rad
     if (checked && group.current == null && group.first.current === undefined) group.first.current = value;
     const selected = (group.current ?? group.first.current) === value;
     const off = disabled ?? group.disabled;
-    const id = radioItemId(value, group.name);
+    const id = radioItemId(value, group.scope);
     const describedBy = filled(description) ? `${id}-desc` : undefined;
     const parts = radioParts(group.variant, group.indicator, filled(icon), filled(description));
     const input = useRef<HTMLInputElement | null>(null);
@@ -443,9 +450,8 @@ export const RadioItem = forwardRef<HTMLDivElement, RadioItemProps>(function Rad
             <input
                 ref={input}
                 data-slot="radio-item-control"
-                className="peer"
+                className="peer sr-only"
                 name={group.name}
-                hidden
                 id={id}
                 value={value}
                 type="radio"
@@ -456,9 +462,9 @@ export const RadioItem = forwardRef<HTMLDivElement, RadioItemProps>(function Rad
             />
             <label
                 htmlFor={id}
-                className={radioLabelClass(group.variant, config)}
+                className={radioLabelClass(group.variant, group.indicator, config)}
                 onClickCapture={(event) => {
-                    // Another group with the same values and no name holds the same id: its radio
+                    // Another group with the same values and name holds the same id: its radio
                     // would be the one chosen. Choose this item's (before the label acts: React
                     // hears a click at the root, after the label's own listeners).
                     if (input.current && event.currentTarget.ownerDocument.getElementById(id) !== input.current) {
@@ -524,7 +530,7 @@ function shownIcon(icon: ReactNode, className: string, shown: boolean): ReactNod
 }
 
 export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
-    { checked, defaultChecked = false, onChange, name, label, description, disabled = false, align, maxWidth, size, switchClass, thumbClass, iconOn, iconOff, onClass, offClass, thumbOnClass, thumbOffClass, className, onClick, ...rest },
+    { checked, defaultChecked = false, onChange, name, label, description, disabled = false, align, maxWidth, size, switchClass, thumbClass, iconOn, iconOff, onClass, offClass, thumbOnClass, thumbOffClass, className, onClick, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest },
     ref,
 ) {
     const { config } = useNeuraKit();
@@ -550,7 +556,7 @@ export const Switch = forwardRef<HTMLDivElement, SwitchProps>(function Switch(
             }}
         >
             <div className={look.row}>
-                <button type="button" role="switch" aria-labelledby={`${id}-label`} disabled={disabled} aria-checked={on ? 'true' : 'false'} className={look.track}>
+                <button type="button" role="switch" aria-label={ariaLabel} aria-labelledby={ariaLabelledBy ?? (filled(label) && !ariaLabel ? `${id}-label` : undefined)} disabled={disabled} aria-checked={on ? 'true' : 'false'} className={look.track}>
                     <span className={look.thumb}>
                         {filled(iconOn) && shownIcon(iconOn, look.iconOn, on)}
                         {filled(iconOff) && shownIcon(iconOff, look.iconOff, !on)}

@@ -14,6 +14,7 @@ const manager = markup.find((entry: any) => entry.name === 'dialog manager').htm
 
 (window as any).t = (key: string) => key;
 await import('../../../packages/laravel/resources/js/features/system/neura-kit.ts');
+await import('../../../packages/laravel/resources/js/features/overlays/hold-page.ts');
 start();
 after(teardown);
 

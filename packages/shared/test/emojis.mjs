@@ -35,8 +35,7 @@ const RECENT = JSON.stringify(['🐶', '😀', '❤️']);
 /**
  * [name, case, steps, extra]. `recent`: what the browser kept. `caret`: the selection, in the
  * field (or in the note). `note`: another field of the page, an element's name. `model`: the
- * app's value (wire:model). `manual`: frames by hand. `focusFix`: where the packages put the
- * focus, where Blade leaves it on what is hidden (a page laid out has it on the body).
+ * app's value (wire:model). `manual`: frames by hand.
  */
 export const EMOJIS = [
     ['at rest', DEFAULT, []],
@@ -55,8 +54,9 @@ export const EMOJIS = [
     ['opened, two frames in', DEFAULT, [OPEN, { tick: 2 }], { manual: true }],
     ['shut, a frame out', DEFAULT, [OPEN, { tick: true }, REST, OPEN, { tick: 1 }], { manual: true }],
     ['opened twice', HELLO, go(OPEN, { focus: EMOJI_TOGGLE }, OPEN)],
-    ['Escape in the search', DEFAULT, go(OPEN, { key: 'Escape', on: EMOJI_SEARCH }), { focusFix: 'the button' }],
+    ['Escape in the search', DEFAULT, go(OPEN, { key: 'Escape', on: EMOJI_SEARCH })],
     ['Escape in the field', DEFAULT, go(OPEN, { focus: EMOJI_FIELD }, { key: 'Escape', on: EMOJI_FIELD })],
+    ['Escape on an emoji', DEFAULT, go(OPEN, { focus: emoji(4) }, { key: 'Escape', on: 'focused' })],
     ['a click outside', DEFAULT, go(OPEN, { outside: true })],
     ['disabled: the button pressed', 'emoji picker: disabled', go(OPEN)],
 
@@ -85,16 +85,17 @@ export const EMOJIS = [
     ['cleared with nothing in', DEFAULT, go(OPEN, { focus: EMOJI_CLEAR }, { click: EMOJI_CLEAR })],
 
     ['button: opened', BUTTON, go(OPEN)],
-    ['button: one picked', 'emoji picker: button, a name, no label', go(OPEN, { focus: emoji(2) }, { click: emoji(2) }), { focusFix: 'the button' }],
+    ['button: one picked', 'emoji picker: button, a name, no label', go(OPEN, { focus: emoji(2) }, { click: emoji(2) })],
     ['button, stays open: two picked', 'emoji picker: button, stays open', go(OPEN, { click: emoji(1) }, { focus: emoji(2) }, { click: emoji(2) })],
     ['for another field: one picked at its caret', 'emoji picker: button for another field', go(OPEN, { click: emoji(1) }), { note: 'textarea', caret: [2, 3] }],
     ['for another field: from its own field', 'emoji picker: field for another field', go(OPEN, { click: emoji(1) }), { note: 'input', caret: [4, 4] }],
-    ['for a field that is not there', 'emoji picker: button for another field', go(OPEN, { focus: emoji(1) }, { click: emoji(1) }), { focusFix: 'the button' }],
+    ['for a field that is not there', 'emoji picker: button for another field', go(OPEN, { focus: emoji(1) }, { click: emoji(1) })],
     ['for what is not a field', 'emoji picker: field for another field', go(OPEN, { click: emoji(1) }), { note: 'div', caret: [5, 5] }],
 
     ['wire: at rest', WIRE, [], { model: 'Hello' }],
     ['wire: the app sets it', WIRE, go({ sync: { value: 'Bye' } }), { model: 'Hello' }],
     ['wire: the app empties it', WIRE, go({ sync: { value: '' } }), { model: 'Hello' }],
+    ['wire: the app empties it with null', WIRE, go({ sync: { value: null } }), { model: 'Hello' }],
     ['wire: one picked, the app has it back', WIRE, go(OPEN, { click: emoji(1) }), { model: 'Hello', caret: [5, 5] }],
     ['wire: typed', WIRE, go(type('Hey'), type('Hey!')), { model: null }],
 ].map(([name, given, steps, extra = {}]) => ({ name: `emojis: ${name}`, case: given, steps, ...extra }));
@@ -136,15 +137,6 @@ export function listenEmojis(window) {
     return heard;
 }
 
-/** Blade's own, each sent once a gesture (its last): its hidden input's `input`, its event and $wire.set go out twice. */
-export function heardOnce(heard) {
-    return heard.filter((item, i) => {
-        if (item === '|') return true;
-        const end = heard.indexOf('|', i);
-        return !heard.slice(i + 1, end < 0 ? undefined : end).includes(item);
-    });
-}
-
 /** What was caught of a picker: its element, where the focus is, what its fields hold and where their carets are. */
 export function caughtEmojis(root, note, heard) {
     const held = (el) => (el && 'value' in el ? { value: el.value, caret: el.type === 'email' ? null : [el.selectionStart, el.selectionEnd] } : null);
@@ -153,17 +145,14 @@ export function caughtEmojis(root, note, heard) {
 
 /**
  * The state against what the component drew, held, sent and kept, and what the app was told
- * (`changes`). The hidden input holds the value from the start (Blade's, until a change, nothing).
+ * (`changes`).
  */
 export function checkEmojiState(state, mine, changes) {
-    const blade = bladeRoot(state.html);
-    const hidden = blade.querySelector('input[type=hidden]');
-    if (hidden) hidden.setAttribute('value', state.value);
-    compare(blade, mine.html, { live: true });
-    assert.equal(mine.focus, state.focusFix ?? state.focus, 'where the focus is');
+    compare(bladeRoot(state.html), mine.html, { live: true });
+    assert.equal(mine.focus, state.focus, 'where the focus is');
     assert.deepEqual(mine.field, state.field, 'the field');
     assert.deepEqual(mine.note, state.note_, 'the other field');
-    assert.deepEqual(mine.heard, heardOnce(state.heard), 'what the page heard');
+    assert.deepEqual(mine.heard, state.heard, 'what the page heard');
     assert.equal(mine.kept, state.kept, 'the recent ones kept');
-    if (state.changes) assert.deepEqual(changes, heardOnce(state.changes).filter((change) => change !== '|'), 'what the app was told');
+    if (state.changes) assert.deepEqual(changes, state.changes.filter((change) => change !== '|'), 'what the app was told');
 }

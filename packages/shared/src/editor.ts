@@ -63,6 +63,9 @@ export interface EditorAuthor {
 }
 export type EditorMentionSearch = (query: string, options: { signal: AbortSignal }) => Promise<EditorPerson[]>;
 
+/** Which ready-made documents File › Templates offers. */
+export type EditorTemplates = boolean | Array<string | { name: string; text?: string; value: string }>;
+
 /** The page setup: the paper, the margins in CSS pixels (96 to the inch) and the text's columns. */
 export interface EditorPageSetup {
     size: EditorPageSize;
@@ -149,6 +152,10 @@ export interface EditorSettingsProps {
     margins?: Partial<EditorMargins>;
     /** Text columns on each page, 1 to 3. */
     columns?: number;
+    /** Put right what is typed: curled quotes, dashes, arrows, fractions, addresses made links. On unless false. */
+    autotext?: boolean;
+    /** The ready-made documents offered: all (true), none, or a list of the kit's by their id and of your own (`value`: HTML). */
+    templates?: EditorTemplates;
     zoom?: number;
     /** Sheets of paper, or one continuous page. */
     paginated?: boolean;
@@ -220,7 +227,24 @@ function phrasesOf(w: EditorWord) {
             blockquote: w('Quote'),
             codeblock: w('CodeBlock'),
         },
-        groups: { text: w('SlashText'), insert: w('SlashInsert'), people: w('ChipPeople'), dates: w('ChipDates') },
+        groups: { text: w('SlashText'), insert: w('SlashInsert'), people: w('ChipPeople'), dates: w('ChipDates'), blocks: w('Blocks') },
+        choices: { todo: w('ChoiceTodo'), progress: w('ChoiceProgress'), blocked: w('ChoiceBlocked'), done: w('ChoiceDone'), reviewing: w('ChoiceReviewing'), changes: w('ChoiceChanges'), approved: w('ChoiceApproved') },
+        gallery: { title: w('Templates'), close: w('Close'), use: w('TemplateUse'), add: w('TemplateInsert'), replace: w('TemplateReplace') },
+        blocks: {
+            blockMeetingTitle: w('BlockMeetingTitle'),
+            blockAttendees: w('BlockAttendees'),
+            blockNotes: w('BlockNotes'),
+            blockActions: w('BlockActions'),
+            blockTask: w('BlockTask'),
+            blockStatus: w('BlockStatus'),
+            blockOwner: w('BlockOwner'),
+            blockDue: w('BlockDue'),
+            blockTo: w('BlockTo'),
+            blockCopy: w('BlockCopy'),
+            blockSubject: w('BlockSubject'),
+            blockHello: w('BlockHello'),
+            blockRegards: w('BlockRegards'),
+        },
         commands: {
             paragraph: w('StyleParagraph'),
             title: w('StyleTitle'),
@@ -243,6 +267,11 @@ function phrasesOf(w: EditorWord) {
             toc: w('TableOfContents'),
             footnote: w('Footnote'),
             mention: w('Mention'),
+            choice: w('Choice'),
+            equation: w('EquationShort'),
+            meeting: w('BlockMeeting'),
+            tracker: w('BlockTracker'),
+            email: w('BlockEmail'),
         },
         findCount: w('FindCount'),
         findNone: w('FindNone'),
@@ -254,6 +283,7 @@ function phrasesOf(w: EditorWord) {
         chipToday: w('ChipToday'),
         chipTomorrow: w('ChipTomorrow'),
         chipYesterday: w('ChipYesterday'),
+        pasteBlocked: w('PasteBlocked'),
         noteHint: w('NoteHint'),
         tocHint: w('TocHint'),
         you: w('You'),
@@ -300,6 +330,8 @@ export function editorSettings(props: EditorSettingsProps, t: Translate, locale:
         orientation: props.orientation ?? 'portrait',
         margins: { ...DEFAULT_MARGINS, ...(props.margins ?? {}) } as EditorMargins,
         columns: columnsOf(props.columns),
+        autotext: props.autotext ?? true,
+        templates: props.templates ?? true,
         zoom: Math.trunc(Number(props.zoom ?? 100)) || 0,
         paginated: Boolean(props.paginated ?? true),
         header: props.header ?? null,
@@ -340,7 +372,7 @@ export const editorKey = (settings: EditorSettings) => JSON.stringify([settings.
 
 const SERVICES = ['upload', 'importDocument', 'exportDocument', 'versionStore', 'searchMentions'] as const satisfies ReadonlyArray<keyof EditorServices>;
 const CALLBACKS = ['onTitleChange', 'onPageSetupChange', 'onHeaderFooterChange', 'onModeChange', 'onMention', 'onComment', 'onVersion', 'onHistoryFailed', 'onUploadFailed', 'onUploadProgress'] as const satisfies ReadonlyArray<keyof EditorEvents>;
-const SETTINGS = ['name', 'mode', 'placeholder', 'disabled', 'debounce', 'pageSize', 'orientation', 'margins', 'columns', 'zoom', 'paginated', 'menubar', 'toolbar', 'ruler', 'statusbar', 'documentTitle', 'header', 'footer', 'differentFirstPage', 'firstHeader', 'firstFooter', 'mentions', 'author', 'history', 'historyKey', 'exportFormats', 'importFormats'] as const satisfies ReadonlyArray<keyof EditorSettingsProps>;
+const SETTINGS = ['name', 'mode', 'placeholder', 'disabled', 'debounce', 'pageSize', 'orientation', 'margins', 'columns', 'autotext', 'templates', 'zoom', 'paginated', 'menubar', 'toolbar', 'ruler', 'statusbar', 'documentTitle', 'header', 'footer', 'differentFirstPage', 'firstHeader', 'firstFooter', 'mentions', 'author', 'history', 'historyKey', 'exportFormats', 'importFormats'] as const satisfies ReadonlyArray<keyof EditorSettingsProps>;
 
 /** A component's props, apart: the settings, the app's functions, and the rest for the root. */
 export function splitEditorProps<T extends EditorSettingsProps & EditorServices & EditorEvents>(props: T) {
@@ -480,6 +512,8 @@ export function createEditor(host: EditorHost, first: EditorSettings, value: unk
         firstFooter: settings.firstFooter,
         differentFirstPage: settings.differentFirstPage,
         columns: settings.columns,
+        autotext: settings.autotext,
+        templates: settings.templates,
         exportUrl: null,
         importUrl: null,
         exportFormats: settings.exportFormats,
@@ -874,6 +908,7 @@ export function createEditor(host: EditorHost, first: EditorSettings, value: unk
             if (next === was) return;
             settings = drawn.settings = next;
             config.mentions = next.mentions;
+            config.templates = next.templates;
             config.author = next.author;
             if (next.title !== was.title) {
                 s.documentTitle = next.title;
@@ -888,6 +923,7 @@ export function createEditor(host: EditorHost, first: EditorSettings, value: unk
             if (next.differentFirstPage !== was.differentFirstPage) s.differentFirstPage = next.differentFirstPage;
             if (regions.length || next.differentFirstPage !== was.differentFirstPage) s.syncHeaderFooter();
             if (next.zoom !== was.zoom) s.setZoom(next.zoom);
+            if (next.autotext !== was.autotext) s.autotextOn = next.autotext;
             if (next.paginated !== was.paginated && next.paginated !== s.paginated) s.togglePagination();
             const paper = (['pageSize', 'orientation', 'columns'] as const).filter((key) => next[key] !== was[key] && next[key] !== s[key]);
             const margins = textOf(next.margins) !== textOf(was.margins) && textOf(next.margins) !== textOf(s.margins);
@@ -926,6 +962,8 @@ export function createEditor(host: EditorHost, first: EditorSettings, value: unk
             s.chipOpen = false;
             s.charsOpen = false;
             s.shortcutsOpen = false;
+            s.menuSearchOpen = false;
+            s.closeEquation();
             if (s.historyOpen) s.closeHistory();
             s.exitHeaderFooter();
         },

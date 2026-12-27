@@ -7,8 +7,8 @@ is [`@neura-kit/theme`](../theme): a short class gives a whole component (`btn-p
 others by their class and draws them.
 
 ```sh
-npm install @neura-kit/html@next   # brings @neura-kit/theme
-# or: yarn add @neura-kit/html@next @neura-kit/theme@next
+npm install @neura-kit/html   # brings @neura-kit/theme
+# or: yarn add @neura-kit/html @neura-kit/theme
 ```
 
 ## A page
@@ -37,8 +37,9 @@ installed package, over HTTP or straight from disk.
 The same files come from a CDN:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0-beta.2/dist/html.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@neura-kit/html@4.0.0-beta.2/dist/neura-kit.global.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0/dist/html.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0/dist/icons.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@neura-kit/html@4.0.0/dist/neura-kit.global.js"></script>
 ```
 
 ## Short classes
@@ -72,7 +73,7 @@ states. Its name is the component's, then the option's as the Blade tag has it:
 | Choices | `checkbox`, `radio`, `switch`, `choice`, `choice-card`, `choice-pill` |
 | Layout | `container-{size}`, `section`, `stack`, `grid-{number}`, `divider`, `separator`, `spacer` |
 | Display | `avatar`, `avatar-group`, `skeleton`, `progress`, `spinner`, `brand` |
-| Navigation | `navbar`, `navlist`, `breadcrumbs`, `accordion`, `timeline`, `tbl` |
+| Navigation | `navbar`, `navlist`, `breadcrumbs`, `accordion`, `timeline`, `tbl`, `simple-table` |
 
 `{color}` is `primary`, `secondary`, `success`, `danger`, `warning`, `info` or a Tailwind
 colour; `{size}` goes from `xs` to `xl`. The HTML pages of the documentation list the classes
@@ -120,8 +121,16 @@ The same short classes. The script draws each one, in what you add to the page l
     <div class="modal-footer"><button class="btn-outline" data-close>Cancel</button></div>
 </div>
 
-<div class="kanban">
-    <script type="application/json">[{ "title": "To do", "cards": [] }]</script>
+<button class="btn-outline" data-open="help">Help</button>
+<div class="floating-window" id="help" title="Help" data-width="360" data-placement="top-left">
+    Moved by its bar, resized by its edges. The page behind stays usable.
+</div>
+
+<div class="kanban" data-on-card-move="moved">
+    <div class="kanban-column" title="To do" data-color="#3b82f6" data-limit="3">
+        <div class="kanban-card" id="plan" title="Plan" data-due-date="2 Jan" data-assignees='["Ada", "Sam"]'>Every page.</div>
+    </div>
+    <div class="kanban-column" title="Done" data-color="#10b981"></div>
 </div>
 ```
 
@@ -159,9 +168,9 @@ components' files; the page has nothing to load or to know about it.
 
 | File | What it holds | Size (minified, gzip) |
 | --- | --- | --- |
-| `html.css` | The short classes, the layout classes, and all of `neura-kit.css` | 992 kB, 116 kB |
+| `html.css` | The short classes, the layout classes, and all of `neura-kit.css` | 1,124 kB, 135 kB |
 | `icons.css` | The icons as classes | 446 kB, 104 kB |
-| `neura-kit.css` | What the snippets need, without the short classes | 638 kB, 87 kB |
+| `neura-kit.css` | What the snippets need, without the short classes | 692 kB, 97 kB |
 
 Load `html.css` or `neura-kit.css`, not both.
 
@@ -169,13 +178,13 @@ Load `html.css` or `neura-kit.css`, not both.
 
 | File | Load it with | Size (minified, gzip) |
 | --- | --- | --- |
-| `dist/neura-kit.global.js` | `<script defer src>` (or without `defer`, in `<head>` or `<body>`) | 850 kB, 262 kB, in one file, so it also works from `file://` |
-| `dist/neura-kit.js` | `<script type="module" src>` | 260 kB, 86 kB, then the heavier features (editor, file manager, flow, charts…) from `dist/chunks/` when the page's markup uses them. Needs HTTP |
+| `dist/neura-kit.global.js` | `<script defer src>` (or without `defer`, in `<head>` or `<body>`) | 938 kB, 295 kB, in one file, so it also works from `file://` |
+| `dist/neura-kit.js` | `<script type="module" src>` | 266 kB, 89 kB, then the heavier features (editor, file manager, flow, charts…) from `dist/chunks/` when the page's markup uses them. Needs HTTP |
 
 Keep the files beside each other: on a page with an interactive class, either script loads
-the components from its own folder. Over HTTP that is `neura-kit.components.js`, 268 kB and
-79 kB for what they share, then a file for each kind. From disk it is
-`neura-kit.components.global.js`, 1.7 MB and 541 kB, with all of them. A page without such
+the components from its own folder. Over HTTP that is `neura-kit.components.js`, 301 kB and
+91 kB for what they share, then a file for each kind. From disk it is
+`neura-kit.components.global.js`, 1.8 MB and 581 kB, with all of them. A page without such
 a class loads neither.
 
 Load one of them, once. The bundle brings its own Alpine: a page that also loads Alpine
@@ -221,8 +230,8 @@ snippet; `NEURA_KIT_UPDATE_FIXTURES=1` rewrites them and `demo.html`.
 These were run in Chromium with the bundle alone, both builds: button, spinner, tabs,
 dropdown, accordion, select, slider, checkbox group, textarea, and toasts and dialogs from
 JavaScript. What binds to Livewire (`wire:model`, `entangle`, the Livewire table, the modal,
-sideover and spotlight managers) has no Blade markup that works on a static page. Use the
-classes there: `data-table`, `modal`, `sideover`, `spotlight`, and `data-upload` for the files
+sideover, floating window and spotlight managers) has no Blade markup that works on a static page. Use the
+classes there: `data-table`, `modal`, `sideover`, `floating-window`, `spotlight`, and `data-upload` for the files
 of the editor, the dropzone and the file manager.
 
 Text the snippets carry is English: the labels written in the Blade tag, and two

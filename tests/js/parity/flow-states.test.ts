@@ -12,10 +12,6 @@ import { flowSettings } from '../../../packages/shared/src/flow.ts';
  * chosen, zoomed; the keys, the toolbar, the methods a page calls). Recorded with the page as
  * drawn, every event sent and the view remembered. Frozen in tests/fixtures/flow-states.json
  * (rewritten with NEURA_KIT_UPDATE_FIXTURES=1); packages/{react,vue}/test/flow.test.mjs replay each.
- *
- * The states are recorded with `$el` held to the flow's root. As Blade runs it, `$el` is the
- * element the event was bound on, a fault the last tests pin with the others the packages do not
- * have (packages/shared/src/flow.ts).
  */
 
 const markup = JSON.parse(readFileSync(new URL('../../fixtures/markup.json', import.meta.url), 'utf8')) as any[];
@@ -24,8 +20,6 @@ const blade = (name: string) => markup.find((entry) => entry.name === name).html
 likeABrowser(window);
 const page = layFlow(window);
 await import('../../../packages/laravel/resources/js/features/flow/index.ts');
-let held = true;
-Alpine.magic('el', (el: Element) => (held ? (el.closest('[data-nk-flow]') ?? el) : el));
 start();
 after(teardown);
 
@@ -84,81 +78,63 @@ test("the packages' settings are the view's, case by case", () => {
         assert.deepEqual(mine, config, entry.name);
         assert.equal(id, markerId);
         assert.equal([className, entry.props.class].filter(Boolean).join(' '), root.className, entry.name);
-        assert.ok(entry.html.includes(`style="height: ${height}; min-height: 200px;"`), entry.name);
+        assert.ok(root.getAttribute('style')!.startsWith(`height: ${height}; min-height: 200px;`), entry.name);
     }
 });
 
-/* What the packages do not do as Blade does. */
+/* What no state holds. */
 
-test('fault: over a node, the connectors are no longer measured', async () => {
-    const measured = [];
-    for (const kept of [true, false]) {
-        held = kept;
-        const { root } = await draw('flow: steps');
-        const before = paths(root);
-        await play(root, [['hover', '[data-node-id="w2"] > .flow-card']]);
-        measured.push(paths(root));
-        assert.deepEqual(paths(root).length, before.length);
-        if (kept) assert.deepEqual(paths(root), before, 'measured from the root: nothing moves');
-        else assert.notDeepEqual(paths(root), before, 'measured from the node: the lines move');
-        await play(root, [['hover', null]]);
-        if (!kept) assert.notDeepEqual(paths(root), before, 'and stay so once it is left');
-        await leave();
-    }
-    held = true;
+test('over a node, the connectors stay where they were', async () => {
+    const { root } = await draw('flow: steps');
+    const before = paths(root);
+    await play(root, [['hover', '[data-node-id="w2"] > .flow-card']]);
+    assert.deepEqual(paths(root), before);
+    await play(root, [['hover', null]]);
+    assert.deepEqual(paths(root), before);
+    await leave();
 });
 
-test("fault: what is done on a page's second flow is remembered as the first one's view", async () => {
-    held = false;
+test("each flow of a page remembers its own view", async () => {
     page.reset();
     const host = await mount(`<div>${blade('flow: steps')}${blade('flow: tables')}</div>`);
     await wait(40);
-    sessionStorage.clear();
-    await play(host.lastElementChild as HTMLElement, [['wheel', 300, 100, 0, -120]]);
-    assert.deepEqual(Object.keys({ ...sessionStorage }), ['nk-flow-viewport:/:0']);
-    held = true;
     sessionStorage.clear();
     await play(host.lastElementChild as HTMLElement, [['wheel', 300, 100, 0, -120]]);
     assert.deepEqual(Object.keys({ ...sessionStorage }), ['nk-flow-viewport:/:1']);
     await leave();
 });
 
-test("fault: a flow taken off the page still takes the page's keys", async () => {
+test("a flow taken off the page no longer takes the page's keys", async () => {
     const { root } = await draw('flow: steps');
     const state = flow(root);
+    const nodes = state.nodes.length;
     await leave();
     assert.ok(!root.isConnected);
     await play(document.body, [['key', 'a', { ctrl: true }], ['key', 'Delete']]);
-    assert.equal(state.nodes.length, 0, 'its nodes chosen and deleted');
-    // The event the script waits for, which nothing sends: sent here so the next tests are alone.
-    root.dispatchEvent(new Event('alpine:destroying'));
+    assert.deepEqual([state.nodes.length, state.selectedNodeIds.length], [nodes, 0]);
 });
 
-test("fault: the map's view does not follow the flow's size", async () => {
+test("the map's view follows the flow's size", async () => {
     const { root } = await draw('flow: steps');
     const width = () => parseFloat((root.querySelector('.flow-map-view') as HTMLElement).style.width);
     const before = width();
     await play(root, [['resize', 400, 250]]);
-    assert.equal(width(), before, 'the page shows half as much of the diagram');
-    await play(root, [['wheel', 0, 0, 0, -1]]);
-    assert.ok(width() < before * 0.6, 'shown at the next move');
+    assert.ok(width() < before * 0.6, 'the page shows half as much of the diagram');
     await leave();
 });
 
-test('fault: a flow only looked at shows the connectors of a branching card taller than its shape', async () => {
-    const shown = [];
+test('a flow only looked at hides every connector, those of a branching card taller than its shape too', async () => {
     for (const lay of [{}, { tall: { w2: 140 } }]) {
         const { root } = await draw('flow: to look at', lay);
         const ports = [...root.querySelectorAll<HTMLElement>('[data-node-id="w2"] .flow-port.out:not(.is-top)')];
-        shown.push(ports.map((port) => port.style.display !== 'none'));
+        assert.deepEqual(ports.map((port) => port.style.display), ['none', 'none']);
         await leave();
     }
-    assert.deepEqual(shown, [[false, false], [true, true]], 'their new place written over what hides them');
 });
 
-test("fault: the app's style takes the flow's height away", async () => {
+test("the app's style adds to the flow's height", async () => {
     const { root } = await draw('flow: a style');
-    assert.equal(root.getAttribute('style'), 'max-width: 40rem;');
+    assert.match(root.getAttribute('style')!, /^height: .+; min-height: 200px; max-width: 40rem;$/);
     await leave();
 });
 

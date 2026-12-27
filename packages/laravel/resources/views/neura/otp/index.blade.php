@@ -1,5 +1,5 @@
 @props([
-    'name' => $attributes->whereStartsWith('wire:model')->first() ?? $attributes->whereStartsWith('x-model')->first(),
+    'name' => null,
     'length' => 4,
     'type' => 'text',
     'allowedPattern' => '[0-9]',
@@ -11,13 +11,20 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $invalid ??= $name && $errors->has($name);
-    $error ??= $name ? $errors->first($name) : null;
+    $model = $attributes->whereStartsWith(['wire:model', 'x-model']);
+    $field = $name ?? $model->first();
+    // The boxes are red when told so, as those written in the slot are
+    $boxesInvalid = $invalid;
+    $invalid ??= $field && $errors->has($field);
+    $error ??= $field ? $errors->first($field) : null;
+    // One field holds the code; with a name such as "code[]", each box is sent on its own.
+    $sendsCode = $name && ! str_ends_with($name, '[]');
     [$otpBeforeSepRounded, $otpAfterSepRounded] = PackResolver::otpGroupRounded(neura_config('otp', 'rounded'));
 @endphp
 
 <div x-data="{
     state: '',
+    inputs: [],
     invalid: @js($invalid),
     allowedPattern: @js($allowedPattern),
     autofocus: @js($autofocus),
@@ -27,15 +34,15 @@
 
             this.inputs.forEach((input, index) => {
                 input.setAttribute('data-order', index);
-                input.setAttribute('aria-label', `${window.t('digit')} ${index + 1} ${window.t('of')} ${this.length}`);
+                input.setAttribute('aria-label', `${window.t('digit')} ${index + 1} ${window.t('of')} ${this.inputs.length}`);
                 input.disabled = true;
             });
 
             // handle the case wwhere the bounded external state has initial value
-            this.syncExternalState();
+            this.fill();
 
             // focus the last empty box
-            let lastEmptyInputBox = this.state.length;
+            let lastEmptyInputBox = this.code().length;
 
             if (this.inputs[lastEmptyInputBox]) {
                 this.inputs[lastEmptyInputBox].disabled = false;
@@ -45,34 +52,22 @@
             }
 
         });
-        this.$watch('state', (value) => {
-            // Sync with Alpine state
-            this.$root?._x_model?.set(value);
-
-            // Sync with Livewire state
-            let wireModel = this?.$root.getAttributeNames().find(n => n.startsWith('wire:model'))
-
-            if (this.$wire && wireModel) {
-                let prop = this.$root.getAttribute(wireModel)
-                this.$wire.set(prop, value, wireModel?.includes('.live'));
-            }
-        });
+        // x-modelable binds the state to x-model or wire:model: a code the app sets fills the boxes
+        this.$watch('state', () => this.fill());
     },
-    syncExternalState() {
-        const externalState = this.$root?._x_model?.get();
+    code() {
+        return this.inputs.map(input => input.value || '').join('');
+    },
+    fill() {
+        const chars = Array.from(String(this.state ?? '')).slice(0, this.inputs.length);
 
-        if (externalState != null) {
-            const chars = String(externalState).slice(0, this.length).split('');
+        if (chars.join('') === this.code()) return;
 
-            this.state = chars.join('');
-
-            chars.forEach((char, i) => {
-                if (this.inputs[i]) {
-                    this.inputs[i].value = char;
-                    this.inputs[i].disabled = false;
-                }
-            });
-        }
+        // As when first drawn: the boxes of the code open, and the one after them.
+        this.inputs.forEach((input, index) => {
+            input.value = chars[index] ?? '';
+            input.disabled = index > chars.length;
+        });
     },
     handleInput(el) {
         const index = parseInt(el.dataset.order);
@@ -81,6 +76,7 @@
         const regex = new RegExp(`^${this.allowedPattern}$`);
         if (!regex.test(value)) {
             el.value = '';
+            this.syncState();
             return;
         }
 
@@ -151,12 +147,12 @@
         this.syncState();
     },
     syncState() {
-        this.state = this.inputs.map(input => input.value || '').join('');
+        this.state = this.code();
     },
 
-}" {{ $attributes->merge(['class' => 'contents']) }}>
+}" x-modelable="state" class="contents" {{ $model }}>
     <div x-ref="inputsWrapper" role="group" x-bind:aria-label="window.t('oneTimePasswordInput')"
-        {{ $attributes->merge(['class' => 'text-start']) }}>
+        {{ $attributes->whereDoesntStartWith(['wire:model', 'x-model'])->merge(['class' => 'text-start']) }}>
         <div @class([
             'flex items-center -space-x-px',
             $otpBeforeSepRounded,
@@ -166,9 +162,9 @@
 
                 {{ $slot }}
             @else
-                @foreach (range(1, $length) as $column)
-                    <neura::otp.input />
-                @endforeach
+                @for ($column = 1; $column <= $length; $column++)
+                    <neura::otp.input :type="$type" :name="$sendsCode ? null : $name" :invalid="$boxesInvalid" />
+                @endfor
             @endif
         </div>
 
@@ -176,6 +172,10 @@
             <p class="text-sm text-danger-500 mt-2 font-medium">
                 {{ $error }}
             </p>
+        @endif
+
+        @if ($sendsCode)
+            <input type="hidden" name="{{ $name }}" x-bind:value="state">
         @endif
     </div>
 </div>

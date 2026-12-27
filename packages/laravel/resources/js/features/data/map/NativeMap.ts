@@ -1,5 +1,5 @@
 import { onFonts, textScale, textWeight } from '../../../shared/fonts';
-import { featureBounds, loadGeo, type Bounds, type GeoFeature } from './geo';
+import { featureBounds, loadGeo, openedAtAntimeridian, type Bounds, type GeoFeature } from './geo';
 import {
   MAX_LATITUDE,
   clampLatitude,
@@ -10,6 +10,19 @@ import {
   type LatLng,
   type Point,
 } from './projection';
+import {
+  TITLE,
+  arrange,
+  homeOf,
+  placeFeatures,
+  placementAt,
+  placePoint,
+  territoriesOf,
+  territoryName,
+  unplacePoint,
+  type Placement,
+  type Territory,
+} from './territories';
 
 /**
  * A map drawn natively from open data: the land, the lakes, the graticule and the labels of a
@@ -65,6 +78,8 @@ export interface MapOptions {
   zoom: number;
   minZoom: number;
   maxZoom: number;
+  /** The app has set `maxZoom` itself: it holds for a country too. */
+  zoomLimit?: boolean;
   style: MapStyle;
   land: Levels | null;
   lakes: Levels | null;
@@ -87,6 +102,8 @@ export interface MapOptions {
   noData: string;
   /** The credit the open data asks for, drawn in the map's own colours. */
   credit: { text: string; url: string | null } | null;
+  /** The far parts of the focused country, and whether they start beside it. */
+  territories?: { near: boolean; list: Territory[] } | null;
 }
 
 export type MapEmit = (event: string, detail: Record<string, unknown>) => void;
@@ -113,6 +130,8 @@ interface Layer {
   level: number;
   loading: Set<number>;
   shapes: Shape[];
+  /** The features as they were read: `shapes` holds them where they are drawn. */
+  features: GeoFeature[];
 }
 
 interface Label {
@@ -136,6 +155,8 @@ interface City {
   name: string;
   key: string;
   at: LatLng;
+  /** Where it is drawn: elsewhere than `at` in a territory brought near. */
+  drawn: LatLng;
   population: number;
   region: string | null;
   properties: Record<string, unknown>;
@@ -160,7 +181,24 @@ const SVG = 'http://www.w3.org/2000/svg';
 const PALETTE = ['primary', 'secondary', 'success', 'danger', 'warning', 'info'];
 const ZOOM_DURATION = 260;
 const LABEL_HEIGHT = 16;
+/** The closest fit() frames the data, whatever its size. */
+const FIT_ZOOM = 6;
+/** The same for the focused country, which fills its map, and the closest that map goes. */
+const COUNTRY_ZOOM = 12;
+/** The room fit() leaves around what it frames. */
+const PADDING = 32;
 let patterns = 0;
+
+/** The same frames, but for what a few pixels more or less of room change. */
+const samePlacements = (one: Placement[], other: Placement[]): boolean =>
+  one.length === other.length && one.every((placement, index) => {
+    const { frame, scale, territory } = other[index];
+    const near = (a: number, b: number) => Math.abs(a - b) <= frame.width * 0.01;
+
+    return placement.territory === territory
+      && near(placement.frame.x, frame.x) && near(placement.frame.y, frame.y) && near(placement.frame.width, frame.width)
+      && Math.abs(placement.scale / scale - 1) < 0.05;
+  });
 
 export class NativeMap {
   private readonly viewport: HTMLElement;
@@ -202,11 +240,13 @@ export class NativeMap {
   private cities: City[] = [];
   private cityByElement = new WeakMap<Element, City>();
   private zones: Array<{ el: SVGPathElement; cell: Point[] }> = [];
+  /** Where the world they are cut from starts: half of it on each side of a country across the antimeridian. */
+  private zonesFrom = 0;
   private cityValues: Record<string, number> = {};
   private cityLevel = -1;
   private cityLoading = new Set<number>();
   private measureContext: CanvasRenderingContext2D | null = null;
-  private markers: Array<{ data: MapMarker; el: HTMLButtonElement }> = [];
+  private markers: Array<{ data: MapMarker; el: HTMLButtonElement; drawn: LatLng }> = [];
   private popupAt: LatLng | null = null;
   private frame = 0;
   private motion = 0;
@@ -216,12 +256,28 @@ export class NativeMap {
   private hovered: Shape | null = null;
   private moveTimer = 0;
   private fitWhenReady = false;
+  /** The far territories drawn beside the country, none while they are at their own place. */
+  private near = false;
+  private placements: Placement[] = [];
+  private nearBox: Bounds | null = null;
+  private readonly frameGroup: SVGGElement = document.createElementNS(SVG, 'g');
+  private frames: SVGPathElement[] = [];
+  private titles: HTMLDivElement[] = [];
+  private citySource: GeoFeature[] | null = null;
+  /** The focused country as it is framed, and the largest part of it alone. */
+  private home: Bounds | null = null;
+  private mainland: Bounds | null = null;
+  /** The first outline that has the focused country: Malta is in no coarse one. */
+  private outline = 0;
+  /** The view fit() left, to tell whether the visitor has moved the map since. */
+  private framed = '';
 
   constructor(viewport: HTMLElement, options: MapOptions, emit: MapEmit) {
     this.viewport = viewport;
     this.options = options;
     this.emit = emit;
     this.style = options.style;
+    this.near = Boolean(options.territories?.near && options.territories.list.length > 0 && options.country);
     this.center = { lat: clampLatitude(options.center.lat), lng: wrapLongitude(options.center.lng) };
     this.zoom = options.zoom;
     this.numbers = new Intl.NumberFormat(options.locale || undefined);
@@ -266,6 +322,7 @@ export class NativeMap {
       children: this.layer('children', 'nk-map-division is-child', true, []),
     };
 
+    this.frameGroup.setAttribute('class', 'nk-map-layer nk-map-layer-territories');
     this.zoneGroup = document.createElementNS(SVG, 'g');
     this.zoneGroup.setAttribute('class', 'nk-map-layer nk-map-layer-zones');
     this.zoneGroup.setAttribute('clip-path', `url(#${clip.id})`);
@@ -334,6 +391,7 @@ export class NativeMap {
     this.viewport.dataset.theme = style.theme;
     this.viewport.dataset.land = style.land === 'dots' ? 'dots' : 'fill';
     this.paint();
+    this.paintCities();
   }
 
   setValues(values: Record<string, number>): void {
@@ -377,7 +435,11 @@ export class NativeMap {
     this.markers.forEach((marker) => marker.el.remove());
     this.markers = (markers ?? [])
       .filter((marker) => Number.isFinite(Number(marker.lat)) && Number.isFinite(Number(marker.lng)))
-      .map((data) => ({ data, el: this.markerElement(data) }));
+      .map((data) => ({
+        data,
+        el: this.markerElement(data),
+        drawn: placePoint(this.placements, { lat: Number(data.lat), lng: Number(data.lng) }),
+      }));
     this.closePopup();
     this.render();
   }
@@ -386,7 +448,7 @@ export class NativeMap {
    * Frame the data: the overlay, the shapes that carry a value and the markers, or the given
    * box. Before the data has loaded, the map frames it as soon as it arrives.
    */
-  fit(bounds: Bounds | null = null, padding = 32, maxZoom = 6): void {
+  fit(bounds: Bounds | null = null, padding = PADDING, maxZoom = bounds === null && this.mainland ? COUNTRY_ZOOM : FIT_ZOOM): void {
     const box = bounds ?? this.dataBounds();
 
     if (!box || this.width === 0 || this.height === 0) {
@@ -397,17 +459,57 @@ export class NativeMap {
 
     this.fitWhenReady = false;
 
+    // Frames beside the country leave the buttons, the looks and the credit their corners.
+    const edges = bounds === null && this.placements.length > 0 ? this.edges() : { top: padding, right: padding, bottom: padding, left: padding };
+    const { northWest, southEast, zoom } = this.frameOf(box, edges);
+
+    this.zoom = this.clampZoom(Math.min(zoom, maxZoom));
+
+    const scale = worldSize(this.zoom) / worldSize(0);
+    this.center = unproject(
+      (northWest.x + southEast.x) / 2 + (edges.right - edges.left) / 2 / scale,
+      (northWest.y + southEast.y) / 2 + (edges.bottom - edges.top) / 2 / scale,
+      0,
+    );
+    this.normalizeCenter();
+    this.framed = bounds === null ? this.viewKey() : '';
+    this.render();
+  }
+
+  /** The corners of a box at zoom 0, and the zoom at which it fills the room between these edges. */
+  private frameOf(box: Bounds, edges: { top: number; right: number; bottom: number; left: number }): { northWest: Point; southEast: Point; zoom: number } {
     const east = box.east < box.west ? box.east + 360 : box.east;
     const northWest = project(box.north, box.west, 0);
     const southEast = project(box.south, east, 0);
     const spanX = Math.max(southEast.x - northWest.x, 1e-9);
     const spanY = Math.max(southEast.y - northWest.y, 1e-9);
-    const zoom = Math.log2(Math.min((this.width - padding * 2) / spanX, (this.height - padding * 2) / spanY));
 
-    this.zoom = this.clampZoom(Math.min(zoom, maxZoom));
-    this.center = unproject((northWest.x + southEast.x) / 2, (northWest.y + southEast.y) / 2, 0);
-    this.normalizeCenter();
-    this.render();
+    // A room smaller than its own edges is one pixel wide rather than none.
+    const width = Math.max(1, this.width - edges.left - edges.right);
+    const height = Math.max(1, this.height - edges.top - edges.bottom);
+
+    return { northWest, southEast, zoom: Math.log2(Math.min(width / spanX, height / spanY)) };
+  }
+
+  /** Draw the country's far territories beside it, or put them back at their own place. */
+  setTerritories(near: boolean): void {
+    if (near === this.near || !this.options.country || !this.options.territories?.list.length) {
+      return;
+    }
+
+    this.undrill();
+    this.near = near;
+    this.arrange();
+    this.redraw();
+    this.fit();
+
+    if (!this.reducedMotion()) {
+      for (const pane of [this.svg, this.cityPane, this.labelPane, this.markerPane]) {
+        pane.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+      }
+    }
+
+    this.emit('territories', { near });
   }
 
   zoomIn(): void {
@@ -428,12 +530,17 @@ export class NativeMap {
     group.setAttribute('class', `nk-map-layer nk-map-layer-${name}`);
     this.world.appendChild(group);
 
-    return { name, group, shapeClass, interactive, levels, level: -1, loading: new Set(), shapes: [] };
+    return { name, group, shapeClass, interactive, levels, level: -1, loading: new Set(), shapes: [], features: [] };
   }
 
   /** The resolution a layer should draw at the current zoom. */
   private wantedLevel(layer: Layer): number {
     let wanted = -1;
+
+    // The small islands are only in the finest outline, and a frame enlarges them.
+    if (this.near && layer.name === 'land') {
+      return layer.levels.length - 1;
+    }
 
     layer.levels.forEach((level, index) => {
       if (this.zoom >= level.from || wanted === -1) {
@@ -441,7 +548,7 @@ export class NativeMap {
       }
     });
 
-    return wanted;
+    return layer.name === 'land' && wanted !== -1 ? Math.max(this.outline, wanted) : wanted;
   }
 
   /** Fetch the resolution the zoom asks for; the coarser one stays drawn until it arrives. */
@@ -465,6 +572,14 @@ export class NativeMap {
             return;
           }
 
+          // Without the focused country there is nothing to draw: it may be in a finer one.
+          if (layer.name === 'land' && this.options.country !== null && wanted < layer.levels.length - 1 && !this.countryIn(features)) {
+            this.outline = Math.max(this.outline, wanted + 1);
+            this.ensureLevels();
+
+            return;
+          }
+
           if (this.wantedLevel(layer) === wanted || layer.level === -1) {
             this.setShapes(layer, features, wanted);
           }
@@ -483,10 +598,11 @@ export class NativeMap {
   /** Fetch the cities the zoom asks for, as the layers do. */
   private ensureCities(): void {
     const levels = this.options.cities ?? [];
+    const zoom = this.cityZoom();
     let wanted = -1;
 
     levels.forEach((level, index) => {
-      if (this.zoom >= level.from || wanted === -1) {
+      if (zoom >= level.from || wanted === -1) {
         wanted = index;
       }
     });
@@ -500,7 +616,7 @@ export class NativeMap {
 
     loadGeo(levels[wanted].source)
       .then((features) => {
-        if (this.cityLevel < wanted || this.zoom >= levels[wanted].from) {
+        if (this.cityLevel < wanted || this.cityZoom() >= levels[wanted].from) {
           this.setCities(features, wanted);
         }
       })
@@ -521,9 +637,14 @@ export class NativeMap {
     });
 
     const country = this.options.country;
+    // A territory's cities may be filed under its own code: GP for Guadeloupe.
+    const codes = [country, ...this.placements.map(({ territory }) => territory.code)];
+
+    this.citySource = features;
+
     const places = features
       .filter((feature) => feature.points.length > 0)
-      .filter((feature) => !country || String(feature.properties.iso_a2 ?? feature.properties.ISO_A2 ?? '').toUpperCase() === country)
+      .filter((feature) => !country || codes.includes(String(feature.properties.iso_a2 ?? feature.properties.ISO_A2 ?? '').toUpperCase()))
       .map((feature) => {
         const properties = feature.properties;
         const [lng, lat] = feature.points[0];
@@ -559,7 +680,15 @@ export class NativeMap {
       label.hidden = true;
       this.labelPane.appendChild(label);
 
-      const city: City = { ...place, el, label, key: this.cityKey(place.name), size, labelWidth: this.textWidth(place.name) };
+      const city: City = {
+        ...place,
+        drawn: placePoint(this.placements, place.at),
+        el,
+        label,
+        key: this.cityKey(place.name),
+        size,
+        labelWidth: this.textWidth(place.name),
+      };
       this.cityByElement.set(el, city);
 
       return city;
@@ -574,7 +703,8 @@ export class NativeMap {
   /**
    * Each city's zone: the part of the country closer to it than to any other city (a Voronoi
    * cell), cut from the world by the bisector with every other city, then clipped to the
-   * country's own shape by the SVG clip path.
+   * country's own shape by the SVG clip path. A territory brought near is split between its own
+   * cities, inside its frame; without one, it keeps the land's colour.
    */
   private computeZones(): void {
     this.zoneGroup.replaceChildren();
@@ -585,13 +715,21 @@ export class NativeMap {
     }
 
     const world = worldSize(0);
-    const sites = this.cities.map((city) => project(city.at.lat, city.at.lng, 0));
+    const homes = this.cities.map((city) => placementAt(this.placements, city.at));
+    const from = this.zonesFrom = this.worldFrom();
+    const sites = this.cities.map((city, index) => {
+      const { x, y } = project(city.drawn.lat, city.drawn.lng, 0);
+
+      return { x: homes[index] < 0 ? x - Math.floor((x - from) / world) * world : x, y };
+    });
+    const corners = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }): Point[] =>
+      [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
 
     this.zones = this.cities.map((city, index) => {
-      let cell: Point[] = [{ x: 0, y: 0 }, { x: world, y: 0 }, { x: world, y: world }, { x: 0, y: world }];
+      let cell = corners(homes[index] < 0 ? { x: from, y: 0, width: world, height: world } : this.placements[homes[index]].frame);
 
       for (let other = 0; other < sites.length && cell.length > 0; other++) {
-        if (other !== index && Math.hypot(sites[other].x - sites[index].x, sites[other].y - sites[index].y) > 1e-9) {
+        if (other !== index && homes[other] === homes[index] && Math.hypot(sites[other].x - sites[index].x, sites[other].y - sites[index].y) > 1e-9) {
           cell = this.closerHalf(cell, sites[index], sites[other]);
         }
       }
@@ -604,9 +742,46 @@ export class NativeMap {
       return { el, cell };
     });
 
+    // The mainland's zones reach everywhere: each frame is covered again by its own.
+    const country = this.layers.land.shapes.find((shape) => shape.key === this.options.country);
+
+    this.placements.forEach((placement, index) => {
+      if (homes.includes(index)) {
+        this.zones.forEach(({ el }, city) => homes[city] === index && this.zoneGroup.appendChild(el));
+
+        return;
+      }
+
+      const el = document.createElementNS(SVG, 'path');
+      el.setAttribute('class', 'nk-map-zone is-empty');
+      this.zoneGroup.appendChild(el);
+      this.zones.push({ el, cell: corners(placement.frame) });
+
+      if (country) {
+        this.shapeByElement.set(el, country);
+      }
+    });
+
     if (this.projectedZoom !== null) {
       this.projectZones(this.projectedZoom, this.projectedShifts.split(',').map(Number));
     }
+  }
+
+  /**
+   * The world is cut at the antimeridian, where nothing is close to what lies across it: for a
+   * country on both sides, such as Fiji, it is cut opposite to its largest part instead.
+   */
+  private worldFrom(): number {
+    const country = this.countryIn(this.layers.land.features);
+
+    if (!country || !this.mainland) {
+      return 0;
+    }
+
+    const middle = (this.mainland.west + this.mainland.east) / 2;
+    const across = country.polygons.some(([ring]) => ring.some(([lng]) => Math.abs(lng - middle) > 180));
+
+    return across ? project(0, middle - 180, 0).x : 0;
   }
 
   /** The part of a convex polygon closer to `site` than to `other` (Sutherland–Hodgman). */
@@ -636,14 +811,36 @@ export class NativeMap {
 
   private projectZones(z: number, shifts: number[]): void {
     const scale = worldSize(z) / worldSize(0);
+    const world = worldSize(z);
+    // Cut elsewhere than the land, the copies of the zones leave an end of the land's bare.
+    const copies = [
+      ...(this.zonesFrom > 0 ? [shifts[0] - world] : []),
+      ...shifts,
+      ...(this.zonesFrom < 0 ? [shifts[shifts.length - 1] + world] : []),
+    ];
 
     for (const zone of this.zones) {
-      const d = shifts
+      const d = copies
         .map((shift) => `M${zone.cell.map((point) => `${(point.x * scale + shift).toFixed(1)} ${(point.y * scale).toFixed(1)}`).join('L')}Z`)
         .join('');
 
       zone.el.setAttribute('d', zone.cell.length > 2 ? d : '');
     }
+  }
+
+  private projectFrames(z: number, shifts: number[]): void {
+    const scale = worldSize(z) / worldSize(0);
+
+    this.placements.forEach(({ frame }, index) => {
+      const [width, height] = [frame.width * scale, frame.height * scale];
+      const r = Math.min(8, height / 4);
+      const d = shifts.map((shift) =>
+        `M${(frame.x * scale + shift + r).toFixed(1)} ${(frame.y * scale).toFixed(1)}`
+        + `h${(width - r * 2).toFixed(1)}a${r} ${r} 0 0 1 ${r} ${r}v${(height - r * 2).toFixed(1)}a${r} ${r} 0 0 1 -${r} ${r}`
+        + `h-${(width - r * 2).toFixed(1)}a${r} ${r} 0 0 1 -${r} -${r}v-${(height - r * 2).toFixed(1)}a${r} ${r} 0 0 1 ${r} -${r}Z`).join('');
+
+      this.frames[index].setAttribute('d', d);
+    });
   }
 
   /**
@@ -675,6 +872,13 @@ export class NativeMap {
         `color-mix(in oklab, ${colour} ${values.length > 0 && Number.isFinite(value) ? 72 : 30}%, var(--nk-map-land))`
       );
     });
+
+    // A territory without a city: the shade of a zone without a value, or the land's (dots have none).
+    for (const { el } of this.zones.slice(this.cities.length)) {
+      el.style.fill = values.length > 0 || this.style.land === 'dots'
+        ? 'color-mix(in oklab, color-mix(in oklab, var(--nk-map-label) 45%, transparent) 30%, var(--nk-map-land))'
+        : '';
+    }
   }
 
   private cityKey(name: string): string {
@@ -703,9 +907,42 @@ export class NativeMap {
   }
 
   private setShapes(layer: Layer, features: GeoFeature[], level: number): void {
-    layer.group.replaceChildren();
+    // A finer outline has islands the first one leaves out: framed again, once, unless the
+    // visitor has moved the map.
+    const finer = layer.name === 'land' && this.options.country !== null && level > layer.level && this.framed === this.viewKey();
+
+    layer.features = features;
     layer.level = level;
-    layer.shapes = features
+
+    if (layer.name === 'land') {
+      this.measureCountry();
+    }
+
+    // The country's outline says where its territories go: what is already drawn moves with them.
+    if (this.near && layer.name === 'land') {
+      this.settle(true);
+    } else {
+      this.drawShapes(layer);
+    }
+
+    // The cities may have come first, before the map knew where to cut their zones.
+    if (layer.name === 'land' && this.zones.length > 0 && this.worldFrom() !== this.zonesFrom) {
+      this.computeZones();
+      this.paintCities();
+    }
+
+    this.paint();
+
+    if (this.fitWhenReady || finer) {
+      this.fit();
+    }
+
+    this.render();
+  }
+
+  private drawShapes(layer: Layer): void {
+    layer.group.replaceChildren();
+    layer.shapes = this.placed(layer)
       .filter((feature) => feature.polygons.length > 0 || feature.lines.length > 0)
       .map((feature) => {
         const el = document.createElementNS(SVG, 'path');
@@ -730,6 +967,12 @@ export class NativeMap {
         return shape;
       });
 
+    // The division opened is another element now.
+    if (this.drilled && layer.name === 'divisions') {
+      this.drilled = layer.shapes.find(({ key }) => key === this.drilled?.key) ?? this.drilled;
+      this.drilled.el.classList.add('is-drilled');
+    }
+
     if (layer.name === 'land') {
       this.buildLabels(layer.shapes);
     }
@@ -741,14 +984,130 @@ export class NativeMap {
     if (this.projectedZoom !== null) {
       this.projectLayer(layer, this.projectedZoom, this.projectedShifts.split(',').map(Number));
     }
+  }
 
-    this.paint();
-
-    if (this.fitWhenReady) {
-      this.fit();
+  /** A layer's features where they are drawn. Of the land, the country alone: the others stay whole. */
+  private placed({ name, features }: Layer): GeoFeature[] {
+    if (this.placements.length === 0 || name === 'graticule') {
+      return features;
     }
 
-    this.render();
+    return name === 'land'
+      ? features.map((feature) => (this.featureKey(feature) === this.options.country ? placeFeatures([feature], this.placements)[0] : feature))
+      : placeFeatures(features, this.placements);
+  }
+
+  /** The room fit() leaves around a country and its frames: the looks above, the buttons, the credit. */
+  private edges(): { top: number; right: number; bottom: number; left: number } {
+    const tight = this.width < 480;
+
+    return { top: 50, right: tight ? 16 : 52, bottom: 26, left: 16 };
+  }
+
+  private viewKey(): string {
+    return [this.center.lat, this.center.lng, this.zoom].map((value) => value.toFixed(5)).join();
+  }
+
+  /**
+   * Work out where the territories go, from the country's outline and the room there is, and draw
+   * there what has loaded; framed again unless the visitor has moved the map.
+   */
+  private settle(anew: boolean): void {
+    const untouched = this.framed === this.viewKey();
+    const moved = this.arrange();
+
+    if (moved || anew) {
+      this.redraw();
+    }
+
+    if (untouched) {
+      this.fit();
+    }
+  }
+
+  /** Whether the frames are no longer where they were. */
+  private arrange(): boolean {
+    const country = this.near ? this.countryIn(this.layers.land.features) : undefined;
+    const edges = this.edges();
+    const arranged = country ? arrange(country.polygons, this.options.territories?.list ?? [], {
+      width: this.width - edges.left - edges.right,
+      height: this.height - edges.top - edges.bottom,
+      scale: worldSize(this.maxZoom()) / worldSize(0),
+    }) : null;
+    const next = arranged?.placements ?? [];
+
+    if (samePlacements(next, this.placements)) {
+      return false;
+    }
+
+    this.placements = next;
+    this.nearBox = null;
+
+    if (arranged) {
+      const { x, y, width, height } = arranged.box;
+      const northWest = unproject(x, y, 0);
+      const southEast = unproject(x + width, y + height, 0);
+
+      this.nearBox = { west: northWest.lng, north: northWest.lat, east: southEast.lng, south: southEast.lat };
+    }
+
+    this.titles.forEach((title) => title.remove());
+    this.titles = next.map(({ territory }) => {
+      const title = document.createElement('div');
+
+      title.className = 'nk-map-label is-territory';
+      title.textContent = territoryName(territory, this.options.locale);
+      title.hidden = true;
+      this.labelPane.appendChild(title);
+
+      return title;
+    });
+
+    this.frames = next.map(() => {
+      const el = document.createElementNS(SVG, 'path');
+
+      el.setAttribute('class', 'nk-map-frame');
+
+      return el;
+    });
+    this.frameGroup.replaceChildren(...this.frames);
+
+    // Over the water and the graticule, under the land; a lake of a neighbour would show through.
+    if (next.length > 0) {
+      this.world.insertBefore(this.frameGroup, this.layers.land.group);
+      this.layers.lakes.group.setAttribute('clip-path', `url(#${this.zoneClip.parentElement?.id})`);
+    } else {
+      this.frameGroup.remove();
+      this.layers.lakes.group.removeAttribute('clip-path');
+    }
+
+    if (this.projectedZoom !== null) {
+      this.projectFrames(this.projectedZoom, this.projectedShifts.split(',').map(Number));
+    }
+
+    return true;
+  }
+
+  /** Draw again, where the territories now are, all that has loaded. */
+  private redraw(): void {
+    this.hover(null, null);
+    this.closePopup();
+
+    for (const layer of Object.values(this.layers)) {
+      if (layer.name !== 'graticule' && layer.level !== -1) {
+        this.drawShapes(layer);
+      }
+    }
+
+    for (const marker of this.markers) {
+      marker.drawn = placePoint(this.placements, { lat: Number(marker.data.lat), lng: Number(marker.data.lng) });
+    }
+
+    if (this.citySource) {
+      this.setCities(this.citySource, this.cityLevel);
+    }
+
+    this.paint();
   }
 
   /** The lines of latitude and longitude, denser as the zoom grows. */
@@ -780,8 +1139,37 @@ export class NativeMap {
     return Math.max(this.options.minZoom, fill, 0);
   }
 
+  /** A country may open closer than the map goes by itself: the visitor goes one step further. */
+  private maxZoom(): number {
+    const { country, maxZoom, zoomLimit } = this.options;
+    const { level, levels } = this.layers.land;
+
+    if (country === null || zoomLimit) {
+      return maxZoom;
+    }
+
+    // Its outline is still on its way: the view it had may be closer.
+    if (level === -1 && levels.length > 0) {
+      return Math.max(maxZoom, COUNTRY_ZOOM);
+    }
+
+    if (!this.mainland) {
+      return maxZoom;
+    }
+
+    // No less than where it is: a smaller room leaves the visitor's view as it was.
+    const closest = Math.max(this.zoom, this.fullZoom(this.mainland) + 1);
+
+    return Math.max(maxZoom, Math.min(COUNTRY_ZOOM, closest));
+  }
+
+  /** The zoom at which a box fills the map. */
+  private fullZoom(box: Bounds): number {
+    return this.frameOf(box, { top: PADDING, right: PADDING, bottom: PADDING, left: PADDING }).zoom;
+  }
+
   private clampZoom(zoom: number): number {
-    return Math.max(this.minZoom(), Math.min(this.options.maxZoom, zoom));
+    return Math.max(this.minZoom(), Math.min(this.maxZoom(), zoom));
   }
 
   /** The world pixel at the viewport's top-left corner, at a zoom. */
@@ -829,40 +1217,41 @@ export class NativeMap {
     this.normalizeCenter();
   }
 
-  /** The largest polygon of the focused country: its mainland, without far territories. */
-  private countryBounds(): Bounds | null {
-    const shape = this.layers.land.shapes.find((candidate) => candidate.key === this.options.country);
+  /** The focused country with the islands close to it, without its far territories. */
+  private measureCountry(): void {
+    const { country, territories } = this.options;
+    const feature = this.countryIn(this.layers.land.features);
+    const home = feature ? homeOf(feature.polygons, territories?.list ?? territoriesOf(country)) : [];
+    const boundsOf = (polygons: GeoFeature['polygons']) => featureBounds([{ properties: {}, polygons, lines: [], points: [] }]);
 
-    if (!shape) {
-      return null;
+    this.home = boundsOf(home);
+    this.mainland = boundsOf(home.slice(0, 1));
+  }
+
+  private countryIn(features: GeoFeature[]): GeoFeature | undefined {
+    const { country } = this.options;
+
+    return country === null ? undefined : features.find((feature) => this.featureKey(feature) === country);
+  }
+
+  /**
+   * The zoom the cities go by. The islands of a country take its view further out: its cities
+   * keep the detail they would have around its largest part alone, or Greece would open with two.
+   */
+  private cityZoom(): number {
+    if (!this.home || !this.mainland || this.placements.length > 0 || this.width === 0 || this.height === 0) {
+      return this.zoom;
     }
 
-    let best: Bounds | null = null;
-    let bestArea = -1;
+    // Apart from the zoom: without islands this is 0, and 6 stays 6 whatever the rounding.
+    const further = this.fullZoom(this.mainland) - this.fullZoom(this.home);
 
-    for (const polygon of shape.feature.polygons) {
-      const bounds = featureBounds([{ properties: {}, polygons: [polygon], lines: [], points: [] }]);
-
-      if (!bounds) {
-        continue;
-      }
-
-      const northWest = project(bounds.north, bounds.west, 0);
-      const southEast = project(bounds.south, bounds.east, 0);
-      const area = (southEast.x - northWest.x) * (southEast.y - northWest.y);
-
-      if (area > bestArea) {
-        best = bounds;
-        bestArea = area;
-      }
-    }
-
-    return best;
+    return this.zoom + further;
   }
 
   private dataBounds(): Bounds | null {
     if (this.options.country !== null) {
-      return this.countryBounds();
+      return this.nearBox ?? this.home;
     }
 
     const overlay = this.layers.overlay.shapes.map((shape) => shape.feature);
@@ -893,11 +1282,23 @@ export class NativeMap {
 
   private measure(): void {
     const rect = this.viewport.getBoundingClientRect();
+    const resized = rect.width !== this.width || rect.height !== this.height;
+    const untouched = this.framed === this.viewKey();
 
     this.width = rect.width;
     this.height = rect.height;
     this.zoom = this.clampZoom(this.zoom);
     this.normalizeCenter();
+
+    // Another room: the country fills it, its territories elsewhere. A map the visitor has moved
+    // stays as it is.
+    if (this.options.country !== null && resized && (untouched || this.fitWhenReady)) {
+      if (this.near && this.arrange()) {
+        this.redraw();
+      }
+
+      this.fit();
+    }
 
     if (this.fitWhenReady) {
       this.fit();
@@ -926,12 +1327,18 @@ export class NativeMap {
   /**
    * The shapes are projected once per whole zoom, and moved and scaled as a group in between,
    * so a pan never re-projects them. At low zoom the world is drawn three times side by side;
-   * further in, only the copy across the antimeridian the centre is close to.
+   * further in, only the copy across the antimeridian the centre is close to; and at any zoom,
+   * all those a wide map shows.
    */
   private drawWorld(): void {
     const z = Math.round(this.zoom);
     const world = worldSize(z);
-    const shifts = z <= 3 ? [-world, 0, world] : this.center.lng > 90 ? [0, world] : this.center.lng < -90 ? [-world, 0] : [0];
+    const scale = Math.pow(2, this.zoom - z);
+    const center = project(this.center.lat, this.center.lng, z);
+    const half = this.width / 2 / scale;
+    const first = Math.min(z <= 3 || this.center.lng < -90 ? -1 : 0, Math.floor((center.x - half) / world));
+    const last = Math.max(z <= 3 || this.center.lng > 90 ? 1 : 0, Math.ceil((center.x + half) / world) - 1);
+    const shifts = Array.from({ length: last - first + 1 }, (_, copy) => (first + copy) * world);
     const key = shifts.join(',');
 
     if (this.projectedZoom !== z || this.projectedShifts !== key) {
@@ -943,11 +1350,9 @@ export class NativeMap {
       }
 
       Object.values(this.layers).forEach((layer) => this.projectLayer(layer, z, shifts));
+      this.projectFrames(z, shifts);
       this.projectZones(z, shifts);
     }
-
-    const scale = Math.pow(2, this.zoom - z);
-    const center = project(this.center.lat, this.center.lng, z);
 
     this.world.setAttribute('transform', `matrix(${scale} 0 0 ${scale} ${this.width / 2 - center.x * scale} ${this.height / 2 - center.y * scale})`);
     this.pattern.setAttribute('patternTransform', `scale(${1 / scale})`);
@@ -983,7 +1388,11 @@ export class NativeMap {
       let d = '';
 
       for (const shift of shifts) {
-        shape.feature.polygons.forEach((polygon) => polygon.forEach((coordinates) => (d += ring(coordinates, shift, true))));
+        shape.feature.polygons.forEach((polygon) => polygon.forEach((coordinates) => {
+          const lines = openedAtAntimeridian(coordinates);
+
+          d += lines ? lines.map((line) => ring(line, shift, false)).join('') : ring(coordinates, shift, true);
+        }));
         shape.feature.lines.forEach((coordinates) => (d += ring(coordinates, shift, false)));
       }
 
@@ -1113,7 +1522,7 @@ export class NativeMap {
 
         return {
           el,
-          at: { lat: Number(properties.LABEL_Y), lng: Number(properties.LABEL_X) },
+          at: placePoint(this.placements, { lat: Number(properties.LABEL_Y), lng: Number(properties.LABEL_X) }),
           from: 0,
           // Larger first: the rank is the negative area of the box.
           rank: box ? -Math.abs((box.east - box.west) * (box.north - box.south)) : 0,
@@ -1135,7 +1544,7 @@ export class NativeMap {
    */
   private drawCities(): void {
     for (const city of this.cities) {
-      const point = this.toViewport(city.at.lat, city.at.lng);
+      const point = this.toViewport(city.drawn.lat, city.drawn.lng);
       city.el.style.translate = `${point.x}px ${point.y}px`;
     }
   }
@@ -1150,7 +1559,28 @@ export class NativeMap {
     const fits = (box: Box): boolean =>
       box.left >= 0 && box.right <= this.width && box.top >= 0 && box.bottom <= this.height &&
       !placed.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
-    const cityPoints = this.cities.map((city) => this.toViewport(city.at.lat, city.at.lng));
+    const cityPoints = this.cities.map((city) => this.toViewport(city.drawn.lat, city.drawn.lng));
+    const frames = this.placements.map(({ frame }): Box => {
+      const corner = unproject(frame.x, frame.y, 0);
+      const { x, y } = this.toViewport(corner.lat, corner.lng);
+      const scale = worldSize(this.zoom) / worldSize(0);
+
+      return { left: x, top: y, right: x + frame.width * scale, bottom: y + frame.height * scale };
+    });
+
+    // The name of a territory, cut to its frame, before every other label.
+    frames.forEach((frame, index) => {
+      const title = this.titles[index];
+      const width = frame.right - frame.left - 14;
+
+      title.hidden = width < 24;
+
+      if (!title.hidden) {
+        title.style.maxWidth = `${width}px`;
+        title.style.transform = `translate3d(${frame.left + 7}px, ${frame.top + 3}px, 0)`;
+        placed.push({ left: frame.left, top: frame.top, right: frame.right, bottom: frame.top + TITLE });
+      }
+    });
 
     this.cities.forEach((city, index) => {
       const point = cityPoints[index];
@@ -1183,7 +1613,12 @@ export class NativeMap {
       const top = point.y - LABEL_HEIGHT / 2;
       const right = { left: point.x + gap, top, right: point.x + gap + city.labelWidth, bottom: top + LABEL_HEIGHT };
       const left = { left: point.x - gap - city.labelWidth, top, right: point.x - gap, bottom: top + LABEL_HEIGHT };
-      const box = !this.options.labels ? null : fits(right) ? right : fits(left) ? left : null;
+      // A territory's name stays in its frame, the mainland's out of every one.
+      const frame = frames[placementAt(this.placements, city.at)];
+      const allowed = (box: Box): boolean => fits(box) && (frame
+        ? box.left >= frame.left && box.right <= frame.right && box.bottom <= frame.bottom
+        : !frames.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top));
+      const box = !this.options.labels ? null : allowed(right) ? right : allowed(left) ? left : null;
 
       city.label.hidden = box === null;
 
@@ -1195,8 +1630,8 @@ export class NativeMap {
   }
 
   private drawMarkers(): void {
-    for (const { data, el } of this.markers) {
-      const point = this.toViewport(Number(data.lat), Number(data.lng));
+    for (const { drawn, el } of this.markers) {
+      const point = this.toViewport(drawn.lat, drawn.lng);
       el.style.translate = `${point.x}px ${point.y}px`;
     }
   }
@@ -1221,7 +1656,7 @@ export class NativeMap {
       return;
     }
 
-    this.popupAt = { lat: Number(marker.lat), lng: Number(marker.lng) };
+    this.popupAt = placePoint(this.placements, { lat: Number(marker.lat), lng: Number(marker.lng) });
     this.popup.textContent = text;
     this.popup.hidden = false;
     this.placePopup();
@@ -1370,7 +1805,7 @@ export class NativeMap {
     const bounds = featureBounds([shape.feature]);
 
     if (bounds) {
-      this.fit(bounds, 24, this.options.maxZoom);
+      this.fit(bounds, 24, this.maxZoom());
     }
 
     this.emit('drill', { key, name: shape.name });
@@ -1717,7 +2152,7 @@ export class NativeMap {
     this.closePopup();
 
     const shape = element ? this.shapeByElement.get(element) : undefined;
-    const position = this.toLatLng(at);
+    const position = unplacePoint(this.placements, this.toLatLng(at));
 
     if (shape) {
       this.emit('feature-click', {

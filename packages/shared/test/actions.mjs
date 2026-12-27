@@ -26,22 +26,16 @@ export const actionStates = (cases) => JSON.parse(readFileSync(new URL('../../..
 
 /**
  * Where the packages part from Blade on purpose.
- * - 'slide': the view's script slides the letters a label keeps (FLIP) from $nextTick, which
- *   Alpine holds while an x-transition starts: two frames late, once the width springs, so a
- *   kept end is drawn where it lands for those frames, then jumps back and slides. The
- *   packages slide from the frame the label changes: the same slides, before the width springs.
- * - 'swap': once an action is swapped in, the split button's main half runs it (its own
- *   method, as the menu ran it); the view's runs its first method still, under the label of
- *   the other. All else as Blade draws it.
+ * 'slide': the view's script slides the letters a label keeps (FLIP) from $nextTick, which
+ * Alpine holds while an x-transition starts: two frames late, once the width springs, so a
+ * kept end is drawn where it lands for those frames, then jumps back and slides. The
+ * packages slide from the frame the label changes: the same slides, before the width springs.
  */
 export const ACTION_PARTS = {
     'action: a kept end slides along': 'slide',
     'action: no end kept of one letter': 'slide',
-    'split: swapped, then main pressed': 'swap',
 };
 
-/** What the components call where they part from the view: the action swapped in, again. */
-const SWAP_CALLS = { 'split: swapped, then main pressed': ['squash', 'squash'] };
 const slide = (entry) => entry.on.startsWith('span.nk-action-glyph');
 
 /** Where the focus is, named as the fixture names it. */
@@ -66,12 +60,7 @@ export function checkActionState(state, states, mine, host, { record, calls, eve
     } else {
         assert.deepEqual(motionParts(record), motionParts(state.motion), 'what was animated, and how it stands');
     }
-    if (ACTION_PARTS[state.name] === 'swap') {
-        assert.deepEqual(state.calls, ['squash', 'merge'], 'Blade runs its first method after a swap');
-        assert.deepEqual(calls, SWAP_CALLS[state.name], 'what was called: the action swapped in');
-    } else {
-        assert.deepEqual(calls, state.calls, 'what was called');
-    }
+    assert.deepEqual(calls, state.calls, 'what was called');
     assert.deepEqual(events, state.events, 'the events sent');
     // Without the white space: Blade's text keeps the template's indentation between elements.
     const bare = (name) => (name === null || name === undefined ? null : name.replace(/\s+/g, ''));

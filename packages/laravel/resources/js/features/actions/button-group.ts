@@ -1,4 +1,5 @@
 import { onAlpineInit } from '../../runtime/alpine';
+import { TRAP_DELAY, afterShown, inModal } from '../../shared/dialogs';
 import { prefersReducedMotion } from '../../shared/motion-tokens';
 
 /**
@@ -500,6 +501,8 @@ if (typeof window !== 'undefined') {
             pressed: null as string | null,
             focused: null as string | null,
             open: false,
+            /** In a modal, the menu holds the focus: see shared/dialogs.ts. */
+            held: false,
             compact: false,
             announcement: '',
             confirmId: null as string | null,
@@ -791,12 +794,19 @@ if (typeof window !== 'undefined') {
             openMenu(focus: 'first' | 'last' | false = false): void {
                 if (this.disabled) return;
                 this.open = true;
-                if (focus) this.$nextTick(() => this.focusEdge(focus));
+
+                if (inModal(this.$refs.trigger as HTMLElement | undefined)) {
+                    afterShown(() => {
+                        this.held = this.open;
+                        if (this.held && focus === 'last') setTimeout(() => this.open && this.focusEdge('last'), TRAP_DELAY);
+                    });
+                } else if (focus) this.$nextTick(() => this.focusEdge(focus));
             },
 
             closeMenu(restore = false): void {
                 if (!this.open) return;
                 this.open = false;
+                this.held = false;
                 if (restore) (this.$refs.trigger as HTMLElement | undefined)?.focus();
             },
 

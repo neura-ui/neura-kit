@@ -1,4 +1,4 @@
-@aware([
+@props([
     'ariaLabel' => null,
     'noEntrance' => false,
     'gravity' => null,
@@ -29,7 +29,7 @@
   Pass embedded to position:absolute inside a relative parent (docs previews).
 --}}
 <div
-    @class(['nk-pullcord', 'nk-pullcord--embedded' => $embedded])
+    {{ $attributes->class(['nk-pullcord', 'nk-pullcord--embedded' => $embedded]) }}
     data-nk-pullcord
     data-slot="pullcord"
     x-data="neuraPullCord(@js($config))"
@@ -47,7 +47,7 @@
             class="nk-pullcord-svg"
         >
             <defs>
-                <linearGradient id="nk-pc-knob-{{ $id = uniqid('pc') }}" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="nk-pc-knob-{{ $id = neura_id('pc') }}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#ffffff" />
                     <stop offset="100%" stop-color="#e7e7ec" />
                 </linearGradient>

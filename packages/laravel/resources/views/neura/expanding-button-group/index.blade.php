@@ -13,7 +13,7 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $items = array_values(is_array($items) ? $items : []);
+    $items = array_values(is_array($items = neura_plain($items)) ? $items : []);
     $sizes = ['xs', 'sm', 'md', 'lg', 'xl'];
     $variantStyles = ['solid', 'dark', 'outline', 'soft', 'ghost'];
     $size = $size ?? neura_config('expanding-button-group', 'size') ?? 'md';

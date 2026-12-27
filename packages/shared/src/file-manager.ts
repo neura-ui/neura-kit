@@ -1,7 +1,9 @@
 import { componentDefault, cssColor, fileManager as pack, fileManagerSize, roundedClass, shadowClass, type NeuraKitStyleConfig } from '@neura-kit/tokens';
 import { byGroup, groupsPresent } from '../../laravel/resources/js/features/forms/file-manager/filters';
+import { dropPosition } from '../../laravel/resources/js/features/forms/file-manager/drag';
 import { boxFrom, hits, type Box } from '../../laravel/resources/js/features/forms/file-manager/lasso';
 import { decorate as decorateNode, formatSize, ICONS, type FileManagerEntry, type FileManagerNode } from '../../laravel/resources/js/features/forms/file-manager/model';
+import { glide, watchDrag, type DragWatch } from '../../laravel/resources/js/features/forms/file-manager/motion';
 import { nameError, stemRange, type NameError } from '../../laravel/resources/js/features/forms/file-manager/names';
 import { allFolderIds, folderRows, type TreeRow } from '../../laravel/resources/js/features/forms/file-manager/tree';
 import { applyUploadEvent, queueFiles, uploadSummary, type Upload } from '../../laravel/resources/js/features/forms/file-manager/uploads';
@@ -11,11 +13,11 @@ import type { Stage } from './presence';
 import { cx, phpInt, phpOn } from './utils';
 
 /**
- * <neura::file-manager> (packages/laravel/resources/views/neura/file-manager, thirteen views): what they work out
+ * <neura::file-manager> (packages/laravel/resources/views/neura/file-manager, sixteen views): what they work out
  * in PHP, their classes, and the script (packages/laravel/resources/js/features/forms/file-manager.ts) run
  * outside Alpine (files-host.ts), its members and their order kept, so the two read side by
  * side (tests/js/parity/file-engines.test.ts holds them to each other). What an entry is, its
- * filters, the tree, names, the lasso and the uploads' list come from the script's own modules.
+ * filters, the tree, names, the lasso, the drag and the uploads' list come from the script's own modules.
  *
  * As in Blade, the component changes its own tree (a rename, a move, a star) and tells the app,
  * which waits for nothing: what it told reaches a prop where Blade sends `file-manager:*`. A
@@ -24,25 +26,6 @@ import { cx, phpInt, phpOn } from './utils';
  * `upload` sends the files where a Blade page listens to `file-manager:upload` and answers with
  * window events: one call per file, two at once, its signal aborted when the file is cancelled
  * or the component goes, called again by Retry. The window events stay heard, by id.
- *
- * Departures from Blade, each a fault of its own:
- * - the preview's × gives the focus back to the list, as Escape does (in Blade the button is
- *   gone when the script looks for the list from it, and Alpine logs an error);
- * - a new folder asked for with the + button has its name in focus, ready to type (in Blade the
- *   field is looked for inside the button);
- * - the box that ticks everything shows its half state (Blade writes an attribute, `indeterminate`
- *   is a property);
- * - "3 items selected" is said with its count (the line in packages/laravel/resources/lang has no {count});
- * - selecting by touch, Move shows its list of folders, at the foot of the files (in Blade it
- *   opens inside the selection's bar, which is hidden then);
- * - a menu opened while the last one is still there, or folding away, is placed by its real size
- *   (Blade measures it folded, does not turn it over, and it is cut at the foot of the files);
- * - files dropped on a row, a card or a folder of the tree are uploaded (in Blade the entry takes
- *   the drop for a move, nothing is uploaded and the drop overlay stays);
- * - with `uploadable` off, files dropped are not taken (Blade offers "Drop to upload" and hands
- *   them to the app all the same);
- * - starred files have their star in the grid too (the view's cards can draw it, and are not
- *   told `starrable`).
  */
 
 export type { FileManagerEntry, FileManagerNode, TreeRow, Upload };
@@ -50,6 +33,24 @@ export type FileManagerSort = 'name' | 'size' | 'modified' | 'kind' | 'manual';
 export type FileManagerDropPosition = 'before' | 'after' | 'inside';
 
 const INTERNAL_DRAG_MIME = 'application/x-nk-file-manager';
+
+/** How long something dragged rests on a closed folder before it opens, in ms. */
+const SPRING_MS = 800;
+
+/**
+ * Nothing dragged. `from`: the folder it left. `crumb`: the folder of the path under it (null: the top);
+ * `up`: by the "up" button. */
+const NO_DRAG = {
+    active: false,
+    ids: [] as string[],
+    from: [] as string[],
+    target: null as string | null,
+    position: null as FileManagerDropPosition | null,
+    crumb: undefined as string | null | undefined,
+    up: false,
+    here: false,
+    spring: undefined as string | null | undefined,
+};
 
 /** How long a finger rests on a file before selecting by touch starts, in ms. */
 const LONG_PRESS_MS = 500;
@@ -127,10 +128,8 @@ export interface FileManagerProps {
 
 const HOVER_ACTION =
     'inline-flex size-7 items-center justify-center rounded-lg bg-surface/95 text-fg shadow-sm ring-1 ring-edge transition-opacity opacity-0 group-hover/entry:opacity-100 focus-visible:opacity-100 group-data-[selected]/entry:opacity-100';
-/** The reorder cues of a card, on its left and right edges (a row's are on its top and bottom). */
-const CARD_DROP = 'data-[drop=before]:shadow-[inset_2px_0_0_0_var(--nk-fm-accent)] data-[drop=after]:shadow-[inset_-2px_0_0_0_var(--nk-fm-accent)]';
 const PREVIEW_CONTROL = 'inline-flex size-9 items-center justify-center rounded-lg text-neutral-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70';
-const BAR_BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-ui font-medium transition-colors hover:bg-white/10';
+const BAR_BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-ui font-medium transition-colors hover:bg-surface/10';
 
 /** The view's @props and @php: its classes, words and switches. */
 export function fileManagerSettings(props: FileManagerProps, config: NeuraKitStyleConfig = {}, t: (key: string) => string = (key) => key, locale?: string) {
@@ -144,10 +143,9 @@ export function fileManagerSettings(props: FileManagerProps, config: NeuraKitSty
     const sortable = on(props.sortable);
     const starrable = props.starrable ?? false;
     const height = props.height || null;
-    const drop = sortable && `${colors.drop.inside} ${colors.drop.dragging} cursor-grab active:cursor-grabbing`;
     const shortcuts = (props.shortcuts ?? []).map((shortcut) => ({ id: String(shortcut.id), label: String(shortcut.label ?? shortcut.id) }));
     const menuItem = `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 ${sizes.meta}`;
-    const column = 'shrink-0 items-center gap-1 text-start transition-colors hover:text-fg';
+    const sorted = 'transition-colors hover:text-fg aria-[sort=ascending]:text-fg aria-[sort=descending]:text-fg';
     const meta = `shrink-0 truncate ${sizes.meta} text-fg-muted`;
 
     return {
@@ -196,14 +194,15 @@ export function fileManagerSettings(props: FileManagerProps, config: NeuraKitSty
         upload: `inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--nk-fm-accent)] px-2.5 ${sizes.meta} font-medium text-white transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nk-fm-accent)]`,
         chip: `nk-fm-chip ${sizes.chip}`,
         body: cx('@container/list relative min-w-0 flex-1 overflow-y-auto outline-none', !height && sizes.body),
-        loadingRow: `flex items-center border-b border-edge ${sizes.row}`,
-        loadingIcon: `${sizes.icon} shrink-0 rounded bg-hover`,
-        head: `sticky top-0 z-10 flex items-center border-b ${sizes.row} ${colors.head} ${sizes.meta} font-medium text-fg-muted`,
+        loadingRow: `nk-fm-row flex items-center ${sizes.row}`,
+        loadingMark: `${sizes.mark} shrink-0 rounded-lg bg-hover`,
+        head: `nk-fm-head sticky top-0 z-10 border-b ${colors.head}`,
+        headRow: `flex items-center ${sizes.headHeight} ${sizes.head} ${sizes.meta} text-fg-muted`,
         columns: {
-            name: 'flex min-w-0 flex-1 items-center gap-1 text-start transition-colors hover:text-fg',
-            kind: `hidden w-28 ${column} @[36rem]/list:flex`,
-            size: `hidden w-24 ${column} @[30rem]/list:flex`,
-            modified: `hidden w-36 ${column} @[44rem]/list:flex`,
+            name: `flex min-w-0 flex-1 items-center gap-1 text-start ${sorted}`,
+            kind: `hidden w-28 shrink-0 items-center gap-1 text-start ${sorted} @[36rem]/list:flex`,
+            size: `hidden w-20 shrink-0 items-center justify-end gap-1 text-end ${sorted} @[30rem]/list:flex`,
+            modified: `hidden w-36 shrink-0 items-center ps-4 gap-1 text-start ${sorted} @[44rem]/list:flex`,
         },
         /** The row's last cell, and the head's above it. */
         actionsWidth: `${starrable ? 'w-24' : 'w-16'} shrink-0`,
@@ -211,30 +210,26 @@ export function fileManagerSettings(props: FileManagerProps, config: NeuraKitSty
         emptyTitle: `${sizes.label} font-medium text-fg`,
         emptyText: `${sizes.meta} text-fg-muted`,
         status: `flex shrink-0 items-center justify-between gap-3 border-t px-2.5 py-1.5 ${sizes.meta} ${colors.status}`,
-        dropTitle: `${sizes.label} font-semibold text-primary-700 dark:text-primary-200`,
-        dropText: `${sizes.meta} text-primary-600/80 dark:text-primary-300/80`,
         menuItem: `${menuItem} text-fg-secondary transition-colors hover:bg-hover hover:text-fg`,
         menuDanger: `${menuItem} text-danger-600 transition-colors hover:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-950/40`,
         menuKey: `ms-auto ${sizes.meta} opacity-60`,
         // row.blade.php
         row: {
             root: cx(
-                'group/entry flex w-full cursor-default items-center border-b border-edge outline-none transition-colors last:border-0',
+                'nk-fm-row group/entry flex w-full cursor-default items-center outline-none',
                 sizes.row,
                 colors.entry.base,
                 colors.entry.selected,
                 colors.entry.focused,
-                sortable && `${colors.drop.before} ${colors.drop.after}`,
-                drop,
+                sortable && `${colors.drop.inside} ${colors.drop.dragging} cursor-grab active:cursor-grabbing`,
             ),
-            badge: `nk-fm-badge ${sizes.badge}`,
-            badgeIcon: sizes.badgeIcon,
+            mark: `nk-fm-mark ${sizes.mark}`,
             name: `min-w-0 truncate text-start ${sizes.label} ${colors.name}`,
             place: `mt-0.5 flex min-w-0 items-center gap-1 truncate text-start ${sizes.meta} text-fg-muted transition-colors hover:text-fg`,
             kind: `hidden w-28 ${meta} @[36rem]/list:block`,
-            size: `hidden w-24 shrink-0 tabular-nums ${sizes.meta} text-fg-muted @[30rem]/list:block`,
-            modified: `hidden w-36 ${meta} @[44rem]/list:block`,
-            actions: `flex ${starrable ? 'w-24' : 'w-16'} shrink-0 items-center justify-end gap-0.5`,
+            size: `hidden w-20 shrink-0 truncate text-end tabular-nums ${sizes.meta} text-fg-muted @[30rem]/list:block`,
+            modified: `hidden w-36 shrink-0 truncate ps-4 ${sizes.meta} text-fg-muted @[44rem]/list:block`,
+            actions: `nk-fm-row-actions flex ${starrable ? 'w-24' : 'w-16'} shrink-0 items-center justify-end gap-0.5`,
             action: cx(
                 'inline-flex shrink-0 items-center justify-center rounded-md transition-colors',
                 'opacity-0 group-hover/entry:opacity-100 focus-visible:opacity-100 group-data-[selected]/entry:opacity-100',
@@ -242,44 +237,23 @@ export function fileManagerSettings(props: FileManagerProps, config: NeuraKitSty
                 colors.action,
             ),
         },
-        // tile.blade.php
-        tile: {
-            root: cx(
-                'group/entry relative flex cursor-default flex-col overflow-hidden rounded-xl border text-start outline-none transition-[border-color,box-shadow,background-color]',
-                colors.tile.base,
-                colors.tile.selected,
-                colors.tile.focused,
-                sortable && CARD_DROP,
-                drop,
-            ),
+        // folder-card.blade.php, tile.blade.php
+        card: {
             name: `block w-full truncate ${sizes.label} font-medium ${colors.name}`,
             meta: `block truncate ${sizes.meta} text-fg-muted`,
-        },
-        // folder-card.blade.php
-        card: {
-            root: cx(
-                'group/entry relative flex h-14 cursor-default items-center gap-3 rounded-xl border px-3 text-start outline-none transition-[border-color,box-shadow,background-color]',
-                colors.tile.base,
-                colors.tile.selected,
-                colors.tile.focused,
-                sortable && CARD_DROP,
-                drop,
-            ),
-            name: `truncate ${sizes.label} font-medium ${colors.name}`,
-            meta: `truncate ${sizes.meta} text-fg-muted`,
         },
         // details.blade.php
         panel: {
             root: `hidden shrink-0 flex-col border-s border-edge bg-surface-raised/40 lg:flex ${sizes.panel}`,
-            title: `${sizes.meta} font-semibold uppercase tracking-wide text-fg-muted`,
+            head: `flex shrink-0 box-content items-center justify-between border-b border-edge ps-4 pe-2 ${sizes.headHeight}`,
+            title: `${sizes.meta} font-medium text-fg`,
             none: `${sizes.meta} py-8 text-center text-fg-muted`,
-            name: `w-full break-words ${sizes.label} font-medium text-fg`,
-            kind: `${sizes.meta} uppercase tracking-wide text-fg-muted`,
-            term: `${sizes.meta} text-fg-muted`,
-            pathTerm: `${sizes.meta} shrink-0 text-fg-muted`,
-            value: `${sizes.meta} font-medium text-fg`,
-            pathValue: `${sizes.meta} truncate font-medium text-fg`,
-            action: `inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-2 py-1.5 ${sizes.meta} font-medium text-fg-secondary transition-colors hover:bg-hover hover:text-fg`,
+            name: `break-words ${sizes.label} font-semibold text-fg`,
+            kind: `${sizes.meta} text-fg-muted`,
+            term: `${sizes.meta} shrink-0 text-fg-muted`,
+            value: `${sizes.meta} min-w-0 text-end text-fg`,
+            path: `${sizes.meta} min-w-0 break-words text-end text-fg`,
+            action: `inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-edge bg-surface px-2 py-2 ${sizes.meta} font-medium text-fg-secondary transition-colors hover:bg-hover hover:text-fg`,
         },
         sidebarClass: `nk-fm-sidebar flex shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-edge bg-surface-raised/50 p-2 ${sizes.sidebar}`,
         /** What the engine starts from, and follows when a prop changes. */
@@ -322,7 +296,7 @@ const WORDS = [
     'sortBy', 'name', 'size', 'modified', 'type', 'manualOrder', 'view', 'listView', 'gridView', 'thumbnailSize', 'details', 'newFolder', 'upload', 'filterByType', 'fmGroupAll',
     'files', 'selectAll', 'folders', 'filesTitle', 'noResultsFound', 'emptyFolder', 'tryDifferentSearch', 'dropFilesHere', 'loading', 'filtered', 'dropToUpload',
     'open', 'preview', 'keySpace', 'addToFavorites', 'removeFromFavorites', 'copy', 'cut', 'rename', 'paste', 'add', 'moveTo', 'selectionActions', 'foldersTree', 'home',
-    'dropHere', 'collapse', 'expand', 'uploads', 'close', 'waiting', 'cancelled', 'uploaded', 'failed', 'cancelUpload', 'retry', 'closePreview', 'previous', 'next', 'zoomOut',
+    'collapse', 'expand', 'uploads', 'close', 'waiting', 'cancelled', 'uploaded', 'failed', 'cancelUpload', 'retry', 'closePreview', 'previous', 'next', 'zoomOut',
     'zoomIn', 'fit', 'noPreview', 'renameHint', 'moreActions', 'revealInFolder', 'selectItemForDetails',
 ] as const;
 
@@ -334,6 +308,61 @@ export const FILE_MANAGER_LOADING = [70, 45, 60, 38, 55, 48];
 
 /** The kinds' icons, drawn once as symbols the entries point at. */
 export const FILE_MANAGER_SYMBOLS = ([...new Set(Object.values(ICONS))] as OutlineIconName[]).map((name) => ({ name, paths: ([] as string[]).concat(OUTLINE_PATHS[name]) }));
+
+/** A shape of a drawing: its tag and its attributes, `class` among them. */
+export type Shape = [tag: 'rect' | 'path' | 'circle', attributes: Record<string, string | number>];
+
+const line = (x: number, y: number, width: number, ink = 'nk-fm-ink'): Shape => ['rect', { x, y, width, height: 3, rx: 1.5, class: ink }];
+const PARAGRAPH = [line(12, 24, 26, 'nk-fm-hue'), line(12, 34, 48), line(12, 42, 44), line(12, 50, 48), line(12, 58, 30)];
+const SHEETS: Record<string, Shape[]> = {
+    // For the list, too small for lines: the type goes on it.
+    blank: [],
+    pdf: PARAGRAPH,
+    doc: PARAGRAPH,
+    text: [line(12, 24, 48), line(12, 32, 40), line(12, 40, 46), line(12, 48, 48), line(12, 56, 24)],
+    file: [line(12, 24, 48), line(12, 32, 40), line(12, 40, 46)],
+    sheet: [
+        ['rect', { x: 12, y: 24, width: 48, height: 8, rx: 2, class: 'nk-fm-hue' }],
+        ...[36, 45, 54].flatMap((y) => [12, 29, 46].map((x): Shape => ['rect', { x, y, width: 14, height: 6, rx: 1.5, class: 'nk-fm-ink' }])),
+    ],
+    code: [
+        line(12, 24, 14, 'nk-fm-hue'), line(29, 24, 20), line(18, 32, 10), line(31, 32, 22, 'nk-fm-hue'), line(18, 40, 26),
+        line(24, 48, 12, 'nk-fm-hue'), line(39, 48, 16), line(12, 56, 10),
+    ],
+    audio: [8, 16, 26, 14, 32, 20, 10, 24, 12, 6].map((height, i): Shape => ['rect', { x: 12 + i * 5, y: 44 - height / 2, width: 3, height, rx: 1.5, class: 'nk-fm-hue' }]),
+    video: [
+        ['rect', { x: 12, y: 26, width: 48, height: 32, rx: 5, class: 'nk-fm-wash' }],
+        ['path', { d: 'M32 34.5v15l12-7.5Z', class: 'nk-fm-hue' }],
+    ],
+    image: [
+        ['rect', { x: 12, y: 24, width: 48, height: 36, rx: 5, class: 'nk-fm-wash' }],
+        ['circle', { cx: 23, cy: 34, r: 4, class: 'nk-fm-hue' }],
+        ['path', { d: 'M14 58l14-14 8 8 7-7 15 13Z', class: 'nk-fm-hue' }],
+    ],
+    archive: [
+        ...[0, 1, 2, 3, 4, 5, 6].map((i): Shape => ['rect', { x: i % 2 ? 36 : 31, y: 8 + i * 6, width: 5, height: 4, rx: 1, class: 'nk-fm-hue' }]),
+        ['rect', { x: 29.5, y: 51, width: 13, height: 14, rx: 3, class: 'nk-fm-hue' }],
+        ['rect', { x: 34, y: 57, width: 4, height: 4.5, rx: 1, class: 'nk-fm-paper' }],
+    ],
+};
+
+/** The grid's drawings (sheets.blade.php), once each: a sheet of paper per kind of file, and the back of a folder. */
+export const FILE_MANAGER_DRAWINGS: Array<{ name: string; viewBox: string; shapes: Shape[] }> = [
+    ...Object.entries(SHEETS).map(([kind, shapes]) => ({
+        name: `sheet-${kind}`,
+        viewBox: '0 0 72 88',
+        shapes: [
+            ['path', { d: 'M8 .5h41.5l22 22V80a7.5 7.5 0 0 1-7.5 7.5H8A7.5 7.5 0 0 1 .5 80V8A7.5 7.5 0 0 1 8 .5Z', class: 'nk-fm-paper nk-fm-rule' }] as Shape,
+            ...shapes,
+            ['path', { d: 'M49.5.5l22 22H56a6.5 6.5 0 0 1-6.5-6.5Z', class: 'nk-fm-fold nk-fm-rule' }] as Shape,
+        ],
+    })),
+    {
+        name: 'folder-back',
+        viewBox: '0 0 112 84',
+        shapes: [['path', { d: 'M0 9a9 9 0 0 1 9-9h25.5a9 9 0 0 1 6.4 2.6l5.200 5.200a9 9 0 0 0 6.4 2.6H103a9 9 0 0 1 9 9V75a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z' }]],
+    },
+];
 
 // The classes no prop changes, as the views write them.
 export const FILE_MANAGER = {
@@ -375,14 +404,17 @@ export const FILE_MANAGER = {
     wideOnly: 'hidden @[54rem]/fm:inline',
     filters: 'flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-edge px-3 py-2',
     main: 'relative flex min-h-0 flex-1',
+    /** The files, and the selection's bar over them. */
+    files: '@container/files relative flex min-w-0 flex-1',
     bodySelected: 'pb-16',
+    loadingCheck: 'nk-fm-check w-6 shrink-0',
     loadingName: 'h-3 flex-1 rounded bg-hover',
     loadingSize: 'hidden h-3 w-16 shrink-0 rounded bg-hover @[30rem]/list:block',
     loadingDate: 'hidden h-3 w-28 shrink-0 rounded bg-hover @[44rem]/list:block',
-    checkCell: 'flex w-6 shrink-0 items-center',
+    checkCell: 'nk-fm-check flex w-6 shrink-0 items-center',
     checkAll: 'size-3.5 rounded border-edge accent-[var(--nk-fm-accent)]',
     check: 'size-3.5 rounded border-edge accent-[var(--nk-fm-accent)] transition-opacity',
-    checkOnCard: 'absolute start-2 top-2 z-10 size-4 rounded border-edge accent-[var(--nk-fm-accent)] transition-opacity',
+    checkOnCard: 'absolute start-1.5 top-1.5 z-10 size-4 rounded border-edge accent-[var(--nk-fm-accent)] transition-opacity',
     checkOff: 'opacity-0 group-hover/entry:opacity-100 focus:opacity-100',
     small: 'size-3',
     grids: 'flex flex-col gap-4 p-3',
@@ -390,30 +422,27 @@ export const FILE_MANAGER = {
     emptyMark: 'flex size-12 items-center justify-center rounded-2xl bg-hover text-fg-muted ring-1 ring-edge',
     glyph6: 'size-6',
     filtered: 'hidden sm:inline',
-    drop: 'pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-primary-50/85 text-center backdrop-blur-[2px] dark:bg-primary-950/80',
-    dropMark: 'flex size-12 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 ring-1 ring-primary-300 dark:bg-primary-900/70 dark:text-primary-300 dark:ring-primary-700',
+    dropIcon: 'size-4 shrink-0',
+    dropWord: 'shrink-0',
+    dropPlace: 'min-w-0 truncate opacity-70',
     menu: 'nk-menu-motion absolute z-50 w-52 overflow-hidden rounded-xl border border-edge bg-surface p-1 shadow-lg',
     menuReady: 'nk-menu-to',
     menuWaiting: 'nk-menu-from invisible',
-    // row, tile, folder-card, name-field
-    rowName: 'flex min-w-0 flex-1 items-center gap-2.5',
+    // row, mark, card, thumb, name-field
+    rowName: 'flex min-w-0 flex-1 items-center',
     rowText: 'flex min-w-0 flex-1 flex-col justify-center',
+    rowUnder: 'truncate text-mini text-fg-muted @[30rem]/list:hidden',
     placeIcon: 'size-3 shrink-0',
     starred: '!opacity-100 text-amber-500',
     hoverAction: HOVER_ACTION,
-    tilePicture: 'relative block aspect-[4/3] w-full overflow-hidden',
-    tileImage: 'size-full object-cover',
-    tileBlank: 'nk-fm-tile flex size-full items-center justify-center',
-    tileIcon: 'size-10',
-    tilePlay: 'absolute inset-0 flex items-center justify-center',
-    tilePlayDisc: 'flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow',
-    tilePlayIcon: 'ms-0.5 size-4',
-    tileDuration: 'absolute bottom-2 end-2 rounded-md bg-black/70 px-1.5 py-0.5 text-mini font-medium tabular-nums text-white',
-    tileBadge: 'nk-fm-tile-label absolute bottom-2 start-2 rounded-md px-1.5 py-0.5 text-micro font-semibold tracking-wide',
-    tileActions: 'absolute end-2 top-2 flex gap-1',
-    tileText: 'flex w-full min-w-0 flex-col gap-0.5 px-2.5 py-2',
-    cardBadge: 'nk-fm-badge size-8',
-    cardText: 'flex min-w-0 flex-1 flex-col',
+    cardActions: 'absolute end-1.5 top-1.5 z-10 flex gap-1',
+    play: 'absolute inset-0 flex items-center justify-center',
+    playDisc: 'flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow',
+    playIcon: 'ms-0.5 size-4',
+    duration: 'absolute bottom-1.5 end-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-mini font-medium tabular-nums text-white',
+    // carried
+    carriedMark: 'nk-fm-mark size-8',
+    carriedName: 'min-w-0 truncate',
     field: 'flex min-w-0 flex-1 flex-col gap-0.5',
     fieldInput: 'h-7 w-full min-w-0 rounded-md border-2 border-[var(--nk-fm-accent)] bg-surface px-1.5 text-sm text-fg outline-none',
     fieldError: 'truncate text-mini text-danger-600 dark:text-danger-400',
@@ -421,34 +450,32 @@ export const FILE_MANAGER = {
     barCount: 'me-1 whitespace-nowrap ps-2 text-ui font-medium',
     barSize: 'font-normal opacity-70',
     barButton: BAR_BUTTON,
-    barDanger: `${BAR_BUTTON} text-red-300 hover:text-red-200`,
-    barText: 'hidden @[36rem]/fm:inline',
-    barLine: 'mx-0.5 h-5 w-px bg-white/20',
-    barClose: 'inline-flex size-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white',
-    picker: 'absolute bottom-full start-0 z-40 mb-2 flex max-h-72 w-60 flex-col overflow-hidden rounded-xl border border-edge bg-surface text-fg shadow-xl',
+    barDanger: `${BAR_BUTTON} text-red-300 hover:text-red-200 dark:text-red-600 dark:hover:text-red-700`,
+    barText: 'hidden @[36rem]/files:inline',
+    barLine: 'mx-0.5 h-5 w-px bg-surface/20',
+    barClose: 'inline-flex size-8 items-center justify-center rounded-lg text-surface/70 transition-colors hover:bg-surface/10 hover:text-surface',
+    picker: 'absolute bottom-full inset-x-0 z-40 mx-auto mb-2 flex max-h-72 w-60 flex-col overflow-hidden rounded-xl border border-edge bg-surface text-fg shadow-xl',
     pickerTitle: 'border-b border-edge px-3 py-2 text-mini font-semibold uppercase tracking-wide text-fg-muted',
     pickerList: 'flex flex-col gap-px overflow-y-auto p-1',
     pickerHome: 'nk-fm-tree-row w-full',
     pickerRow: 'nk-fm-tree-row w-full disabled:opacity-40',
-    treeBadge: 'nk-fm-badge size-6 rounded-md',
+    pickerIcon: 'mx-0.5 size-4 shrink-0',
+    treeMark: 'nk-fm-mark size-5',
     truncate: 'truncate',
     // sidebar
     sideIcon: 'size-4 shrink-0',
-    sideTitle: 'mx-2 mb-1 mt-4 text-mini font-semibold uppercase tracking-wide text-fg-muted',
+    sideTitle: 'mx-2.5 mb-1 mt-5 text-mini font-semibold uppercase tracking-wide text-fg-muted',
     tree: 'flex flex-col gap-px',
     treeToggle: 'inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted hover:text-fg',
     treeArrow: 'inline-flex transition-transform',
     treeName: 'flex min-w-0 flex-1 items-center gap-2 text-start',
-    treeDrop: 'ms-auto shrink-0 text-mini text-[var(--nk-fm-accent-ink)]',
     // details
-    panelHead: 'flex items-center justify-between gap-2 border-b border-edge px-3 py-2',
     panelClose: 'inline-flex size-6 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-active hover:text-fg',
     panelBody: 'min-h-0 flex-1 overflow-y-auto p-3',
-    panelCard: 'flex flex-col items-center gap-2 rounded-xl border border-edge bg-surface p-4 text-center',
-    panelImage: 'size-20 rounded-lg object-cover ring-1 ring-edge',
-    panelBadge: 'nk-fm-badge size-16 rounded-2xl',
-    panelIcon: 'size-8',
-    panelLine: 'flex items-baseline justify-between gap-3',
+    panelEntry: 'flex flex-col gap-4',
+    panelNames: 'flex flex-col gap-0.5 px-1',
+    panelLines: 'divide-y divide-edge border-y border-edge px-1',
+    panelLine: 'flex items-baseline justify-between gap-4 py-2',
     // fab
     fabMenu: 'absolute bottom-full end-0 mb-2 flex w-48 flex-col rounded-xl border border-edge bg-surface p-1 shadow-lg',
     fabItem: 'flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm hover:bg-hover',
@@ -473,10 +500,13 @@ export const FILE_MANAGER = {
     look: 'nk-fm-preview absolute inset-0 z-50 flex flex-col overflow-hidden rounded-[inherit] bg-neutral-950 text-neutral-100',
     lookInside: 'flex min-h-0 flex-1 flex-col',
     lookHead: 'flex shrink-0 items-center gap-3 border-b border-white/10 py-2.5 ps-4 pe-2',
+    lookBadge: 'nk-fm-badge size-8',
+    lookNames: 'flex min-w-0 flex-1 flex-col',
     lookName: 'truncate text-sm font-semibold',
     lookMeta: 'truncate text-xs text-neutral-400',
     lookPlace: 'hidden shrink-0 text-xs tabular-nums text-neutral-400 @[32rem]/fm:inline',
     lookDownload: 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs font-medium text-neutral-100 transition-colors hover:bg-white/10',
+    lookDownloadText: 'hidden @[36rem]/fm:inline',
     lookOpen: 'inline-flex h-9 items-center rounded-lg bg-neutral-100 px-3 text-xs font-semibold text-neutral-900 transition-colors hover:bg-white',
     control: PREVIEW_CONTROL,
     lookFile: 'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-6',
@@ -491,6 +521,7 @@ export const FILE_MANAGER = {
     lookText: 'size-full overflow-auto rounded-md bg-neutral-900 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-neutral-200',
     lookNone: 'flex flex-col items-center gap-3 text-center',
     lookNoneBadge: 'nk-fm-badge size-20 rounded-2xl',
+    lookNoneIcon: 'size-10',
     lookNoneText: 'text-sm text-neutral-300',
     lookNoneDownload: 'inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-medium hover:bg-white/15',
     zoom: 'absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-white/10 bg-neutral-950/85 p-1',
@@ -501,6 +532,8 @@ export const FILE_MANAGER = {
     stripItem: 'relative h-12 w-16 shrink-0 overflow-hidden rounded-md transition-opacity',
     stripCurrent: 'opacity-100 ring-2 ring-white',
     stripOther: 'opacity-50 hover:opacity-80',
+    stripImage: 'size-full object-cover',
+    stripBlank: 'nk-fm-tile flex size-full items-center justify-center',
 } as const;
 
 /** x-transition.opacity.duration.120ms on the drop overlay: what Alpine's helper writes at each stage. */
@@ -516,12 +549,16 @@ export function dropOverlayStyle(stage: Stage): Record<string, string | number> 
  * "Move to" by touch: the folders in the place of the selection's bar, which is hidden then (by
  * the view, and by the stylesheet when narrow), at the foot of the files as the bar is.
  */
-export const TOUCH_PICKER_STYLE = { bottom: '0.875rem', insetInlineEnd: '0', marginInline: 'auto', marginBottom: '0' } as const;
+export const TOUCH_PICKER_STYLE = { bottom: '0.875rem', marginBottom: '0' } as const;
 
 /** The lasso's box. */
 export const lassoStyle = (lasso: Box) => ({ left: `${lasso.left}px`, top: `${lasso.top}px`, width: `${lasso.right - lasso.left}px`, height: `${lasso.bottom - lasso.top}px` });
-/** How far in a folder's row is, in the side panel's tree and in "Move to". */
-export const treeIndent = (row: TreeRow, start: number) => `${row.depth * 0.875 + start}rem`;
+/** How deep a folder's row is, in the side panel's tree and in "Move to": the stylesheet draws it that far in. */
+export const treeDepth = (row: TreeRow) => ({ '--nk-fm-depth': row.depth });
+/** Where the side panel is: its first shortcut only at the top, a folder of the tree further down. */
+export const atShortcut = (state: FileManagerComponent, id: string) => state.activeShortcut === id && !(state.atHome && state.path.length > 0);
+/** Under a name where the list is too narrow for columns. */
+export const underName = (entry: FileManagerEntry) => entry.sizeLabel + (entry.modifiedLabel ? ` · ${entry.modifiedLabel}` : '');
 
 /** A menu's size, less the scale it folds and unfolds by (menu-morph.ts). */
 function menuSize(el: HTMLElement) {
@@ -549,6 +586,8 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
     // The files being sent, kept out of the drawn state, for Retry.
     const uploadFiles = new Map<string, File>();
     let onUploadEvent: ((event: Event) => void) | null = null;
+    let watch: DragWatch | null = null;
+    let spring = 0;
 
     const component = {
         // State
@@ -608,12 +647,11 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
         loading: config.loading,
         announcement: '',
         menu: { open: false, ready: false, x: 0, y: 0, id: null as string | null },
-        drag: {
-            active: false,
-            ids: [] as string[],
-            target: null as string | null,
-            position: null as FileManagerDropPosition | null,
-        },
+        drag: { ...NO_DRAG },
+        /** What the card that follows the pointer shows. */
+        carried: null as null | { entry: FileManagerEntry; count: number },
+        /** The folder under files that come from the desktop. */
+        uploadTarget: null as string | null,
 
         // Configuration
         sortable: config.sortable,
@@ -820,14 +858,15 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
             event.preventDefault();
             if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
             this.treeDrop = row.id;
+            this.aim({ target: null, position: null, crumb: undefined, here: false });
         },
 
         onTreeDrop(event: DragEvent, row: TreeRow) {
             event.preventDefault();
             const ids = this.drag.active ? [...this.drag.ids] : [];
+            this.settle(event.currentTarget as HTMLElement);
             this.treeDrop = null;
-            this.onItemDragEnd();
-            if (ids.length) this.moveInto(ids, row.id);
+            if (ids.length) this.glide(() => this.moveInto(ids, row.id));
         },
 
         /**
@@ -986,7 +1025,7 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
         },
 
         /** Files picked or dropped: listed in the panel, handed to the app with their ids. */
-        startUploads(files: File[]) {
+        startUploads(files: File[], into: string | null = null) {
             if (files.length === 0) return;
 
             const queued = queueFiles(files, () => `fm-${Math.random().toString(36).slice(2, 10)}`);
@@ -998,7 +1037,7 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
             this.announce(t('filesAdded', '{count} file(s) added', { count: String(files.length) }));
             this.emit('upload', {
                 files,
-                path: [...this.path],
+                path: into ? [...this.path, into] : [...this.path],
                 uploads: queued.map((upload) => ({ id: upload.id, name: upload.name, size: upload.size, file: uploadFiles.get(upload.id) })),
             });
         },
@@ -1287,6 +1326,8 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
         destroy() {
             if (onUploadEvent) for (const name of UPLOAD_EVENTS) window.removeEventListener(name, onUploadEvent);
             clearTimeout(this._searchTimer);
+            clearTimeout(spring);
+            watch?.end();
         },
 
         /* ---------------------------------------------------------------- */
@@ -1483,6 +1524,7 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
         },
 
         dropHint(entryId: string): FileManagerDropPosition | null {
+            if (this.uploadTarget === entryId) return 'inside';
             if (!this.drag.active || this.drag.target !== entryId) return null;
 
             return this.drag.position;
@@ -1556,8 +1598,8 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
             const bytes = this.entries.reduce((sum, entry) => sum + (entry.isFolder ? 0 : entry.size ?? 0), 0);
 
             return [
-                folders ? t('foldersCount', '{count} folders', { count: String(folders) }) : null,
-                t('filesCount', '{count} files', { count: String(files) }),
+                folders ? (folders === 1 ? t('folderCount', '{count} folder', { count: '1' }) : t('foldersCount', '{count} folders', { count: String(folders) })) : null,
+                files === 1 ? t('fileCount', '{count} file', { count: '1' }) : t('filesCount', '{count} files', { count: String(files) }),
                 bytes ? formatSize(bytes) : null,
             ].filter(Boolean).join(' · ');
         },
@@ -2009,7 +2051,8 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
                 ? [...this.selected]
                 : [entry.id];
 
-            this.drag = { active: true, ids, target: null, position: null };
+            this.drag = { ...NO_DRAG, active: true, ids, from: [...this.path] };
+            this.carried = { entry, count: ids.length };
             this.focusId = entry.id;
 
             if (event.dataTransfer) {
@@ -2017,80 +2060,209 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
                 event.dataTransfer.setData(INTERNAL_DRAG_MIME, ids.join(','));
                 event.dataTransfer.setData('text/plain', ids.join(','));
             }
+
+            const refs = (this as any).$refs;
+            watch?.end();
+            watch = watchDrag(event, refs?.carried, () => refs?.list, () => this.onItemDragEnd());
         },
 
+        /** Given up, or over without a drop: back to the folder it started from. */
         onItemDragEnd() {
-            this.drag = { active: false, ids: [], target: null, position: null };
+            if (!this.drag.active) return;
+
+            const { from } = this.drag;
+            const away = from.join('/') !== this.path.join('/');
+            this.settle();
+            if (away) {
+                this.path = [...from];
+                this.afterNavigate();
+            }
+        },
+
+        /** Lets go of what is dragged; the card that followed the pointer goes into `target`. */
+        settle(target: Element | null = null) {
+            clearTimeout(spring);
+            watch?.end(target);
+            watch = null;
+            this.treeDrop = null;
+            this.drag = { ...NO_DRAG };
+        },
+
+        /** Changes what is under the pointer, only when it does: a drag speaks many times a second. */
+        aim(place: Partial<typeof NO_DRAG>) {
+            const drag = this.drag as Record<string, unknown>;
+            if (Object.entries(place).some(([key, value]) => drag[key] !== value)) this.drag = { ...this.drag, ...place };
+            if (!this.drag.here && this.drag.crumb === undefined && this.drag.position !== 'inside') this.rest(undefined);
+        },
+
+        /** Rested on a folder long enough, it opens, and the drag goes on inside. */
+        rest(id: string | null | undefined, open?: () => void) {
+            if (this.drag.spring === id) return;
+            clearTimeout(spring);
+            this.drag = { ...this.drag, spring: id };
+            if (id === undefined || !open) return;
+
+            spring = window.setTimeout(() => {
+                if (!this.drag.active || this.drag.spring !== id) return;
+                open();
+                this.drag = { ...this.drag, target: null, position: null, crumb: undefined, spring: undefined };
+            }, SPRING_MS);
+        },
+
+        /** The folder what is dragged comes from; null at the top. */
+        get dragHome(): string | null {
+            return this.drag.from[this.drag.from.length - 1] ?? null;
+        },
+
+        /** Where it would go, in words, on the card that follows the pointer. */
+        get dropLabel(): string {
+            const { active, target, position, crumb, here } = this.drag;
+            if (!active) return '';
+
+            let name: string | undefined;
+            if (this.treeDrop) name = this.findNode(this.tree, this.treeDrop)?.name;
+            else if (target && position === 'inside') name = this.findNode(this.tree, target)?.name;
+            else if (crumb !== undefined) name = crumb === null ? this.rootLabel ?? '' : this.findNode(this.tree, crumb)?.name;
+            else if (here || (target && this.dragHome !== this.openId)) name = this.trail[this.trail.length - 1]?.name;
+
+            return name ? `${t('moveTo', 'Move to')} ${name}` : '';
+        },
+
+        /** The folder the files of the desktop go to. */
+        get uploadLabel(): string {
+            return (this.uploadTarget && this.findNode(this.tree, this.uploadTarget)?.name) || (this.trail[this.trail.length - 1]?.name ?? '');
+        },
+
+        /** The open folder's id; null at the top. */
+        get openId(): string | null {
+            return this.path[this.path.length - 1] ?? null;
         },
 
         onItemDragOver(event: DragEvent, entry: FileManagerEntry) {
-            if (!this.drag.active || this.drag.ids.includes(entry.id)) return;
+            if (!this.drag.active) {
+                // Files of the desktop go in the folder under them, or in the open one.
+                if (this.dropping) this.uploadTarget = entry.isFolder && entry.id !== NEW_ID ? entry.id : null;
+                return;
+            }
+            if (this.drag.ids.includes(entry.id) || entry.id === NEW_ID) return;
 
             event.preventDefault();
-            event.stopPropagation();
-
-            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
 
             const target = event.currentTarget as HTMLElement;
             const rect = target.getBoundingClientRect();
-            const xRatio = (event.clientX - rect.left) / Math.max(rect.width, 1);
-            const yRatio = (event.clientY - rect.top) / Math.max(rect.height, 1);
+            const across = (event.clientX - rect.left) / Math.max(rect.width, 1);
+            const folders = this.drag.ids.filter((id) => {
+                const node = this.findNode(this.tree, id);
+                return !!node && (node.type === 'folder' || Array.isArray(node.children));
+            }).length;
 
-            let position: FileManagerDropPosition;
+            const position = dropPosition({
+                view: this.view,
+                isFolder: entry.isFolder,
+                // Never nest a folder inside itself or one of its descendants.
+                nestable: !this.drag.ids.some((id) => this.isSelfOrDescendant(id, entry.id)),
+                dragged: folders === 0 ? 'files' : folders === this.drag.ids.length ? 'folders' : 'both',
+                x: getComputedStyle(target).direction === 'rtl' ? 1 - across : across,
+                y: (event.clientY - rect.top) / Math.max(rect.height, 1),
+            });
 
-            if (this.view === 'grid') {
-                // Icon view: dropping on a folder means "move inside" (Finder / Explorer).
-                // Only a thin horizontal edge reorders as a sibling.
-                if (entry.isFolder) {
-                    if (xRatio < 0.12) position = 'before';
-                    else if (xRatio > 0.88) position = 'after';
-                    else position = 'inside';
-                } else {
-                    position = xRatio < 0.5 ? 'before' : 'after';
-                }
-            } else if (entry.isFolder) {
-                if (yRatio < 0.25) position = 'before';
-                else if (yRatio > 0.75) position = 'after';
-                else position = 'inside';
-            } else {
-                position = yRatio < 0.5 ? 'before' : 'after';
+            if (event.dataTransfer) event.dataTransfer.dropEffect = position ? 'move' : 'none';
+            this.treeDrop = null;
+            if (!position) {
+                // Not beside this one; the open folder may still take what comes from another.
+                this.aim({ target: null, position: null, crumb: undefined });
+                return;
             }
 
-            // Never nest a folder inside itself or one of its descendants.
-            if (position === 'inside' && this.drag.ids.some((id) => this.isSelfOrDescendant(id, entry.id))) {
-                position = this.view === 'grid'
-                    ? (xRatio < 0.5 ? 'before' : 'after')
-                    : (yRatio < 0.5 ? 'before' : 'after');
-            }
-
-            if (this.drag.target !== entry.id || this.drag.position !== position) {
-                this.drag = { ...this.drag, target: entry.id, position };
-            }
+            event.stopPropagation();
+            this.aim({ target: entry.id, position, crumb: undefined, here: false });
+            if (position === 'inside') this.rest(entry.id, () => this.open(entry));
         },
 
         onItemDragLeave(event: DragEvent, entry: FileManagerEntry) {
             const target = event.currentTarget as HTMLElement;
             if (target.contains(event.relatedTarget as Node)) return;
-            if (this.drag.target === entry.id) {
-                this.drag = { ...this.drag, target: null, position: null };
-            }
+            if (this.uploadTarget === entry.id) this.uploadTarget = null;
+            if (this.drag.target === entry.id) this.aim({ target: null, position: null });
         },
 
         onItemDrop(event: DragEvent, entry: FileManagerEntry) {
             event.preventDefault();
             event.stopPropagation();
 
-            if (!this.drag.active || this.drag.ids.includes(entry.id) || !this.drag.position) {
-                this.onItemDragEnd();
-                return;
-            }
+            if (!this.drag.active || this.drag.ids.includes(entry.id)) return this.onItemDragEnd();
+            if (!this.drag.position) return this.onListDrop(event);
 
             const ids = [...this.drag.ids];
             const position = this.drag.position;
             const targetId = entry.id;
 
-            this.applyMove(ids, targetId, position);
-            this.onItemDragEnd();
+            this.settle(position === 'inside' ? (event.currentTarget as HTMLElement) : null);
+            this.glide(() => {
+                // Carried here from another folder: it moves in first, then takes its place.
+                const local = this.currentNodes.some((node) => ids.includes(String(node.id)));
+                if (!local) this.moveInto(ids, position === 'inside' ? targetId : this.openId);
+                if (local || position !== 'inside') this.applyMove(ids, targetId, position);
+            });
+        },
+
+        /** Over the open folder, beside its entries: what comes from another folder may stay here. */
+        onListDragOver(event: DragEvent) {
+            if (!this.drag.active || this.dragHome === this.openId || !this.atHome) return;
+            if (this.drag.ids.some((id) => this.path.includes(id))) return;
+
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+            this.aim({ target: null, position: null, crumb: undefined, here: true });
+        },
+
+        onListDragLeave(event: DragEvent) {
+            if (this.drag.here && !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node)) this.aim({ here: false });
+        },
+
+        onListDrop(event: DragEvent) {
+            if (!this.drag.active) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            const ids = [...this.drag.ids];
+            const here = this.drag.here;
+            if (!here) return this.onItemDragEnd();
+            this.settle();
+            this.glide(() => this.moveInto(ids, this.openId));
+        },
+
+        /** A folder of the path takes what is dropped on it, and opens when it is rested on. */
+        onCrumbDragOver(event: DragEvent, id: string | null, up = false) {
+            if (!this.drag.active) return;
+
+            event.preventDefault();
+            const open = id === this.openId;
+            if (open && this.dragHome === id) return;
+            if (event.dataTransfer) event.dataTransfer.dropEffect = this.dragHome === id ? 'none' : 'move';
+            this.aim({ target: null, position: null, here: false, crumb: id, up });
+            if (!open) this.rest(id ?? '', () => this.goTo(id));
+        },
+
+        onCrumbDragLeave(id: string | null) {
+            if (this.drag.crumb === id) this.aim({ crumb: undefined });
+        },
+
+        onCrumbDrop(event: DragEvent, id: string | null) {
+            if (!this.drag.active) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            const ids = [...this.drag.ids];
+            if (this.dragHome === id) return this.onItemDragEnd();
+            this.settle(event.currentTarget as HTMLElement);
+            this.glide(() => this.moveInto(ids, id));
+        },
+
+        /** Changes the entries, and slides those that stay to their new places. */
+        glide(change: () => void) {
+            const self = this as any;
+            glide(self.$refs?.list, change, (after) => (self.$nextTick ? self.$nextTick(after) : after()));
         },
 
         /**
@@ -2098,7 +2270,13 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
          * Switches to manual sort on sibling reorder so the new order sticks.
          */
         applyMove(ids: string[], targetId: string, position: FileManagerDropPosition) {
-            const siblings = this.currentNodes;
+            // Put in an order by hand from the one on the screen, not from the one the app gave.
+            const shown = this.entries.map((entry) => entry.id);
+            const place = (node: FileManagerNode) => {
+                const index = shown.indexOf(String(node.id));
+                return index === -1 ? shown.length : index;
+            };
+            const siblings = this.sort === 'manual' || position === 'inside' ? this.currentNodes : [...this.currentNodes].sort((a, b) => place(a) - place(b));
             const moving = ids
                 .map((id) => siblings.find((node) => String(node.id) === id))
                 .filter(Boolean) as FileManagerNode[];
@@ -2220,7 +2398,7 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
 
         raw(entry: FileManagerEntry): FileManagerNode {
             const {
-                isFolder, kind, extension, sizeLabel, modifiedLabel, modifiedAt, count, pathIds, pathNames, ...node
+                isFolder, kind, extension, sizeLabel, modifiedLabel, modifiedAt, count, peek, pathIds, pathNames, ...node
             } = entry;
 
             return node as FileManagerNode;
@@ -2246,12 +2424,16 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
 
         handleDragLeave() {
             this._dragDepth = Math.max(0, this._dragDepth - 1);
-            if (this._dragDepth === 0) this.dropping = false;
+            if (this._dragDepth > 0) return;
+            this.dropping = false;
+            this.uploadTarget = null;
         },
 
         handleDrop(event: DragEvent) {
+            const into = this.uploadTarget;
             this._dragDepth = 0;
             this.dropping = false;
+            this.uploadTarget = null;
 
             if (this.drag.active || event.dataTransfer?.types?.includes(INTERNAL_DRAG_MIME)) {
                 return;
@@ -2260,7 +2442,7 @@ function fileManagerComponent(config: FileManagerEngineOptions, page: FileManage
             const files = Array.from(event.dataTransfer?.files ?? []);
             if (files.length === 0) return;
 
-            this.startUploads(files);
+            this.startUploads(files, into);
         },
 
         emit(name: string, detail: Record<string, unknown>) {
@@ -2289,7 +2471,7 @@ export interface FileManagerUploadOptions {
     signal: AbortSignal;
     /** The id the upload has in onUpload, onUploadCancel and onUploadRetry. */
     id: string;
-    /** The folder open when the file was given, by its folders' ids. */
+    /** The folder the file goes in, by its folders' ids: the one it was dropped on, else the open one. */
     path: string[];
 }
 export type FileManagerUpload = (file: File, options: FileManagerUploadOptions) => Promise<unknown> | unknown;

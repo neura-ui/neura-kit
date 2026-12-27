@@ -99,18 +99,11 @@ export function autocompleteFocus(root) {
 
 /**
  * One state of a component, against Blade's: the markup in live mode, the focus, the app's
- * value and what it was told (`sets`: the values the script sends on a pick or a clear).
+ * value and what it was told (`sets`: the values sent on a pick or a clear).
  */
 export function checkAutocompleteState(state, mine, caught) {
-    // The field's aria-invalid: the packages' input tells a screen reader it is invalid too.
-    compare(bladeRoot(state.html), freeze(mine), { live: true, ownOnly: ['aria-invalid'] });
+    compare(bladeRoot(state.html), freeze(mine), { live: true });
     assert.equal(caught.focus, state.focus, 'the focus');
-    if (state.sets) assert.deepEqual(caught.sets, autocompleteSets(state), 'what the app was told');
+    if (state.sets) assert.deepEqual(caught.sets, state.sets, 'what the app was told');
     if ('value' in state) assert.deepEqual(caught.value, state.value, "the app's value");
 }
-
-/**
- * What the packages tell the app: Blade's sets but the first when it is the value it read at
- * load, which Blade's $watch sends back to $wire (the packages send nothing at load).
- */
-export const autocompleteSets = (state) => (state.model != null && state.sets.length && state.sets[0] === state.model ? state.sets.slice(1) : state.sets);

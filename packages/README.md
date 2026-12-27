@@ -127,7 +127,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Tier | Factories | What is left |
 |---|---|---|
 | Done | slider, toast | Controller in `@neura-kit/core`; Alpine adapter over it |
-| Static, ported | badge, heading, text, description, kbd, link, field, label, fieldset, card, container, section, divider, separator, spacer, alerts, callout, error, avatar, icon-stack, empty-state, skeleton, progress, navbar, box, brand, bars, col, grid, stack, form, file-diff, image-generation, contribution-graph, sparkline | No Alpine factory: the classes, in `shared/src/classes.ts` or a `@neura-kit/tokens` resolver, are all there is |
+| Static, ported | badge, heading, text, description, kbd, link, field, label, fieldset, card, container, section, divider, separator, spacer, alerts, callout, error, avatar, icon-stack, empty-state, skeleton, progress, navbar, box, brand, bars, col, grid, stack, form, simple-table, file-diff, image-generation, contribution-graph, sparkline | No Alpine factory: the classes, in `shared/src/classes.ts` or a `@neura-kit/tokens` resolver, are all there is |
 | Model only | natural-date | Pure model already in core; it is the calendar's field and came with it |
 | Ported with their behaviour | tooltip, breadcrumbs, hover (hover card), popover, popup, dropdown, context-menu | Placed with `@floating-ui/dom` as `x-anchor` places them; the timing, the folding and the menus come from `shared/src`, the measure from the view's own script |
 | Fields, ported | input, textarea | No Alpine factory to extract: the buttons (clear, copy, reveal) and the textarea's fitting are in `shared/src/field.ts` |
@@ -157,6 +157,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Select, ported | select | Its inline Alpine in `shared/src/select.ts`, step for step: the button and its label that rolls to the next, the chips and their +N, the list in the view's popup, searched, picked with the mouse or walked with the arrows, the panels that take its place; what the view works out in PHP in `selectSettings()` |
 | Command palette, ported | command | Its script (`packages/laravel/resources/js/features/overlays/command.ts`) in `shared/src/command.ts`, step for step: the keys that open it, the filter, the arrows, a command run once it is shut, the commands' own shortcuts, one palette at a time |
 | Flow, ported | flow | The kit's own script, not a copy: its factory moved unchanged to `packages/laravel/resources/js/features/flow/editor.ts` and run by `shared/src/flow.ts`, which stands in for Alpine (`$el`, `$refs`, `$nextTick`, a state told of its writes, the listeners the view binds) and works out what the view does in PHP; the script draws the connections in both |
+| Windows, written once | floating-window, floating-window-manager | `NativeWindow` places, moves and resizes them in the four versions; `shared/src/floating-window.ts` holds the settings, the classes and the list of the open ones |
 | Opened from code, ported | modal-manager, sideover-manager | What Livewire holds on the server is held on the page, in `shared/src/overlay-manager.ts`: the stack, its direction, the focus, the scroll, the page pushed aside. Held to what the PHP components answer (`ManagerTranscriptTest`) |
 | Spotlight, ported | spotlight-manager | Its server and its script in one, `shared/src/spotlight.ts`: the modes, the search, the commands, the AI's answer, what a result does. The icons and the answer's formatting are the script's own (`spotlight-content.ts`) |
 | Editor, ported | editor (native), editor menubar | The script itself: its object, moved out of `native.ts` into `native-factory.ts` (and the menus' out of `menubar.ts` into `menubar-panel.ts`), run by the Blade page, React and Vue alike. `shared/src/alpine-host.ts` gives it what Alpine did (reactive fields, `$refs`, `$nextTick`, `$watch`, `$dispatch`, x-show, x-transition, x-model), `shared/src/editor-view.ts` draws the view once for both, `shared/src/editor.ts` holds what PHP served (uploads, import, export, versions, people), now functions of the app |
@@ -164,7 +165,7 @@ Where each Alpine factory stands on the way to React and Vue (phase 2 survey):
 | Graphs, written once | network-map | `NativeNetwork` draws it in the four of them; `shared/src/network-map.ts` works out what the view does in PHP. Who stands where is a pure function, `layout.ts` |
 | Files, ported | dropzone, file-manager | Their scripts (`packages/laravel/resources/js/features/forms`) in `shared/src/dropzone.ts` and `shared/src/file-manager.ts`, their members kept and held to the scripts by `tests/js/parity/file-engines.test.ts`; `shared/src/files-host.ts` gives them what Alpine did; what a file or an entry is, the filters, the tree, the lasso, the names and the uploads' list come from the scripts' own modules, the same files; `dropzoneSize()`, `dropzoneVariant()` and `fileManagerSize()` in `@neura-kit/tokens` |
 | Table, ported | table | The Livewire component (`packages/laravel/src/Components/Atoms/Table.php`) and its views in `shared/src/table-view.ts`, over the JSON of `TableData`: what is asked and what goes back to page 1, the ticked rows and "every row", the columns shown, hidden and resized, the cells edited in place; the look in `tableStyles()` of `@neura-kit/tokens` |
-| Event calendar, ported | event-calendar | Its inline Alpine rewritten once in `shared/src/event-calendar.ts`: the month's weeks, the week's and the day's hours with their overlapping events, the agenda, the line of the hour, the list behind "+ N more"; what the view works out in PHP in `eventCalendarSettings()`, and `eventCalendarSize()` in `@neura-kit/tokens` |
+| Event calendar, ported | event-calendar | Its script (`resources/js/features/data/event-calendar.ts`) rewritten once in `shared/src/event-calendar.ts`: the month's weeks, the week's and the day's hours with their overlapping events, the agenda, the line of the hour, the list behind "+ N more", the drags of an `editable` calendar (moved, stretched, copied, drawn, dropped from the page) and their keys, the card about one event. The app's list is never changed: what was moved is kept beside it until the app gives other events; what the view works out in PHP in `eventCalendarSettings()`, and `eventCalendarSize()` in `@neura-kit/tokens` |
 | Time grid, ported | time-grid | The kit's own script, not a copy: its factory moved unchanged to `packages/laravel/resources/js/features/forms/time-grid/grid.ts` and run by `shared/src/time-grid.ts`, which stands in for Alpine (`$el`, `$watch`, `$dispatch`) and works out what the view and `Layout` do in PHP; the script paints the cells in the three; `timeGridSize()` in `@neura-kit/tokens` |
 | Kanban, ported | kanban | Its inline Alpine in `shared/src/kanban.ts`: cards and columns dragged with the browser's own drag and drop, cards moved by their buttons, the slide, the status line. A drag given up ends, and the app's columns are followed even in the middle of one |
 | Wizard, ported | wizard | Its four views' Alpine in `shared/src/wizard.ts`: the step the parts share, the steps reached, the header's keys. What Livewire's methods decide is asked of the app and awaited |
@@ -200,7 +201,7 @@ const { class: className } = buttonClasses({ variant: 'danger-outline', icon: 'c
 
 ## Theme CSS without Laravel (`@neura-kit/theme`)
 
-`npm install @neura-kit/theme@next` brings `@neura-kit/tokens` with it. Tested with Vite 7 and Tailwind 4.1 and 4.3, `vite build` and the dev server.
+`npm install @neura-kit/theme` brings `@neura-kit/tokens` with it. Tested with Vite 7 and Tailwind 4.1 and 4.3, `vite build` and the dev server.
 
 **With Tailwind 4**, import the theme after Tailwind. It brings the stock theme, the kit
 CSS, the dark variant and an `@source` on `@neura-kit/tokens`, so the token classes are generated:
@@ -277,7 +278,7 @@ Laravel route, as soon as it is imported. Without Laravel that request gets a 40
 ## React without Laravel (`@neura-kit/react`)
 
 ```bash
-npm install @neura-kit/react@next @neura-kit/theme@next
+npm install @neura-kit/react @neura-kit/theme
 ```
 
 **CSS.** With the theme's Vite plugin, nothing more: it finds `@neura-kit/react` from the
@@ -349,10 +350,11 @@ function App() {
 - **Building blocks:** `Form` sends PUT, PATCH and DELETE as POST with a `_method` field, as
   Blade does (Laravel's method spoofing); its `csrf` prop is the `_token` field Blade fills
   from the session (empty by default, `false` for none). A `Stack` drops a prop when your
-  class already sets it (`gap-…`, `items-…`, `p-…`), as Blade does. `Grid` and `Col` take no
-  `2xl`: Blade reads it from the attributes it was just taken out of, so it never applies
-  there. `Col` writes the view's `col-dynamic` class and `data-col-*` attributes; nothing
-  sets the `--col-span` the kit CSS reads, in Blade or here, so `span` does not move it.
+  class already sets it (`gap-…`, `items-…`, `p-…`), as Blade does. Blade's `2xl` is `xxl`
+  on `Grid` and `Col`: no prop of JSX starts with a figure. A list of tracks (`cols="200px
+  1fr"`, `"[200px_1fr]"`, `"repeat(3, 1fr)"`) goes in the grid's own style. A `Col` writes
+  where it sits as the variables the kit CSS reads (`--col-span` and the like, computed by
+  `resources/js/components/col-variables.ts`); the Blade view writes the same ones.
 - **Data views:** numbers are written as PHP writes them: `sprintf('%.2f')` in the
   sparkline's paths (a value half way goes to the even digit), `number_format()` (commas
   between thousands) and a float's 14 digits in `{{ }}`, all held to PHP's own answers
@@ -367,7 +369,7 @@ function App() {
   tooltips on the page through `window.NeuraKitTooltipWarm`) or on a keyboard focus; a press,
   Escape or leaving closes it, and a touch never opens it. Its id comes from `useId()`, where
   Blade's comes from Alpine's `$id()`. One taken off the page open lets the skip window shut,
-  which Blade's does not. Panels are placed with `@floating-ui/dom`, as `x-anchor` places
+  as Blade's does. Panels are placed with `@floating-ui/dom`, as `x-anchor` places
   them. `Breadcrumbs` reads its items from its children as Blade reads its tags: an item's
   label is its `label`, or else its text; give `label` when the slot holds more than text. A
   `separator` that is not chevron, slash, dot, arrow or pipe is an icon from any set (or the
@@ -378,12 +380,11 @@ function App() {
   React and a prop or slot in Vue). It opens after `delay` on a hover or a keyboard focus and
   stays open while the pointer or the focus is on the trigger or the card; a touch never
   opens it. Escape on the card gives the focus back to the trigger's link without opening
-  the card again (Blade's opens again, so it cannot be closed with Escape when the trigger is
-  a link). A `Popover` opens on a click, after 75ms on a hover with `onHover`, and as a
+  the card again. A `Popover` opens on a click, after 75ms on a hover with `onHover`, and as a
   tooltip after the tooltip delay, at once in the skip window and on a focus; a click
   outside or Escape closes it. `Popup` is the panel itself: `open` shows it, `autofocus`
   keeps the focus inside while it is open, as `x-trap` does. `matchWidth` on an overlay makes
-  it at least as wide as its trigger; Blade's fails to render (its `$refs` is read as PHP).
+  it at least as wide as its trigger.
 - **Popup motion:** every menu panel grows out of what opened it and shrinks back into it, as
   on a Blade page: the dropdown and its submenus, the context menu, the split button's and
   the button group's menus, the hover card, the popover and popup, the breadcrumbs' menus and
@@ -399,49 +400,44 @@ function App() {
   Vue) and its items as children. A click, Enter or Space toggles it; the arrows, Home and
   End move through its items without wrapping, as `$focus` does; Escape or a click outside
   closes it and gives the focus back to the button. When the focus goes elsewhere on the
-  page, it closes and the focus stays where it went (Blade's takes it back to the button).
+  page, it closes and the focus stays where it went.
   With `portal`, its panel goes to `teleport` (the body) once on the page, and Escape there
-  closes it (Blade's never reaches the dropdown from the body). A `DropdownSubmenu` opens
+  closes it. A `DropdownSubmenu` opens
   50ms after the pointer comes in and closes 100ms after it leaves; it also opens on a focus
   or the right arrow, and the left arrow or Escape gives the focus back to its row with it
-  shut (Blade's opens again on that focus, so it cannot be closed from the keyboard, and a
-  disabled one still opens). A `DropdownItem`'s `shortcut` is not drawn, as in Blade, and an
-  unknown `variant` falls back to `soft`, where Blade's fails to render. A `ContextMenu`
+  shut; a disabled one never opens. A `DropdownItem`'s `shortcut` is not drawn, as in Blade,
+  and an unknown `variant` falls back to `soft`. A `ContextMenu`
   draws its menu (`content`, a prop in React, a prop or slot in Vue) in the body where the
-  right click was, kept inside the window by its layout size (Blade's reads its drawn box a
-  frame into the opening transition, still scaled down, so near an edge it stays partly
-  outside). One is open on the page at a time; a press outside it, Escape, a scroll, a
-  resize or a Livewire navigation closes it. Taken off the page, it removes its listeners,
-  which Blade's never does.
+  right click was, kept inside the window by its layout size. One is open on the page at a
+  time; a press outside it, Escape, a scroll, a resize or a Livewire navigation closes it.
+  Taken off the page, it removes its listeners.
 - **Fields:** an `Input` puts its class on the wrapper and every other prop on the
   `<input>`, as the view does: `value` and `onChange` (React) or `v-model` (Vue) work as on a
   plain field, and the ref (React) is the `<input>`. Blade reads `invalid` from the request's
   errors and the name from `wire:model` or `x-model`; here both are props. An invalid field also gets
-  `aria-invalid`, and a field without a name writes none (Blade's writes `name=""`). `prefix`
-  and `suffix` take text or any content (Blade draws a string as an empty box, only a slot
-  shows); `prefixIcon`, `suffixIcon`, `leftIcon` and `rightIcon` take any icon. The clear
+  `aria-invalid`, and a field without a name writes none (Blade's writes `name=""`, which a
+  form does not send either). `prefix` and `suffix` take text or any content; `prefixIcon`,
+  `suffixIcon`, `leftIcon` and `rightIcon` take any icon. The clear
   button empties the field as typing would, so `onChange` and `v-model` hear it, and leaves
-  a disabled or read-only field as it is (Blade's empties it). The copy button sends
+  a disabled or read-only field as it is. The copy button sends
   `clipboard:copied` (`{ value }`) from itself, as Blade's does, through the page's
   `window.Clipboard.copy` when the kit's script is there, else the Clipboard API, else
-  `execCommand('copy')`; it says "Copied!" for two seconds only after a copy (Blade's says it
-  when the copy failed too) and sends `clipboard:error` otherwise. The reveal button switches
+  `execCommand('copy')`; it says "Copied!" for two seconds only after a copy and sends
+  `clipboard:error` otherwise. The reveal button switches
   the type from state, back to the `type` given. A `Textarea` fits its text as Blade's does:
   once it shows, as it is typed in, on a key and on a window resize, to its text's height
   (the view's starting height of 1.5rem a row applies only to a textarea not laid out, as it
-  compares px to rem). It also fits when its value is set from code, which Blade's misses,
-  and its `input` event reaches the parents (Blade's stops it). An invalid textarea's
-  `data-slot` is `invalid`, as the page reads Blade's (it writes the attribute twice); an
-  unknown `resize` is vertical, where Blade's fails to render.
+  compares px to rem). It also fits when its value is set from code, and its `input` event
+  reaches the parents. An invalid textarea's `data-slot` is `invalid`, as the page reads
+  Blade's (it writes the attribute twice); an unknown `resize` is vertical.
 - **Choices:** a `Checkbox` holds its state as the view's Alpine component does:
   `checked` or `defaultChecked` and `onChange` (React), or `v-model` (Vue), where Blade's
-  takes it only from `wire:model` or `x-model`. `indeterminate` draws the dash until a toggle,
-  and again each time it changes (a select-all). A click anywhere on it, Space or Enter
-  toggles it once. A disabled one does not toggle (Blade's ticks on a click, which reaches
-  its wrapper), and Space on a card's own box toggles once (Blade's toggles twice). The
-  hidden checkbox is ticked and disabled with it, so a form sends `name=value` (or `on`)
-  while it is ticked; Blade's is never ticked, so a form never sends it. The default box is
-  named after its label (`aria-labelledby`, Blade's has no name), and `children` (React) or
+  takes it from `checked` at first, or from `wire:model` or `x-model`. `indeterminate` draws
+  the dash until a toggle, and again each time it changes (a select-all). A click anywhere on
+  it, Space or Enter toggles it once, on a card's own box too. A disabled one does not toggle.
+  The hidden checkbox is ticked and disabled with it, so a form sends `name=value` (or `on`)
+  while it is ticked. The default box is
+  named after its label (`aria-labelledby`), and `children` (React) or
   the default slot (Vue) stand for the label in every look (Blade draws its slot in the pills
   only). A `CheckboxGroup` keeps the ticked values in the order they were ticked, and hands
   its `variant`, `size`, `disabled`, `invalid` and `indicator` to its boxes, a box's own
@@ -449,10 +445,12 @@ function App() {
   the card and its box, as in Blade.
   A `RadioGroup` takes `value` or `defaultValue` and `onChange` (React), or `v-model` (Vue);
   without one, the first item marked `checked` stands for it, as in Blade. Its radios are
-  `hidden` inputs, as in Blade, so Tab goes past the group: it is not reached from the
-  keyboard. Two groups with no `name` and the same values share their ids, as Blade's do; a
-  click there picks its own group's radio, where Blade's picks the first group's. A
-  `RadioItem` puts its class and its other props on its root (Blade drops them), and a parent
+  out of sight, not `hidden`, as in Blade: Tab reaches them, and the arrow keys choose within
+  the group (`radioArrow()` in `shared/src/choice.ts`), with or without a `name`. With one,
+  the group is a single tab stop, as the browser's own; without, each radio is one. Two groups
+  with no `name` and the same values share their ids, as Blade's do; a
+  click there picks its own group's radio. A
+  `RadioItem` puts its class and its other props on its root, and a parent
   that keeps its value puts the radios back.
   A `Switch` toggles on a click anywhere on it, as Blade's does, but not when disabled; with
   a `name`, a hidden input sends `1` or `0`. Blade's `checked` is its starting state:
@@ -467,15 +465,12 @@ function App() {
   the middle of a slide goes on from the height the panel has, as Alpine's does. Opened again
   within two frames of shutting, it shows, where Blade's stays hidden at 0px. Of two
   `expanded` items, the last starts open, as in Blade; the first shuts at once, where Blade's
-  slides shut as the page loads. The trigger is `type="button"` (Blade's has no type, so in
-  a form it submits it), and a disabled item does nothing (Blade's click shuts the open
-  item, and its trigger carries a stray `x-on:disabled($disabled)`). An expanded item is
-  open in the server's HTML.
+  slides shut as the page loads. The trigger is `type="button"`, and a disabled item does
+  nothing. An expanded item is open in the server's HTML.
   `Tabs` take `defaultTab`, or `value` with `onChange` (React) or `v-model` (Vue); a tab's
   value is a string or a number, `1` and `"1"` being one tab. Without one, the first trigger
   is chosen once mounted and `onChange` or `v-model` hears it; until then, as in Blade's
-  HTML, every panel shows. Blade's chooses nothing for number values without a default (the
-  trigger's dataset is a string, its value a number). A panel comes in from the side of its
+  HTML, every panel shows. A panel comes in from the side of its
   trigger (`--nk-tab-dir`) and leaves at once; the first panel shows without its entrance,
   where Blade fades it in. The list's indicator follows the active trigger of its own list
   (a nested list keeps its own), glides to a new tab, keeps up with a resize without a
@@ -483,7 +478,7 @@ function App() {
   and the triggers, the list's and a trigger's own winning, else the config's `tabs.variant`
   (as `@aware` reads it). As in Blade, the triggers are each a tab stop, without arrow keys,
   ids or `aria-controls`. Laravel's `tabs.packs.indicators` (null turns the indicator off) has
-  no counterpart here. A `Timeline` puts its props on its root (Blade drops them); a
+  no counterpart here. A `Timeline` puts its props on its root; a
   `TimelineItem` takes an icon from any set.
 - **Rating and one-time code:** a `Rating` keeps its note to its step, as the Alpine one
   does: 4.3 is drawn 4 (4.5 with `half`), and with `half` the half of the star under the
@@ -500,14 +495,11 @@ function App() {
   Backspace empties the box, shuts it (the first stays open) and goes back; the arrows move
   between the open boxes, the up arrow to the next one as in Blade; a paste fills the boxes
   from the one pasted in, without its refused characters, and goes to the box after them.
-  The boxes past the code wait, disabled, in the server's HTML too. Where it departs from
-  Blade: a paste is prevented (Blade lets the browser insert it too, which, in a full code,
-  sends the focus one box on); the code reaches a form through one hidden input under
-  `name`, the boxes carrying none (Blade names every box, so a form sends one character);
-  each box is named "Digit 2 of 6" (Blade's say "of undefined"); the props go on the group
-  only (Blade writes them on its wrapper too, so an id shows twice); a refused character
-  updates the code (Blade's state keeps it); `length` 0 draws no box (Blade's draws two). A
-  code given from outside (`value`, or `v-model`) fills the boxes again.
+  The boxes past the code wait, disabled, in the server's HTML too. The code reaches a form
+  through one hidden input under `name`, the boxes carrying none; each box is named
+  "Digit 2 of 6"; the props go on the group only; a refused character updates the code;
+  `length` 0 draws no box. A code given from outside (`value`, or `v-model`) fills the boxes
+  again.
 - **Navigation list:** a `Navlist` holds `NavlistItem`s, `NavlistGroup`s, `NavlistLabel`s and
   `NavlistSeparator`s, with the view's markup and classes. An item with no `active` works
   out whether it is the current page as the view does with the request: its `href`, as
@@ -521,17 +513,12 @@ function App() {
   `data-collapsed`, and nowhere else on the page, an item shows its icon only and its label in a tooltip after the kit's
   tooltip delay, at once within the skip window it shares with the other tooltips; the
   sidebar is read on each hover. `collapsible` false draws no tooltip. Where it departs
-  from Blade: a group's size reaches its items but its look does not (Blade's `@aware`
-  lets a `card`, `compact` or `separated` group replace the list's look, `rail` say, by the
-  default one); `navlist.size` in the config reaches the items (Blade's `@aware` default,
-  md, comes first); a colour the pack does not know, or an empty one, draws the item
-  neutral (Blade's has no look at all); a tooltip goes with its item, and one waiting on
-  its delay never comes (Blade's stays in the page, its `x-on:destroy` being no event); the
-  item's badge, a `<button>` in an `aria-hidden` span as in Blade, is out of the tab order
-  (`tabindex="-1"`; Blade's is one more tab stop, in the link); `collapsable` may change
-  after mount. As in Blade, a group sits in the list's `<ul>` without an `<li>`, an item
-  draws no children, the list is named "Navigation" (in English, not one of the kit's
-  strings) unless `label` names it.
+  from Blade: `collapsable` may change after mount. A colour the pack does not know, or an
+  empty one, draws the item neutral; a tooltip goes with its item, and one waiting on its
+  delay never comes; the item's badge, a `<button>` in an `aria-hidden` span as in Blade, is
+  out of the tab order (`tabindex="-1"`). As in Blade, a group sits in the list's `<ul>`
+  without an `<li>`, an item draws no children, the list is named "Navigation" (in English,
+  not one of the kit's strings) unless `label` names it.
 - **App shell:** `Layout` (`with-sidebar-only`, also `sidebar` and any unknown name;
   `with-sidebar-header`, also `full`; `without-sidebar`), `LayoutHeader`, `LayoutMain`,
   `Sidebar` (its `brand` in a `SidebarBrand` row), `SidebarToggle` and `SidebarPush`, with the
@@ -554,13 +541,12 @@ function App() {
   and the screen before the framework hydrates, so the first paint is right; hydration does
   not warn (React 18 and 19, Vue 3.5), and the script goes. A page the framework draws itself
   gets no script (React never runs one, Vue would). `scrollToActive` brings the active link
-  into view once the list has marked it, after mount too. Where it departs from Blade: the
-  header's `brand` and `actions` may be text (Blade's crash unless they are slots); a layout
-  without a sidebar keeps no mark of the screen (Blade's keeps what its script wrote, never
-  updated). As in Blade: a layout not given `collapsable` does not fold; the toggle is named
-  "Toggle sidebar" in English and takes a `tooltip` it does not use; a click in a portal from
-  the sidebar is not the sidebar's. In the rail a `Brand` shows its logo, or the first letter
-  of its name when it has none.
+  into view once the list has marked it, after mount too. The header's `brand` and `actions`
+  may be text. Where it departs from Blade: a layout without a sidebar keeps no mark of the
+  screen (Blade's keeps what its script wrote, never updated). As in Blade: a layout not given
+  `collapsable` does not fold; the toggle is named "Toggle sidebar" in English and takes a
+  `tooltip` it does not use; a click in a portal from the sidebar is not the sidebar's. In the
+  rail a `Brand` shows its logo, or the first letter of its name when it has none.
 - **Action buttons:** `ActionButton`, `SplitButton` (with `SplitButtonItem`) and
   `ConfirmMorph`, with the views' markup and classes and their scripts' motion: the label
   morphs letter by letter, the letters kept slide to their new place and the width springs;
@@ -575,12 +561,11 @@ function App() {
   button's actions take their labels, an icon and a colour; `swap` puts the one chosen on the
   main half. The confirm morph offers undo when given `onUndo`. The app's own `onClick` on
   the action button and `onKeyDown` on the confirm morph come first, and one that prevents
-  the default keeps the event from the component. Where it departs from Blade: the letters
-  kept slide as the width springs (the view's slide starts two frames late, so they jump);
-  after a swap, the main half runs the action swapped in (Blade's runs its own method);
-  Escape on a shut split button reaches the page (Blade's swallows every Escape); the main
-  half's name is in the server's HTML (Blade's comes once Alpine runs); the main half keeps
-  one icon per action, not one per icon name. As in Blade: "more actions", "Cancelled",
+  the default keeps the event from the component. After a swap, the main half runs the action
+  swapped in; Escape on a shut split button reaches the page. Where it departs from Blade: the
+  letters kept slide as the width springs (the view's slide starts two frames late, so they
+  jump); the main half's name is in the server's HTML (Blade's comes once Alpine runs); the
+  main half keeps one icon per action, not one per icon name. As in Blade: "more actions", "Cancelled",
   "Undone" and "is available" are English, not the kit's strings; a split button's slot items
   carry no `--i`, so they come in together; a colour named in the confirm morph's `variant`
   ("warning-soft") gives way to its default colour; the spinner is a `<div>` in a `<span>`.
@@ -640,19 +625,12 @@ function App() {
   or into a folder (`onSelect`, `onMove`, and the `tree:select` and `tree:move` events from
   the row, with the items as they are after the move); new `items` keep the folders open and
   the rows selected, by id, and the app's own items are never changed in place. As in Blade:
-  its rows have no tab stop and no keys, and its strings ("File tree", "Collapse", "Expand")
-  are English. Where they part from Blade, on purpose: the JSON viewer draws a key with a `.` or
-  a `[` beside the key whose path it repeats (Blade draws one of them), Enter and Space on
-  "Show more" or on the path bar's copy press the button (Blade's keys shut the selected row
-  instead), and a JSON text's `{}` stays an object (PHP makes it an empty list); a goal
-  pointed at dims the other rings too (Blade's rings dim only while they move); the tree draws
-  the code and plain file icons (Blade's nested `x-if` draws only the image one), refuses to
-  drop a folder into its own branch (Blade loses the folder), keeps a folder's files when it
-  is moved with `onlyFolders` (Blade's are lost), tells the app of a drop once (Blade, given
-  a `wireModel`, sends the items to Livewire three times) and keeps an `id` given (Blade
-  writes its random one first); new `metrics` and `days` reach the rings and new `items` the
-  tree, where Blade takes them once (the rings' `day`, `focused` and `label` are read once, as
-  in Blade).
+  its rows have no tab stop and no keys, its strings ("File tree", "Collapse", "Expand") are
+  English, a folder is not dropped into its own branch, and one moved with `onlyFolders` keeps
+  its files. Where they part from Blade, on purpose: new `metrics` and `days` reach the rings,
+  where Blade takes them once (the rings' `day`, `focused` and `label` are read once, as in
+  Blade); new `data` reaches the JSON viewer, whose script reads it once in Blade; and a tree
+  given no `id` has one from `useId()`, where Blade's has none.
 - **Form widgets:** `NumberField` and `TimeDial`, with the views' markup and classes and their
   scripts' keys and timing. The number field steps with its buttons (held, they repeat
   faster and faster), the arrows (Shift for `largeStep`, ten steps by default), Page Up and
@@ -675,8 +653,7 @@ function App() {
   page runs, then one, as the script counts them. Where they part from Blade, on purpose:
   the app's value is kept to the field's `min`, `max` and decimals (Blade does this for
   Livewire only), the app hears the user's changes and never its own value back, the dial's
-  value reaches the app when it changes (the event still goes out each time), its hidden
-  input holds the value the app gives too (Blade's keeps the user's last), and new limits,
+  value reaches the app when it changes (the event still goes out each time), and new limits,
   steps, words, cities and hours reach both, where Blade reads them once.
 - **Rule builder:** `RuleBuilder`, with the views' markup and classes and their script's
   gestures. WHEN holds rules (a field, an operator and a value: text, a number, a date, a
@@ -773,16 +750,16 @@ function App() {
   not exist, and its `<label>` labels nothing (the view's markup, drawn as it is); after a
   Livewire navigation the stored theme is drawn on `<html>` again and the switchers keep the
   theme they had (Blade's `$theme` does the same: they differ only if another tab changed
-  it). Where it parts from Blade, on purpose: its props reach its root (Blade drops the
-  view's attributes); the buttons are named "Activate light theme" and the like from the
-  server on (Blade's are named after their icon, "Sun", until Alpine binds the kit's string);
-  new cord settings restart the rope (the view reads them once). Two timings differ, found in
-  Chromium: the page hears `theme-changed` once when the first switcher mounts (a Blade page
-  hears it twice, at the kit's import and as Alpine starts), and the inline toggle's new
-  button is in the new page as the browser takes it (Blade's `x-show` swaps the two a frame
-  later, so for that frame its new page shows the old icon in the circle's first pixels).
-  Everything else in the transition is the same: the style put on the page, the keyframes,
-  the timing, the origin, and the frame at 160 ms of each animation.
+  it). Its props reach its root. Where it parts from Blade, on purpose: the buttons are named
+  "Activate light theme" and the like from the server on (Blade's are named after their icon,
+  "Sun", until Alpine binds the kit's string); new cord settings restart the rope (the view
+  reads them once). Two timings differ, found in Chromium: the page hears `theme-changed` once
+  when the first switcher mounts (a Blade page hears it twice, at the kit's import and as
+  Alpine starts), and the inline toggle's new button is in the new page as the browser takes
+  it (Blade's `x-show` swaps the two a frame later, so for that frame its new page shows the
+  old icon in the circle's first pixels). Everything else in the transition is the same: the
+  style put on the page, the keyframes, the timing, the origin, and the frame at 160 ms of
+  each animation.
 - **Orb and preloader:** `Orb`, the kit's "thinking" orb. With no `variant`, dots on a
   canvas in one of six geometries chosen by `state` (working, searching, the default,
   solving, listening, composing or shaping; an unknown one draws the globe), in the text
@@ -791,7 +768,7 @@ function App() {
   geometries are the kit's own code (`packages/laravel/resources/js/features/media/orb-modes.ts`), drawn frame
   for frame as the kit's script draws them, on a canvas of 80 by 80 at the screen's pixel
   ratio (2 at most); with motion reduced, one still frame, painted again when its ink changes
-  (Blade's is not: see below). With a `variant` (S1 to S5, B1 to
+  (see below). With a `variant` (S1 to S5, B1 to
   B5, C1 to C5, G1 to G5, M1 to M5), the CSS orb, its nodes placed as the view's PHP places
   them, named by `label` (the variant's own name by default, "Thinking…" and the like),
   with its name beside it with `pill`. `Button` takes `loadingIndicator="orb"`, with
@@ -805,15 +782,13 @@ function App() {
   `window.NeuraKitPreloader.hide()` and `.show()` drive it, as on a Blade page; its fade
   takes Alpine's frames (its "to" classes two frames after the first ones, a show again the
   frame after). On the server the canvas is drawn empty, as Blade's is until its script runs,
-  and the preloader shows. Where they part from Blade, on purpose (three Blade bugs,
-  reported): with motion reduced, the orb's one frame is painted again once the page's
-  classes or its own change its ink (Blade's keeps the old ink, so its dots stay dark on a
-  page turned dark: the kit's CSS gives every change 0.01 ms of transition under reduced
-  motion, and the orb reads its ink two frames on, once that is over; it looks at `<html>`'s
-  class, style and `data-theme` and at its own class and style, so a colour changed on an
-  element in between is not seen); once the page has
-  shown the preloader again, the boot's last timer (2.5 s) no longer hides it; and a `show()`
-  within 350 ms of a `hide()` keeps it on the page (Blade's removes it anyway). In the tests,
+  and the preloader shows. With motion reduced, the orb's one frame is painted again once the
+  page's classes or its own change its ink (the kit's CSS gives every change 0.01 ms of
+  transition under reduced motion, and the orb reads its ink two frames on, once that is
+  over; it looks at `<html>`'s class, style and `data-theme` and at its own class and style,
+  so a colour changed on an element in between is not seen). A preloader the page has shown
+  again stays: neither the boot's last timer (2.5 s) nor a `hide()` less than 350 ms before
+  takes it away. In the tests,
   Alpine takes the fade's classes off and hides the overlay in two steps of one task, which
   no browser paints apart; the components do both at once. Compared in Chromium, light and
   dark: the canvases' pixels after 0, 1, 10 and 100 frames, motion reduced too, the CSS
@@ -836,8 +811,7 @@ function App() {
   `x-modelable` does: it draws nothing, and the pad's strokes stay. A new `ink` or `nib` is
   picked without a word, its highlight gliding to it; new words, `disabled` and `fileName`
   are taken as they come. A PNG asked for still downloads if the pad leaves the page first.
-  Where it parts from Blade, on purpose: a pad taken off the page during its wipe stops there
-  (Blade's clears it anyway and sends `signature-change`, and `$wire.set`). Kept as Blade does
+  A pad taken off the page during its wipe stops there: nothing is sent. Kept as Blade does
   them, reported: a disabled pad still takes a click on an ink or a nib and says so (its
   arrows do nothing); `disabled="false"` disables, as PHP casts it; a compound `variant`
   (`danger-solid`) keeps the configured colour unless `color=""`; a cancelled pointer keeps
@@ -861,10 +835,9 @@ function App() {
   `defaultValue` hold the text. Text values are read as PHP reads them: `submitOnEnter`
   "true", "1", "on" or "yes" sends and any other word does not, `disabled="false"` and
   `autofocus="false"` are on, a `rows` that is not a number stays on the textarea as given.
-  Where it parts from Blade, on purpose: text set by the app fits the textarea and shows or
-  hides the hint, and Enter sends what the textarea holds, so nothing once the app has
-  emptied it (Blade's x-model leaves the height and the hint as they were, and Enter sends
-  the empty text); a key the app refuses (its value kept) leaves the height and the hint as
+  Text set by the app fits the textarea and shows or hides the hint, and Enter sends what the
+  textarea holds, so nothing once the app has emptied it. Where it parts from Blade, on
+  purpose: a key the app refuses (its value kept) leaves the height and the hint as
   the text it keeps; `defaultValue` is the textarea's own text, drawn on the server too; a
   key on a composer taken off the page does nothing. Kept as Blade does them, reported: a `maxRows` that is
   not a number is 0, which leaves the textarea at its `min-height`. Compared in Chromium, its
@@ -881,13 +854,9 @@ function App() {
   kept inside (Tab and Shift Tab go round its two buttons), the rest of the page hidden from
   screen readers once its fade's "to" classes are on (Alpine holds its `$nextTick` until
   then), and all of it undone when it shuts or leaves the page,
-  the focus going back where it was. Where it parts from Blade, on purpose: with the keys
-  off the viewer's buttons still step (Blade's only send the page's events, which it then
-  does not hear: dead); a viewer shut within those 15 ms lets the page go (Blade's trap still
-  comes on, hiding the page from screen readers and holding Tab); a picture opened within
-  300 ms of a shut keeps its picture (Blade's is nulled by the shut: an empty viewer, when
-  clicked after its 240 ms fade, or after an Escape meant for anything else on the page,
-  which shuts the gallery's shut viewer all the same). Kept as Blade does them, reported: the arrows and the page's events step every
+  the focus going back where it was. As in Blade, with the keys off the viewer's buttons
+  still step, a viewer shut within those 15 ms lets the page go, and a picture opened within
+  300 ms of a shut keeps its picture. Kept as Blade does them, reported: the arrows and the page's events step every
   gallery on the page, shut ones too, and a button sends them, so it steps every gallery
   whose keys are on. On the server the viewer is not drawn: it comes with the page.
   Compared in Chromium: the grid, the viewer opened, Tab round its buttons, Next, the
@@ -903,15 +872,11 @@ function App() {
   (drawn too when the app holds the value, as for the view's x-model and wire:model). `label`,
   `hint`, `leftIcon` (Vue: the prop or the `leftIcon` slot), `placeholder`, `disabled`,
   `size`, `rounded`, `shadow`, `popupVariant`, `popupSize` and `popupAlign` are the view's;
-  `value` (Vue: `modelValue`) or `defaultValue` gives the color. Where it parts from Blade, on
-  purpose: a short hex typed stays short in the field (Blade writes `#EF4` out as `#EEFF44` as
-  it is typed, so a six-digit hex cannot be typed); a disabled picker shows its value (Blade's
-  shows nothing); the hidden input holds the value from the start (Blade's is empty until a
-  change, so a form sent untouched sends nothing); a color of `colors` with no token can be
-  picked (Blade's does nothing); a change is sent once (Blade's input and change events, and
-  its `$wire.set`, go out twice); the value the app gives is read, and its changes (Blade's
-  x-model is never read: the field shows the view's `value`); its listener on the page goes
-  with it (Blade's stays). Kept as Blade does them, reported: what is typed is trimmed as it
+  `value` (Vue: `modelValue`) or `defaultValue` gives the color. As in Blade,
+  a short hex typed stays short in the field (`#EF4`), so that a six-digit one can be typed; a
+  disabled picker shows its value; the hidden input holds the value from the start; a color of
+  `colors` with no token is picked by its hex; a change is sent once; the value the app gives
+  is read, and its changes. Kept as Blade does them, reported: what is typed is trimmed as it
   is typed, so a space typed last goes (an `rgb()` keeps its spaces once it reads); the
   palette's search is not focused when it opens; a color with no token is titled
   "undefined #00ff88". Compared in Chromium: opened, searched, picked, an `rgb()` typed, a
@@ -930,20 +895,16 @@ function App() {
   `disabled`, `invalid`, `size`, `rounded`, `shadow`, `autoFormat` and `validateOnBlur` are the
   view's; `value` (Vue: `modelValue`) or `defaultValue` gives the number. The search's
   placeholder and "No countries found" go through the kit's strings as the view's `__()`
-  does. Where it parts from Blade, on purpose: each key is formatted as it comes
-  (Blade formats it a task later, in a `$nextTick`, so each key shows unformatted for a
-  frame: "6 123", then "6 12 3"); `placeholder` shows (Blade's script always puts the
-  country's example in its place); the app emptying its number empties the
-  field (Blade's keeps it); a number the app gives keeps the country picked when it shares its
-  dial code (Blade's takes the first by name, so +1 is Canada); a search of spaces is no search
-  (Blade's then hides the preferred countries); a new search starts its highlight at the top,
-  and the arrows over no country leave it be (Blade's keeps a highlight past the list, and it
-  is NaN once the list was empty, the arrows then dead). Kept as Blade does them, reported:
+  does. As in Blade, each key is formatted as it comes; `placeholder` shows, or the country's
+  example without it; the app emptying its number empties the field; a number the app gives
+  keeps the country picked when it shares its dial code, else takes the first by name (+1 is
+  then Canada); a search of spaces is no search; a new search starts its highlight at the top,
+  and the arrows over no country leave it be. Kept as Blade does them, reported:
   the messages are English, not the kit's strings; another country does not format the
   number again (it is checked again, for the new country); the list does not scroll to the
   highlight. Compared in Chromium: typed, blurred, opened, searched, the arrows, Escape, a
-  country picked and a number too short, the panel, the field (but for Blade's unformatted
-  frames), the message's frames, the focus and the pixels are the same (the flags are boxes
+  country picked and a number too short, the panel, the field (but for the unformatted frames
+  Blade had then, gone since), the message's frames, the focus and the pixels are the same (the flags are boxes
   in the test's Chromium, which has no emoji font, in all three).
 - **Autocomplete:** `Autocomplete` with `AutocompleteOption`s (`value` and `label`), a field
   (the kit's `Input`) whose options are filtered by label or value as it is typed, after
@@ -954,23 +915,15 @@ function App() {
   each pick and each clear (null), and a hidden input sends it under `name`. `placeholder`,
   `clearable`, `disabled`, `invalid`, `leftIcon`, `rightIcon`, `size`, `minChars` and
   `debounce` are the view's; `value` (Vue: `modelValue`) or `defaultValue` gives the value.
-  Where it parts from Blade, on purpose: its options follow the slot (Blade reads them once,
-  a tick after it loads); the app's value is followed as it changes (Blade reads its x-model
-  once); only a pick or a clear reaches the app, and nothing as it loads (Blade's x-model
-  hears the field's input events, so the app's value holds what is typed until a pick, and
-  it sends the value it read back to `$wire`); back in the field within the blur's 250 ms,
-  the text and the list stay (Blade's timer runs on and empties the field under the focus);
-  a blur drops the debounce (Blade's list opens after the field has gone); Escape shuts the
-  list when it found nothing (Blade's returns before it reads the key); the highlight is
-  scrolled into view (Blade's search for it starts from the field and finds nothing, so the
-  list never scrolls); its timers go with it. Kept as Blade does them, reported: `label` is
+  Its options follow the slot and the app's value is followed as it changes; only a pick or a
+  clear reaches the app, not what is typed. Kept as Blade does them, reported: `label` is
   taken and not drawn; its own clear button is drawn without `clearable` too, and with
   `clearable` beside the field's, which empties the text but keeps the value; the field is
   named `search` and carries `inputid` and `displayname` as attributes. On the server its
   field is empty until the options are read in the browser, as Blade's is until Alpine runs.
   Compared in Chromium: typed, listed, walked to the end and round, Enter, a click, the clear
   button, nothing found, the panel, the field, the hidden input, the highlight, the focus and
-  the pixels are the same; Escape on nothing found and the list's scroll part on purpose.
+  the pixels are the same.
 - **Tags input:** `TagsInput`, a field that makes a tag of what is typed when Enter, a split
   key (`splitKeys`: space, comma, semicolon) or the blur (`createOnBlur`) sends it, and of
   each part of a paste (`createOnPaste`); each is checked against `minTagLength`,
@@ -983,28 +936,16 @@ function App() {
   `onChange` (Vue: `v-model`) hears the tags each time they change; `value` (Vue:
   `modelValue`, one value is one tag) or `defaultValue` gives them. `tagColor`, `tagVariant`,
   `showCounter`, `showClearAll`, the messages, `ariaLabel`, `size`, `rounded` and `shadow` are
-  the view's; its props reach its inner box, where the view puts its attributes. Where it
-  parts from Blade, on purpose: the app's tags are read and each change sent (Blade's x-model
-  lands on its inner box, where the script never looks); sorted tags reach the app, and
-  nothing is sent back as it loads (Blade's sort is taken for a sync, so a tag added out of
-  order is never sent, and it sends the tags it read back to `$wire`); a suggestion taken
-  with the mouse adds itself alone, the field keeping the focus (Blade's press blurs the
-  field first, which adds what was typed, and a click held past the list's 75 ms leave adds
-  only that); once a tag is sent with Enter or a split key the suggestions are looked up
-  again, and the arrows walk them only while they show (Blade's stay open for the old text);
-  a paste ending in a split key makes a tag of each part (Blade's makes one tag of it all),
-  and with `createOnPaste` off the text stays text; a tag dropped on itself or outside the
-  list is let go (Blade's stays faded); each message is shown its 3 s (Blade's first timer
-  clears a second message early); its timers go with it. Kept as Blade does them, reported:
-  a pasted part it refuses is lost; only predefined tags are matched by case, twins are not;
-  the message's id is `error-message` on every tags input; `name` names no field;
-  `emptyMessage`, `persist`, `persistKey` and `ariaDescription` are not used. Compared in
-  Chromium: typed, sent with Enter and a comma, suggested and walked, a twin and its
-  message, a tag removed, one dragged onto another and all cleared, the tags, the counter,
-  the suggestions' frames, the message, the focus and the pixels are the same, but for the
-  stale suggestions and the click that Blade gets wrong (Blade's open suggestions differ from
-  one run to the next by a few pixels at their edge; the packages' match one of them, every
-  run).
+  the view's; its props reach its inner box, where the view puts its attributes. A form gets
+  each tag as `name[]`. A suggestion taken with the mouse adds itself alone, the field keeping
+  the focus; a paste makes a tag of each part, or stays text with `createOnPaste` off. Kept as
+  Blade does them, reported: a pasted part it refuses is lost; only predefined tags are matched
+  by case, twins are not; `emptyMessage`, `persist`, `persistKey` and `ariaDescription` are not
+  used. Compared in Chromium: typed, sent with Enter and a comma, suggested and walked, a twin
+  and its message, a tag removed, one dragged onto another and all cleared, the tags, the
+  counter, the suggestions' frames, the message, the focus and the pixels are the same (Blade's
+  open suggestions differ from one run to the next by a few pixels at their edge; the packages'
+  match one of them, every run).
 - **Calendar:** `Calendar`, one to four `months` of days in the page: one day, several
   (`multiple`) or a From – To `range`, picked with the mouse or walked with the arrows,
   Home, End, Page Up and Page Down, inside `minDate` and `maxDate`, less `disabledDates` and
@@ -1028,10 +969,8 @@ function App() {
   in the calendar when its months are drawn anew: the Blade view, put right with this port,
   does the same.
   Where it parts from Blade, on purpose: the app is not sent its own value back, written as
-  days (Blade sends `2026-03-04` for `2026-03-04T10:00`, and `''` for `null`); the arrows
-  are announced disabled when they are (Blade's `aria-disabled` stays `false`, as on every
-  button whose `disabled` Alpine binds); and the discs follow a `firstDayOfWeek` that
-  changes.
+  days (Blade sends `2026-03-04` for `2026-03-04T10:00`, and `''` for `null`), and the discs
+  follow a `firstDayOfWeek` that changes.
   In Chromium, light and dark: days hovered, pressed, picked, walked with the keys and
   written in words, a range over two months, several days, the menus, the presets, Today,
   Reset and a value from the app; what is drawn, what is animated and the pixels are the
@@ -1057,24 +996,15 @@ function App() {
   error look, which Blade reads from the session's errors under `name`). The rows and the
   lists are drawn once mounted, as Alpine draws them: the server writes the hidden inputs of
   a time or a range (those of several come with their rows).
-  Where it parts from Blade, on purpose: a slot added and not timed yet is neither sent nor
-  posted (Blade sends it, `''` or a slot of nulls, when another row is removed meanwhile,
-  then drops the row when it closes: the app keeps a time the picker no longer shows); a
-  range's start can't be picked past its end while it has no start (Blade's From column
-  offers every hour, for 19:00 – 18:00); the Add and Remove buttons are announced disabled
-  only when they are (the button view writes `aria-disabled="true"` for any `:disabled`, so a
-  screen reader, or a test tool, takes Blade's for disabled); Escape in the panel puts the
-  focus back on the row's field, and in a slot just added, which goes, on Add (Blade hides or
-  removes what has it, and the focus falls to the page); the app's class reaches the picker (the view
-  drops it). Kept as Blade does them, reported: Enter or the down arrow on an open field
-  shuts it; the columns' `x-model` reaches no app when it is named like one of their own
-  fields (`time`, `step`, `locale`, …). Compared in Chromium, the clock held at 10: a time opened,
+  As in Blade: a slot added and not timed yet is neither sent nor posted; a range's start
+  can't be picked past its end while it has no start; Escape in the panel puts the focus back
+  on the row's field, and in a slot just added, which goes, on Add; Enter or the down arrow on
+  an open field shuts it. Compared in Chromium, the clock held at 10: a time opened,
   centred, picked and walked with the keys, Escape, a click outside, a range's end and start
   moved, a slot added, timed and removed, the app's value changed, the columns alone, the
   fields, the hidden inputs, the lists' scroll, the focus, the panel's motion frame for frame
-  and the pixels are the same, but for the untimed slot Blade posts and the focus Blade drops
-  on Escape (the range's field, just focused, differs at its top corners by up to 4 grey
-  levels in 3 of 16 React shots).
+  and the pixels are the same (the range's field, just focused, differs at its top corners by
+  up to 4 grey levels in 3 of 16 React shots).
 - **Date picker:** `DatePicker`, a read-only field that opens a calendar under it: one day,
   several (`multiple`) or a From – To `range`, inside `minDate` and `maxDate`, less
   `disabledDates`. With `time`, the hour, minute and AM / PM lists stand beside the months
@@ -1097,12 +1027,10 @@ function App() {
   with commas). `SelectAction` is a button beside it and `SelectOptionAction` one at the end of
   an option; both open a `SelectPanel`, which takes the list's place in the popup. `onChange`
   (Vue: `v-model`) hears the value picked, `null` or an empty list once emptied. Where it parts
-  from Blade, on purpose: after a pick the search still filters what the arrows walk; the chosen
-  option and the highlight are scrolled into view; the icons over the button open the list;
-  Escape shuts the list, not the modal around it; the focus comes back to the button, or to the
-  search field; the options' ids are the select's own; the size is its own or the config's, not
-  the modal's around it. Kept as Blade does them, reported: a server draws the placeholder even
-  with a value, until the page runs; the search field posts as `search`; "Search..." is English.
+  from Blade, on purpose: without a `size` of its own it takes the config's, where Blade's takes
+  the one of a modal around it. Kept as Blade does them, reported: a server draws the
+  placeholder even with a value, until the page runs; the search field posts as `search`;
+  "Search..." is English.
 - **Command palette:** `Command`, a palette over the page, opened with Ctrl or Cmd and one of
   its `shortcuts` (k). It takes `commands` (`name`, `description`, `icon`, `synonyms`,
   `shortcut`, `href`, `onSelect`), or a `CommandInput` and `CommandItems` of `CommandItem`s of
@@ -1110,11 +1038,11 @@ function App() {
   the arrows walk them, Enter or a click runs one once the palette is shut, and a command's own
   shortcut runs it while the palette is open. `open` and `onOpenChange` (Vue: `v-model:open`)
   hold it, `onSelect` (Vue: `select`) hears each command run, and the page's `toggle-command`
-  and `command-close-all` events work as in Blade. Where it parts from Blade, on purpose: its
-  field has the focus as it opens, and gives it back; `href` and `synonyms` reach it; the
-  highlight is scrolled into view; a shortcut runs even when the search finds nothing; Escape
-  leaves a modal under it open. Kept as Blade does them, reported: "No results found" is English
-  (`empty` replaces it), and nothing is ranked.
+  and `command-close-all` events work as in Blade. As there, its field has the focus as it
+  opens, and gives it back; the highlight is scrolled into view; a shortcut runs even when the
+  search finds nothing; Escape leaves a modal under it open. Where it parts from Blade, on
+  purpose: it draws the items it is given in its slot, which the view does not. Kept as Blade
+  does them, reported: "No results found" is English (`empty` replaces it), and nothing is ranked.
 - **Flow:** `Flow`, a node diagram: steps dragged on a grid and linked port to port, in a view
   panned and zoomed with the wheel, two fingers or the toolbar, with its keys and its map. The
   diagram is `value` with `onChange` (Vue: `v-model`) or `defaultValue`: `{ nodes, edges,
@@ -1123,16 +1051,19 @@ function App() {
   `onEdgeInsert`…; Vue: `@connect`…), sent from the root as well (`flow-connect`…). `icons`
   maps the names nodes use in `data.icon` to elements of any icon set. The ref holds what a
   Blade page calls: `addNode()`, `addEdge()`, `fitView()`, `toObject()`, `screenToFlow()`…
-  The nodes are drawn once mounted; the server writes the frame.
-  Where it parts from Blade, on purpose: the lines stay in place under a hovered node, each
-  flow of a page remembers its own view, a removed flow leaves no listener, the map follows
-  the flow's size, a read-only flow shows no connector, and `style` adds to the height.
+  The nodes are drawn once mounted; the server writes the frame. `style` adds to the height,
+  and a read-only flow shows no connector.
   `value` is applied when it changes: to refuse a gesture, give another diagram.
 - **Modals and sideovers from code:** `ModalManagerProvider` with `useModalManager()`, and
   `SideoverManagerProvider` with `useSideoverManager()`: `open(component, props,
   attributes)`, one over another, `close()` to go back. A component is given itself or by
   the name it has in `components`. `SideoverHeader`, `SideoverBody` and `SideoverFooter` lay
   a sideover out; in a modal, `ModalHeader` and the rest.
+- **Floating windows:** `FloatingWindow`, moved and resized over a page that stays usable, or
+  `FloatingWindowManagerProvider` with `useFloatingWindowManager()`: `open(component, props,
+  { width, height, placement })` returns an id, several stay open, and the same component with
+  the same props comes to the front. `useFloatingWindow().close()` closes the one a component
+  is in. `FloatingWindowHeader`, `FloatingWindowBody` and `FloatingWindowFooter` lay it out.
 - **Spotlight:** `SpotlightProvider` with `useSpotlight()`, the page's command palette, on
   Ctrl or Cmd with K, P and I. `search` finds results, `commands` are listed and run, `ask`
   answers, whole or streamed; a mode without its prop is not there. `onAction` hears what a
@@ -1142,9 +1073,8 @@ function App() {
 - **Chart:** `Chart`, a line, bar, pie, doughnut, waffle or slope chart on a canvas, with its
   legend and tooltip. `data` is `{ labels, datasets }`, `options` takes the names of the view or
   Chart.js's. It follows its frame's size and the page's theme, and draws new data in place. Its
-  ref has `update()`.
-  Where it parts from Blade, on purpose: no data is an empty chart, a figure may be text, and
-  `class` and `style` add to the frame's.
+  ref has `update()`. No data is an empty chart, a figure may be text, and `class` and `style`
+  add to the frame's.
 - **Map:** `Map`, a world or one country drawn from open data (Natural Earth), panned and zoomed
   with the pointer, the wheel, two fingers or the keys, in six looks. `values` colours the
   shapes, `markers` adds points with a popup, `country` draws one alone with its cities or, with
@@ -1153,8 +1083,8 @@ function App() {
   The data comes from a CDN: `config.map.datasets` in the provider names your own files. The
   regions come from the kit's Laravel route: without it, give `divisionsUrl`.
   `Map` is also the name of a JavaScript class: `import { Map as WorldMap }` keeps both.
-  Where it parts from Blade, on purpose: Enter and Space work on markers and cities, new
-  values leave the open popup alone, a null is no value, and `style` adds to the height.
+  Enter and Space work on markers and cities, new values leave the open popup alone, a null is
+  no value, and `style` adds to the height.
 - **Network map:** `NetworkMap`, who knows whom: the `team` in the middle, the `groups` around it
   with their `people`, a line for each of a person's `links` and a ring for their `strength`
   (`strengths` gives your own scale). Hovering, focusing or pressing someone lights who they are
@@ -1170,8 +1100,9 @@ function App() {
   with `notify`, under a `ToastProvider`), `name` posts the value, and `variant="avatar"` is
   a round picture picker. Unlike the view, the value the app gives is followed.
 - **File manager:** `FileManager`, files and folders in a list or a grid: searched, sorted,
-  filtered, chosen by click, keys, box or touch, renamed in place, moved by drag, by the
-  folder list or by cut and paste, looked at over the list, with a `sidebar` of folders. It
+  filtered, chosen by click, keys, box or touch, renamed in place, moved by drag (onto a
+  folder, which opens when it is rested on, or onto the path), by the folder list or by cut
+  and paste, looked at over the list, with a `sidebar` of folders. It
   changes its own copy of `items` and tells the app (`onMove`, `onRename`, `onDelete`…, what
   Blade's `file-manager:*` events carry) without waiting for it: to put something back, give
   `items` again. `upload` sends the files, two at once, with their progress and a Retry;
@@ -1186,25 +1117,22 @@ function App() {
   they say so. `columnOptions` makes a column `editable` (`onUpdate(rowKey, column, value)`
   saves it, and is awaited) or `resizable`, and `renderCell` (Vue: a `cell-<key>` slot) draws a
   column's cells. Keep `actions` and `renderCell` out of the render, so that a tick redraws one
-  row. Where it parts from Blade, on purpose: the search has a button that empties it; boxes,
-  buttons and editors have names; headers and edited cells work with the keyboard; `confirm`,
-  `enabled` and `hoverable` do what they say; a link never runs a script; a search ends "every
-  row"; a dragged width stays in its table and sorts nothing. Kept as Blade does them: the
+  row. Where it parts from Blade, on purpose: its boxes have names. Kept as Blade does them: the
   page's box replaces the rows ticked on other pages, and "Columns", "Previous page" and "Next
   page" are English.
 - **Event calendar:** `EventCalendar`, a month, a week, a day or a list of the app's `events`
-  (`{ id, title, start, end, allDay, color, location }`), with a toolbar to move through them
-  and, with `showMiniCalendar`, a small month beside. It changes no event: `onEventClick`,
+  (`{ id, title, start, end, allDay, color, location, description, editable }`), with a toolbar
+  to move through them and, with `showMiniCalendar`, a small month beside. It never changes the
+  app's list: with `editable`, what is dragged shows at once and is told (`onEventMove`,
+  `onEventResize`, `onEventCopy`, `onEventDrop`…), until the app gives other events; `onEventClick`,
   `onDaySelect` and `onSlotSelect` say what was clicked, `onRangeChange` which days to load
   (Vue: `@event-click`…), and the root sends the view's DOM events too. `date` and `view` are
   the app's (`onDateChange`, `onViewChange`; Vue: `v-model:date`, `v-model:view`) or start from
   `defaultDate` and `defaultView`. React takes the toolbar's buttons as children and a
   `sidebar`; Vue has the slots. The server draws the frame, the browser the days.
-  Where it parts from Blade, on purpose: an event that ends at midnight stays on its day, one
-  before the first hour is not drawn on it, the headings and the all-day row keep to their
-  columns, two events may share an `id`, the 7th day has its line, the night the clocks go
-  back has its hour, a heading opens the day only where `views` has it, and the minute's timer
-  stops with the calendar.
+  As in Blade: an event that ends at midnight stays on its day, one outside the hours shown is
+  not drawn, a time is read as it is written, whatever zone follows it, two events may share an
+  `id`, and a heading opens the day only where `views` has it.
 - **Time grid:** `TimeGrid`, a week, or any list of `days`, of cells to fill by dragging, with
   the keys (arrows, Shift and arrows, Space), a heading or a held finger. `value` and
   `onChange` (Vue: `v-model`) hold `[{ day, start, end }]`, or a list per day with
@@ -1218,22 +1146,23 @@ function App() {
 - **Wizard:** `Wizard` with `WizardSteps`, `WizardStep` and `WizardNavigation`. `onNext`,
   `onPrevious`, `onComplete` and `onRestart` may be async: they let the step pass, hold it
   with `false`, or hold it with errors, which the step's panel is given. `useWizard()` reads
-  the wizard from inside it.
+  the wizard from inside it. Where it parts from Blade, on purpose: a wizard given no `id` has
+  one of its own (two in one Blade page share theirs: give each its `id`).
 - **Filters:** `Filters`, a bar of filters over a list: each a chip with its field, its operator and
   its values, an Add button whose menu lists the `fields` and then a field's options, and Clear
   all. A field is a `select`, a `multiselect`, a `text`, a `number` or `tags` (typed, or pasted as a
   list). `value` and `onChange` (Vue: `v-model`) hold the filters, `{ id, field, operator, values }`
   each, as `x-model` does in Blade; the `filters-changed` event is sent too, and `name` posts them
   as JSON. `allowMultiple={false}` keeps one filter a field, `trigger` puts the app's own button in
-  Add's place. Where it parts from Blade, on purpose: the focus stays in the bar at every step;
-  Escape shuts the menu, not the modal around it; what is typed under a model is kept; the last
-  field's menu stays open until it is shut. "Remove" and "Back" are English, as in Blade.
+  Add's place. As in Blade, the focus stays in the bar at every step, Escape shuts the menu and
+  not the modal around it, and the last field's menu stays open until it is shut. "Remove" and
+  "Back" are English, as in Blade.
 - **Emoji picker:** `EmojiPicker`, a field with a button that opens the emojis, or the button alone
   (`variant="button"`), which gives them to the input or textarea `for` names, at its caret. They
   are searched by name, by category, or among the recent ones, kept in the browser under Blade's
   own key. `value` and `onChange` (Vue: `v-model`) hold the text, `onSelect` (Vue: `select`) hears
   each pick, and the `emoji-select` event is sent too. The emojis are a file apart (11 kB
-  gzipped), loaded by the first picker of a page. Where it parts from Blade, on purpose: the
+  gzipped), loaded by the first picker of a page. As in Blade, the
   app's value is read and followed; a pick is told once; Escape shuts the panel from anywhere in
   it, and the focus comes back to the button. Its words are in no language file of the kit: give
   them in the provider's `messages`.
@@ -1250,20 +1179,15 @@ function App() {
   `primary`), so it shows uncoloured, in Blade too; `Label` writes `font-base`, which is no
   Tailwind class. Reported, not changed. A `Separator` puts the caller's class on its lines
   too, as Blade does, so a colour given to it colours them. A required `Label` keeps the
-  space Blade writes before its asterisk. The grid builds its breakpoint classes from its
-  props (`sm:grid-cols-2`, `col-start-3`), which Tailwind cannot find in the views or here:
-  no view of the kit writes them in full, so they are missing from the kit CSS, and from a
-  Laravel app's CSS too unless its own files write them (the Neura site has them because its
-  pages do). A responsive `Grid` lays out only with those classes in your CSS, in Blade as
-  here. So are the box's and the stack's `rounded-5xl` to `rounded-9xl`, which Tailwind does
-  not have.
+  space Blade writes before its asterisk. The box's and the stack's `rounded-5xl` to
+  `rounded-9xl` are no Tailwind classes. The grid's classes are written out in full
+  (`GRID_COLUMNS`), as in the view: Tailwind reads names in the code, never one put together
+  from a prop.
   A progress bar in Blade is followed by its `<style>`, so in a `space-y-*` the last bar
   keeps its bottom margin; the components write no `<style>`.
 - Differences from Blade, on purpose: a `Separator` names itself in `aria-label` only with
   a text label (Blade writes a markup label's HTML there); an avatar's broken image goes
-  away through state, not `onerror="this.remove()"`; the components do not copy the button
-  that draws the icon of the callout or empty state it sits in (Blade's button reads `icon`
-  from any parent through `@aware`); overlays render into `document.body` (`inline` keeps
+  away through state, not `onerror="this.remove()"`; overlays render into `document.body` (`inline` keeps
   them in place) with `role="dialog"` and `aria-modal`; the dialog manager's Escape cancels
   only the dialog in front, and its dialogs fade in and out; the header's close button
   closes its own modal, not every open one.
@@ -1278,7 +1202,7 @@ function App() {
 ## Vue without Laravel (`@neura-kit/vue`)
 
 ```bash
-npm install @neura-kit/vue@next @neura-kit/theme@next
+npm install @neura-kit/vue @neura-kit/theme
 ```
 
 The CSS

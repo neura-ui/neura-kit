@@ -1,5 +1,5 @@
 import { defineComponent, h, type PropType } from 'vue';
-import { CHEVRON_DOWN_MICRO_PATH, CHEVRON_MINI_PATHS, ELLIPSIS_MINI_PATHS, FUNNEL_PATHS, OUTLINE_PATHS, type OutlineIconName, PLUS_MINI_PATH, THEME_ICON_PATHS, THEME_ICON_SIZES, type ThemeIconName, type ThemeIconVariant, X_MARK_PATH, SPARKLES_SOLID_PATHS, PENCIL_SQUARE_MICRO_PATHS, X_MARK_MICRO_PATH } from '../../shared/src/icons';
+import { ARROWS_MINI_PATHS, CHEVRON_DOWN_MICRO_PATH, CHEVRON_MINI_PATHS, ELLIPSIS_MINI_PATHS, FUNNEL_PATHS, OUTLINE_PATHS, type OutlineIconName, PLUS_MINI_PATH, THEME_ICON_PATHS, THEME_ICON_SIZES, type ThemeIconName, type ThemeIconVariant, X_MARK_PATH, SPARKLES_SOLID_PATHS, PENCIL_SQUARE_MICRO_PATHS, X_MARK_MICRO_PATH } from '../../shared/src/icons';
 import { CHECK_MICRO_PATH } from '../../shared/src/choice';
 
 /** The icons the components draw (shared/src/icons.ts); apps pass their own to buttons. */
@@ -49,6 +49,16 @@ export const ChevronMiniIcon = defineComponent({
             h('svg', { xmlns: 'http://www.w3.org/2000/svg', width: '20', height: '20', viewBox: '0 0 20 20', fill: 'currentColor', 'aria-hidden': 'true' }, [
                 h('path', { 'fill-rule': 'evenodd', 'clip-rule': 'evenodd', d: CHEVRON_MINI_PATHS[props.to] }),
             ]);
+    },
+});
+
+/** Heroicons mini arrows: what <neura::button icon="arrows-pointing-out" size="sm"> draws. */
+export const ArrowsMiniIcon = defineComponent({
+    name: 'NeuraArrowsMiniIcon',
+    props: { to: { type: String as PropType<'in' | 'out'>, required: true } },
+    setup(props) {
+        return () =>
+            h('svg', { xmlns: 'http://www.w3.org/2000/svg', width: '20', height: '20', viewBox: '0 0 20 20', fill: 'currentColor', 'aria-hidden': 'true' }, ARROWS_MINI_PATHS[props.to].map((d) => h('path', { key: d, d })));
     },
 });
 

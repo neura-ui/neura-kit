@@ -1,4 +1,4 @@
-@aware([
+@neuraAware('popover', [
     'position' => null,
     'offset' => null,
     'onHover' => false,
@@ -31,7 +31,8 @@
     }
 
     if ($matchWidth) {
-        $popupAttrs['x-bind:style'] = "'min-width:' + $refs.popoverTrigger.offsetWidth + 'px'";
+        // Measured each time it opens (`open` is read for that).
+        $popupAttrs['x-bind:style'] = '(open, { minWidth: $refs.popoverTrigger.offsetWidth + \'px\' })';
     }
 
     [$popupSide, $popupAlign] = array_pad(explode('-', (string) $position, 2), 2, 'center');

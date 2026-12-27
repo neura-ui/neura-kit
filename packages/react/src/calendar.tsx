@@ -263,7 +263,7 @@ function Months({ engine, settings }: PartProps) {
                         </div>
                     )}
 
-                    <div role="grid">
+                    <div role="grid" aria-label={grid.label}>
                         <div className="flex" role="row">
                             {weekDays.map((weekDay, index) => (
                                 <div key={index} className={settings.weekDay} role="columnheader">

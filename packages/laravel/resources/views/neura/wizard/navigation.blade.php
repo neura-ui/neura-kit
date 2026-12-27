@@ -1,9 +1,9 @@
-@aware([
-    'steps',
-    'stepProperty',
-    'totalSteps',
-    'currentStep',
-    'id',
+@neuraAware('wizard', [
+    'steps' => null,
+    'stepProperty' => null,
+    'totalSteps' => null,
+    'currentStep' => null,
+    'id' => null,
 ])
 
 @props([
@@ -37,9 +37,10 @@
 
 @php
     use Illuminate\View\ComponentAttributeBag;
+    use Neura\Kit\Support\Wizard\State;
 
     $completeVariant ??= $finishVariant;
-    $total = $totalSteps ?? (count($steps) ?: 4);
+    $total = $totalSteps ?? (count(neura_list($steps)) ?: 4);
 
     // Without a Livewire binding there is no server to call, so navigation
     // is handled entirely in Alpine.
@@ -47,20 +48,79 @@
 
     // Directives cannot appear inside a component tag's attribute list, so the
     // server-action vs. client-only choice is resolved into an attribute bag.
+    // A bag prints its values as they are, hence the escape.
     $trigger = fn (?string $action, string $fallback) => new ComponentAttributeBag(
-        $action && ! $clientOnly ? ['wire:click' => $action] : ['x-on:click' => $fallback],
+        $action && ! $clientOnly ? ['wire:click' => e($action)] : ['x-on:click' => $fallback],
     );
 
     $previousTrigger = $trigger($previousAction, 'previous()');
     $nextTrigger = $trigger($nextAction, 'next()');
+    $restartTrigger = $trigger($restartAction, 'step = 1');
+    $panel = ($id ?: 'neura-wizard') . '-panel-';
 @endphp
 
 <div
     {{ $attributes->merge(['class' => 'flex items-center justify-between gap-4 pt-6']) }}
     data-slot="wizard-navigation"
+    x-on:click.capture="press($event)"
+    x-on:focusout="release($event)"
     x-data="{
-        step: @if ($stepProperty) @entangle($stepProperty).live @else {{ (int) ($currentStep ?: 1) }} @endif,
+        @if ($stepProperty) step: @entangle($stepProperty).live, @else {{ State::clientStep($currentStep) }} @endif
+
         total: {{ $total }},
+        {{-- the button last pressed, while the focus is its own --}}
+        pressed: null,
+        asked: 0,
+        unwatch: null,
+        init() {
+            this.$watch('step', () => {
+                this.asked = 0;
+                {{-- a frame later: the panel and the buttons of the new step are shown --}}
+                this.$nextTick(() => requestAnimationFrame(() => this.follow()));
+            });
+            {{-- Finish is disabled while the server answers, and loses the focus --}}
+            const observer = new MutationObserver(() => this.isShown(this.pressed) && ! this.pressed.disabled && this.follow());
+            observer.observe(this.$root, { subtree: true, attributeFilter: ['disabled'] });
+            this.unwatch = () => observer.disconnect();
+        },
+        destroy() {
+            this.unwatch?.();
+        },
+        isShown(button) {
+            return !! button?.isConnected && button.style.display !== 'none';
+        },
+        press(event) {
+            const button = event.target.closest('button');
+            if (! button) return;
+
+            if (button.hasAttribute('wire:click')) {
+                {{-- one answer at a time; wire:loading only shows some ms after the click --}}
+                if (this.$root.querySelector('[data-loading]') || Date.now() - this.asked < 50) return event.stopPropagation();
+                this.asked = Date.now();
+            }
+
+            this.pressed = button.contains(document.activeElement) ? button : null;
+        },
+        {{-- the focus taken elsewhere, not lost with a button hidden or disabled --}}
+        release(event) {
+            if (event.target !== this.pressed || document.activeElement === this.pressed) return;
+            if (this.isShown(this.pressed) && ! this.pressed.disabled) this.pressed = null;
+        },
+        {{-- to the button pressed if it is still there, else to the panel, else to the last button --}}
+        follow() {
+            const button = this.pressed;
+            const active = document.activeElement;
+            if (! button) return;
+            if (this.isShown(button) && [button, document.body, null].includes(active)) return button.focus();
+
+            this.pressed = null;
+            if (active && active !== document.body && active !== button) return;
+
+            const wizard = this.$root.closest('[data-slot=wizard]') ?? document;
+            const panel = Array.from(wizard.querySelectorAll('[data-slot=wizard-step]')).find((one) => one.id === @js($panel) + this.current);
+            const buttons = Array.from(this.$root.querySelectorAll('[data-slot=button]')).filter((one) => this.isShown(one));
+            (panel ?? buttons.pop())?.focus();
+        },
         get current() {
             const value = Number(this.step);
 
@@ -129,7 +189,17 @@
             </neura::button>
         @endif
 
-        @if (! $clientOnly)
+        @if ($clientOnly)
+            <neura::button
+                type="button"
+                :variant="$finishVariant"
+                x-on:click="step = total + 1"
+                x-show="current === total"
+                x-cloak
+            >
+                {{ $finishLabel }}
+            </neura::button>
+        @else
             <neura::button
                 type="button"
                 :variant="$finishVariant"
@@ -159,11 +229,11 @@
                 >
                     {{ $completeLabel ?? __('Done') }}
                 </neura::button>
-            @elseif (! $clientOnly)
+            @else
                 <neura::button
                     type="button"
                     :variant="$completeVariant"
-                    wire:click="{{ $restartAction }}"
+                    :attributes="$restartTrigger"
                     x-show="isComplete"
                     x-cloak
                 >

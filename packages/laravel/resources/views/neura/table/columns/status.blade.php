@@ -5,6 +5,7 @@
     'extraAttributes' => [],
 ])
 @php
+    $raw = $value;
     if ($column?->format instanceof Closure) {
         $value = ($column->format)($value, $row, $column);
     }
@@ -23,33 +24,23 @@
         $color = $enum?->color() ?? 'neutral';
     } else {
         $label = (string) $status;
-        $color = $colorMap[$status] ?? 'neutral';
+        // The colors go by the value; by what is written of it, too.
+        $color = (is_scalar($raw) ? $colorMap[$raw] ?? null : null) ?? $colorMap[$label] ?? 'neutral';
     }
 
     $dotColor = match ($color) {
-        'green', 'success' => 'bg-emerald-500',
-        'yellow', 'warning' => 'bg-amber-500',
-        'orange' => 'bg-orange-500',
-        'red', 'danger' => 'bg-red-500',
-        'blue', 'info' => 'bg-blue-500',
-        'purple' => 'bg-violet-500',
-        'teal' => 'bg-teal-500',
-        default => 'bg-neutral-400 dark:bg-neutral-500',
-    };
-
-    $textColor = match ($color) {
-        'green', 'success' => 'text-emerald-700 dark:text-emerald-400',
-        'yellow', 'warning' => 'text-amber-700 dark:text-amber-400',
-        'orange' => 'text-orange-700 dark:text-orange-400',
-        'red', 'danger' => 'text-red-700 dark:text-red-400',
-        'blue', 'info' => 'text-blue-700 dark:text-blue-400',
-        'purple' => 'text-violet-700 dark:text-violet-400',
-        'teal' => 'text-teal-700 dark:text-teal-400',
-        default => 'text-fg-secondary',
+        'green', 'success' => 'text-emerald-500',
+        'yellow', 'warning' => 'text-amber-500',
+        'orange' => 'text-orange-500',
+        'red', 'danger' => 'text-red-500',
+        'blue', 'info' => 'text-blue-500',
+        'purple' => 'text-violet-500',
+        'teal' => 'text-teal-500',
+        default => 'text-neutral-400 dark:text-neutral-500',
     };
 @endphp
 
-<div class="flex items-center gap-2">
-    <span class="size-1.5 rounded-full shrink-0 {{ $dotColor }}"></span>
-    <span class="text-ui font-normal {{ $textColor }}">{{ $label }}</span>
+<div class="nk-table-status">
+    <span class="nk-table-dot {{ $dotColor }}"></span>
+    <span>{{ $label }}</span>
 </div>

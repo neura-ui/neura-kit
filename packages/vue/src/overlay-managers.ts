@@ -11,6 +11,7 @@ import {
     provide,
     ref,
     shallowRef,
+    useId,
     watch,
     type Component,
     type ComputedRef,
@@ -55,7 +56,7 @@ import { ModalKey } from './modal';
 import { transitionClasses, usePresence } from './presence';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
-import { cx } from './utils';
+import { cx, safeId } from './utils';
 
 /**
  * <neura::modal-manager> and <neura::sideover-manager> in Vue, with <neura::sideover>'s
@@ -279,6 +280,7 @@ const SideoverPanel = defineComponent({
                     'data-sideover-id': props.entry.id,
                     'data-sideover-push-width': look.push,
                     'data-sideover-side': look.side,
+                    'data-sideover-mode': look.mode,
                     class: cx(look.class, transitionClasses(presence.stage.value, SIDEOVER_SLIDE)),
                     style: { ...look.style, ...hidden(presence.mounted.value) },
                     role: 'dialog',
@@ -352,10 +354,11 @@ export const SideoverHeader = defineComponent({
     setup(props, { slots }) {
         const sideover = inject(SideoverKey, null);
         const kit = useNeuraKit();
+        const id = 'nk-dialog-title-' + safeId(useId());
 
         return () =>
             h('div', { class: SIDEOVER_HEADER_CLASS }, [
-                h('div', { class: 'flex-1 min-w-0' }, slots.default?.()),
+                h('div', { id, class: 'flex-1 min-w-0', 'data-dialog-title': '' }, slots.default?.()),
                 props.closeable
                     ? h(Button, {
                           icon: XMarkIcon,

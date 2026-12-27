@@ -1,3 +1,5 @@
+import { onFormReset } from '../../shared/form-reset';
+
 export type ColorToken = {
     token?: string;
     hex: string;
@@ -12,7 +14,7 @@ export type NeuraColorPickerOptions = {
 
 // Types Alpine pour éviter les erreurs TypeScript
 interface AlpineRefs {
-    hidden?: HTMLInputElement | null;
+    hidden?: (HTMLInputElement & { _x_model?: { get: () => unknown } }) | null;
     displayInput?: HTMLInputElement | null;
 }
 
@@ -69,13 +71,23 @@ export function neuraColorPicker({
             
             // Watch for wire:model value changes from Livewire
             if (this.wireProperty && (this as any).$wire) {
-                (this as any).$watch(() => (this as any).$wire.get(this.wireProperty), (newValue: string | null) => {
-                    if (newValue !== this.hex) {
-                        this.applyInput(newValue, true); // Skip sync to avoid loops
-                    }
-                });
+                (this as any).$watch(() => (this as any).$wire.get(this.wireProperty), (newValue: string | null) => this.follow(newValue));
             }
+
+            // x-model is on the hidden input, bound once this has run: its color is read then, and followed.
+            this.$nextTick(() => {
+                const model = (this as any).$refs?.hidden?._x_model;
+                if (!model || (this.wireProperty && (this as any).$wire)) return;
+                (this as any).$watch(() => model.get(), (newValue: string | null) => this.follow(newValue));
+                this.follow(model.get() || this.hex);
+            });
             
+            // Its form set back: the color it began with, or the app's, in the field and in what is posted.
+            const stopReset = onFormReset(() => (this as any).$root, () => {
+                const held = this.wireProperty || (this as any).$refs?.hidden?._x_model;
+                this.applyInput(held ? this.token || this.hex : valueToApply, true);
+            });
+
             // Global click handler to close when clicking outside
             const handleClickOutside = (event: MouseEvent) => {
                 if (!this.open) return;
@@ -97,7 +109,20 @@ export function neuraColorPicker({
             // Cleanup on destroy
             (this as any).__cleanup = () => {
                 document.removeEventListener('click', handleClickOutside, true);
+                stopReset();
             };
+        },
+
+        destroy() {
+            (this as any).__cleanup?.();
+        },
+
+        // The app's color. Its own hex coming back changes nothing: the token, or a hex half typed ('' to the app), stays.
+        follow(value?: string | null) {
+            if ((value ?? '') !== (this.hex ?? '')) this.applyInput(value, true);
+            // The binding wrote the app's own words in the hidden input: a form sends the hex.
+            const hidden = (this as any).$refs?.hidden as HTMLInputElement | null | undefined;
+            if (hidden) hidden.value = this.getHex();
         },
 
         // Force la conversion en hex si on a un token ou rgb mais pas de hex
@@ -182,13 +207,13 @@ export function neuraColorPicker({
             if (!skipSync) this.syncHidden();
             return true;
         },
-        applyHex(hex?: string | null, skipSync = false) {
+        applyHex(hex?: string | null, skipSync = false, display = hex ?? '') {
             const rgb = this.hexToRgb(hex);
             if (!rgb || !hex) return false;
             this.token = null;
             this.hex = hex;
             this.rgb = rgb;
-            this.display = hex.toUpperCase();
+            this.display = display.toUpperCase();
             if (!skipSync) this.syncHidden();
             return true;
         },
@@ -204,7 +229,7 @@ export function neuraColorPicker({
         },
 
         applyInput(raw?: string | null, skipSync = false) {
-            if (this.isDisabled) return;
+            if (this.isDisabled && !skipSync) return;
             const str = String(raw ?? '').trim();
             if (!str) {
                 this.token = null;
@@ -216,23 +241,14 @@ export function neuraColorPicker({
             }
             // Essayer token d'abord
             const token = this.normalizeToken(str);
-            if (token && this.applyToken(token, skipSync)) {
-                this.ensureHexValue();
-                if (!skipSync) this.syncHidden();
-                return;
-            }
-            // Essayer hex
+            if (token && this.applyToken(token, skipSync)) return;
+            // Essayer hex. A short one stays short while it is typed, so that a long one can be.
             const hex = this.parseHex(str);
-            if (hex && this.applyHex(hex, skipSync)) {
-                if (!skipSync) this.syncHidden();
-                return;
-            }
+            const digits = str.replace('#', '');
+            if (hex && this.applyHex(hex, skipSync, !skipSync && digits.length === 3 ? `#${digits}` : hex)) return;
             // Essayer rgb
             const rgb = this.parseRgb(str);
-            if (rgb && this.applyRgb(rgb, skipSync)) {
-                if (!skipSync) this.syncHidden();
-                return;
-            }
+            if (rgb && this.applyRgb(rgb, skipSync)) return;
             // Valeur invalide : on garde l'affichage mais on vide hex
             this.display = str;
             this.token = null;
@@ -246,18 +262,25 @@ export function neuraColorPicker({
             this.ensureHexValue();
             const value = this.hex || '';
             
-            // Use $wire.set() for Livewire binding
+            const hidden = (this as any).$refs?.hidden as HTMLInputElement | null | undefined;
+
+            // Use $wire.set() for Livewire binding: only .live sends a request at once
             if (this.wireProperty && (this as any).$wire) {
-                (this as any).$wire.set(this.wireProperty, value);
+                const attribute = hidden?.getAttributeNames().find((name) => name.startsWith('wire:model'));
+                (this as any).$wire.set(this.wireProperty, value, attribute?.includes('.live') ?? false);
             }
             
             // Also update hidden input for form submissions and x-model
-            const hidden = (this as any).$refs?.hidden as HTMLInputElement | null | undefined;
             if (hidden) {
                 hidden.value = value;
                 hidden.dispatchEvent(new Event('input', { bubbles: true }));
                 hidden.dispatchEvent(new Event('change', { bubbles: true }));
             }
+        },
+
+        // The field left, or a color picked: what wire:model.blur waits for, on the hidden input that carries it.
+        leave() {
+            (this as any).$refs?.hidden?.dispatchEvent(new Event('blur'));
         },
 
         filteredPalette() {
@@ -273,9 +296,8 @@ export function neuraColorPicker({
 
         choose(color?: ColorToken | null) {
             if (!color || this.isDisabled) return;
-            this.applyToken(color.token);
-            this.ensureHexValue();
-            this.syncHidden();
+            if (!this.applyToken(color.token)) this.applyHex(this.parseHex(color.hex));
+            this.leave();
             this.query = '';
             // Close menu
             this.open = false;

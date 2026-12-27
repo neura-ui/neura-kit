@@ -13,6 +13,8 @@
 
 /** How long the frame takes to slide and resize; in step with the CSS. */
 const MOVE_MS = 280;
+/** The widest a submenu gets; in step with the CSS. */
+const SUBMENU = 256;
 
 /** The object as written, with `this` as its host makes it: with `$el`. */
 const hosted = <T,>(data: T & ThisType<T & { $el: HTMLElement }>): T => data;
@@ -58,6 +60,10 @@ export const nkMenubar = () => {
       const nav = bar!.getBoundingClientRect();
       const left = Math.max(0, Math.min(trigger.offsetLeft, window.innerWidth - 8 - nav.left - width));
       if (hidden) frame.style.display = 'none';
+      // Submenus open on the side that has room for them.
+      const host = bar!.closest('.nk-native')?.getBoundingClientRect();
+      const from = nav.left + left;
+      frame.toggleAttribute('data-sub-left', Boolean(host && from + width + SUBMENU > host.right && from - SUBMENU > host.left));
 
       frame.classList.toggle('is-placing', !glide);
       frame.style.width = `${width}px`;

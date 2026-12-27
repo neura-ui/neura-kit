@@ -1,7 +1,11 @@
 @import './typography.css';
 @import './themes/native-editor.css';
+@import './themes/office.css';
+@import './themes/sheets.css';
+@import './themes/slides.css';
 @import './themes/flow.css';
 @import './themes/kanban.css';
+@import './themes/event-calendar.css';
 @import './themes/time-dial.css';
 @import './themes/time-grid.css';
 @import './themes/file-manager.css';
@@ -23,6 +27,7 @@
 @import './themes/split-button.css';
 @import './themes/button-group.css';
 @import './themes/expanding-button-group.css';
+@import './themes/float-button.css';
 @import './themes/confirm-morph.css';
 @import './themes/number-field.css';
 @import './themes/mention-input.css';
@@ -35,11 +40,13 @@
 @import './themes/hover.css';
 @import './themes/breadcrumbs.css';
 @import './themes/progress.css';
+@import './themes/sidebar.css';
 @import './themes/tabs.css';
 @import './themes/modal.css';
 @import './themes/sideover.css';
 @import './themes/map.css';
 @import './themes/network-map.css';
+@import './themes/floating-window.css';
 @import './themes/calendar.css';
 @import './themes/preloader.css';
 @import './motion.css';
@@ -73,7 +80,7 @@
 
   --nk-fg: oklch(0.145 0 0);
   --nk-fg-secondary: oklch(0.44 0 0);
-  --nk-fg-muted: oklch(0.556 0 0);
+  --nk-fg-muted: oklch(0.54 0 0);
   --nk-fg-disabled: oklch(0.652 0 0);
   --nk-fg-on-emphasis: oklch(1 0 0);
 
@@ -99,7 +106,7 @@
 
   --nk-fg: oklch(0.93 0 0);
   --nk-fg-secondary: oklch(0.652 0 0);
-  --nk-fg-muted: oklch(0.556 0 0);
+  --nk-fg-muted: oklch(0.60 0 0);
   --nk-fg-disabled: oklch(0.44 0 0);
   --nk-fg-on-emphasis: oklch(1 0 0);
 }
@@ -235,19 +242,20 @@
 @layer components {
   /**
    * Dynamic Column Component
-   * Uses CSS variables for runtime grid control
-   * See: col-helper.ts for TypeScript implementation
+   * Where it sits is in variables: the view writes them, and so do the React and Vue
+   * components (resources/js/components/col-variables.ts).
    */
   .col-dynamic {
-    /* Column span with fallback cascade */
-    grid-column: var(--col-span, auto);
-    grid-column-start: var(--col-start, auto);
-    grid-column-end: var(--col-end, auto);
-
-    /* Row span with fallback cascade */
+    /*
+     * A responsive grid has one column on a phone, where a span would add others: there the
+     * column takes its own place, unless it is as wide as the grid or not responsive.
+     */
+    grid-column: auto;
     grid-row: var(--row-span, auto);
-    grid-row-start: var(--row-start, auto);
-    grid-row-end: var(--row-end, auto);
+
+    &:where([data-col-span='full']) {
+      grid-column: var(--col-span, auto);
+    }
 
     /* Responsive column spans - mobile-first approach */
     @media (min-width: 640px) {
@@ -268,6 +276,38 @@
 
     @media (min-width: 1536px) {
       grid-column: var(--col-span-2xl, var(--col-span-xl, var(--col-span-lg, var(--col-span-md, var(--col-span-sm, var(--col-span, auto))))));
+    }
+
+    /* Not responsive: one span, at every width */
+    &[data-responsive='false'] {
+      grid-column: var(--col-span, auto);
+    }
+
+    /* A line given wins over the one the span sets: "start 2, span 3" */
+    &[data-row-start]:not([data-row-start='auto']) {
+      grid-row-start: var(--row-start);
+    }
+
+    &[data-row-end]:not([data-row-end='auto']) {
+      grid-row-end: var(--row-end);
+    }
+
+    &[data-responsive='false'][data-col-start]:not([data-col-start='auto']) {
+      grid-column-start: var(--col-start);
+    }
+
+    &[data-responsive='false'][data-col-end]:not([data-col-end='auto']) {
+      grid-column-end: var(--col-end);
+    }
+
+    @media (min-width: 640px) {
+      &[data-col-start]:not([data-col-start='auto']) {
+        grid-column-start: var(--col-start);
+      }
+
+      &[data-col-end]:not([data-col-end='auto']) {
+        grid-column-end: var(--col-end);
+      }
     }
   }
 
@@ -317,7 +357,7 @@
   --color-edge: oklch(from var(--nk-fg) 1 c h / 0.08);
   --color-fg: oklch(from var(--nk-surface) 0.93 c h);
   --color-fg-secondary: oklch(from var(--nk-surface) 0.65 c h);
-  --color-fg-muted: oklch(from var(--nk-surface) 0.50 c h);
+  --color-fg-muted: oklch(from var(--nk-surface) 0.60 c h);
   color-scheme: dark;
   color: oklch(from var(--nk-surface) 0.93 c h);
 }

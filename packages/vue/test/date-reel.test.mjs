@@ -96,6 +96,7 @@ behave('date reel: entries past an end come back', behaviour.checkReelEntriesBac
 behave('date reel: a spin the tab hides is its value', behaviour.checkReelHiddenSpin);
 behave('date reel: confirm, then taken away', behaviour.checkReelConfirm);
 behave('date reel: taken away mid-spin', behaviour.checkReelUnmount);
+behave('date reel: a date from long ago, or far ahead', behaviour.checkReelFarValues);
 behave('date reel: a value it cannot hold, not sent back', behaviour.checkReelQuietMount);
 behave('date reel: new words leave the reels as they are', behaviour.checkReelWords);
 

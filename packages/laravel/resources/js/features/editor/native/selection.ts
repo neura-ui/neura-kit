@@ -47,10 +47,10 @@ export function blockId(block: HTMLElement): string {
  * page host, and the leaves inside lists, tables and figures. Without one, a
  * caret in a cell would be kept relative to the whole table.
  */
+const CARET_BLOCKS = '[data-nk-content] > *, [data-nk-content] :is(li, td, th, figcaption)';
+
 export function assignIds(root: HTMLElement): void {
-  root
-    .querySelectorAll<HTMLElement>('[data-nk-content] > *, [data-nk-content] :is(li, td, th, figcaption)')
-    .forEach(blockId);
+  root.querySelectorAll<HTMLElement>(CARET_BLOCKS).forEach(blockId);
 }
 
 /**
@@ -111,12 +111,11 @@ function offsetInBlock(block: HTMLElement, container: Node, offset: number): num
   return total;
 }
 
-/** Turn a DOM point into a logical caret point. */
-function toPoint(root: HTMLElement, container: Node, offset: number): CaretPoint | null {
-  const owner = idOwner(container, root);
+/** Turn a DOM point into a logical caret point, in the nearest block with an id unless told which one. */
+function toPoint(root: HTMLElement, container: Node, offset: number, owner = idOwner(container, root)): CaretPoint | null {
   if (!owner) return null;
 
-  const id = owner.getAttribute(ID_ATTR)!;
+  const id = blockId(owner);
   const parts = blockParts(root, id);
   const index = parts.indexOf(owner);
 
@@ -196,6 +195,7 @@ function toText(root: HTMLElement, point: CaretPoint): { part: HTMLElement; posi
     const isLast = part === parts[parts.length - 1];
 
     if (remaining <= length || isLast) {
+      remaining = Math.min(remaining, length);
       const doc = part.ownerDocument!;
       const walker = doc.createTreeWalker(part, NodeFilter.SHOW_TEXT);
       let seen = 0;
@@ -270,6 +270,83 @@ export function restore(root: HTMLElement, saved: SavedSelection | null): void {
     // Offsets can go stale if content shrank mid-flight; a lost caret is
     // recoverable, a thrown exception mid-reflow is not.
   }
+}
+
+/**
+ * A selection by the rank of its blocks in the document: a document written out and read back
+ * has the same blocks in the same order, with new ids.
+ */
+export interface Place {
+  anchor: RankedPoint;
+  focus: RankedPoint;
+}
+interface RankedPoint {
+  rank: number;
+  offset: number;
+  breaks?: number;
+}
+
+/** The ids of the blocks a caret can be in, in document order, a block cut by a page once. */
+function ranks(root: HTMLElement): string[] {
+  const blocks = Array.from(root.querySelectorAll<HTMLElement>(CARET_BLOCKS)).filter((block) => !block.matches('hr, nav, figure, [data-nk-break]'));
+  return [...new Set(blocks.map(blockId))];
+}
+
+export function savePlace(root: HTMLElement): Place | null {
+  const selection = root.ownerDocument!.defaultView?.getSelection();
+  if (!selection?.anchorNode || !selection.focusNode || !root.contains(selection.anchorNode)) return null;
+
+  const ids = ranks(root);
+  const rank = (node: Node, offset: number): RankedPoint | null => {
+    const element = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement;
+    const point = toPoint(root, node, offset, element?.closest<HTMLElement>(CARET_BLOCKS) ?? null);
+    const at = point ? ids.indexOf(point.blockId) : -1;
+    return point && at >= 0 ? { rank: at, offset: point.offset, ...(point.breaks ? { breaks: point.breaks } : {}) } : null;
+  };
+  const anchor = rank(selection.anchorNode, selection.anchorOffset);
+  if (!anchor) return null;
+  return { anchor, focus: rank(selection.focusNode, selection.focusOffset) ?? anchor };
+}
+
+export function restorePlace(root: HTMLElement, place: Place | null): void {
+  if (!place) return;
+  const ids = ranks(root);
+  if (!ids.length) return;
+  const point = ({ rank, offset, breaks }: RankedPoint): CaretPoint =>
+    rank < ids.length ? { blockId: ids[rank], offset, breaks } : { blockId: ids[ids.length - 1], offset: Infinity };
+  restore(root, { anchor: point(place.anchor), focus: point(place.focus) });
+}
+
+/** The text of each block a caret can be in. */
+export function blockTexts(root: HTMLElement): string[] {
+  return ranks(root).map((id) => blockParts(root, id).map((part) => part.textContent ?? '').join(''));
+}
+
+/** Where a document that was `before` and is now `after` changed: the end of what is not the same. Null when the text is. */
+export function changedAt(before: string[], after: string[]): Place | null {
+  const least = Math.min(before.length, after.length);
+  let same = 0;
+  while (same < least && before[same] === after[same]) same += 1;
+  if (same === before.length && same === after.length) return null;
+
+  let tail = 0;
+  while (tail < least - same && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
+
+  const rank = after.length - 1 - tail;
+  let point: RankedPoint;
+  if (rank < same) {
+    // Only taken away: the caret goes where it was, at the end of what comes before.
+    point = same > 0 ? { rank: same - 1, offset: after[same - 1].length } : { rank: 0, offset: 0 };
+  } else {
+    const now = after[rank];
+    const was = before.length - 1 - tail >= same ? before[before.length - 1 - tail] : '';
+    let end = 0;
+    let start = 0;
+    while (start < now.length && start < was.length && now[start] === was[start]) start += 1;
+    while (end < Math.min(now.length, was.length) - start && now[now.length - 1 - end] === was[was.length - 1 - end]) end += 1;
+    point = { rank, offset: now.length - end };
+  }
+  return { anchor: point, focus: point };
 }
 
 /** Run `mutate`, keeping the caret where the user left it. */

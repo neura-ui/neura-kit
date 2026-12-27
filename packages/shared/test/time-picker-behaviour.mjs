@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { TIME_ADD, timeField, timeOption, timeRemove } from './time-pickers.mjs';
 
 /**
- * What the time picker does that a Blade state can't hold, the same for React and Vue: each
- * departure from the view, the app's value held by what it holds, the selection brought into
+ * What the time picker does that a Blade state can't hold, the same for React and Vue: its
+ * bounds and its untimed slots, the app's value held by what it holds, the selection brought into
  * view, the columns' event, and the end of it all. `drive` mounts a component by name with its
  * props (an app holding them), updates them, plays steps on it and unmounts it.
  */
@@ -110,6 +110,42 @@ async function selectionRevealed(drive) {
     await columns.unmount();
 }
 
+/** Another clock or language, once drawn: the lists, the field and the calendar's follow, the time is the same. */
+async function clockChanged(drive) {
+    const lists = (root) => [...root.querySelectorAll('[role=listbox]')].map((list) => list.querySelectorAll('[role=option], button').length);
+    const said = (root) => root.querySelector('input:not([type=hidden])').value.replace(/\s/g, ' ');
+    const heard = [];
+    const columns = await drive.mount('TimePickerColumns', { defaultValue: '15:30', onChange: (time) => heard.push(time), hourCycle: 12 });
+    assert.deepEqual(lists(columns.current()), [12, 12, 2]);
+    layOut(columns.current());
+    await columns.update({ defaultValue: '15:30', onChange: (time) => heard.push(time), hourCycle: 24 });
+    layOut(columns.current());
+    await drive.pause(20);
+    assert.deepEqual(lists(columns.current()), [24, 12]);
+    assert.equal(columns.current().querySelector('[role=listbox]').scrollTop, 15 * 36 - 34, 'the hour in view in its new list');
+    await columns.update({ defaultValue: '15:30', onChange: (time) => heard.push(time), locale: 'en' });
+    assert.deepEqual(lists(columns.current()), [12, 12, 2], "the language's own");
+    await columns.update({ defaultValue: '15:30', onChange: (time) => heard.push(time), locale: 'fr' });
+    assert.deepEqual(lists(columns.current()), [24, 12]);
+    assert.deepEqual(heard, []);
+    await columns.unmount();
+
+    const picker = await drive.mount('TimePicker', { defaultValue: '15:30', hourCycle: 12 });
+    assert.equal(said(picker.current()), '3:30 PM');
+    await picker.update({ defaultValue: '15:30', hourCycle: 24 });
+    assert.equal(said(picker.current()), '15:30');
+    assert.deepEqual(lists(picker.current()), [24, 12]);
+    await picker.update({ defaultValue: '15:30', locale: 'en' });
+    assert.equal(said(picker.current()), '3:30 PM');
+    await picker.unmount();
+
+    const dates = await drive.mount('DatePicker', { time: true, defaultValue: '2026-05-13T15:30', hourCycle: 12 });
+    assert.match(said(dates.current()), /3:30 PM/);
+    await dates.update({ time: true, defaultValue: '2026-05-13T15:30', hourCycle: 24 });
+    assert.match(said(dates.current()), /15:30/);
+    await dates.unmount();
+}
+
 /** `time-selected` leaves the columns alone, with every pick (onSelect too; onChange with a change); not the picker's. */
 async function selectedEvent(drive, window) {
     const heard = [];
@@ -184,13 +220,30 @@ async function unmounted(drive, window) {
     }
 }
 
+/** The app's own order, or its own rounding, of what was picked: the row stays, open. */
+async function rowKept(drive) {
+    let told = ['08:00', '09:30'];
+    const props = { multiple: true, name: 'alarms', onChange: (value) => (told = value) };
+    const picker = await drive.mount('TimePicker', { ...props, value: told });
+    const open = () => [...picker.current().querySelectorAll('[data-slot=time-picker-row]')].map((row) => !!row.querySelector('[data-side]') && shown(row.querySelector('[data-side]')));
+    await drive.play(picker.current(), [{ click: timeField(1) }, { click: timeOption(1, 'start', 'hour', 11) }]);
+    assert.deepEqual([told, open()], [['10:00', '09:30'], [true, false]]);
+    await picker.update({ ...props, value: ['09:30', '10:00'] });
+    assert.deepEqual([hidden(picker.current()).map(([, value]) => value), open()], [['09:30', '10:00'], [false, true]], 'in order: the one being picked is now the second');
+    await picker.update({ ...props, value: ['09:30', '10:05'] });
+    assert.deepEqual([hidden(picker.current()).map(([, value]) => value), open()], [['09:30', '10:05'], [false, true]], 'rounded: it is still that one');
+    await picker.unmount();
+}
+
 export const CHECKS = {
+    "the app's order of what is picked": rowKept,
     'an untimed slot is not sent': untimedSlot,
     "a range's start stops at its end": startStopsAtEnd,
     'Add and Remove told disabled only when they are': buttonsTold,
     "the app's class kept": classKept,
     'the same value written anew is no change': sameValueKept,
     'the selection brought into view': selectionRevealed,
+    'another clock, another language': clockChanged,
     'time-selected': selectedEvent,
     'taken away, its listeners with it': unmounted,
 };

@@ -58,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     { prefix, suffix, prefixIcon, suffixIcon, leftIcon, rightIcon, clearable, copyable, revealable, invalid, size, rounded, shadow, type = 'text', className, ...rest },
     ref,
 ) {
-    const { config } = useNeuraKit();
+    const { config, t } = useNeuraKit();
     const [revealed, setRevealed] = useState(false);
     const left = filled(leftIcon) ? withIcon(leftIcon, INPUT_LEFT_ICON_CLASS, 'left-icon') : null;
     const right = filled(rightIcon) ? withIcon(rightIcon, INPUT_RIGHT_ICON_CLASS, 'input-option', naturalIconSize('outline')) : null;
@@ -90,7 +90,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
                 <div className={INPUT_ACTIONS_CLASS} data-slot="input-actions">
                     {copyable ? <CopyOption /> : null}
                     {clearable ? (
-                        <button data-slot="input-option" type="button" className={INPUT_OPTION_CLASS} onClick={(event) => clearField(event.currentTarget)}>
+                        <button data-slot="input-option" type="button" className={INPUT_OPTION_CLASS} aria-label={t('clear', undefined, 'Clear')} onClick={(event) => clearField(event.currentTarget)}>
                             <OutlineIcon name="x-mark" data-slot="icon" />
                         </button>
                     ) : null}

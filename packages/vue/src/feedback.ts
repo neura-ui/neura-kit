@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, inject, provide, type ComputedRef, type InjectionKey, type PropType, type VNode } from 'vue';
+import { computed, defineComponent, h, inject, provide, useId, type ComputedRef, type InjectionKey, type PropType, type VNode } from 'vue';
 import {
     CALLOUT_HEADING_ICON,
     CALLOUT_HEADING_ICON_DEFAULT,
@@ -52,13 +52,14 @@ export const Alert = defineComponent({
             const styles = alertStyles({ type: props.type, color: props.color, rounded: props.rounded, shadow: props.shadow }, kit.value.config);
             const iconClasses = cx(styles.iconColor, props.iconClass);
             const custom = iconNode(typeof props.icon === 'boolean' ? undefined : props.icon, slots.icon?.(), iconClasses, 'icon');
-            const own = props.icon === false ? null : h(OutlineIcon, { name: styles.iconName, class: iconClasses, 'data-slot': 'icon' });
             const content = slots.content?.();
             const actions = slots.actions?.();
 
             return h('div', { class: styles.class }, [
                 h('div', { class: 'flex items-center gap-x-1', 'data-slot': 'alert-heading' }, [
-                    h('div', { class: 'shrink-0 size-7 grid place-items-center' }, [custom ?? own]),
+                    props.icon === false && !custom
+                        ? null
+                        : h('div', { class: 'shrink-0 size-7 grid place-items-center' }, [custom ?? h(OutlineIcon, { name: styles.iconName, class: iconClasses, 'data-slot': 'icon' })]),
                     // The `heading` slot, or the default one.
                     h('div', { class: 'flex-1 text-start' }, slots.heading ? slots.heading() : slots.default?.()),
                 ]),
@@ -245,6 +246,7 @@ export const Skeleton = defineComponent({
 
 export const Progress = defineComponent({
     name: 'NeuraProgress',
+    inheritAttrs: false,
     props: {
         value: { type: Number, default: undefined },
         max: { type: Number, default: undefined },
@@ -262,8 +264,9 @@ export const Progress = defineComponent({
         striped: { type: Boolean, default: false },
         indeterminate: { type: Boolean, default: false },
     },
-    setup(props, { slots }) {
+    setup(props, { attrs, slots }) {
         const kit = useNeuraKit();
+        const id = useId();
 
         return () => {
             const styles = progressStyles(props, kit.value.config);
@@ -272,10 +275,14 @@ export const Progress = defineComponent({
             const slotted = slots.label?.();
             const label = shows(slotted) ? slotted : props.label?.trim() ? props.label : null;
 
-            return h('div', { class: 'w-full' }, [
-                label || top ? h('div', { class: 'flex justify-between items-center mb-1.5' }, [label ? h('span', { class: styles.label }, label) : null, top ? shown() : null]) : null,
+            // Its name for screen readers is the bar's, which has the role; the label it shows names it otherwise.
+            const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, ...rest } = attrs;
+            const labelId = label && !ariaLabel && !labelledBy ? `progress-${id}-label` : undefined;
+
+            return h('div', { ...rest, class: ['w-full', attrs.class] }, [
+                label || top ? h('div', { class: 'flex justify-between items-center mb-1.5' }, [label ? h('span', { id: labelId, class: styles.label }, label) : null, top ? shown() : null]) : null,
                 h('div', { class: 'flex items-center gap-3' }, [
-                    h('div', { class: styles.track, role: 'progressbar', 'aria-valuenow': phpNumber(styles.value), 'aria-valuemin': '0', 'aria-valuemax': phpNumber(styles.max) }, [
+                    h('div', { class: styles.track, role: 'progressbar', 'aria-label': ariaLabel || undefined, 'aria-labelledby': labelledBy || labelId, 'aria-valuenow': phpNumber(styles.value), 'aria-valuemin': '0', 'aria-valuemax': phpNumber(styles.max) }, [
                         props.indeterminate ? h('div', { class: styles.bar }) : h('div', { class: styles.bar, style: { width: styles.width } }),
                     ]),
                     props.showValue && props.valuePosition === 'right' ? shown('min-w-[3ch] text-right') : null,

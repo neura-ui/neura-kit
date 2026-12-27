@@ -137,7 +137,7 @@ export const TimeGrid = defineComponent({
             const look = fresh.value;
             const { levels, words, key, template, orientation, readonly, locked } = settings.value;
             const { brush, status, value } = grid.state;
-            const { class: className, style, ...rest } = attrs;
+            const { class: className, style, 'aria-label': label, 'aria-labelledby': labelledBy, ...rest } = attrs;
 
             return h('div', { ...rest, ref: root, class: [at.root, className], style: [look.style, style as string], 'data-slot': 'time-grid', 'data-invalid': flag(props.invalid) }, [
                 h('div', { class: at.body }, [
@@ -177,6 +177,8 @@ export const TimeGrid = defineComponent({
                             {
                                 key,
                                 role: 'grid',
+                                'aria-label': labelledBy ? undefined : label || words.grid,
+                                'aria-labelledby': labelledBy,
                                 'aria-multiselectable': 'true',
                                 'aria-readonly': readonly ? 'true' : undefined,
                                 'aria-disabled': locked ? 'true' : undefined,

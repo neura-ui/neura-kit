@@ -127,7 +127,7 @@ export const Input = defineComponent({
                               ])
                             : null,
                         props.clearable
-                            ? h('button', { 'data-slot': 'input-option', type: 'button', class: INPUT_OPTION_CLASS, onClick: (event: MouseEvent) => clearField(event.currentTarget as Element) }, [
+                            ? h('button', { 'data-slot': 'input-option', type: 'button', class: INPUT_OPTION_CLASS, 'aria-label': kit.value.t('clear', undefined, 'Clear'), onClick: (event: MouseEvent) => clearField(event.currentTarget as Element) }, [
                                   h(OutlineIcon, { name: 'x-mark', 'data-slot': 'icon' }),
                               ])
                             : null,

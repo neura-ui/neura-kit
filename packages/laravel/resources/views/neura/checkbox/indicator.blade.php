@@ -10,6 +10,8 @@
     'disabled' => false,
     'invalid' => false,
     'size' => 'md',
+    /** Drawn in a card, which is the checkbox itself. */
+    'drawn' => false,
 ])
 
 @php
@@ -66,14 +68,18 @@
 @endphp
 
 <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
-    x-bind:aria-checked="_indeterminate ? 'mixed' : (_checked ? 'true' : 'false')"
-    x-bind:aria-invalid="@js($invalid) ? 'true' : null" x-ref="checkboxControl"
-    @if (!$disabled) x-on:click.stop="toggle()"
-        x-on:keydown.space.prevent="toggle()"
-        x-on:keydown.enter.prevent="toggle()" @endif
-    tabindex="{{ $disabled ? '-1' : '0' }}" type="button" role="checkbox"
-    @if ($disabled) disabled
-        aria-disabled="true" @endif data-slot="checkbox-indicator"
+    @if ($drawn)
+        aria-hidden="true"
+    @else
+        x-bind:aria-checked="_indeterminate ? 'mixed' : (_checked ? 'true' : 'false')"
+        x-bind:aria-invalid="@js($invalid) ? 'true' : null" x-ref="checkboxControl"
+        @if (!$disabled) x-on:click.stop="toggle()"
+            x-on:keydown.space.prevent="toggle()"
+            x-on:keydown.enter.prevent="toggle()" @endif
+        tabindex="{{ $disabled ? '-1' : '0' }}" type="button" role="checkbox"
+        @if ($disabled) aria-disabled="true" @endif
+    @endif
+    @if ($disabled) disabled @endif data-slot="checkbox-indicator"
     {{ $attributes->merge(['class' => Arr::toCssClasses($buttonClasses)]) }}>
 
     <neura::icon name="check" :variant="$iconVariant" @class($iconClasses) x-show="_checked && !_indeterminate"

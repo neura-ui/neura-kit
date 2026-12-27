@@ -1,11 +1,13 @@
-import { createContext, forwardRef, useContext, type FieldsetHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
-import { LABEL_CLASS, LABEL_REQUIRED_CLASS, fieldClass, fieldsetClass, legendClass } from '../../shared/src/classes';
+import { createContext, forwardRef, useContext, useEffect, useRef, type FieldsetHTMLAttributes, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { linkField } from '../../laravel/resources/js/shared/field-labels';
+import { LABEL_CLASS, LABEL_FOR_CLASS, LABEL_REQUIRED_CLASS, fieldClass, fieldsetClass, legendClass } from '../../shared/src/classes';
 import { useNeuraKit } from './provider';
-import { cx } from './utils';
+import { cx, mergeRefs } from './utils';
 
 /**
  * <neura::field>, <neura::label> and <neura::fieldset> in React. A Label inside a required
- * Field shows the asterisk, as Blade's label reads `required` from its field (@aware).
+ * Field shows the asterisk, as Blade's label reads `required` from its field (@aware), and
+ * names the control beside it for a screen reader (field-labels.ts).
  */
 
 const FieldContext = createContext<{ required: boolean }>({ required: false });
@@ -17,25 +19,42 @@ export interface FieldProps extends HTMLAttributes<HTMLDivElement> {
     disabled?: boolean;
 }
 
-export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field({ required = false, disabled = false, className, ...rest }, ref) {
+export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field({ required = false, disabled = false, className, onFocusCapture, ...rest }, ref) {
+    const own = useRef<HTMLDivElement>(null);
+    const link = () => own.current && linkField(own.current);
+    useEffect(() => void link());
+
     return (
         <FieldContext.Provider value={{ required }}>
-            <div {...rest} ref={ref} className={cx(fieldClass(disabled), className)} data-slot="field" />
+            <div
+                {...rest}
+                ref={mergeRefs(ref, own)}
+                className={cx(fieldClass(disabled), className)}
+                data-slot="field"
+                // A control drawn since the field was.
+                onFocusCapture={(event) => {
+                    link();
+                    onFocusCapture?.(event);
+                }}
+            />
         </FieldContext.Provider>
     );
 });
 
-export interface LabelProps extends HTMLAttributes<HTMLDivElement> {
+export interface LabelProps extends HTMLAttributes<HTMLElement> {
     /** The label when there are no children. */
     text?: ReactNode;
+    /** The id of its field: it is then a real <label>, a click on it goes to the field. */
+    htmlFor?: string;
 }
 
-export const Label = forwardRef<HTMLDivElement, LabelProps>(function Label({ text, className, children, ...rest }, ref) {
+export const Label = forwardRef<HTMLElement, LabelProps>(function Label({ text, className, children, ...rest }, ref) {
     const { required } = useContext(FieldContext);
+    const Tag = (rest.htmlFor === undefined ? 'div' : 'label') as 'label';
     const empty = children === undefined || children === null || children === false || children === '';
 
     return (
-        <div {...rest} ref={ref} className={cx(LABEL_CLASS, className)} data-slot="label">
+        <Tag {...rest} ref={ref as Ref<HTMLLabelElement>} className={cx(LABEL_CLASS, Tag === 'label' && LABEL_FOR_CLASS, className)} data-slot="label">
             {empty ? text : children}
             {/* The space Blade's view writes before the asterisk: it shows, as a gap. */}
             {required ? ' ' : null}
@@ -44,7 +63,7 @@ export const Label = forwardRef<HTMLDivElement, LabelProps>(function Label({ tex
                     *
                 </span>
             ) : null}
-        </div>
+        </Tag>
     );
 });
 

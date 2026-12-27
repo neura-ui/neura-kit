@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NAMES } from '../../html/src/components/names.ts';
+import { BLOCKS } from './classes/blocks.mjs';
 import { generateThemeCSS } from '../../laravel/resources/js/core/theme.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -75,20 +76,36 @@ ${more}${sources}
 
 compile('neura-kit.css');
 // A page without a build has no other utilities than these: the usual ones for a layout.
-const STEPS = '{0,1,2,3,4,5,6,8,10,12,16}';
+const STEPS = '{0,0.5,1,1.5,2,2.5,3,3.5,4,5,6,7,8,9,10,12,14,16,20,24}';
+const AT = '{sm:,md:,lg:,}';
 const layout = [
-    '{sm:,md:,lg:,}{block,inline-block,flex,inline-flex,grid,hidden,flex-row,flex-col}',
-    '{sm:,md:,lg:,}grid-cols-{1..12}', '{sm:,md:,lg:,}col-span-{1..12}', 'col-start-{1..12}', 'col-end-{2..13}',
-    'flex-{1,auto,none,wrap,nowrap}', 'shrink-0', 'items-{start,center,end,stretch,baseline}', 'justify-{start,center,end,between}', 'self-{start,center,end,stretch}',
-    `gap-${STEPS}`, `space-{x,y}-${STEPS}`, `{p,px,py,pt,pb,ps,pe,m,mx,my,mt,mb,ms,me}-${STEPS}`, '{mx,my,ms,me,mt}-auto',
-    'w-{auto,full,fit,1/2,1/3,2/3,1/4,3/4,8,12,16,24,32,40,48,64,80,96}', 'h-{auto,full,8,12,16,24,32,40,48,64,80,96}', 'max-w-{xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full,none}', 'min-w-0', 'min-h-screen',
-    'text-{xs,sm,base,lg,xl,2xl,3xl,left,center,right,justify}', 'font-{normal,medium,semibold,bold}', 'text-{fg,fg-secondary,fg-muted}', 'bg-{surface,surface-raised,surface-inset}', 'border', 'border-{t,b,edge}',
-    'rounded-{none,sm,md,lg,xl,2xl,full}', '{hover:,}shadow-{none,sm,md,lg}', '{hover:,}ring-2', 'ring-{white,surface}', 'hover:ring-{primary,blue}-500', 'bg-linear-to-{r,br,b}', 'from-{primary,blue}-500', 'to-{primary,purple}-600', 'relative', 'sticky', 'top-0', 'overflow-{hidden,auto}', 'truncate', 'sr-only', 'animate-none',
+    // Boxes
+    `${AT}{block,inline-block,inline,flex,inline-flex,grid,hidden,flex-row,flex-col}`, `${AT}flex-{1,auto,none,wrap,nowrap}`, 'shrink-0', 'grow',
+    '{sm:,md:,lg:,xl:,}grid-cols-{1..12}', '{sm:,md:,lg:,xl:,}col-span-{1..12}', '{lg:,}col-start-{1..12}', 'col-end-{2..13}',
+    `${AT}items-{start,center,end,stretch,baseline}`, `${AT}justify-{start,center,end,between}`, 'self-{start,center,end,stretch}', `${AT}order-{first,last}`,
+    // Room
+    `${AT}{gap,gap-x,gap-y}-${STEPS}`, `space-{x,y}-${STEPS}`, '-space-x-{1,2,3,4}',
+    `${AT}{p,px,py,pt,pb,m,mx,my,mt,mb}-${STEPS}`, `{ps,pe,pl,pr,ms,me,ml,mr}-${STEPS}`, `${AT}{mx,my,ms,me,mt,mb,ml,mr}-auto`, '-{m,mx,my,mt,mb,ms,me,ml,mr}-{px,1,2,3,4}',
+    // Sizes
+    `${AT}w-{auto,full,fit,1/2,1/3,2/3,1/4,3/4}`, 'w-{8,10,12,14,16,20,24,28,32,40,48,56,64,72,80,96}', 'h-{auto,full,8,10,12,14,16,20,24,28,32,40,48,56,64,72,80,96}', 'size-{3,4,5,6,8,10,12,14,16,20,24,28,32}',
+    `${AT}max-w-{xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full,none}`, 'min-w-{0,full}', 'min-h-{0,full,screen}',
+    // Text
+    `${AT}text-{xs,sm,base,lg,xl,2xl,3xl,4xl,5xl,6xl,left,center,right,justify}`, 'text-{balance,pretty}', 'font-{normal,medium,semibold,bold,sans,serif,mono}', 'leading-{none,tight,snug,normal,relaxed}', 'tracking-{tight,normal,wide}',
+    'text-{fg,fg-secondary,fg-muted}', '{truncate,uppercase,italic,underline,line-through,tabular-nums,whitespace-nowrap}', 'underline-offset-4',
+    // Surfaces
+    'bg-{surface,surface-raised,surface-inset}', '{border,border-edge,divide-edge}', `${AT}border-{t,b,l,r}{,-0}`, `${AT}divide-{x,y}{,-0}`,
+    // The event calendar's colours, for a legend beside it.
+    'bg-{blue,emerald,violet,amber,rose,sky,orange,teal,pink,indigo,slate}-500',
+    'rounded-{none,sm,md,lg,xl,2xl,3xl,full}', '{hover:,}shadow-{none,sm,md,lg}', '{hover:,}ring-2', 'ring-{white,surface}', 'hover:ring-{primary,blue}-500', 'bg-linear-to-{r,br,b}', 'from-{primary,blue}-500', 'to-{primary,purple}-600',
+    // Places
+    `${AT}{relative,absolute,sticky,static}`, '{top,bottom,left,right,inset}-{0,2,4,6,8}', 'z-{0,10,20}', 'overflow-{hidden,auto,x-auto,visible}', 'sr-only', 'isolate', 'animate-none',
+    // What the blocks of the documentation add to them
+    ...BLOCKS,
 ];
 // The components the script of @neura-kit/html draws from a class: until it has, their elements are
 // kept out of sight, 1.5 s at most should the script not come; what opens later is not shown at all.
 const kept = ':not([data-neura="off"])';
-const later = ['modal', 'dialog', 'sideover', 'spotlight', 'popover-overlay', 'select-option', 'autocomplete-option', ...Object.keys(NAMES).filter((name) => /^(dropdown|context-menu|command)-/.test(name))];
+const later = ['modal', 'dialog', 'sideover', 'floating-window', 'spotlight', 'popover-overlay', 'select-option', 'autocomplete-option', ...Object.keys(NAMES).filter((name) => /^(dropdown|context-menu|command)-/.test(name))];
 // A tooltip is on an element of its own, and a diagram once drawn has the class `flow` too.
 const whole = Object.keys(NAMES).filter((name) => !later.includes(name) && !['tooltip', 'flow'].includes(name));
 const waiting = `@layer components {

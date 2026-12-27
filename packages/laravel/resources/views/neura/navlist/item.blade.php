@@ -1,8 +1,6 @@
-@aware([
-    'collapsible' => true,
-    'size' => 'md',
-    'variant' => null,
-])
+{{-- A group has its own variants (card, compact): they are not looks of an item. --}}
+@neuraAware(['navlist.group', 'navlist'], ['collapsible' => true, 'size' => null], alone: true)
+@neuraAware('navlist', ['variant' => null], alone: true)
 @props([
     'icon' => null,
     'badge' => null,
@@ -13,6 +11,7 @@
     'variant' => null,
     'color' => null,
     'activePattern' => null,
+    'collapsible' => true,
 ])
 @php
     use Neura\Kit\Support\PackResolver;
@@ -41,7 +40,8 @@
     }
 
     $colorClasses = PackResolver::navlistColor($color);
-    $isColored = $color !== 'neutral';
+    // A colour the pack does not know has the neutral's look.
+    $isColored = $colorClasses !== PackResolver::navlistColor('neutral');
     $variantClasses = PackResolver::navlistVariant($variant);
 
     $itemClassParts = [
@@ -78,7 +78,7 @@
         </span>
         @if ($badge)
             <span aria-hidden="true">
-                <neura::badge size="sm" class="ml-auto in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden">
+                <neura::badge as="span" size="sm" class="ml-auto in-[:has([data-collapsed]_[data-slot=sidebar]_&)]:hidden">
                     {{ $badge }}
                 </neura::badge>
             </span>

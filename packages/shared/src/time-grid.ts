@@ -181,7 +181,7 @@ export function timeGridSettings(props: TimeGridSettingsProps & { readonly?: boo
         };
     });
 
-    const words = { add: t('timeGridAdd'), erase: t('timeGridErase'), clear: t('timeGridClear'), level: t('timeGridLevel') };
+    const phrases = { add: t('timeGridAdd'), erase: t('timeGridErase'), clear: t('timeGridClear'), level: t('timeGridLevel') };
     const script: TimeGridConfig = {
         columns,
         keyName: weekdays ? 'day' : 'column',
@@ -197,7 +197,7 @@ export function timeGridSettings(props: TimeGridSettingsProps & { readonly?: boo
         format: props.format === 'days' ? 'days' : 'ranges',
         hourCycle: cycle,
         name: props.name || null,
-        phrases: words,
+        phrases,
     };
 
     const hour = (minutes: number, compact = false) => timeGridHour(minutes, cycle, compact);
@@ -208,7 +208,7 @@ export function timeGridSettings(props: TimeGridSettingsProps & { readonly?: boo
         key: JSON.stringify(script),
         columns,
         levels,
-        words,
+        words: { ...phrases, grid: t('timeGridLabel') },
         byRows,
         orientation,
         readonly,

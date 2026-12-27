@@ -30,9 +30,13 @@
     $inputColors = PackResolver::inputColor('base');
     
     $wireModel = null;
+    $wireModelLive = false;
+    $wireModelLazy = false;
     foreach ($attributes->getAttributes() as $key => $value) {
         if (str_starts_with($key, 'wire:model')) {
             $wireModel = $value;
+            $wireModelLazy = (bool) preg_match('/\.(blur|change|lazy)\b/', $key);
+            $wireModelLive = str_contains($key, '.live') && ! $wireModelLazy;
             break;
         }
     }
@@ -42,9 +46,9 @@
     data-nk-phone-input
     x-data="neuraPhoneInput({
         defaultCountry: @js($defaultCountry),
-        preferredCountries: @js($preferredCountries),
-        onlyCountries: @js($onlyCountries),
-        excludeCountries: @js($excludeCountries),
+        preferredCountries: @js(neura_list($preferredCountries)),
+        onlyCountries: @js($onlyCountries === null ? null : neura_list($onlyCountries)),
+        excludeCountries: @js($excludeCountries === null ? null : neura_list($excludeCountries)),
         showFlags: @js($showFlags),
         showDialCode: @js($showDialCode),
         searchable: @js($searchable),
@@ -52,6 +56,8 @@
         autoFormat: @js($autoFormat),
         validateOnBlur: @js($validateOnBlur),
         wireProperty: @js($wireModel),
+        wireModelLive: @js($wireModelLive),
+        wireModelLazy: @js($wireModelLazy),
     })"
     {{ $attributes->only(['class'])->merge(['class' => 'relative']) }}
     x-on:click.outside="closeDropdown()"
@@ -61,6 +67,8 @@
         <input 
             type="hidden" 
             name="{{ $name }}"
+            {{ $attributes->whereStartsWith('x-model') }}
+            x-ref="hidden"
             x-bind:value="fullNumber"
         />
     @endif
@@ -117,7 +125,7 @@
             x-on:blur="handleBlur()"
             x-on:keydown.enter.prevent
             :disabled="isDisabled"
-            :placeholder="placeholder"
+            @if ($placeholder === null) :placeholder="placeholder" @endif
             inputmode="tel"
             autocomplete="tel"
             @class([
@@ -137,7 +145,7 @@
                 $roundedClass,
                 'rounded-l-none',
             ])
-            {{ $attributes->except(['class', 'wire:model', 'wire:model.live', 'wire:model.blur', 'wire:model.lazy']) }}
+            {{ $attributes->whereDoesntStartWith(['wire:model', 'x-model'])->except('class') }}
             placeholder="{{ $placeholder ?? __('Phone number') }}"
         />
     </div>
@@ -179,6 +187,7 @@
                     type="text"
                     x-ref="searchInput"
                     x-model="search"
+                    x-on:input="focusedIndex = 0"
                     x-on:keydown.escape="closeDropdown()"
                     x-on:keydown.arrow-down.prevent="focusNext()"
                     x-on:keydown.arrow-up.prevent="focusPrev()"
@@ -195,7 +204,7 @@
         {{-- Country list --}}
         <div class="overflow-y-auto max-h-60" x-ref="countryList">
             {{-- Preferred countries --}}
-            <template x-if="preferredCountriesList.length > 0 && !search">
+            <template x-if="preferredCountriesList.length > 0 && !searching">
                 <div>
                     <template x-for="country in preferredCountriesList" :key="'pref-' + country.code">
                         <button
@@ -222,9 +231,9 @@
                 <button
                     type="button"
                     x-on:click="selectCountry(country)"
-                    x-on:mouseenter="focusedIndex = index + (search ? 0 : preferredCountriesList.length)"
+                    x-on:mouseenter="focusedIndex = index + (searching ? 0 : preferredCountriesList.length)"
                     :class="{
-                        'bg-primary-50 dark:bg-primary-950': focusedIndex === index + (search ? 0 : preferredCountriesList.length),
+                        'bg-primary-50 dark:bg-primary-950': focusedIndex === index + (searching ? 0 : preferredCountriesList.length),
                         'bg-primary-100 dark:bg-primary-900': selectedCountry?.code === country.code
                     }"
                     class="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-hover transition-colors duration-fast ease-standard"

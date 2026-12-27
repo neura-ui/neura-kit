@@ -22,6 +22,7 @@ import {
     type EditorPerson,
     type EditorServices,
     type EditorSettings,
+    type EditorTemplates,
     type EditorValue,
     type EditorVersionEvent,
     type EditorVersionStore,
@@ -166,6 +167,9 @@ export const Editor = /*#__PURE__*/ defineComponent({
         toolbar: flag,
         ruler: flag,
         statusbar: flag,
+        autotext: flag,
+        /** The ready-made documents offered: all, none, or a list of the kit's by their id and of your own (`value`: HTML). */
+        templates: { type: [Boolean, Array] as PropType<EditorTemplates>, default: undefined },
         documentTitle: words,
         /** HTML shown on each page; <span data-nk-field="page|pages|title|date"> is filled in. */
         header: words,

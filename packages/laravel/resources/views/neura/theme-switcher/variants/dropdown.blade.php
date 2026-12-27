@@ -4,8 +4,8 @@
         class="cursor-pointer hover:opacity-80 transition"
         role="button"
         aria-haspopup="true"
-        aria-expanded="false"
-        aria-controls="theme-menu"
+        x-bind:aria-expanded="open"
+        :aria-label="neura_trans('theme')"
     >
         <neura::icon :name="$darkIcon" :variant="$iconVariant" class="dark:hidden inline-flex"/>
         <neura::icon :name="$lightIcon" :variant="$iconVariant" class="hidden dark:inline-flex dark:text-white text-black"/>

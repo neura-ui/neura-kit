@@ -18,18 +18,7 @@ import { cx, filledValue, phpFloat, phpInt, phpNumber, phpOn, phpUpper } from '.
  * cancelled or removed, or the component goes. Without `upload` the files are held, and the
  * value is the files themselves.
  *
- * Departures from Blade, each a fault of its own:
- * - the size limit is said as given ("1.5MB"; Blade rounds it: "2MB", and "0MB" for 0.3);
- * - a row is as high as what it says once it is in: in Blade the entrance's end holds the height
- *   it was measured with, which is nothing for the first files (their list is shown a frame
- *   later): the rows lie on each other and the tiles are not seen;
- * - a row removed with a click folds away and gives the focus to its neighbour, as with the
- *   Delete key (in Blade the click looks for the row in the button);
- * - the form posts the files that are there (in Blade a file removed with a click is still posted,
- *   one tried again is not);
- * - an upload tried again is told when it succeeds (Blade sends the event from a button that is
- *   gone);
- * - nothing reaches the app once the component is gone.
+ * Nothing reaches the app once the component is gone.
  *
  * The app's value is read when it changes (Blade only writes it): what it no longer holds
  * leaves the list, what it adds is shown as sent.
@@ -151,7 +140,7 @@ export function dropzoneSettings(props: DropzoneProps, config: NeuraKitStyleConf
             remove: t('removeFile'),
             close: t('close'),
             files: t('files'),
-            file: t('aFile'),
+            file: t('file'),
             clear: t('clearAll'),
             retry: t('retry'),
             cancel: t('cancelUpload'),

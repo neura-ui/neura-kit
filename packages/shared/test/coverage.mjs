@@ -38,7 +38,25 @@ const VIEWS = {
     SideoverHeader: 'sideover.header',
     SideoverBody: 'sideover.body',
     SideoverFooter: 'sideover.footer',
+    FloatingWindow: 'floating-window',
+    FloatingWindowHeader: 'floating-window.header',
+    FloatingWindowBody: 'floating-window.body',
+    FloatingWindowFooter: 'floating-window.footer',
+    FloatingWindowManagerProvider: 'floating-window-manager',
+    FloatButton: 'float-button',
+    FloatButtonBackToTop: 'float-button.back-to-top',
+    FloatButtonGroup: 'float-button.group',
+    FloatButtonItem: 'float-button.item',
+    FloatButtonMenu: 'float-button.menu',
+    Sheets: 'sheets',
+    Slides: 'slides',
     SpotlightProvider: 'spotlight-manager',
+    SimpleTable: 'simple-table',
+    SimpleTableHead: 'simple-table.head',
+    SimpleTableBody: 'simple-table.body',
+    SimpleTableRow: 'simple-table.row',
+    SimpleTableHeading: 'simple-table.heading',
+    SimpleTableCell: 'simple-table.cell',
     ColorPicker: 'color-picker',
     PhoneInput: 'phone-input',
     Autocomplete: 'autocomplete',
@@ -210,6 +228,10 @@ if (JSON.parse(readFileSync(new URL('../../../tests/fixtures/table-markup.json',
 const given = (component, prop, fallback) =>
     new Set(fixture.filter((entry) => entry.component === component).map((entry) => entry.props[prop] ?? fallback));
 
+/** The same for a component drawn in another's slot. */
+const within = (slot, component, prop) => (Array.isArray(slot) ? slot : []).flatMap(([name, props, inner]) => [...(name === component && props[prop] ? [props[prop]] : []), ...within(inner, component, prop)]);
+const nested = (parent, component, prop) => new Set(fixture.filter((entry) => entry.component === parent).flatMap((entry) => within(entry.slot, component, prop)));
+
 const dialogs = live.filter((state) => state.options);
 const union = (...sets) => new Set(sets.flatMap((set) => [...set]));
 const reached = {
@@ -228,6 +250,9 @@ const reached = {
     HEADING_ALIGN: given('heading', 'align', null),
     TEXT_SIZES: union(given('text', 'size', 'md'), given('description', 'size', 'md')),
     TEXT_ALIGN: union(given('text', 'align', null), given('description', 'align', null)),
+    TEXT_COLORS: union(given('text', 'color', null), given('description', 'color', null)),
+    SIMPLE_TABLE_DENSITIES: given('simple-table', 'density', 'normal'),
+    SIMPLE_TABLE_ALIGN: nested('simple-table', 'simple-table.cell', 'align'),
     KBD_VARIANTS: given('kbd', 'variant', 'default'),
     KBD_SIZES: given('kbd', 'size', 'md'),
     DIVIDER_ORIENTATIONS: given('divider', 'orientation', 'horizontal'),

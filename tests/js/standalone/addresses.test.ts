@@ -42,6 +42,7 @@ test('the script is cut in the named chunks', () => {
     assert.equal(chunk('features/flow/index.ts'), 'neura-flow');
     assert.equal(chunk('features/forms/slider/index.ts'), 'neura-forms');
     assert.equal(chunk('features/overlays/breadcrumbs/index.ts'), 'neura-overlays');
+    assert.equal(chunk('features/data/sheets/index.ts'), 'neura-office');
     assert.equal(chunk('features/data/tree.ts'), 'neura-widgets');
     assert.equal(chunk('app.ts'), undefined);
 });

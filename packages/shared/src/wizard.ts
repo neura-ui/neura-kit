@@ -13,14 +13,6 @@ import { cx, laravelTrans, own } from './utils';
  * errors.
  *
  * Where the components part from the views, on purpose:
- * - a second click while an answer is awaited is dropped (the views send it too);
- * - without a server (`stepProperty` false in Blade) the parts share the step, and Finish and
- *   Start Over work: in Blade each part holds its own, so Next moves neither the header nor
- *   the panels, and nothing finishes;
- * - when the button pressed goes away (Next on the last step, Back on the first, Finish), or
- *   Finish comes back after being disabled, the focus is not lost: it goes to the step's
- *   panel, or back to Finish;
- * - past the last step the header is still reached with Tab (no tab has tabindex 0 in Blade);
  * - a wizard with no `id` has one of its own: two in one page share theirs in Blade;
  * - when steps come or go the header and the buttons count again, and a wizard on a step that is
  *   gone goes back to the last (in Blade the step is the server's to move).
@@ -136,6 +128,8 @@ export function wizardStepsLook({ variant = 'tabs', orientation, color, size, co
     );
     const activeTab = pills ? colors.activePill : colors.activeTab;
 
+    const position = (step: number) => (step > total ? '' : laravelTrans(t, 'Step :n of :total', { n: step, total }));
+
     return {
         vertical,
         stepper: !pills && !tabs,
@@ -150,8 +144,10 @@ export function wizardStepsLook({ variant = 'tabs', orientation, color, size, co
             vertical ? 'inset-x-0 top-0 transition-[height] duration-spring ease-spring' : 'inset-y-0 left-0 transition-[width] duration-spring ease-spring',
         ),
         description: cx('mt-0.5 block font-normal text-fg-muted', tokens.description),
-        /** The words a screen reader has before a step's label. */
-        position: (step: number) => laravelTrans(t, 'Step :n of :total', { n: step, total }),
+        /** The words a screen reader has before a step's label; none for the panel past the last step. */
+        position,
+        /** The same with its label, for a marker: the label stands beside its button, not in it. */
+        named: (step: number, label: string | undefined) => [position(step), label].filter(Boolean).join(': '),
         tabClass: ({ active, reachable }: WizardStepState) => cx(tab, active ? activeTab : reachable ? 'text-fg-muted hover:text-fg' : 'text-fg-disabled cursor-not-allowed'),
         cell: (step: number) => cx('grid grid-cols-[auto_minmax(0,1fr)]', vertical ? 'w-full grid-rows-[auto_auto]' : step === count ? 'flex-none' : 'flex-1'),
         circleClass: ({ active, done, reachable }: WizardStepState) =>

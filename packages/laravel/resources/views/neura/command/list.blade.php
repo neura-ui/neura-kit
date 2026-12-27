@@ -3,7 +3,7 @@
 ])
 
 @php
-    $commands = is_array($commands) ? $commands : json_decode($commands, true) ?? [];
+    $commands = neura_list(is_string($commands) ? json_decode($commands, true) : $commands);
 @endphp
 
 <neura::command.items>
@@ -14,21 +14,20 @@
             $kbd = $command['kbd'] ?? null;
             $action = $command['action'] ?? null;
             $wireClick = $command['wire:click'] ?? null;
-            $href = $command['href'] ?? null;
+            $href = $action || $wireClick ? null : $command['href'] ?? null;
             
             $attributes = new \Illuminate\View\ComponentAttributeBag();
             if ($action) {
                 $attributes = $attributes->merge(['x-on:click' => $action]);
             } elseif ($wireClick) {
                 $attributes = $attributes->merge(['wire:click' => $wireClick]);
-            } elseif ($href) {
-                $attributes = $attributes->merge(['onclick' => "window.location.href='{$href}'"]);
             }
         @endphp
         
         <neura::command.item 
             :icon="$icon" 
             :kbd="$kbd"
+            :href="$href"
             {{ $attributes }}
         >
             {{ $label }}

@@ -52,6 +52,11 @@ export const FEATURES: readonly Feature[] = [
         load: () => import('../features/actions/expanding-button-group'),
     },
     {
+        name: 'float-button',
+        tokens: ['neuraFloatMenu', 'neuraBackToTop'],
+        load: () => import('../features/actions/float-button'),
+    },
+    {
         name: 'confirm-morph',
         tokens: ['neuraConfirmMorph'],
         load: () => import('../features/actions/confirm-morph'),
@@ -157,6 +162,11 @@ export const FEATURES: readonly Feature[] = [
         load: () => import('../features/forms/file-manager'),
     },
     {
+        name: 'event-calendar',
+        tokens: ['neuraEventCalendar'],
+        load: () => import('../features/data/event-calendar'),
+    },
+    {
         name: 'tree',
         tokens: ['neuraTree'],
         load: () => import('../features/data/tree'),
@@ -202,9 +212,29 @@ export const FEATURES: readonly Feature[] = [
         load: () => import('../features/editor'),
     },
     {
+        name: 'sheets',
+        tokens: ['neuraSheets'],
+        load: () => import('../features/data/sheets'),
+    },
+    {
+        name: 'slides',
+        tokens: ['neuraSlides'],
+        load: () => import('../features/data/slides'),
+    },
+    {
         name: 'flow',
         tokens: ['neuraFlow', 'flowEditor'],
         load: () => import('../features/flow'),
+    },
+    {
+        name: 'floating-window',
+        tokens: ['floatingWindow'],
+        load: () => import('../features/overlays/floating-window'),
+    },
+    {
+        name: 'sidebar-resizer',
+        tokens: ['neuraSidebarResizer'],
+        load: () => import('../features/system/sidebar-resizer'),
     },
     {
         name: 'layout',

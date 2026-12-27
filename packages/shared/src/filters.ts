@@ -8,14 +8,6 @@ import { filledValue, phpFloatText, phpOn, phpTitle, phpTruthy } from './utils';
  * fields and then a field's options, and Clear all.
  *
  * Where the components part from the view, on purpose:
- * - the focus never falls to the page: the menu's search has it at each step (the view's
- *   second one, the options', is named by a ref every field repeats, so it is never reached),
- *   and what opened a menu, or the filter beside a removed one, gets it back;
- * - Escape is stopped when it shuts a menu, so a modal around the bar stays open;
- * - typing in a chip is kept under a model (the view's x-effect puts the model's old text back
- *   between its two input listeners);
- * - with one filter a field (`allowMultiple` off), the last field's menu stays until it is
- *   shut: several of its boxes can be ticked;
  * - new fields, words and rules reach the bar (the view reads them once);
  * - the ids it makes are the same on the server and in the page (the view's are random).
  */
@@ -137,7 +129,7 @@ export interface FiltersProps {
 }
 
 /** What the view works out in PHP: its fields, its words and its classes. `buttonSize`, the button's own default. */
-export function filtersSettings(props: FiltersProps, t: (key: string) => string, config: NeuraKitStyleConfig = {}, buttonSize?: unknown) {
+export function filtersSettings(props: FiltersProps, t: (key: string, params?: Readonly<Record<string, string | number>>) => string, config: NeuraKitStyleConfig = {}, buttonSize?: unknown) {
     const given = <K extends keyof FiltersProps>(name: K, fallback: unknown) => (props[name] === undefined ? fallback : props[name]);
     const token = (name: string) => componentDefault('filters', name, config);
     const disabled = phpOn(given('disabled', false));
@@ -201,16 +193,16 @@ export function filtersSettings(props: FiltersProps, t: (key: string) => string,
             rounded: corners ?? undefined,
         },
         funnel: at(BUTTON_ICONS, String(drawnSize ?? buttonSize ?? 'md')) ?? ('mini' as FunnelVariant),
-        words: { search: `${t('search')}...`, fields: `${t('filter')}...`, none: t('noResultsFound'), addValue: t('addValue') },
+        words: { search: `${t('search')}...`, fields: `${t('filter')}...`, none: t('noResultsFound'), addValue: t('addValue'), back: t('back'), remove: (name: string) => t('filtersRemove', { name }), removeFilter: (name: string) => t('removeFilter', { name }) },
         classes: {
             root: `flex flex-wrap items-center gap-2${disabled ? ' opacity-50' : ''}`,
-            chip: `inline-flex ${size.chip} items-stretch divide-x divide-edge ${rounded} ${variant.chip} ${shadow}`,
+            chip: `inline-flex max-w-full ${size.chip} items-stretch divide-x divide-edge ${rounded} ${variant.chip} ${shadow}`,
             field: `${segment} ${start} text-fg-secondary`,
             fieldIcon: `${size.icon} text-fg-muted`,
             operator: `${segment} cursor-pointer text-fg-muted transition-colors duration-fast ease-standard hover:bg-hover hover:text-fg`,
-            input: `${segment} ${size.input} bg-transparent text-fg placeholder:text-fg-muted focus:outline-none`,
+            input: `${segment} ${size.input} min-w-0 bg-transparent text-fg placeholder:text-fg-muted focus:outline-none`,
             dash: `${segment} ${size.input} text-fg-muted`,
-            value: `${segment} cursor-pointer text-fg transition-colors duration-fast ease-standard hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent`,
+            value: `${segment} min-w-0 cursor-pointer text-fg transition-colors duration-fast ease-standard hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent`,
             measure: `col-start-1 row-start-1 inline-flex items-center whitespace-nowrap ${size.gap}`,
             remove: `flex cursor-pointer items-center ${end} ${size.remove} text-fg-muted transition-colors duration-fast ease-standard hover:bg-hover hover:text-fg`,
             removeIcon: size.icon,
@@ -240,6 +232,8 @@ export type FiltersSettings = ReturnType<typeof filtersSettings>;
 /** The classes the view writes the same whatever its props. */
 export const FILTERS_CLASSES = {
     grid: 'inline-grid justify-items-start',
+    /** The value's, cut where there is no room for it. */
+    valueGrid: 'inline-grid min-w-0 justify-items-start overflow-hidden',
     ghost: 'col-start-1 row-start-1 inline-grid justify-items-start invisible',
     cell: 'col-start-1 row-start-1 whitespace-nowrap',
     list: 'max-h-64 overflow-y-auto',

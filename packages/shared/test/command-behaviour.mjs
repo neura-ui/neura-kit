@@ -4,8 +4,8 @@ import { COMMAND_BACKDROP, COMMAND_FIELD, COMMAND_LIST, COMMAND_ROOT, commandFoc
 
 /**
  * What the command palette does in a page, the same in React and Vue: what its app hears, the
- * items it takes as they come, and the faults of the Blade palette it does not have (each pinned
- * in tests/js/parity/command-states.test.ts or tests/Feature/CommandViewTest.php). `drive` mounts
+ * items it takes as they come, and what a state cannot show (Blade's own checks of it are in
+ * tests/js/parity/command-states.test.ts and tests/Feature/CommandViewTest.php). `drive` mounts
  * an element built with drive.make; `drive.command(props, slots)` takes `open`, `onOpenChange`
  * and `onSelect` as each package names them.
  */
@@ -109,7 +109,7 @@ async function items(drive) {
     assert.equal(one(root, 'p').textContent, 'Foot');
 
     await drive.play(root, [type('uno'), SETTLED]);
-    assert.deepEqual(names(root), ['One'], 'found by a synonym (Blade drops them)');
+    assert.deepEqual(names(root), ['One'], 'found by a synonym');
     await drive.play(root, [type('one'), SETTLED]);
     assert.deepEqual(names(root), ['One', 'Two'], 'the order given kept');
     await palette.update([['Zero', { description: 'Before one' }], ['One'], ['Three'], ['Two', { description: 'Second' }]]);
@@ -137,7 +137,7 @@ async function named(drive) {
 async function goes(drive, window) {
     const { root } = await drive.mount(() => drive.command({ commands: [{ name: 'Docs', href: '#docs' }] }));
     await drive.play(root(), [...OPEN, key('Enter'), SETTLED]);
-    assert.equal(window.location.hash, '#docs', 'its page (Blade drops the href)');
+    assert.equal(window.location.hash, '#docs', 'its page');
     window.location.hash = '';
 }
 
@@ -157,10 +157,10 @@ async function shortcuts(drive) {
     await drive.play(root(), [page('/'), SETTLED, page('/'), SETTLED]);
     assert.deepEqual(heard, [true, false], 'a key by its name');
     await drive.play(root(), [page('s'), SETTLED, page('S', { shift: true, on: COMMAND_FIELD }), SETTLED]);
-    assert.deepEqual(heard, [true, false, true, false, 'all'], 'run once, the palette left shut (Blade opens it again)');
+    assert.deepEqual(heard, [true, false, true, false, 'all'], 'run once, the palette left shut');
     heard.length = 0;
     await drive.play(root(), [page('s'), SETTLED, type('zz'), SETTLED, key('h', { ctrl: true }), SETTLED]);
-    assert.deepEqual(heard, [true, false, 'home'], 'the search finds nothing: run all the same (Blade does not)');
+    assert.deepEqual(heard, [true, false, 'home'], 'the search finds nothing: run all the same');
 }
 
 async function scrolls(drive, window) {
@@ -172,7 +172,7 @@ async function scrolls(drive, window) {
     };
     const { root } = await drive.mount(() => drive.command({ commands: FOUR }));
     await drive.play(root(), [...OPEN, key('ArrowDown'), key('ArrowUp'), key('ArrowUp')]);
-    assert.deepEqual(seen, [['One', undefined], ['Two', 'smooth'], ['One', 'smooth'], ['Four', 'smooth']], 'the highlight in view (Blade scrolls nothing)');
+    assert.deepEqual(seen, [['One', undefined], ['Two', 'smooth'], ['One', 'smooth'], ['Four', 'smooth']], 'the highlight in view');
     proto.scrollIntoView = was;
 }
 
@@ -185,10 +185,10 @@ async function focuses(drive, window) {
     const listen = (event) => heard.push(event.key);
     window.addEventListener('keydown', listen);
     await drive.play(root, OPEN);
-    assert.equal(commandFocus(root), 'field', 'the field, as it opens (Blade’s never)');
+    assert.equal(commandFocus(root), 'field', 'the field, as it opens');
     await drive.play(root, [key('Escape'), SETTLED]);
     window.removeEventListener('keydown', listen);
-    assert.deepEqual(heard, ['k'], 'Escape is the palette’s: a modal under it stays (Blade’s shuts too)');
+    assert.deepEqual(heard, ['k'], 'Escape is the palette’s: a modal under it stays');
     assert.ok(document.activeElement === from, 'back where it was');
     await drive.play(root, [...OPEN, { down: COMMAND_BACKDROP }, { up: COMMAND_BACKDROP }, SETTLED]);
     assert.equal(isShown(root), false);

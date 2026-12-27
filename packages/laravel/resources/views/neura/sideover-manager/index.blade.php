@@ -29,7 +29,7 @@
 <div x-data="sideoverManager()" x-show="show" x-cloak class="fixed inset-0 z-[9998] pointer-events-none"
     x-transition:leave="nk-sideover-hold" x-transition:leave-start="" x-transition:leave-end=""
     x-bind:data-stack="stackDirection"
-    @sideover-close.window="setShow(false)" @keydown.escape.window="show && closeSideoverOnEscape()">
+    @keydown.escape.window="show && closeSideoverOnEscape()">
 
     {{-- Backdrop (mobile) --}}
     <div
@@ -59,8 +59,8 @@
                     $widthClass = $widthMap[$width];
                     $customStyle = '';
                 } else {
-                    $widthClass = 'w-full sm:max-w-full';
-                    $customStyle = "width: 100%; --sm-width: {$width};";
+                    $widthClass = 'max-w-full';
+                    $customStyle = "width: {$width};";
                 }
             }
 
@@ -70,6 +70,7 @@
         <div wire:key="{{ $id }}" x-ref="{{ $id }}" data-sideover-id="{{ $id }}"
             data-sideover-push-width="{{ $pushWidth }}"
             data-sideover-side="{{ $side }}"
+            data-sideover-mode="{{ ($attrs['mode'] ?? 'push') === 'over' ? 'over' : 'push' }}"
             x-show="show && showActiveComponent && !isLoading && activeComponent === '{{ $id }}'"
             x-on:click.stop
             x-transition:enter="nk-sideover-enter" x-transition:enter-start="nk-sideover-enter-from"
@@ -83,7 +84,8 @@
                 $widthClass,
                 $sideoverShadowClass,
             ])
-            role="dialog" aria-modal="true" tabindex="-1" x-trap.noscroll="show && showActiveComponent && activeComponent === '{{ $id }}'">
+            x-bind:aria-labelledby="titleId('{{ $id }}')" x-bind:aria-label="titleText('{{ $id }}')"
+            role="dialog" aria-modal="true" tabindex="-1" x-trap.noreturn="show && showActiveComponent && activeComponent === '{{ $id }}'">
             @livewire($component['name'], $component['arguments'], key($id))
         </div>
     @endforeach

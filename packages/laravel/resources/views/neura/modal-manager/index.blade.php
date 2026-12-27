@@ -26,7 +26,7 @@
     x-transition:enter="nk-modal-fade-enter" x-transition:enter-start="nk-modal-fade-out"
     x-transition:enter-end="nk-modal-fade-in" x-transition:leave="nk-modal-fade-leave"
     x-transition:leave-start="nk-modal-fade-in" x-transition:leave-end="nk-modal-fade-out"
-    @modal-close.window="setShow(false)" @keydown.escape.window="show && closeModalOnEscape()">
+    @keydown.escape.window="show && closeModalOnEscape()">
     <div class="fixed inset-0 bg-surface-overlay" @click="closeModalOnClickAway()" aria-hidden="true"></div>
 
     <div class="flex min-h-full items-center justify-center p-4">
@@ -40,8 +40,9 @@
             x-transition:enter="nk-modal-zoom-enter" x-transition:enter-start="nk-modal-zoom-out"
             x-transition:enter-end="nk-modal-zoom-in" x-transition:leave="nk-modal-zoom-leave"
             x-transition:leave-start="nk-modal-zoom-in" x-transition:leave-end="nk-modal-zoom-out"
-            class="relative flex w-full justify-center" x-trap.inert.noscroll="show && showActiveComponent"
-            x-bind:data-stack="stackDirection" role="dialog" aria-modal="true" tabindex="-1">
+            class="relative flex w-full justify-center" x-trap.inert.noreturn="show && showActiveComponent" x-hold-page="show && showActiveComponent"
+            x-bind:data-stack="stackDirection" role="dialog" aria-modal="true" tabindex="-1"
+            x-bind:aria-labelledby="titleId()" x-bind:aria-label="titleText()">
             @foreach ($components as $id => $component)
                 @php
                     $attrs = $component['modalAttributes'] ?? [];

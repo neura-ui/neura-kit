@@ -35,7 +35,7 @@
                 </span>
                 <span class="hidden shrink-0 text-xs tabular-nums text-neutral-400 @[32rem]/fm:inline" x-text="previewPosition()"></span>
                 @if ($downloadable)
-                    <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs font-medium text-neutral-100 transition-colors hover:bg-white/10" x-on:click="action('download', previewEntry)">
+                    <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-xs font-medium text-neutral-100 transition-colors hover:bg-white/10" x-on:click="action('download', previewEntry)" title="{{ neura_trans('download') }}">
                         <neura::icon name="arrow-down-tray" class="size-4" />
                         <span class="hidden @[36rem]/fm:inline">{{ neura_trans('download') }}</span>
                     </button>

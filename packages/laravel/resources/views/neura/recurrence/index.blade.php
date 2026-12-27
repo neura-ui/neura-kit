@@ -45,6 +45,7 @@
     $field = PackResolver::inputColor('select');
 
     $allFrequencies = ['daily', 'weekly', 'monthly', 'yearly'];
+    [$frequencies, $suggestions] = neura_plain([$frequencies, $suggestions]);
     $frequencies = is_array($frequencies) && $frequencies !== []
         ? array_values(array_intersect($allFrequencies, $frequencies))
         : $allFrequencies;

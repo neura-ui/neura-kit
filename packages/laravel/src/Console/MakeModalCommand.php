@@ -3,40 +3,29 @@
 namespace Neura\Kit\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
+use Neura\Kit\Console\Concerns\MakesComponents;
 
 class MakeModalCommand extends Command
 {
+    use MakesComponents;
+
     protected $signature = 'neura-kit:make-modal {name : The name of the modal component}';
 
     protected $description = 'Create a new Neura Kit modal component';
 
-    protected $files;
-
-    public function __construct(Filesystem $files)
-    {
-        parent::__construct();
-        $this->files = $files;
-    }
-
     public function handle(): int
     {
-        $name = $this->argument('name');
+        $segments = $this->askedFor();
 
-        $className = $this->qualifyClass($name);
-        $classPath = $this->getPath($className);
+        if ($segments === null) {
+            return self::FAILURE;
+        }
 
-        $segments = collect(explode('/', str_replace('\\', '/', $name)));
-
-        $viewFile = Str::kebab($segments->pop());
-        $viewPathSegments = $segments->map(fn ($s) => Str::kebab($s));
-
-        $viewName = $viewPathSegments
-            ->push($viewFile)
-            ->implode('/');
-        $viewDir = config('livewire.view_path') ?: resource_path('views/livewire');
-        $viewPath = $viewDir.'/'.$viewName.'.blade.php';
+        $class = $this->rootNamespace().'\\'.implode('\\', $segments);
+        $classPath = $this->getPath($class);
+        $viewName = implode('/', $this->kebabSegments($segments));
+        $viewPath = $this->viewDirectory().'/'.$viewName.'.blade.php';
 
         if ($this->files->exists($classPath)) {
             $this->error('Component class already exists!');
@@ -53,8 +42,14 @@ class MakeModalCommand extends Command
         $this->makeDirectory($classPath);
         $this->makeDirectory($viewPath);
 
-        $this->files->put($classPath, $this->buildClass($className, $viewName));
-        $this->files->put($viewPath, $this->buildView($name));
+        $this->files->put($classPath, $this->resolveStub('modal/Modal.stub', [
+            'namespace' => Str::beforeLast($class, '\\'),
+            'class' => last($segments),
+            'view' => $this->dotted($viewName),
+        ]));
+        $this->files->put($viewPath, $this->resolveStub('modal/modal.blade.stub', [
+            'title' => Str::headline(last($segments)),
+        ]));
 
         $this->info('Modal component created successfully.');
         $this->line("Class: {$classPath}");
@@ -63,85 +58,16 @@ class MakeModalCommand extends Command
         return self::SUCCESS;
     }
 
-    protected function qualifyClass(string $name): string
+    protected function viewDirectory(): string
     {
-        $name = ltrim($name, '\\/');
-        $rootNamespace = config('livewire.class_namespace', 'App\\Livewire');
-
-        if (Str::startsWith($name, $rootNamespace)) {
-            return $name;
-        }
-
-        return $rootNamespace.'\\'.str_replace('/', '\\', $name);
+        return config('livewire.view_path') ?: resource_path('views/livewire');
     }
 
-    protected function getPath(string $name): string
+    /** The view as view() names it. */
+    protected function dotted(string $viewName): string
     {
-        $name = Str::replaceFirst($this->laravel->getNamespace(), '', $name);
+        $folder = trim(Str::after($this->viewDirectory(), resource_path('views')), '/\\');
 
-        return $this->laravel['path'].'/'.str_replace('\\', '/', $name).'.php';
-    }
-
-    protected function makeDirectory(string $path): void
-    {
-        if (! $this->files->isDirectory(dirname($path))) {
-            $this->files->makeDirectory(dirname($path), 0777, true, true);
-        }
-    }
-
-    protected function buildClass(string $name, string $viewName): string
-    {
-        $namespace = Str::beforeLast($name, '\\');
-        $class = Str::afterLast($name, '\\');
-
-        $viewDir = config('livewire.view_path') ?: resource_path('views/livewire');
-        $relativePath = Str::after($viewDir, resource_path('views'));
-        $relativePath = ltrim($relativePath, '/\\');
-
-        $viewPrefix = str_replace(['/', '\\'], '.', $relativePath);
-        if ($viewPrefix && ! str_ends_with($viewPrefix, '.')) {
-            $viewPrefix .= '.';
-        }
-
-        $view = $viewPrefix.str_replace(['/', '\\'], '.', $viewName);
-
-        return $this->resolveStub('Modal.stub', [
-            'namespace' => $namespace,
-            'class' => $class,
-            'view' => $view,
-        ]);
-    }
-
-    protected function buildView(string $name): string
-    {
-        $title = Str::headline($name);
-
-        return $this->resolveStub('modal.blade.stub', [
-            'title' => $title,
-        ]);
-    }
-
-    protected function resolveStub(string $stub, array $replacements = []): string
-    {
-        // 1. Look for published stub in project root
-        $customPath = base_path("stubs/neura-kit/livewire/modal/{$stub}");
-
-        // 2. Look for package stub
-        $packagePath = __DIR__."/../../stubs/livewire/modal/{$stub}";
-
-        $path = file_exists($customPath) ? $customPath : $packagePath;
-
-        if (! file_exists($path)) {
-            // Fallback content if stub file is missing (failsafe)
-            return '';
-        }
-
-        $content = file_get_contents($path);
-
-        foreach ($replacements as $key => $value) {
-            $content = str_replace("[$key]", $value, $content);
-        }
-
-        return $content;
+        return str_replace(['/', '\\'], '.', $folder === '' ? $viewName : "{$folder}/{$viewName}");
     }
 }

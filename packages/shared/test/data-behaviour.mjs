@@ -71,7 +71,7 @@ const RINGS = {
 };
 const opacities = (root) => [...root.querySelectorAll('g[data-ring]')].map((group) => group.style.opacity);
 
-/** A goal pointed at in the legend dims the other goals and their rings (the view's rings dim only while they move). */
+/** A goal pointed at in the legend dims the other goals and their rings. */
 export async function checkRingsHoverDims(drive) {
     const rings = await drive.mount('ActivityRings', RINGS);
     const rows = () => rings.current().querySelectorAll('.nk-rings-row');
@@ -114,7 +114,7 @@ const heardOn = (root, names) => {
     return heard;
 };
 
-/** A code file and a plain file have their icons (Blade's nested x-if draws the image icon only). */
+/** A code file and a plain file have their icons. */
 export async function checkTreeIcons(drive) {
     const items = [
         { id: 'a', type: 'file', name: 'a.ts', icon: 'code' },
@@ -131,7 +131,7 @@ export async function checkTreeIcons(drive) {
     assert.deepEqual(icons, [code, file, image, file, null]);
 }
 
-/** A folder is not dropped into its own branch (Blade loses it): no place shown, nothing moved, nothing sent. */
+/** A folder is not dropped into its own branch: no place shown, nothing moved, nothing sent. */
 export async function checkTreeOwnBranch(drive) {
     const moved = [];
     const tree = await drive.mount('Tree', { items: TREE(), expandAll: true, onMove: (detail) => moved.push(detail) });
@@ -150,7 +150,7 @@ export async function checkTreeOwnBranch(drive) {
     assert.equal(over.defaultPrevented, true, 'another folder takes it');
 }
 
-/** With `onlyFolders`, a folder moved keeps its files (Blade moves the copy it shows); the app hears it once. */
+/** With `onlyFolders`, a folder moved keeps its files; the app hears it once. */
 export async function checkTreeOnlyFolders(drive) {
     const moved = [];
     const tree = await drive.mount('Tree', { items: TREE(), expandAll: true, onlyFolders: true, onMove: (detail) => moved.push(detail) });

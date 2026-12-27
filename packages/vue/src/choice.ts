@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, inject, nextTick, onBeforeUnmount, provide, ref, useId, watch, type InjectionKey, type PropType, type Ref, type VNode } from 'vue';
+import { computed, defineComponent, h, inject, mergeProps, nextTick, onBeforeUnmount, provide, ref, useId, watch, type InjectionKey, type PropType, type Ref, type VNode } from 'vue';
 import {
     CHECKBOX_CARD_DESCRIPTION,
     CHECKBOX_CARD_ICON_BOX,
@@ -22,7 +22,6 @@ import {
     RADIO_TITLE_ROW,
     SWITCH_DESCRIPTION_CLASS,
     SWITCH_LABEL_CLASS,
-    cardDescriptionId,
     checkboxCardClass,
     checkboxGroupClass,
     checkboxIconClass,
@@ -32,6 +31,7 @@ import {
     checkboxPillClass,
     checkboxPillIconClass,
     checkboxState,
+    radioArrow,
     radioDescriptionClass,
     radioGroupLabelClass,
     radioIndicatorClass,
@@ -48,7 +48,7 @@ import { cx } from '../../shared/src/utils';
 import { iconNode, type Icon } from './icon';
 import { usePresence } from './presence';
 import { useNeuraKit } from './provider';
-import { isBlank } from './utils';
+import { isBlank, safeId } from './utils';
 
 /**
  * <neura::checkbox> (with <neura::checkbox.group>), <neura::radio.group> (with
@@ -57,7 +57,6 @@ import { isBlank } from './utils';
  * attributes go where the views put them: on the root.
  */
 
-const safeId = (id: string) => id.replace(/[^a-zA-Z0-9_]/g, '');
 const icon = { type: [Object, Function, String] as PropType<Icon>, default: undefined };
 /** A boolean prop that can be left out, so a group's value shows through. */
 const maybe = { type: Boolean, default: undefined };
@@ -162,7 +161,8 @@ export const Checkbox = defineComponent({
                 mixed.value = now;
             },
         );
-        const labelId = 'nk-checkbox-' + safeId(useId());
+        const ownId = safeId(useId());
+        const [labelId, descriptionId] = [`nk-checkbox-${ownId}`, `desc-${ownId}`];
         const grouped = () => group !== null && props.value !== undefined;
         const on = computed(() => (grouped() ? group!.values().includes(props.value!) : (props.modelValue ?? own.value)));
         const look = computed(() => ({
@@ -181,17 +181,19 @@ export const Checkbox = defineComponent({
         };
         const onKeydown = keys(toggle);
 
+        // `keyed` false: drawn in a card, which is the checkbox itself.
         const indicator = (className: string, keyed: boolean, labelledBy?: string, label?: string) => {
             const { disabled, invalid, size } = look.value;
+            const { 'aria-checked': checked, 'aria-invalid': wrong, ...state } = controlState(on.value, mixed.value, invalid);
 
             return h(
                 'div',
                 {
-                    ...controlState(on.value, mixed.value, invalid),
-                    tabindex: disabled ? -1 : 0,
-                    type: 'button',
-                    role: 'checkbox',
-                    ...(disabled ? { disabled: '', 'aria-disabled': 'true' } : {}),
+                    ...(keyed
+                        ? { 'aria-checked': checked, 'aria-invalid': wrong, tabindex: disabled ? -1 : 0, type: 'button', role: 'checkbox', ...(disabled ? { 'aria-disabled': 'true' } : {}) }
+                        : { 'aria-hidden': 'true' }),
+                    ...state,
+                    ...(disabled ? { disabled: '' } : {}),
                     'aria-labelledby': labelledBy,
                     'aria-label': label,
                     'data-slot': 'checkbox-indicator',
@@ -214,7 +216,7 @@ export const Checkbox = defineComponent({
             if (variant === 'pills') {
                 body = h('span', { ...control, class: checkboxPillClass(look.value) }, [tick(on.value && !mixed.value, checkboxPillIconClass(size)), ...(labelNodes ?? [])]);
             } else if (variant === 'cards') {
-                const describedBy = text(props.label) ? cardDescriptionId(props.label!) : undefined;
+                const describedBy = description ? descriptionId : undefined;
                 const iconVNode = iconNode(props.icon, slots.icon?.(), 'size-5', 'icon');
                 body = h('div', { ...control, 'aria-describedby': describedBy, class: checkboxCardClass(look.value) }, [
                     iconVNode ? h('div', { class: cx(CHECKBOX_CARD_ICON_BOX, on.value && !mixed.value && CHECKBOX_CARD_ICON_BOX_ON) }, [iconVNode]) : null,
@@ -287,6 +289,8 @@ export const CheckboxGroup = defineComponent({
 
 interface RadioContext {
     name: () => string;
+    /** What the items' ids end with: the name, or the group's own id. */
+    scope: () => string;
     current: () => string | null;
     select: (value: string) => void;
     /** The first item marked `checked`, which stands for the value while there is none. */
@@ -330,6 +334,7 @@ export const RadioGroup = defineComponent({
         const id = 'radio-group-' + safeId(useId());
         provide(RADIO, {
             name: () => props.name,
+            scope: () => props.name || id,
             current: () => (props.modelValue !== undefined ? props.modelValue : own.value),
             select: (value) => {
                 own.value = value;
@@ -350,14 +355,14 @@ export const RadioGroup = defineComponent({
 
             return h('div', { 'data-slot': 'group-controller', class: RADIO_GROUP_CLASS }, [
                 label ? h('label', { id: `${id}-label`, class: radioGroupLabelClass(props.labelClass) }, label) : null,
-                h('div', { role: 'radiogroup', class: radioListClass({ direction: props.direction, variant: props.variant, wrapperClass: props.wrapperClass }, kit.value.config), 'aria-labelledby': label ? `${id}-label` : undefined }, slots.default?.()),
+                h('div', { role: 'radiogroup', onKeydown: (event: KeyboardEvent) => radioArrow(event, event.currentTarget as HTMLElement), class: radioListClass({ direction: props.direction, variant: props.variant, wrapperClass: props.wrapperClass }, kit.value.config), 'aria-labelledby': label ? `${id}-label` : undefined }, slots.default?.()),
                 error ? h('p', { class: RADIO_ERROR_CLASS }, error) : null,
             ]);
         };
     },
 });
 
-const LONE: RadioContext = { name: () => '', current: () => null, select: () => {}, first: { value: undefined }, variant: () => 'default', disabled: () => false, indicator: () => true, items: new Set() };
+const LONE: RadioContext = { name: () => '', scope: () => '', current: () => null, select: () => {}, first: { value: undefined }, variant: () => 'default', disabled: () => false, indicator: () => true, items: new Set() };
 
 export const RadioItem = defineComponent({
     name: 'NeuraRadioItem',
@@ -392,7 +397,7 @@ export const RadioItem = defineComponent({
         return () => {
             const variant = group.variant();
             const off = props.disabled ?? group.disabled();
-            const id = radioItemId(props.value, group.name());
+            const id = radioItemId(props.value, group.scope());
             const description = text(props.description) ? [props.description] : filled(slots.description?.()) ? slots.description!() : undefined;
             const label = text(props.label) ? [props.label] : slots.label?.();
             const describedBy = description ? `${id}-desc` : undefined;
@@ -407,9 +412,8 @@ export const RadioItem = defineComponent({
                 h('input', {
                     ref: input,
                     'data-slot': 'radio-item-control',
-                    class: 'peer',
+                    class: 'peer sr-only',
                     name: group.name(),
-                    hidden: true,
                     id,
                     value: props.value,
                     type: 'radio',
@@ -422,9 +426,9 @@ export const RadioItem = defineComponent({
                     'label',
                     {
                         for: id,
-                        class: radioLabelClass(variant, kit.value.config),
+                        class: radioLabelClass(variant, group.indicator(), kit.value.config),
                         onClick: (event: MouseEvent) => {
-                            // Another group with the same values and no name holds the same id:
+                            // Another group with the same values and name holds the same id:
                             // its radio would be the one chosen. Choose this item's.
                             const own = input.value;
                             if (own && own.ownerDocument.getElementById(id) !== own) {
@@ -454,6 +458,7 @@ export const RadioItem = defineComponent({
 
 export const Switch = defineComponent({
     name: 'NeuraSwitch',
+    inheritAttrs: false,
     props: {
         /** On or off, with v-model. */
         modelValue: maybe,
@@ -481,7 +486,7 @@ export const Switch = defineComponent({
         thumbOffClass: { type: String, default: undefined },
     },
     emits: ['update:modelValue'],
-    setup(props, { slots, emit }) {
+    setup(props, { attrs, slots, emit }) {
         const kit = useNeuraKit();
         const own = ref(props.defaultChecked);
         const on = computed(() => props.modelValue ?? own.value);
@@ -500,9 +505,12 @@ export const Switch = defineComponent({
             const description = text(props.description) ? [props.description] : filled(slots.description?.()) ? slots.description!() : undefined;
             const shown = (node: VNode | null, visible: boolean) => (node && !visible ? h(node, { style: { display: 'none' } }) : node);
 
-            return h('div', { class: look.wrapper, onClick: toggle }, [
+            // The switch itself is what the app names, not the box around it.
+            const { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...rest } = attrs;
+
+            return h('div', mergeProps({ class: look.wrapper, onClick: toggle }, rest), [
                 h('div', { class: look.row }, [
-                    h('button', { type: 'button', role: 'switch', 'aria-labelledby': `${id}-label`, disabled: props.disabled, 'aria-checked': on.value ? 'true' : 'false', class: look.track }, [
+                    h('button', { type: 'button', role: 'switch', 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy ?? (label && !ariaLabel ? `${id}-label` : undefined), disabled: props.disabled, 'aria-checked': on.value ? 'true' : 'false', class: look.track }, [
                         h('span', { class: look.thumb }, [
                             shown(iconNode(props.iconOn, slots.iconOn?.(), look.iconOn, 'icon'), on.value),
                             shown(iconNode(props.iconOff, slots.iconOff?.(), look.iconOff, 'icon'), !on.value),

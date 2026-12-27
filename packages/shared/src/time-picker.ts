@@ -16,8 +16,6 @@ import { cx, phpInt, phpTruthy } from './utils';
  *   again: the app keeps a time the picker no longer shows), nor posted with the form;
  * - a range's start can't be picked past its end while it has no start (Blade's From column
  *   offers every hour: 19:00 – 18:00);
- * - the Add and Remove buttons are not announced as disabled when they are not (the button
- *   view writes aria-disabled="true" for any `:disabled`, false included);
  * - the app's class reaches the picker (the view drops it);
  * - Escape in the panel puts the focus back on the row's field, or on Add when a slot just
  *   added goes (Blade hides or removes what has it, and the focus falls to the page).
@@ -240,9 +238,9 @@ export interface TimeColumnsHost {
 }
 
 export interface TimeColumnsOptions {
-    cycle: 12 | 24 | null;
+    cycle: () => 12 | 24 | null;
     step: () => number;
-    locale: string;
+    locale: () => string;
     bounds: () => TimeBounds | null | undefined;
     disabled: () => boolean;
     /** The hour a minute picked first takes (the view's `new Date().getHours()`). */
@@ -254,7 +252,7 @@ export interface TimeColumnsOptions {
  * brought into view when the time comes from outside or the lists get a size.
  */
 export function createTimeColumns(host: TimeColumnsHost, options: TimeColumnsOptions, time = '') {
-    const state = { time, cycle: options.cycle ?? 24, periods: ['AM', 'PM'] as [string, string] };
+    const state = { time, cycle: options.cycle() ?? 24, periods: ['AM', 'PM'] as [string, string] };
     let observer: ResizeObserver | null = null;
     let timers: Array<ReturnType<typeof setTimeout>> = [];
     let pending: (() => void) | null = null;
@@ -279,15 +277,19 @@ export function createTimeColumns(host: TimeColumnsHost, options: TimeColumnsOpt
         run?.();
     };
 
-    const model = () => timeColumnsModel(state.time, options.bounds(), state.cycle, options.step(), options.locale, state.periods);
+    const clock = () => {
+        state.cycle = resolveHourCycle(options.locale(), options.cycle());
+        state.periods = dayPeriods(options.locale());
+    };
+
+    const model = () => timeColumnsModel(state.time, options.bounds(), state.cycle, options.step(), options.locale(), state.periods);
 
     const api = {
         state,
         model,
         attach() {
             alive = true;
-            state.cycle = resolveHourCycle(options.locale, options.cycle);
-            state.periods = dayPeriods(options.locale);
+            clock();
             const root = host.root();
             // The column opens hidden, so it is centred once it has a size.
             if (root && typeof ResizeObserver !== 'undefined') {
@@ -303,6 +305,13 @@ export function createTimeColumns(host: TimeColumnsHost, options: TimeColumnsOpt
             timers.forEach(clearTimeout);
             timers = [];
             pending = null;
+        },
+        /** Another cycle or language: the lists are made again, the time brought into view in them. */
+        refresh() {
+            if (!alive) return;
+            clock();
+            timers.push(setTimeout(() => reveal()));
+            host.render();
         },
         /**
          * The time from outside (the picker's row, or the app's x-model): its selection is
@@ -462,9 +471,12 @@ export function createTimePicker(host: TimePickerHost, options: TimePickerOption
         editing: null as number | null,
         fresh: null as number | null,
         nextId: 0,
-        cycle: (options.cycle() ?? 24) as 12 | 24,
     };
     let stopOutside: (() => void) | null = null;
+    let live = false;
+
+    /** The one asked for, else the language's, known once in the page. */
+    const cycle = () => (live ? resolveHourCycle(options.locale(), options.cycle()) : (options.cycle() ?? 24));
 
     const earliest = () => clockOf(options.min()) || null;
     const latest = () => clockOf(options.max()) || null;
@@ -503,7 +515,7 @@ export function createTimePicker(host: TimePickerHost, options: TimePickerOption
     const api = {
         state,
         attach() {
-            state.cycle = resolveHourCycle(options.locale(), options.cycle());
+            live = true;
             stopOutside = listenOutside(host.root, () => api.close());
             host.render();
         },
@@ -518,11 +530,21 @@ export function createTimePicker(host: TimePickerHost, options: TimePickerOption
         setValue(next: TimePickerValue) {
             state.value = copy(next);
             if (json(next) === json(fromRows())) return;
+            const before = state.rows;
             state.rows = toRows(next);
+            // The same time stays the same row, in an order of the app's or a little changed: its panel stays open.
+            const left = [...before];
+            const keep = (row: TimeRow, same: (old: TimeRow) => boolean) => {
+                const at = left.findIndex(same);
+                if (at >= 0) row.id = left.splice(at, 1)[0].id;
+                return at >= 0;
+            };
+            const others = state.rows.filter((row) => !keep(row, (old) => old.start === row.start && old.end === row.end));
+            if (before.length === state.rows.length) others.forEach((row) => keep(row, () => true));
             host.render();
         },
         describe(row: TimeRow): string {
-            const format = (time: string) => formatMinutes(pickerMinutes(time), options.locale(), state.cycle);
+            const format = (time: string) => formatMinutes(pickerMinutes(time), options.locale(), cycle());
             if (!options.range()) return format(row.start);
             if (!row.start && !row.end) return '';
             return (format(row.start) || '--:--') + ' – ' + (format(row.end) || '--:--');

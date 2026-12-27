@@ -220,6 +220,22 @@ export async function checkReelHiddenSpin(drive) {
     }
 }
 
+/** A date from long ago, or far ahead, is kept where the app sets no limit: at mount, and given later. */
+export async function checkReelFarValues(drive) {
+    const heard = [];
+    const box = await drive.mount('DateReel', { today: TODAY, ...drive.model('2026-09-03T10:00', (next) => heard.push(next)) });
+    const held = () => box.current().querySelector('input[type=hidden]').value;
+    await drive.still();
+    assert.equal(held(), '2026-09-03T10:00');
+    for (const far of ['2025-02-28T08:15', '2028-02-29T08:15']) {
+        await box.update({ today: TODAY, ...drive.model(far, (next) => heard.push(next)) });
+        await drive.still();
+        assert.equal(held(), far);
+    }
+    assert.deepEqual(heard, []);
+    await box.unmount();
+}
+
 /**
  * A value the reels cannot hold (off the step, past an end), at mount: drawn as near as they hold
  * it and not sent back, after the entrance or with the tab hidden; the user's first gesture is.

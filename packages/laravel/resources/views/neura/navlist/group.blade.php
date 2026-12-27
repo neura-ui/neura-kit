@@ -9,7 +9,7 @@
 @php
     use Illuminate\View\ComponentSlot;
 
-    $groupId = 'navlist-group-' . \Illuminate\Support\Str::random(8);
+    $groupId = neura_id('navlist-group', $label);
     $hasLabel = $label instanceof ComponentSlot
         ? $label->isNotEmpty()
         : filled($label);

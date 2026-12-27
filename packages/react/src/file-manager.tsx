@@ -1,18 +1,21 @@
 import {
-    createContext, forwardRef, useContext, useEffect, useId, useRef, useState,
+    createContext, createElement, forwardRef, useContext, useEffect, useId, useRef, useState,
     type CSSProperties, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type SyntheticEvent,
 } from 'react';
 import {
     FILE_MANAGER as LOOK,
+    FILE_MANAGER_DRAWINGS,
     FILE_MANAGER_LOADING,
     FILE_MANAGER_SORTS,
     FILE_MANAGER_SYMBOLS,
     TOUCH_PICKER_STYLE,
+    atShortcut,
     createFileManager,
     dropOverlayStyle,
     fileManagerSettings,
     lassoStyle,
-    treeIndent,
+    treeDepth,
+    underName,
     type FileManagerComponent,
     type FileManagerDropPosition,
     type FileManagerEngine,
@@ -180,11 +183,11 @@ const StarSolid = ({ className, shown }: { className: string; shown: boolean }) 
 );
 
 /** An entry's icon, by kind: one of the sprite's symbols. */
-function KindIcon({ entry, className }: { entry: FileManagerEntry; className: string }) {
+function KindIcon({ entry, className, shown = true }: { entry: FileManagerEntry; className: string; shown?: unknown }) {
     const { state, sprite } = useManager();
 
     return (
-        <svg className={className}>
+        <svg className={className} style={hidden(shown)}>
             <use href={`#${sprite}-${state.icon(entry)}`} />
         </svg>
     );
@@ -203,6 +206,140 @@ const Sprite = ({ id }: { id: string }) => (
     </svg>
 );
 
+/** sheets.blade.php */
+const Sheets = ({ id }: { id: string }) => (
+    <svg className="hidden" aria-hidden="true" focusable="false">
+        {FILE_MANAGER_DRAWINGS.map(({ name, viewBox, shapes }) => (
+            <symbol key={name} id={`${id}-${name}`} viewBox={viewBox}>
+                {shapes.map(([tag, { class: className, ...shape }], index) => createElement(tag, { key: index, ...shape, className }))}
+            </symbol>
+        ))}
+    </svg>
+);
+
+/** One of the grid's drawings. */
+function Drawing({ name, className }: { name: string; className?: string }) {
+    const { sprite } = useManager();
+
+    return (
+        <svg className={className}>
+            <use href={`#${sprite}-${name}`} />
+        </svg>
+    );
+}
+
+/** folder.blade.php: a folder, its first files showing out of it. */
+const Folder = ({ entry }: { entry: FileManagerEntry }) => (
+    <span className="nk-fm-folder" aria-hidden="true">
+        <Drawing name="folder-back" className="nk-fm-folder-back" />
+        {entry.peek.map(({ kind, src }, index) => (
+            <span key={index} className="nk-fm-peek" data-kind={kind} data-at={index}>
+                {src ? <img src={src} alt="" loading="lazy" decoding="async" draggable="false" /> : <Drawing name={`sheet-${kind}`} />}
+            </span>
+        ))}
+        <span className="nk-fm-folder-front" />
+    </span>
+);
+
+/** thumb.blade.php: a file's picture, or a sheet drawn after its type. */
+function Thumb({ entry }: { entry: FileManagerEntry }) {
+    const { src, kind, duration } = entry.preview;
+
+    return (
+        <span className="nk-fm-thumb" data-picture={src ? true : undefined}>
+            {src ? (
+                <img key="picture" src={src} alt="" loading="lazy" decoding="async" draggable="false" />
+            ) : (
+                <span key="sheet" className="nk-fm-sheet" aria-hidden="true">
+                    <Drawing name={`sheet-${entry.kind}`} />
+                    <span className="nk-fm-tile-label" style={hidden(entry.badge)}>
+                        {entry.badge}
+                    </span>
+                </span>
+            )}
+            {kind === 'video' ? (
+                <span className={LOOK.play} aria-hidden="true">
+                    <span className={LOOK.playDisc}>
+                        <svg viewBox="0 0 24 24" className={LOOK.playIcon} fill="currentColor">
+                            <path d="M8 5v14l11-7Z" />
+                        </svg>
+                    </span>
+                </span>
+            ) : null}
+            <span className={LOOK.duration} style={hidden(duration)}>
+                {duration}
+            </span>
+        </span>
+    );
+}
+
+/** mark.blade.php: what an entry of the list is, drawn small as the grid draws it. */
+function Mark({ entry, className }: { entry: FileManagerEntry; className: string }) {
+    const { src, kind } = entry.preview;
+
+    return (
+        <span className={className} aria-hidden="true">
+            {entry.isFolder ? (
+                <span key="folder" className="nk-fm-folder">
+                    <Drawing name="folder-back" className="nk-fm-folder-back" />
+                    <span className="nk-fm-peek" style={hidden(entry.peek.length > 0)} />
+                    <span className="nk-fm-folder-front" />
+                </span>
+            ) : src ? (
+                <span key="picture" className="nk-fm-mark-picture">
+                    <img src={src} alt="" loading="lazy" decoding="async" draggable="false" />
+                    <svg viewBox="0 0 24 24" fill="currentColor" style={hidden(kind === 'video')}>
+                        <path d="M8 5v14l11-7Z" />
+                    </svg>
+                </span>
+            ) : (
+                <span key="sheet" className="nk-fm-sheet">
+                    <Drawing name="sheet-blank" />
+                    <KindIcon entry={entry} className="nk-fm-mark-icon" shown={!entry.badge} />
+                    <span className="nk-fm-mark-label" style={hidden(entry.badge)}>
+                        {entry.badge}
+                    </span>
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** A folder of the tree, in the side panel and in "Move to". */
+const TreeMark = () => (
+    <span className={LOOK.treeMark} aria-hidden="true">
+        <span className="nk-fm-folder">
+            <Drawing name="folder-back" className="nk-fm-folder-back" />
+            <span className="nk-fm-folder-front" />
+        </span>
+    </span>
+);
+
+/** carried.blade.php */
+function Carried() {
+    const { engine, state } = useManager();
+    const { carried, dropLabel } = state;
+
+    return (
+        <div className="nk-fm-carried" ref={(el) => engine.ref('carried', el)} popover="manual" aria-hidden="true">
+            <div className="nk-fm-carried-card" data-count={carried ? Math.min(carried.count, 3) : undefined}>
+                {carried ? (
+                    <span className="contents" data-kind={carried.entry.kind}>
+                        <Mark entry={carried.entry} className={LOOK.carriedMark} />
+                        <span className={LOOK.carriedName}>{carried.entry.name}</span>
+                    </span>
+                ) : null}
+                <span className="nk-fm-carried-count" style={hidden(carried && carried.count > 1)}>
+                    {carried?.count}
+                </span>
+            </div>
+            <div className="nk-fm-carried-place" style={hidden(dropLabel)}>
+                {dropLabel}
+            </div>
+        </div>
+    );
+}
+
 /** A box ticked, unticked, or half ticked (a property alone: there is no attribute for it). */
 function CheckAll() {
     const { state, settings } = useManager();
@@ -215,7 +352,7 @@ function CheckAll() {
     return <input ref={box} type="checkbox" className={LOOK.checkAll} checked={state.allSelected} onChange={() => state.toggleAll()} aria-label={settings.words.selectAll} />;
 }
 
-/** What a row, a card and a folder's card share: their state, and what the page does to them. */
+/** What a row and a card share: their state, and what the page does to them. */
 function entryProps({ state, settings }: Manager, entry: FileManagerEntry) {
     return {
         'data-entry': entry.id,
@@ -233,11 +370,6 @@ function entryProps({ state, settings }: Manager, entry: FileManagerEntry) {
                   draggable: (state.canSortEntries && !state.editing) || undefined,
                   onDragStart: (event: React.DragEvent) => state.onItemDragStart(at(event), entry),
                   onDragEnd: () => state.onItemDragEnd(),
-                  onDragOver: (event: React.DragEvent) => {
-                      event.preventDefault();
-                      state.onItemDragOver(at(event), entry);
-                  },
-                  onDragLeave: (event: React.DragEvent) => state.onItemDragLeave(at(event), entry),
                   // Files from the desktop go on to the file manager's own drop.
                   onDrop: (event: React.DragEvent) => {
                       event.preventDefault();
@@ -245,6 +377,11 @@ function entryProps({ state, settings }: Manager, entry: FileManagerEntry) {
                   },
               }
             : {}),
+        onDragOver: (event: React.DragEvent) => {
+            event.preventDefault();
+            state.onItemDragOver(at(event), entry);
+        },
+        onDragLeave: (event: React.DragEvent) => state.onItemDragLeave(at(event), entry),
         onPointerDown: (event: React.PointerEvent) => state.onPressStart(at(event), entry),
         onClick: (event: ReactMouseEvent) => state.select(entry, at(event)),
         onDoubleClick: () => state.open(entry),
@@ -343,6 +480,7 @@ function Row({ entry }: { entry: FileManagerEntry }) {
     const manager = useManager();
     const { state, settings } = manager;
     const { row, sizes, words } = settings;
+    const placed = state.isGlobalSearch && entry.pathNames;
 
     return (
         <li {...entryProps(manager, entry)} className={row.root}>
@@ -352,122 +490,93 @@ function Row({ entry }: { entry: FileManagerEntry }) {
                 </span>
             ) : null}
 
-            <span className={LOOK.rowName}>
-                <span className={row.badge} data-kind={entry.kind} aria-hidden="true">
-                    {entry.preview.kind === 'image' && entry.preview.src ? <img src={entry.preview.src} alt="" loading="lazy" decoding="async" draggable="false" /> : <KindIcon entry={entry} className={row.badgeIcon} />}
+            <Mark entry={entry} className={row.mark} />
+
+            <span className="nk-fm-row-main">
+                <span className={LOOK.rowName}>
+                    <NameField entry={entry} />
+                    <span className={LOOK.rowText} style={hidden(!state.isEditing(entry.id))}>
+                        <button type="button" className={row.name} title={entry.name} onClick={stopped((event) => state.select(entry, at(event)))} onDoubleClick={stopped(() => state.open(entry))}>
+                            {entry.name}
+                        </button>
+                        {placed ? (
+                            <button type="button" className={row.place} onClick={stopped(() => state.reveal(entry))} title={words.revealInFolder}>
+                                <Icon name="folder" className={LOOK.placeIcon} />
+                                <span className={LOOK.truncate}>{[state.rootLabel, ...placed].join(' / ')}</span>
+                            </button>
+                        ) : null}
+                        <span className={LOOK.rowUnder} style={hidden(!placed)}>
+                            {underName(entry)}
+                        </span>
+                    </span>
                 </span>
 
-                <NameField entry={entry} />
-                <span className={LOOK.rowText} style={hidden(!state.isEditing(entry.id))}>
-                    <button type="button" className={row.name} title={entry.name} onClick={stopped((event) => state.select(entry, at(event)))} onDoubleClick={stopped(() => state.open(entry))}>
-                        {entry.name}
-                    </button>
-                    {state.isGlobalSearch && entry.pathNames ? (
-                        <button type="button" className={row.place} onClick={stopped(() => state.reveal(entry))} title={words.revealInFolder}>
-                            <Icon name="folder" className={LOOK.placeIcon} />
-                            <span className={LOOK.truncate}>{[state.rootLabel, ...entry.pathNames].join(' / ')}</span>
+                <span className={row.kind}>{entry.typeLabel}</span>
+                <span className={row.size}>{entry.sizeLabel}</span>
+                <span className={row.modified} title={entry.modifiedTitle}>
+                    {entry.modifiedLabel}
+                </span>
+
+                <span className={row.actions}>
+                    {settings.starrable ? <Star entry={entry} className={row.action} glyph={sizes.glyph} /> : null}
+                    <More entry={entry} className={row.action} glyph={sizes.glyph} />
+                    {entry.isFolder ? (
+                        <button key="enter" type="button" className={row.action} onClick={stopped(() => state.open(entry))} aria-label={entry.name}>
+                            <Icon name="chevron-right" className={sizes.glyph} />
+                        </button>
+                    ) : settings.downloadable ? (
+                        <button key="download" type="button" className={row.action} onClick={stopped(() => state.action('download', entry))} aria-label={`${words.download} — ${entry.name}`}>
+                            <Icon name="arrow-down-tray" className={sizes.glyph} />
                         </button>
                     ) : null}
                 </span>
-            </span>
-
-            <span className={row.kind}>{entry.typeLabel}</span>
-            <span className={row.size}>{entry.sizeLabel}</span>
-            <span className={row.modified} title={entry.modifiedTitle}>
-                {entry.modifiedLabel}
-            </span>
-
-            <span className={row.actions}>
-                {settings.starrable ? <Star entry={entry} className={row.action} glyph={sizes.glyph} /> : null}
-                <More entry={entry} className={row.action} glyph={sizes.glyph} />
-                {entry.isFolder ? (
-                    <button key="enter" type="button" className={row.action} onClick={stopped(() => state.open(entry))} aria-label={entry.name}>
-                        <Icon name="chevron-right" className={sizes.glyph} />
-                    </button>
-                ) : settings.downloadable ? (
-                    <button key="download" type="button" className={row.action} onClick={stopped(() => state.action('download', entry))} aria-label={`${words.download} — ${entry.name}`}>
-                        <Icon name="arrow-down-tray" className={sizes.glyph} />
-                    </button>
-                ) : null}
             </span>
         </li>
     );
 }
 
-/** tile.blade.php */
-function Tile({ entry }: { entry: FileManagerEntry }) {
+/** card.blade.php */
+function Card({ entry, meta, title, children }: { entry: FileManagerEntry; meta: string; title?: string; children: ReactNode }) {
     const manager = useManager();
     const { state, settings } = manager;
-    const { tile } = settings;
-    const { src, kind, duration } = entry.preview;
 
     return (
-        <li {...entryProps(manager, entry)} className={tile.root}>
-            {settings.selectable ? <EntryCheck entry={entry} className={LOOK.checkOnCard} /> : null}
-
-            <span className={LOOK.tilePicture} data-kind={entry.kind}>
-                {src ? (
-                    <img key="picture" src={src} alt="" loading="lazy" decoding="async" draggable="false" className={LOOK.tileImage} />
-                ) : (
-                    <span key="blank" className={LOOK.tileBlank} data-kind={entry.kind} aria-hidden="true">
-                        <KindIcon entry={entry} className={LOOK.tileIcon} />
-                    </span>
-                )}
-                {kind === 'video' ? (
-                    <span className={LOOK.tilePlay} aria-hidden="true">
-                        <span className={LOOK.tilePlayDisc}>
-                            <svg viewBox="0 0 24 24" className={LOOK.tilePlayIcon} fill="currentColor">
-                                <path d="M8 5v14l11-7Z" />
-                            </svg>
-                        </span>
-                    </span>
-                ) : null}
-                <span className={LOOK.tileDuration} style={hidden(duration)}>
-                    {duration}
-                </span>
-                <span className={LOOK.tileBadge} data-kind={entry.kind} style={hidden(!src && entry.badge)}>
-                    {entry.badge}
-                </span>
-                <span className={LOOK.tileActions}>
+        <li {...entryProps(manager, entry)} className="nk-fm-card group/entry">
+            <span className="nk-fm-card-art">
+                {children}
+                {settings.selectable ? <EntryCheck entry={entry} className={LOOK.checkOnCard} /> : null}
+                <span className={LOOK.cardActions}>
                     {settings.starrable ? <Star entry={entry} className={LOOK.hoverAction} glyph={LOOK.glyph4} /> : null}
                     <More entry={entry} className={LOOK.hoverAction} glyph={LOOK.glyph4} />
                 </span>
             </span>
 
-            <span className={LOOK.tileText}>
+            <span className="nk-fm-card-caption">
                 <NameField entry={entry} />
-                <span className={tile.name} style={hidden(!state.isEditing(entry.id))} title={entry.name}>
+                <span className={settings.card.name} style={hidden(!state.isEditing(entry.id))} title={entry.name}>
                     {entry.name}
                 </span>
-                <span className={tile.meta} title={entry.modifiedTitle}>{`${entry.sizeLabel} · ${entry.modifiedLabel}`}</span>
+                <span className={settings.card.meta} title={title}>
+                    {meta}
+                </span>
             </span>
         </li>
     );
 }
 
 /** folder-card.blade.php */
-function FolderCard({ entry }: { entry: FileManagerEntry }) {
-    const manager = useManager();
-    const { state, settings } = manager;
-    const { card } = settings;
+const FolderCard = ({ entry }: { entry: FileManagerEntry }) => (
+    <Card entry={entry} meta={entry.sizeLabel}>
+        <Folder entry={entry} />
+    </Card>
+);
 
-    return (
-        <li {...entryProps(manager, entry)} className={card.root}>
-            <span className={LOOK.cardBadge} data-kind={entry.kind} aria-hidden="true">
-                <KindIcon entry={entry} className={LOOK.glyph4} />
-            </span>
-            <span className={LOOK.cardText}>
-                <NameField entry={entry} />
-                <span className={card.name} style={hidden(!state.isEditing(entry.id))} title={entry.name}>
-                    {entry.name}
-                </span>
-                <span className={card.meta}>{entry.sizeLabel}</span>
-            </span>
-            {settings.starrable ? <Star entry={entry} className={LOOK.hoverAction} glyph={LOOK.glyph4} /> : null}
-            <More entry={entry} className={LOOK.hoverAction} glyph={LOOK.glyph4} />
-        </li>
-    );
-}
+/** tile.blade.php */
+const Tile = ({ entry }: { entry: FileManagerEntry }) => (
+    <Card entry={entry} meta={`${entry.sizeLabel} · ${entry.modifiedLabel}`} title={entry.modifiedTitle}>
+        <Thumb entry={entry} />
+    </Card>
+);
 
 /** The button of a menu, with its icon. */
 function Item({ icon, text, onClick, className, shown = true, children }: { icon: OutlineIconName; text: string; onClick: () => void; className?: string; shown?: unknown; children?: ReactNode }) {
@@ -688,11 +797,23 @@ function ThumbSize() {
     );
 }
 
+/** A folder of the path takes what is dropped on it. */
+const takesDrop = ({ state, settings }: Manager, id: string | null, aimed: boolean, upwards = false) =>
+    settings.sortable && {
+        'data-drop': aimed || undefined,
+        onDragOver: (event: React.DragEvent) => state.onCrumbDragOver(at(event), id, upwards),
+        onDragLeave: () => state.onCrumbDragLeave(id),
+        onDrop: (event: React.DragEvent) => state.onCrumbDrop(at(event), id),
+    };
+
 function Toolbar({ actions }: { actions: ReactNode }) {
-    const { state, settings, drawn, newFolder, askUpload } = useManager();
+    const manager = useManager();
+    const { state, settings, drawn, newFolder, askUpload } = manager;
     const { sizes, words } = settings;
     const trail = drawn ? state.visibleTrail : [];
     const top = state.path.length === 0;
+    const { crumb: over, up } = state.drag;
+    const above = state.path[state.path.length - 2] ?? null;
     const view = (name: 'list' | 'grid', icon: OutlineIconName, text: string) => (
         <button type="button" className={cx(settings.toggle, state.view === name && settings.toggled)} onClick={() => state.setView(name)} aria-pressed={state.view === name} aria-label={text}>
             <Icon name={icon} className={sizes.glyph} />
@@ -706,7 +827,7 @@ function Toolbar({ actions }: { actions: ReactNode }) {
                     <Icon name="bars-3" className={sizes.glyph} />
                 </button>
             ) : null}
-            <button type="button" className={cx(settings.action, top && LOOK.up)} onClick={() => state.goUp()} disabled={top} aria-label={words.goUp}>
+            <button type="button" className={cx(settings.action, top && LOOK.up)} onClick={() => state.goUp()} disabled={top} aria-label={words.goUp} {...(top ? null : takesDrop(manager, above, over !== undefined && up, true))}>
                 <Icon name="arrow-left" className={sizes.glyph} />
             </button>
 
@@ -723,6 +844,7 @@ function Toolbar({ actions }: { actions: ReactNode }) {
                                     aria-current={last ? 'page' : undefined}
                                     aria-label={crumb.ellipsis ? words.goUp : undefined}
                                     onClick={() => state.goTo(crumb.id)}
+                                    {...takesDrop(manager, crumb.id, over === crumb.id && !up)}
                                 >
                                     {crumb.name}
                                 </button>
@@ -753,7 +875,7 @@ function Toolbar({ actions }: { actions: ReactNode }) {
                     </button>
                 ) : null}
                 {settings.uploadable ? (
-                    <button type="button" className={settings.upload} data-fm-toolbar-add="" onClick={askUpload}>
+                    <button type="button" className={settings.upload} data-fm-toolbar-add="" onClick={askUpload} title={words.upload}>
                         <Icon name="arrow-up-tray" className={sizes.glyph} />
                         <span className={LOOK.wideOnly}>{words.upload}</span>
                     </button>
@@ -817,18 +939,14 @@ function MovePicker({ touch = false }: { touch?: boolean }) {
             <ul className={LOOK.pickerList}>
                 <li>
                     <button type="button" className={LOOK.pickerHome} disabled={state.path.length === 0} onClick={() => state.moveTo(null)}>
-                        <span className={LOOK.treeBadge} data-kind="folder" aria-hidden="true">
-                            <Icon name="home" className={LOOK.glyph35} />
-                        </span>
+                        <Icon name="home" className={LOOK.pickerIcon} />
                         <span className={LOOK.truncate}>{drawn ? state.rootLabel : ''}</span>
                     </button>
                 </li>
                 {(drawn ? state.moveRows : []).map((row) => (
                     <li key={row.path.join('/')}>
-                        <button type="button" className={LOOK.pickerRow} style={{ paddingInlineStart: treeIndent(row, 0.375) }} disabled={!state.canMoveTo(row.id)} onClick={() => state.moveTo(row.id)}>
-                            <span className={LOOK.treeBadge} data-kind="folder" aria-hidden="true">
-                                <Icon name="folder" className={LOOK.glyph35} />
-                            </span>
+                        <button type="button" className={LOOK.pickerRow} style={treeDepth(row) as CSSProperties} disabled={!state.canMoveTo(row.id)} onClick={() => state.moveTo(row.id)}>
+                            <TreeMark />
                             <span className={LOOK.truncate}>{row.name}</span>
                         </button>
                     </li>
@@ -844,7 +962,7 @@ function SelectionBar() {
     const { words } = settings;
     const { length } = state.selected;
     const action = (icon: OutlineIconName, text: string, run: () => void, { className = LOOK.barButton as string, ...rest }: HTMLAttributes<HTMLButtonElement> = {}) => (
-        <button type="button" className={className} onClick={run} {...rest}>
+        <button type="button" className={className} onClick={run} aria-label={text} title={text} {...rest}>
             <Icon name={icon} className={LOOK.glyph4} />
             <span className={LOOK.barText}>{text}</span>
         </button>
@@ -871,10 +989,8 @@ function SelectionBar() {
             </span>
 
             {settings.downloadable ? action('arrow-down-tray', words.download, () => state.action('download')) : null}
-            <span className="relative">
-                {action('folder-arrow-down', words.move, () => (state.movePicker = true), { 'aria-expanded': state.movePicker })}
-                {touchPicker(state) ? null : <MovePicker />}
-            </span>
+            {action('folder-arrow-down', words.move, () => (state.movePicker = true), { 'aria-expanded': state.movePicker })}
+            {touchPicker(state) ? null : <MovePicker />}
             {settings.renamable ? action('pencil-square', words.rename, () => state.startRename(state.selectedEntries[0]), { style: hidden(length === 1) }) : null}
             {settings.deletable ? action('trash', words.delete, () => state.action('delete'), { className: LOOK.barDanger }) : null}
 
@@ -900,7 +1016,7 @@ function Branch({ row }: { row: TreeRow }) {
             className="nk-fm-tree-row"
             data-current={here || undefined}
             data-drop={over || undefined}
-            style={{ paddingInlineStart: treeIndent(row, 0.25) }}
+            style={treeDepth(row) as CSSProperties}
             onDragOver={(event) => state.onTreeDragOver(at(event), row)}
             onDragLeave={() => state.treeDrop === row.id && (state.treeDrop = null)}
             onDrop={(event) => {
@@ -916,13 +1032,8 @@ function Branch({ row }: { row: TreeRow }) {
                 </span>
             </button>
             <button type="button" className={LOOK.treeName} onClick={() => state.openFolder(row.path)}>
-                <span className={LOOK.treeBadge} data-kind="folder" aria-hidden="true">
-                    <Icon name="folder" className={LOOK.glyph35} />
-                </span>
+                <TreeMark />
                 <span className={LOOK.truncate}>{row.name}</span>
-                <span className={LOOK.treeDrop} style={hidden(over)}>
-                    {words.dropHere}
-                </span>
             </button>
         </li>
     );
@@ -930,9 +1041,12 @@ function Branch({ row }: { row: TreeRow }) {
 
 /** sidebar.blade.php */
 function Sidebar({ icons }: { icons: ReactNode[] }) {
-    const { state, settings, drawn } = useManager();
+    const manager = useManager();
+    const { state, settings, drawn } = manager;
     const { shortcuts, words } = settings;
     const rows = drawn ? state.treeRows : [];
+    /** The first button is the top of the files: it takes what is dropped on it. */
+    const top = state.atHome ? takesDrop(manager, null, state.drag.crumb === null) : null;
 
     return (
         <aside
@@ -947,7 +1061,14 @@ function Sidebar({ icons }: { icons: ReactNode[] }) {
             }}
         >
             {shortcuts.map((shortcut, index) => (
-                <button key={shortcut.id} type="button" className="nk-fm-side-item" aria-current={drawn && state.activeShortcut === shortcut.id ? 'page' : undefined} onClick={() => state.pickShortcut(shortcut.id)}>
+                <button
+                    key={shortcut.id}
+                    type="button"
+                    className="nk-fm-side-item"
+                    aria-current={drawn && atShortcut(state, shortcut.id) ? 'page' : undefined}
+                    onClick={() => state.pickShortcut(shortcut.id)}
+                    {...(index === 0 && top)}
+                >
                     {icons[index] === undefined ? <Icon name={index === 0 ? 'home' : 'folder'} className={LOOK.sideIcon} /> : withIcon(icons[index], LOOK.sideIcon, 'icon')}
                     <span className={LOOK.truncate}>{shortcut.label}</span>
                 </button>
@@ -961,6 +1082,7 @@ function Sidebar({ icons }: { icons: ReactNode[] }) {
                         state.goTo(null);
                         state.sidebarOpen = false;
                     }}
+                    {...top}
                 >
                     <Icon name="home" className={LOOK.sideIcon} />
                     <span className={LOOK.truncate}>{words.home}</span>
@@ -985,16 +1107,16 @@ function Details() {
     const { state, settings, drawn } = useManager();
     const { panel, words } = settings;
     const entry = drawn ? state.detailed : null;
-    const line = (term: string, value: string, className = panel.term, valueClass = panel.value) => (
+    const line = (term: string, value: string, className = panel.value) => (
         <div className={LOOK.panelLine}>
-            <dt className={className}>{term}</dt>
-            <dd className={valueClass}>{value}</dd>
+            <dt className={panel.term}>{term}</dt>
+            <dd className={className}>{value}</dd>
         </div>
     );
 
     return (
         <aside className={panel.root} style={hidden(state.detailsOpen)} aria-label={words.details}>
-            <div className={LOOK.panelHead}>
+            <div className={panel.head}>
                 <p className={panel.title}>{words.details}</p>
                 <button type="button" className={LOOK.panelClose} onClick={() => (state.detailsOpen = false)} aria-label={words.close}>
                     <Icon name="x-mark" className={LOOK.glyph35} />
@@ -1004,24 +1126,19 @@ function Details() {
             <div className={LOOK.panelBody}>
                 {drawn && !entry ? <p className={panel.none}>{words.selectItemForDetails}</p> : null}
                 {entry ? (
-                    <div className="space-y-4" data-kind={entry.kind}>
-                        <div className={LOOK.panelCard}>
-                            {entry.thumbnail ? (
-                                <img src={entry.thumbnail} alt={entry.name} className={LOOK.panelImage} />
-                            ) : (
-                                <span className={LOOK.panelBadge} data-kind={entry.kind} aria-hidden="true">
-                                    <KindIcon entry={entry} className={LOOK.panelIcon} />
-                                </span>
-                            )}
-                            <p className={panel.name}>{entry.name}</p>
-                            <p className={panel.kind}>{entry.extension || entry.typeLabel}</p>
+                    <div key={entry.id} className={LOOK.panelEntry}>
+                        <div className="nk-fm-details-art" data-kind={entry.kind}>
+                            {entry.isFolder ? <Folder entry={entry} /> : <Thumb entry={entry} />}
                         </div>
 
-                        <dl className="space-y-2">
-                            {line(words.size, entry.sizeLabel)}
+                        <div className={LOOK.panelNames}>
+                            <p className={panel.name}>{entry.name}</p>
+                            <p className={panel.kind}>{`${entry.typeLabel} · ${entry.sizeLabel}`}</p>
+                        </div>
+
+                        <dl className={LOOK.panelLines}>
                             {line(words.modified, entry.modifiedTitle || entry.modifiedLabel)}
-                            {line(words.type, entry.typeLabel)}
-                            {line(words.path, state.trail.map((crumb) => crumb.name).join(' / '), panel.pathTerm, panel.pathValue)}
+                            {line(words.path, state.trail.map((crumb) => crumb.name).join(' / '), panel.path)}
                         </dl>
 
                         <div className="flex gap-2">
@@ -1185,7 +1302,7 @@ function Shown({ entry }: { entry: FileManagerEntry }) {
     return (
         <div className={LOOK.lookNone}>
             <span className={LOOK.lookNoneBadge} data-kind={entry.kind} aria-hidden="true">
-                <KindIcon entry={entry} className={LOOK.tileIcon} />
+                <KindIcon entry={entry} className={LOOK.lookNoneIcon} />
             </span>
             <p className={LOOK.lookNoneText}>{settings.words.noPreview}</p>
             {settings.downloadable ? (
@@ -1214,18 +1331,18 @@ function Viewer({ entry }: { entry: FileManagerEntry }) {
     return (
         <div className={LOOK.lookInside}>
             <div className={LOOK.lookHead}>
-                <span className={LOOK.cardBadge} data-kind={entry.kind} aria-hidden="true">
+                <span className={LOOK.lookBadge} data-kind={entry.kind} aria-hidden="true">
                     <KindIcon entry={entry} className={LOOK.glyph4} />
                 </span>
-                <span className={LOOK.cardText}>
+                <span className={LOOK.lookNames}>
                     <span className={LOOK.lookName}>{entry.name}</span>
                     <span className={LOOK.lookMeta}>{state.previewMeta()}</span>
                 </span>
                 <span className={LOOK.lookPlace}>{state.previewPosition()}</span>
                 {settings.downloadable ? (
-                    <button type="button" className={LOOK.lookDownload} onClick={() => state.action('download', entry)}>
+                    <button type="button" className={LOOK.lookDownload} onClick={() => state.action('download', entry)} title={words.download}>
                         <Icon name="arrow-down-tray" className={LOOK.glyph4} />
-                        <span className={LOOK.barText}>{words.download}</span>
+                        <span className={LOOK.lookDownloadText}>{words.download}</span>
                     </button>
                 ) : null}
                 <button type="button" className={LOOK.lookOpen} onClick={() => state.emit('open', { item: state.raw(entry), path: [...state.path] })}>
@@ -1271,9 +1388,9 @@ function Viewer({ entry }: { entry: FileManagerEntry }) {
                         onClick={() => state.openPreview(item)}
                     >
                         {item.preview.src ? (
-                            <img src={item.preview.src} alt="" loading="lazy" className={LOOK.tileImage} />
+                            <img src={item.preview.src} alt="" loading="lazy" className={LOOK.stripImage} />
                         ) : (
-                            <span className={LOOK.tileBlank} data-kind={item.kind} aria-hidden="true">
+                            <span className={LOOK.stripBlank} data-kind={item.kind} aria-hidden="true">
                                 <KindIcon entry={item} className={LOOK.glyph5} />
                             </span>
                         )}
@@ -1317,8 +1434,8 @@ function Column({ column, text, className }: { column: FileManagerSort; text: st
     return (
         <button type="button" className={className} onClick={() => state.sortBy(column)} aria-sort={state.sort === column ? (state.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
             {`${text} `}
-            <Icon name="bars-arrow-up" className={LOOK.small} shown={state.sortIcon(column) === 'asc'} />{' '}
-            <Icon name="bars-arrow-down" className={LOOK.small} shown={state.sortIcon(column) === 'desc'} />
+            <Icon name="chevron-up" className={LOOK.small} shown={state.sortIcon(column) === 'asc'} />{' '}
+            <Icon name="chevron-down" className={LOOK.small} shown={state.sortIcon(column) === 'desc'} />
         </button>
     );
 }
@@ -1341,12 +1458,20 @@ function Body({ empty }: { empty: ReactNode }) {
             onKeyDown={(event: ReactKeyboardEvent) => state.onKeydown(at(event))}
             onClick={(event) => event.target === event.currentTarget && state.onBodyClick()}
             onPointerDown={(event) => state.startLasso(at(event))}
+            ref={(el) => engine.ref('list', el)}
+            {...(settings.sortable && {
+                'data-drop': state.drag.here || undefined,
+                onDragOver: (event: React.DragEvent) => state.onListDragOver(at(event)),
+                onDragLeave: (event: React.DragEvent) => state.onListDragLeave(at(event)),
+                onDrop: (event: React.DragEvent) => state.onListDrop(at(event)),
+            })}
         >
             <div className="nk-fm-lasso" style={lasso ? lassoStyle(lasso) : HIDDEN} />
             <ul style={hidden(loading)} className="animate-pulse" role="presentation" aria-hidden="true">
                 {FILE_MANAGER_LOADING.map((width, index) => (
                     <li key={index} className={settings.loadingRow}>
-                        <span className={settings.loadingIcon} />
+                        {settings.multiple ? <span className={LOOK.loadingCheck} /> : null}
+                        <span className={settings.loadingMark} />
                         <span className={LOOK.loadingName} style={{ maxWidth: `${width}%` }} />
                         <span className={LOOK.loadingSize} />
                         <span className={LOOK.loadingDate} />
@@ -1356,16 +1481,18 @@ function Body({ empty }: { empty: ReactNode }) {
 
             <div style={hidden(view === 'list' && !loading)}>
                 <div className={settings.head}>
-                    {settings.multiple ? (
-                        <span className={LOOK.checkCell}>
-                            <CheckAll />
-                        </span>
-                    ) : null}
-                    <Column column="name" text={words.name} className={columns.name} />
-                    <Column column="kind" text={words.type} className={columns.kind} />
-                    <Column column="size" text={words.size} className={columns.size} />
-                    <Column column="modified" text={words.modified} className={columns.modified} />
-                    <span className={settings.actionsWidth} />
+                    <div className={settings.headRow}>
+                        {settings.multiple ? (
+                            <span className={LOOK.checkCell}>
+                                <CheckAll />
+                            </span>
+                        ) : null}
+                        <Column column="name" text={words.name} className={columns.name} />
+                        <Column column="kind" text={words.type} className={columns.kind} />
+                        <Column column="size" text={words.size} className={columns.size} />
+                        <Column column="modified" text={words.modified} className={columns.modified} />
+                        <span className={settings.actionsWidth} />
+                    </div>
                 </div>
 
                 <ul role="list" data-fm-list="">
@@ -1380,7 +1507,7 @@ function Body({ empty }: { empty: ReactNode }) {
                     <p className={settings.section} style={hidden(files.length > 0)}>
                         {words.folders}
                     </p>
-                    <ul className="nk-fm-grid nk-fm-grid-folders" role="list" ref={(el) => engine.ref('folderGrid', el)}>
+                    <ul className="nk-fm-cards nk-fm-cards-folders" role="list" ref={(el) => engine.ref('folderGrid', el)}>
                         {folders.map((entry) => (
                             <FolderCard key={entry.id} entry={entry} />
                         ))}
@@ -1390,7 +1517,7 @@ function Body({ empty }: { empty: ReactNode }) {
                     <p className={settings.section} style={hidden(folders.length > 0)}>
                         {words.filesTitle}
                     </p>
-                    <ul className="nk-fm-grid" role="list" ref={(el) => engine.ref('grid', el)}>
+                    <ul className="nk-fm-cards" role="list" ref={(el) => engine.ref('grid', el)}>
                         {files.map((entry) => (
                             <Tile key={entry.id} entry={entry} />
                         ))}
@@ -1435,20 +1562,18 @@ function Filters() {
     );
 }
 
-/** Files over the page: where they would go. */
+/** Files of the desktop held over: where they would go. The folders stay in sight, each takes them. */
 function DropOverlay() {
     const { state, settings, drawn } = useManager();
     const overlay = useRef<HTMLDivElement>(null);
     const { mounted, stage } = usePresence(state.dropping, overlay, false, true, true);
 
     return (
-        <div ref={overlay} style={mounted ? (dropOverlayStyle(stage) as CSSProperties) : HIDDEN} className={LOOK.drop}>
-            <span className={LOOK.dropMark}>
-                <Icon name="arrow-up-tray" className={LOOK.glyph6} />
-            </span>
-            <p className={settings.dropTitle}>{settings.words.dropToUpload}</p>
-            <p className={settings.dropText}>
-                <span>{drawn ? state.trail[state.trail.length - 1]?.name : ''}</span>
+        <div ref={overlay} style={mounted ? (dropOverlayStyle(stage) as CSSProperties) : HIDDEN} className="nk-fm-dropping">
+            <p className="nk-fm-dropping-place">
+                <Icon name="arrow-up-tray" className={LOOK.dropIcon} />
+                <span className={LOOK.dropWord}>{settings.words.dropToUpload}</span>
+                <span className={LOOK.dropPlace}>{drawn ? state.uploadLabel : ''}</span>
             </p>
         </div>
     );
@@ -1582,13 +1707,14 @@ export const FileManager = forwardRef<HTMLDivElement, FileManagerProps>(function
                 }}
             >
                 <Sprite id={sprite} />
+                <Sheets id={sprite} />
+                {settings.sortable ? <Carried /> : null}
 
                 {settings.selectable ? <TouchBar /> : null}
                 <Toolbar actions={actions} />
                 {settings.filters ? <Filters /> : null}
 
                 <div className={LOOK.main}>
-                    {settings.selectable ? <SelectionBar /> : null}
                     {settings.selectable && touchPicker(state) ? <MovePicker touch /> : null}
                     {settings.sidebar ? (
                         <>
@@ -1596,7 +1722,10 @@ export const FileManager = forwardRef<HTMLDivElement, FileManagerProps>(function
                             <div className="nk-fm-scrim" style={hidden(state.sidebarOpen)} onClick={() => (state.sidebarOpen = false)} aria-hidden="true" />
                         </>
                     ) : null}
-                    <Body empty={empty} />
+                    <div className={LOOK.files}>
+                        {settings.selectable ? <SelectionBar /> : null}
+                        <Body empty={empty} />
+                    </div>
                     {settings.details ? <Details /> : null}
                 </div>
 

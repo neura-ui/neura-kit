@@ -16,9 +16,11 @@
  *    dead the moment it is re-parented.
  */
 
+import { adoptDocument } from './adopt';
 import { isEmptyBlock, isVoid, tag } from './dom';
-import { assignIds, blockId, PART_ATTR, save as saveSelection, restore as restoreSelection } from './selection';
-import { joinTableParts, splitTable } from './tables';
+import { cutList, isList, joinParts, markParts } from './parts';
+import { assignIds, blockId, save as saveSelection, restore as restoreSelection } from './selection';
+import { splitTable } from './tables';
 
 export type PageSize = 'a4' | 'letter' | 'legal';
 export type Orientation = 'portrait' | 'landscape';
@@ -327,7 +329,7 @@ export class PageFlow {
       here = Math.max(0, area.bottom - end.bottom);
     }
     const later = this.columns - 1 - column;
-    if (!SPLITTABLE.has(tag(candidate))) return need <= here || (later > 0 && need <= area.height);
+    if (!this.cuttable(candidate)) return need <= here || (later > 0 && need <= area.height);
     const line = (parseFloat(view.getComputedStyle(candidate).lineHeight) || 20) * scale;
     return need <= here + later * (area.height - line);
   }
@@ -424,43 +426,9 @@ export class PageFlow {
     return page;
   }
 
-  /**
-   * Undo previous splits so measurement starts from whole blocks.
-   *
-   * Continuation parts are appended back onto the part that owns the id, then
-   * the marker attribute is dropped.
-   */
+  /** Undo previous splits so measurement starts from whole blocks. */
   private rejoinSplitBlocks(): void {
-    const parts = Array.from(this.root.querySelectorAll<HTMLElement>(`[${PART_ATTR}]`));
-    if (parts.length === 0) return;
-
-    const owners = new Map<string, HTMLElement>();
-
-    for (const part of parts) {
-      const id = part.getAttribute('data-nk-id');
-      if (!id) {
-        part.removeAttribute(PART_ATTR);
-        continue;
-      }
-
-      const owner = owners.get(id);
-      if (!owner) {
-        owners.set(id, part);
-        continue;
-      }
-
-      // A table's parts give back their rows, not the copy of the header.
-      if (tag(owner) === 'table') joinTableParts(owner, part);
-      else {
-        while (part.firstChild) owner.appendChild(part.firstChild);
-        part.remove();
-      }
-    }
-
-    for (const owner of owners.values()) {
-      owner.removeAttribute(PART_ATTR);
-      owner.normalize();
-    }
+    joinParts(this.root);
   }
 
   /** Move content off the end of a page until it fits. */
@@ -583,7 +551,8 @@ export class PageFlow {
         // In columns, a paragraph too long for what is left comes back anyway
         // and is cut where the last column ends, rather than leaving that
         // column short; the rest goes back to the next page.
-        if (this.columns > 1 && this.pullAndCut(body, candidate, nextBody)) continue;
+        // So does a list, of which a page may be short by a lot more than a line.
+        if ((this.columns > 1 || isList(candidate)) && this.pullAndCut(body, candidate, nextBody)) continue;
         return;
       }
 
@@ -611,7 +580,7 @@ export class PageFlow {
    */
   private pullAndCut(body: HTMLElement, candidate: HTMLElement, nextBody: HTMLElement): boolean {
     // A paragraph bringing footnotes would change the room at the foot as well: left whole.
-    if (!SPLITTABLE.has(tag(candidate)) || candidate.querySelector('[data-footnote]')) return false;
+    if (!this.cuttable(candidate) || candidate.querySelector('[data-footnote]')) return false;
     const area = body.getBoundingClientRect();
     const last = body.lastElementChild as HTMLElement | null;
     const view = this.root.ownerDocument!.defaultView!;
@@ -634,12 +603,10 @@ export class PageFlow {
     }
     // It could not be cut to fit: everything goes back as it was.
     const continuation = nextBody.firstElementChild as HTMLElement | null;
-    if (continuation && candidate.getAttribute('data-nk-id') && continuation.getAttribute('data-nk-id') === candidate.getAttribute('data-nk-id')) {
-      while (continuation.firstChild) candidate.appendChild(continuation.firstChild);
-      continuation.remove();
-      candidate.normalize();
-    }
     nextBody.insertBefore(candidate, nextBody.firstChild);
+    if (continuation && candidate.getAttribute('data-nk-id') && continuation.getAttribute('data-nk-id') === candidate.getAttribute('data-nk-id')) {
+      joinParts(nextBody);
+    }
     return false;
   }
 
@@ -685,46 +652,64 @@ export class PageFlow {
    */
   private splitBlock(block: HTMLElement, body: HTMLElement): boolean {
     if (tag(block) === 'table') return this.splitTableBlock(block, body);
+    if (isList(block)) return this.splitListBlock(block, body);
     if (!SPLITTABLE.has(tag(block))) return false;
 
-    const text = block.textContent ?? '';
-    if (text.length < 2) return false;
+    const rest = this.cutText(block, body);
+    if (!rest) return false;
 
-    const doc = this.root.ownerDocument!;
+    const continuation = block.cloneNode(false) as HTMLElement;
+    continuation.appendChild(rest);
+    markParts(block, continuation);
+    this.putNext(continuation, body);
+    return true;
+  }
+
+  /** Whether a block can be cut wherever a page ends. */
+  private cuttable(block: HTMLElement): boolean {
+    return SPLITTABLE.has(tag(block)) || isList(block);
+  }
+
+  /** The rest of a block goes at the top of the next page. */
+  private putNext(rest: HTMLElement, body: HTMLElement): void {
+    const index = this.pages.indexOf(body.closest('[data-nk-page]') as HTMLElement);
+    const nextBody = this.bodyOf(this.pageAfter(index));
+    nextBody.insertBefore(rest, nextBody.firstChild);
+    this.stats.splits += 1;
+  }
+
+  /** Cut a list between two of its items; one longer than a page is cut between two lines. */
+  private splitListBlock(list: HTMLElement, body: HTMLElement): boolean {
+    const area = body.getBoundingClientRect();
+    const rest = cutList(
+      list,
+      (element) => this.outside(this.endRect(element), area),
+      (item) => (item.getBoundingClientRect().height > area.height ? this.cutText(item, body) : null)
+    );
+    if (!rest) return false;
+    this.putNext(rest, body);
+    return true;
+  }
+
+  /** What of a block's text does not fit, taken out of it; null when it is all or nothing. */
+  private cutText(block: HTMLElement, body: HTMLElement): DocumentFragment | null {
+    const text = block.textContent ?? '';
+    if (text.length < 2) return null;
+
     // Measure against the rendered bottom edge, not `top + clientHeight`: under
     // a zoom the two are in different coordinate spaces, and `getClientRects`
     // below reports the zoomed one.
     const offset = this.findFitOffset(block, body.getBoundingClientRect());
-    if (offset <= 0 || offset >= text.length) return false;
+    if (offset <= 0 || offset >= text.length) return null;
 
     const point = this.resolveOffset(block, offset);
-    if (!point) return false;
+    if (!point) return null;
 
-    const range = doc.createRange();
+    const range = this.root.ownerDocument!.createRange();
     range.setStart(point.node, point.offset);
     range.setEnd(block, block.childNodes.length);
     const rest = range.extractContents();
-
-    if (!rest.textContent?.length) return false;
-
-    const continuation = block.cloneNode(false) as HTMLElement;
-    continuation.appendChild(rest);
-
-    const part = Number(block.getAttribute(PART_ATTR) ?? 0);
-    block.setAttribute(PART_ATTR, String(part));
-    continuation.setAttribute(PART_ATTR, String(part + 1));
-
-    // A continuation of a list item must not restart the marker.
-    if (tag(continuation) === 'li') continuation.setAttribute('data-nk-continued', '');
-
-    const index = this.pages.indexOf(body.closest('[data-nk-page]') as HTMLElement);
-    const nextBody = this.bodyOf(this.pageAfter(index));
-    nextBody.insertBefore(continuation, nextBody.firstChild);
-
-    if (!block.firstChild) block.appendChild(doc.createElement('br'));
-
-    this.stats.splits += 1;
-    return true;
+    return rest.textContent?.length ? rest : null;
   }
 
   /**
@@ -737,10 +722,7 @@ export class PageFlow {
     const part = splitTable(table, (row) => !this.outside(row.getBoundingClientRect(), area));
     if (!part) return false;
 
-    const index = this.pages.indexOf(body.closest('[data-nk-page]') as HTMLElement);
-    const nextBody = this.bodyOf(this.pageAfter(index));
-    nextBody.insertBefore(part, nextBody.firstChild);
-    this.stats.splits += 1;
+    this.putNext(part, body);
     return true;
   }
 
@@ -895,6 +877,8 @@ export class PageFlow {
 
     const body = this.bodyOf(this.pages[0]);
     body.innerHTML = '';
+
+    adoptDocument(fragment);
 
     if (!fragment.firstChild) {
       const doc = this.root.ownerDocument!;

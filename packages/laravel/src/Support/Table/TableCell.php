@@ -169,7 +169,9 @@ final class TableCell
             $color = $enum?->color() ?? 'neutral';
         } else {
             $label = (string) self::string($status, $column->key);
-            $color = is_int($status) || is_string($status) ? ($extra['colors'][$status] ?? 'neutral') : 'neutral';
+            // The colours go by the value; by what is written of it, too.
+            $colors = $extra['colors'] ?? [];
+            $color = (is_scalar($value) ? $colors[$value] ?? null : null) ?? $colors[$label] ?? 'neutral';
         }
 
         return ['value' => self::json($value), 'text' => $label, 'color' => (string) $color];

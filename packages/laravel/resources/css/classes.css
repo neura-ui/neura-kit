@@ -243,10 +243,10 @@
         @apply shadow-none bg-transparent text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-500/10;
     }
     .btn-amber {
-        @apply shadow-sm bg-amber-600 text-white hover:bg-amber-700 dark:hover:bg-amber-500;
+        @apply shadow-sm bg-amber-600 text-amber-950 hover:bg-amber-500;
     }
     .btn-amber-solid {
-        @apply shadow-sm bg-amber-600 text-white hover:bg-amber-700 dark:hover:bg-amber-500;
+        @apply shadow-sm bg-amber-600 text-amber-950 hover:bg-amber-500;
     }
     .btn-amber-dark {
         @apply shadow-sm bg-amber-900 text-white dark:bg-amber-100 dark:text-amber-900 hover:bg-amber-800 dark:hover:bg-amber-200;
@@ -261,10 +261,10 @@
         @apply shadow-none bg-transparent text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10;
     }
     .btn-yellow {
-        @apply shadow-sm bg-yellow-500 text-white hover:bg-yellow-600 dark:hover:bg-yellow-400;
+        @apply shadow-sm bg-yellow-500 text-yellow-950 hover:bg-yellow-600 dark:hover:bg-yellow-400;
     }
     .btn-yellow-solid {
-        @apply shadow-sm bg-yellow-500 text-white hover:bg-yellow-600 dark:hover:bg-yellow-400;
+        @apply shadow-sm bg-yellow-500 text-yellow-950 hover:bg-yellow-600 dark:hover:bg-yellow-400;
     }
     .btn-yellow-dark {
         @apply shadow-sm bg-yellow-900 text-white dark:bg-yellow-100 dark:text-yellow-900 hover:bg-yellow-800 dark:hover:bg-yellow-200;
@@ -279,10 +279,10 @@
         @apply shadow-none bg-transparent text-yellow-600 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-500/10;
     }
     .btn-lime {
-        @apply shadow-sm bg-lime-600 text-white hover:bg-lime-700 dark:hover:bg-lime-500;
+        @apply shadow-sm bg-lime-600 text-lime-950 hover:bg-lime-500;
     }
     .btn-lime-solid {
-        @apply shadow-sm bg-lime-600 text-white hover:bg-lime-700 dark:hover:bg-lime-500;
+        @apply shadow-sm bg-lime-600 text-lime-950 hover:bg-lime-500;
     }
     .btn-lime-dark {
         @apply shadow-sm bg-lime-900 text-white dark:bg-lime-100 dark:text-lime-900 hover:bg-lime-800 dark:hover:bg-lime-200;
@@ -690,7 +690,7 @@
         @apply bg-orange-100 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400;
     }
     .badge-amber {
-        @apply bg-amber-500 text-white;
+        @apply bg-amber-500 text-amber-950;
     }
     .badge-amber-outline {
         @apply text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-700;
@@ -699,7 +699,7 @@
         @apply bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400;
     }
     .badge-yellow {
-        @apply bg-yellow-500 text-white;
+        @apply bg-yellow-500 text-yellow-950;
     }
     .badge-yellow-outline {
         @apply text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-500/10 border border-yellow-300 dark:border-yellow-700;
@@ -708,7 +708,7 @@
         @apply bg-yellow-100 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400;
     }
     .badge-lime {
-        @apply bg-lime-500 text-white;
+        @apply bg-lime-500 text-lime-950;
     }
     .badge-lime-outline {
         @apply text-lime-700 dark:text-lime-400 bg-lime-50 dark:bg-lime-500/10 border border-lime-300 dark:border-lime-700;
@@ -1371,7 +1371,7 @@
         @apply h-8 w-14 before:size-7 checked:before:translate-x-6;
     }
     .choice {
-        @apply flex items-center gap-x-3 cursor-pointer select-none text-start text-sm text-fg has-[:disabled]:cursor-not-allowed has-[>.radio]:font-medium has-[>.radio]:leading-tight has-[>.radio]:text-fg-secondary has-[>.radio]:hover:text-fg [&:has(>.checkbox,>.switch):has(.choice-text)]:items-start has-[>.radio:disabled]:opacity-50 [&:has(>.radio)_.choice-text]:text-xs [&:has(>.radio)_.choice-text]:leading-relaxed [&:has(>.radio)_.choice-text]:mt-0;
+        @apply flex items-center gap-x-3 cursor-pointer select-none text-start text-sm text-fg has-[:disabled]:cursor-not-allowed has-[>.radio]:font-medium has-[>.radio]:leading-tight has-[>.radio]:text-fg-secondary has-[>.radio]:hover:text-fg [&:has(>.checkbox,>.switch):has(.choice-text)]:items-start [&:has(>.switch)_.choice-title]:leading-6 has-[>.radio:disabled]:opacity-50 [&:has(>.radio)_.choice-text]:text-xs [&:has(>.radio)_.choice-text]:leading-relaxed [&:has(>.radio)_.choice-text]:mt-0;
     }
     .choice-title {
         @apply block;
@@ -1423,7 +1423,7 @@
         @apply space-y-2 [&:has(>.choice>.checkbox)]:space-y-3;
     }
     .choice-row {
-        @apply flex flex-wrap gap-2 [&:has(>.choice>.radio)]:flex-nowrap [&:has(>.choice>.radio)]:gap-1 [&>.choice:has(>.radio)]:w-full items-stretch;
+        @apply flex flex-wrap flex-wrap gap-2 [&:has(>.choice>.radio)]:flex-nowrap [&:has(>.choice>.radio)]:gap-1 [&>.choice:has(>.radio)]:w-full items-stretch;
     }
 
     /* layout */
@@ -1658,7 +1658,7 @@
         @apply h-6 rounded-full;
     }
     .progress, .progress-primary, .progress-secondary, .progress-success, .progress-danger, .progress-warning, .progress-info, .progress-gradient, .progress-gradient-success, .progress-gradient-danger, .progress-gradient-warning, .progress-gradient-info {
-        @apply h-2.5 rounded-full bg-surface-inset overflow-hidden w-full [&>*]:h-full [&>*]:rounded-full block [&>*]:block [&>*]:transition-all [&>*]:duration-spring [&>*]:ease-spring;
+        @apply h-2.5 rounded-full bg-surface-inset dark:bg-white/[0.08] overflow-hidden w-full [&>*]:h-full [&>*]:rounded-full block [&>*]:block [&>*]:transition-all [&>*]:duration-spring [&>*]:ease-spring;
     }
     .progress, .progress-primary {
         @apply [&>*]:bg-primary-500;
@@ -1899,22 +1899,22 @@
         @apply w-full overflow-x-auto rounded-lg shadow-[0_1px_3px_rgb(0_0_0/0.04),0_1px_2px_-1px_rgb(0_0_0/0.03)] dark:shadow-[0_1px_3px_rgb(0_0_0/0.3),0_1px_2px_-1px_rgb(0_0_0/0.2)] [&>table]:w-full [&>table]:min-w-max [&>table]:text-sm [&>table>thead>tr]:border-b [&>table>thead>tr]:border-separator [&>table>thead>tr>th]:px-3 [&>table>thead>tr>th]:py-2 [&>table>thead>tr>th]:text-mini [&>table>thead>tr>th]:text-left [&>table>thead>tr>th]:font-medium [&>table>thead>tr>th]:whitespace-nowrap [&>table>thead>tr>th]:text-fg-muted [&>table>tbody>tr]:last:border-b-0 [&>table>tbody>tr]:transition-colors [&>table>tbody>tr]:duration-fast [&>table>tbody>tr]:ease-standard [&>table>tbody>tr]:border-b [&>table>tbody>tr]:hover:bg-hover [&>table>tbody>tr>td]:px-3 [&>table>tbody>tr>td]:py-2 [&>table>tbody>tr>td]:text-fg;
     }
     .tbl, .tbl-default {
-        @apply border border-edge bg-surface [&>table>thead>tr>th]:bg-surface-inset [&>table>tbody>tr]:border-separator;
+        @apply border border-edge bg-surface [&>table>thead>tr>th]:bg-surface [&>table>tbody>tr]:border-separator;
     }
     .tbl-striped {
-        @apply border border-edge bg-surface [&>table>thead>tr>th]:bg-surface-inset [&>table>tbody>tr]:border-separator [&>table>tbody>tr]:even:bg-surface-inset;
+        @apply border border-edge bg-surface [&>table>thead>tr>th]:bg-surface [&>table>tbody>tr]:border-separator [&>table>tbody>tr]:even:bg-surface-inset/50;
     }
     .tbl-minimal {
         @apply bg-transparent [&>table>thead>tr>th]:bg-transparent [&>table>tbody>tr]:border-separator;
     }
     .tbl-flat {
-        @apply bg-surface-inset [&>table>thead>tr>th]:bg-active [&>table>tbody>tr]:border-separator;
+        @apply bg-surface-inset [&>table>thead>tr>th]:bg-surface-inset [&>table>tbody>tr]:border-separator;
     }
     .tbl-bordered {
-        @apply border-2 border-edge bg-surface [&>table>thead>tr>th]:bg-surface-inset [&>table>tbody>tr]:border-edge;
+        @apply border-2 border-edge bg-surface [&>table>thead>tr>th]:bg-surface [&>table>tbody>tr]:border-edge;
     }
     .tbl-elevated {
-        @apply border border-edge bg-surface [&>table>thead>tr>th]:bg-surface-inset [&>table>tbody>tr]:border-separator;
+        @apply border border-edge bg-surface [&>table>thead>tr>th]:bg-surface [&>table>tbody>tr]:border-separator;
     }
     .tbl-normal {
         @apply [&>table]:text-sm [&>table>thead>tr>th]:px-3 [&>table>thead>tr>th]:py-2 [&>table>thead>tr>th]:text-mini [&>table>tbody>tr>td]:px-3 [&>table>tbody>tr>td]:py-2;
@@ -1924,5 +1924,17 @@
     }
     .tbl-comfortable {
         @apply [&>table]:text-sm [&>table>thead>tr>th]:px-4 [&>table>thead>tr>th]:py-3 [&>table>thead>tr>th]:text-xs [&>table>tbody>tr>td]:px-4 [&>table>tbody>tr>td]:py-3;
+    }
+    .simple-table {
+        @apply w-full text-left text-sm [:where(&>thead)]:text-xs [:where(&>thead)]:text-fg-muted [:where(&>thead>tr)]:border-b [:where(&>thead>tr)]:border-edge [:where(&>tbody)]:divide-y [:where(&>tbody)]:divide-edge [:where(&>tbody+tbody)]:border-t [:where(&>tbody+tbody)]:border-edge [:where(&>tbody>tr>*)]:text-fg [:where(&>*>tr>th)]:font-medium [:where(&>*>tr>:not(:first-child))]:pl-4 [:where(&>*>tr>:first-child)]:pl-5 [:where(&>*>tr>:not(:last-child))]:pr-4 [:where(&>*>tr>:last-child)]:pr-5 [:where(&>thead>tr>*)]:py-2.5 [:where(&>tbody>tr>*)]:py-2.5;
+    }
+    .simple-table-compact {
+        @apply [:where(&>thead>tr>*)]:py-1.5 [:where(&>tbody>tr>*)]:py-1.5;
+    }
+    .simple-table-comfortable {
+        @apply [:where(&>thead>tr>*)]:py-2.5 [:where(&>tbody>tr>*)]:py-3;
+    }
+    .simple-table-hover {
+        @apply [:where(&>tbody>tr)]:transition-colors [:where(&>tbody>tr)]:hover:bg-hover;
     }
 }

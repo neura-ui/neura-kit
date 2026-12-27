@@ -79,7 +79,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(function TimeG
     {
         name, value, defaultValue, onChange, readOnly, invalid,
         days, firstDay, start, end, step, orientation, selection, levels, disabled, hourCycle, locale, format, clearable, size, rounded, color,
-        className, style, ...rest
+        className, style, 'aria-label': label, 'aria-labelledby': labelledBy, ...rest
     },
     ref,
 ) {
@@ -155,6 +155,8 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(function TimeG
                     <div
                         key={settings.key}
                         role="grid"
+                        aria-label={labelledBy ? undefined : label || words.grid}
+                        aria-labelledby={labelledBy}
                         aria-multiselectable="true"
                         aria-readonly={settings.readonly ? 'true' : undefined}
                         aria-disabled={settings.locked ? 'true' : undefined}

@@ -119,6 +119,19 @@ export {
     type SideoverManagerApi,
 } from './overlay-managers';
 export {
+    FloatingWindow,
+    FloatingWindowBody,
+    FloatingWindowFooter,
+    FloatingWindowHeader,
+    FloatingWindowManagerProvider,
+    useFloatingWindow,
+    useFloatingWindowManager,
+    type FloatingWindowAttributes,
+    type FloatingWindowManagerApi,
+    type FloatingWindowOptions,
+    type WindowPlacement,
+} from './floating-window';
+export {
     SpotlightProvider,
     useSpotlight,
     type SpotlightAction,
@@ -152,6 +165,7 @@ export type {
     EditorPageSetup,
     EditorPageSize,
     EditorPerson,
+    EditorTemplates,
     EditorThread,
     EditorValue,
     EditorVersion,
@@ -160,18 +174,23 @@ export type {
     EditorVersionStore,
 } from '../../shared/src/editor';
 export { Chart, type ChartData, type ChartDataset, type ChartHandle, type ChartInstance, type ChartOptions, type ChartType } from './chart';
-export { NeuraMap as Map, type MapDetail, type MapDrilled, type MapEvents, type MapGeoData, type MapHandle, type MapMarker, type MapSource, type MapView } from './map';
+export { NeuraMap as Map, type MapDetail, type MapDrilled, type MapEvents, type MapGeoData, type MapHandle, type MapMarker, type MapSource, type MapTerritory, type MapView } from './map';
 export { NetworkMap, type NetworkCompany, type NetworkContact, type NetworkEvents, type NetworkMapHandle, type NetworkScale, type NetworkTeamMember } from './network-map';
 export { Dropzone } from './dropzone';
 export type { DropzoneFile, DropzoneResult, DropzoneUpload, DropzoneUploadOptions, DropzoneValue } from '../../shared/src/dropzone';
 export { FileManager, type FileManagerShortcut } from './file-manager';
 export type { FileManagerEntry, FileManagerMatcher, FileManagerNode, FileManagerSort, FileManagerUpload, FileManagerUploadOptions } from '../../shared/src/file-manager';
+export { SimpleTable, SimpleTableBody, SimpleTableCell, SimpleTableHead, SimpleTableHeading, SimpleTableRow } from './simple-table';
 export { Table } from './table';
 export type { TableAction, TableBulkAction, TableEmpty, TableIcons, TableToolbarAction } from './table';
 export type { TableBulkRows, TableColumnOptions, TableConfirm, TableEditor, TableEditorType } from '../../shared/src/table-view';
 export { EventCalendar } from './event-calendar';
-export type { EventCalendarEvent, EventCalendarEvents, EventCalendarViewName } from '../../shared/src/event-calendar';
+export type { EventCalendarChange, EventCalendarEvent, EventCalendarEvents, EventCalendarPlace, EventCalendarViewName } from '../../shared/src/event-calendar';
 export { TimeGrid } from './time-grid';
 export type { TimeGridDays, TimeGridLevel, TimeGridRange, TimeGridSlot, TimeGridValue, TimeGridWeekday } from '../../shared/src/time-grid';
 export { Filters, type FiltersField, type FiltersFilter, type FiltersInput, type FiltersOption } from './filters';
 export { EmojiPicker } from './emoji-picker';
+export { FloatButton, FloatButtonBackToTop, FloatButtonGroup, FloatButtonItem, FloatButtonMenu, type FloatButtonMenuItem } from './float-button';
+export type { FloatBadge, FloatDirection, FloatPosition } from '../../shared/src/float-button';
+export { Sheets, Slides } from './office';
+export type { OfficeDocument, OfficeEngine, OfficeHandle, OfficeTemplates, OfficeValue, SheetsSelection, SlidesSelection } from '../../shared/src/office';

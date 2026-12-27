@@ -10,13 +10,9 @@ import { phpInt, phpTruthy } from './utils';
  * as the script's data changes. What the script does after Alpine draws ($nextTick) the
  * components run after their own drawing: `drawn()`.
  *
- * Where the components part from the views, on purpose:
- * - The JSON viewer keys its rows by their place in the tree, not by their path: a key with a
- *   `.` or a `[` (`a.b` beside `a: {b}`) has the path of another row, and the view draws only
- *   one of them. The path is still what the row shows and copies.
- * - Enter and Space on a button of the viewer ("Show more", the path bar's copy) press the
- *   button; the view's keys take them first, and shut or open the selected row instead.
- * - A JSON text's `{}` stays an object: PHP's json_decode(…, true) makes it an empty array.
+ * The JSON viewer keys its rows by their place in the tree, not by their path: a key with a
+ * `.` or a `[` (`a.b` beside `a: {b}`) has the path of another row. The path is what the row
+ * shows and copies.
  */
 
 /** filter_var($value, FILTER_VALIDATE_BOOLEAN): "1", "true", "on", "yes"; false for anything else. */

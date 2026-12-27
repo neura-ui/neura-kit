@@ -74,7 +74,7 @@ export const checkMapListeners = (drive) => on(drive, async () => {
     for (const name of names) document.removeEventListener(`map-${name}`, hear);
 });
 
-/** Enter and Space on a marker or a city do what a click does (Blade's do nothing). */
+/** Enter and Space on a marker or a city do what a click does. */
 export const checkMapKeyboard = (drive) => on(drive, async () => {
     const heard = [];
     const map = await drive.mount({ ...caseOf('map: a country, its cities'), markers: PINS, [drive.on('marker-click')]: (marker) => heard.push(marker.label), [drive.on('city-click')]: (city) => heard.push(city.name) });
@@ -154,6 +154,31 @@ export const checkMapOptions = (drive) => on(drive, async () => {
     assert.equal(at(early), at(framed));
 });
 
+/** A country in the finer outline alone, drawn closer than the map goes by itself. */
+const TINY = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { ISO_A2_EH: 'MT', NAME: 'Malta' }, geometry: { type: 'Polygon', coordinates: [[[14.2, 35.8], [14.6, 35.8], [14.6, 36.1], [14.2, 35.8]]] } }] };
+export const checkMapTiny = (drive) => on(drive, async () => {
+    const config = { map: { datasets: { countries: ['/tiny/first.json', '/tiny/second.json'], lakes: [] } } };
+    const props = { country: 'MT', cities: false, lakes: false };
+    const map = await drive.mount(props, config);
+    await run(drive);
+    await run(drive);
+    assert.deepEqual(drive.geo.asked, ['/tiny/first.json', '/tiny/second.json']);
+    const shown = () => all(map, '.nk-map-land:not(.is-hidden)').length;
+    const world = () => map.root.querySelector('.nk-map-world > g').getAttribute('transform');
+    const place = world();
+    assert.equal(shown(), 1);
+    await map.update({ ...props, graticule: false });
+    await run(drive);
+    assert.deepEqual([shown(), world()], [1, place], 'as close as it was');
+    await drive.run(() => map.handle().zoomIn());
+    await run(drive, 30);
+    const closer = world();
+    assert.notEqual(closer, place);
+    await map.update({ ...props, graticule: false, labels: false });
+    await run(drive);
+    assert.deepEqual([shown(), world()], [1, closer], 'as close as the visitor left it');
+}, { files: { '/tiny/second.json': TINY } });
+
 /** The look: the app's, then the visitor's, then the app's again when it changes its mind. */
 export const checkMapLook = (drive) => on(drive, async () => {
     const heard = [];
@@ -174,6 +199,86 @@ export const checkMapLook = (drive) => on(drive, async () => {
     assert.equal(map.handle().style, 'paper');
     assert.deepEqual(heard, ['dots'], "the app's own is not told to it");
     assert.equal(all(map, '.nk-map-land')[0], first, 'the same map, painted');
+});
+
+/** The far territories: where the visitor put them, until the app says otherwise. */
+export const checkMapTerritories = (drive) => on(drive, async () => {
+    const heard = [];
+    const props = { ...caseOf('map: far territories beside their country'), [drive.on('territories')]: ({ near }) => heard.push(near) };
+    const map = await drive.mount(props);
+    await run(drive);
+    const button = () => map.root.querySelector('.nk-map-controls button:nth-child(3)');
+    const frames = (one = map) => all(one, '.nk-map-frame').map((el) => el.getAttribute('d'));
+    const world = () => map.root.querySelector('.nk-map-world');
+    const at = (one = map) => one.root.querySelector('.nk-map-world > g').getAttribute('transform');
+    const state = () => [map.handle().distant, map.handle().near, button().getAttribute('aria-pressed'), button().classList.contains('is-active'), frames().length];
+    const fresh = async (given) => {
+        const one = await drive.mount(given);
+        await run(drive);
+        return one;
+    };
+    assert.deepEqual(state(), [true, true, 'true', true, 2]);
+    assert.equal(button().getAttribute('aria-label'), 'Bring the distant territories closer');
+
+    // The visitor puts them back; another option, another map: still where they were put, and seen from the same place.
+    await drive.run(() => button().click());
+    await run(drive);
+    assert.deepEqual(state(), [true, false, 'false', false, 0]);
+    assert.deepEqual(heard, [false]);
+    const [before, first] = [at(), world()];
+    await map.update({ ...props, labels: false });
+    await run(drive);
+    assert.notEqual(world(), first);
+    assert.deepEqual([...state(), at()], [true, false, 'false', false, 0, before]);
+
+    // Near again, another option: the frames stay, and follow the room as on a map nobody moved.
+    await drive.run(() => map.handle().toggleTerritories());
+    await run(drive);
+    assert.deepEqual(heard, [false, true]);
+    const [near, drawn] = [at(), frames()];
+    await map.update(props);
+    await run(drive);
+    assert.deepEqual([at(), frames()], [near, drawn]);
+    const width = async (px) => {
+        drive.page.width = px;
+        await drive.run(() => drive.resize.report());
+        await run(drive);
+    };
+    await width(320);
+    const narrow = await fresh(props);
+    assert.deepEqual([at(), frames()], [at(narrow), frames(narrow)], 'framed for its new room');
+    await narrow.unmount();
+    await width(640);
+
+    // The app's word: said in the same map, and not told back to it.
+    const known = { ...caseOf('map: far territories at their own place'), [drive.on('territories')]: ({ near }) => heard.push(near) };
+    await map.update(known);
+    await run(drive);
+    assert.deepEqual(state(), [true, false, 'false', false, 0], 'another country, its own start');
+    const same = world();
+    await map.update({ ...known, territories: true });
+    await run(drive);
+    assert.deepEqual(state(), [true, true, 'true', true, 2]);
+    assert.equal(world(), same, 'the same map');
+    await map.update({ ...known, territories: true, values: { FR: 2 } });
+    await run(drive);
+    assert.deepEqual(heard, [false, true], 'what the app asks for is not told to it');
+    // Told of a visitor's choice, an app that hands it back changes nothing.
+    await drive.run(() => button().click());
+    await map.update({ ...known, territories: 'apart' });
+    await run(drive);
+    assert.deepEqual(heard, [false, true, false]);
+    assert.deepEqual([...state(), world() === same], [true, false, 'false', false, 0, true]);
+
+    // Others, or none: framed as they would have been from the start.
+    for (const territories of [[{ name: 'Guiana alone', box: [-55, 2, -51, 6] }], false, true]) {
+        await map.update({ ...known, territories });
+        await run(drive);
+        const one = await fresh({ ...known, territories });
+        assert.deepEqual([at(), frames()], [at(one), frames(one)], JSON.stringify(territories));
+        assert.equal(all(map, '.nk-map-control').length, territories ? 3 : 2);
+        await one.unmount();
+    }
 });
 
 /** Taken away while its data is on its way: nothing drawn, asked for or said after. */
@@ -262,7 +367,9 @@ export const MAP_CHECKS = {
     'what did not change stays: the popup, the focus': checkMapKeepsWhatIsThere,
     'null is nothing': checkMapNulls,
     'another option, from the same place': checkMapOptions,
+    'a tiny country, from outline to outline, then another option': checkMapTiny,
     'the look, chosen by the app or the visitor': checkMapLook,
+    'its far territories, moved by the visitor or the app': checkMapTerritories,
     'taken away while its data is on its way': checkMapUnmount,
     "its ref, the app's own addresses": checkMapHandle,
     "the app's attributes, language and config": checkMapPage,

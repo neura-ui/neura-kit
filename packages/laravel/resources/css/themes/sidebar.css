@@ -1,0 +1,92 @@
+/**
+ * The edge of a `resizable` sidebar (js/features/system/sidebar-resizer.ts).
+ *
+ * Only on a screen where the sidebar is beside the page: on a phone it is a drawer, at its own width.
+ */
+
+.nk-sidebar-resizer {
+    display: none;
+}
+
+@media (width >= 48rem) {
+    /* A width kept from a wide screen leaves room for the page on a narrow one. */
+    [data-slot="layout"]:has(.nk-sidebar-resizer):not([data-collapsed]) {
+        --sidebar-width: min(var(--nk-sidebar-size, 16rem), 50vw);
+    }
+
+    /* Half of the handle is over the page. */
+    [data-slot="sidebar"]:has(> .nk-sidebar-resizer) {
+        z-index: 1;
+    }
+
+    .nk-sidebar-resizer {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: -0.3125rem;
+        display: grid;
+        place-items: center;
+        width: 0.5625rem;
+        cursor: col-resize;
+        outline: none;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /* The line of the edge, heavier; and what takes it, in its middle. */
+    .nk-sidebar-resizer::before,
+    .nk-sidebar-resizer::after {
+        grid-area: 1 / 1;
+        border-radius: 999px;
+        background: var(--nk-edge-focus);
+        opacity: 0;
+        content: "";
+        transition: opacity var(--nk-duration-fast) var(--nk-ease-standard), background-color var(--nk-duration-fast) var(--nk-ease-standard);
+    }
+
+    .nk-sidebar-resizer::before {
+        width: 1px;
+        height: 100%;
+    }
+
+    .nk-sidebar-resizer::after {
+        width: 0.25rem;
+        height: 2rem;
+    }
+
+    .nk-sidebar-resizer:is(:hover, :focus-visible)::before,
+    .nk-sidebar-resizer:is(:hover, :focus-visible)::after {
+        opacity: 1;
+    }
+
+    /* Crossed on the way to the page, it does not blink. */
+    .nk-sidebar-resizer:hover::before,
+    .nk-sidebar-resizer:hover::after {
+        transition-delay: 80ms;
+    }
+
+    :root[data-nk-sidebar-dragged] .nk-sidebar-resizer::before,
+    :root[data-nk-sidebar-dragged] .nk-sidebar-resizer::after,
+    .nk-sidebar-resizer:focus-visible::after {
+        background: var(--nk-fg);
+        opacity: 1;
+        transition-delay: 0s;
+    }
+}
+
+/* The edge stays under the pointer, wherever it goes. */
+:root[data-nk-sidebar-dragged],
+:root[data-nk-sidebar-dragged] * {
+    cursor: col-resize !important;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+:root[data-nk-sidebar-dragged] iframe {
+    pointer-events: none;
+}
+
+:root[data-nk-sidebar-dragged] [data-slot="layout"]:not([data-collapsed]),
+:root[data-nk-sidebar-dragged] [data-slot="layout"]:not([data-collapsed]) [data-slot="sidebar"] {
+    transition: none;
+}

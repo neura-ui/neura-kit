@@ -9,9 +9,8 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $chartId = 'chart-' . uniqid();
-    $data = is_array($data) ? $data : json_decode($data, true) ?? [];
-    $options = is_array($options) ? $options : json_decode($options, true) ?? [];
+    $chartId = neura_id('chart', $type);
+    [$data, $options] = array_map(fn ($given) => is_string($given) ? json_decode($given, true) ?? [] : neura_plain($given) ?? [], [$data, $options]);
 
     $isRadial = in_array($type, ['pie', 'doughnut', 'donut', 'waffle', 'slope'], true);
 
@@ -44,9 +43,7 @@
 <div
     data-nk-chart
     x-data="chartComponent('{{ $chartId }}', {{ json_encode($type) }}, {{ json_encode($data) }}, {{ json_encode($mergedOptions) }})"
-    class="relative {{ $variantClasses }}"
-    style="height: {{ $height }};"
-    {{ $attributes }}
+    {{ $attributes->class(['relative', $variantClasses])->style(["height: {$height}"]) }}
 >
     <canvas x-ref="chartCanvas" id="{{ $chartId }}" class="block max-w-full"></canvas>
 </div>

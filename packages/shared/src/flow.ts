@@ -19,18 +19,6 @@ import { cx, phpFloat, phpInt, phpTruthy } from './utils';
  * ($el, $refs, $nextTick, a state that tells of its writes) and the listeners the view binds. What
  * the view works out in PHP is in flowSettings(), what it binds on a node in flowNodeView(). The
  * script draws the connections itself, in the <g> the view leaves empty.
- *
- * Departures from Blade, each a fault of the script or the view:
- * - the script measures the connectors from the flow's root whatever was pressed or hovered. In
- *   Blade `$el` is the element the event was bound on: over a node the connectors are not found, and
- *   the lines move by up to half a pixel; and what is pressed on a page's second flow is remembered
- *   as the first one's zoom;
- * - its window and document listeners go with the component (the script waits for an event Alpine
- *   never sends, so a flow that is gone still takes Delete, Ctrl+A and Ctrl+0 from the page);
- * - the map's view follows the flow's size (the script measures it again at the next move only);
- * - a flow only looked at hides every connector (Blade shows those of a branching card taller than
- *   its shape: their new place is written over what hides them);
- * - the app's `style` adds to the flow's height (Blade writes two style attributes: the height goes).
  */
 
 export type { FlowEdge, FlowNode, FlowNodeData, FlowPoint, FlowShape, FlowStatus, FlowVariant, FlowViewport };
@@ -148,6 +136,7 @@ function flowWords(t: Translate) {
         controls: t('Flow controls'),
         zoomIn: t('Zoom in'),
         zoomOut: t('Zoom out'),
+        actualSize: t('Actual size'),
         fit: t('Fit view'),
         removeSelection: t('Delete selection'),
     };
@@ -323,8 +312,6 @@ export function createFlow(settings: FlowConfig, host: FlowHost, initial: FlowVa
     });
     const flow = host.reactive(
         Object.assign(made, {
-            /** The canvas's size, last seen: the map's view hangs on it. */
-            _size: '',
             // Sent from the root as the script sends it, and handed to the app: as plain data.
             emit(name: string, detail: unknown = {}) {
                 const payload = plain(detail);
@@ -370,8 +357,7 @@ export function createFlow(settings: FlowConfig, host: FlowHost, initial: FlowVa
             const canvas = host.canvas();
             if (!root || !canvas) return;
             flow.init();
-            // The script lets its own listeners go on this event, which nothing in Alpine sends.
-            attached.push(() => root.dispatchEvent(new Event('alpine:destroying')));
+            attached.push(() => flow.destroy());
             listen(canvas, 'wheel', (event: WheelEvent) => {
                 event.preventDefault();
                 flow.onWheel(event);
@@ -383,13 +369,6 @@ export function createFlow(settings: FlowConfig, host: FlowHost, initial: FlowVa
             listen(window, 'pointermove', (event: PointerEvent) => flow.onCanvasPointerMove(event));
             listen(window, 'pointerup', (event: PointerEvent) => flow.onCanvasPointerUp(event));
             listen(window, 'pointercancel', (event: PointerEvent) => flow.onCanvasPointerUp(event));
-            const measure = () => {
-                flow._size = `${canvas.clientWidth} ${canvas.clientHeight}`;
-            };
-            measure();
-            const watch = new ResizeObserver(measure);
-            watch.observe(canvas);
-            attached.push(() => watch.disconnect());
         },
 
         /** Out of the page: nothing listens any more, and nothing is left to run. */
@@ -397,8 +376,6 @@ export function createFlow(settings: FlowConfig, host: FlowHost, initial: FlowVa
             for (const undo of attached.splice(0)) undo();
             for (const tick of ticks) clearTimeout(tick);
             ticks.clear();
-            cancelAnimationFrame(flow._raf);
-            flow._raf = 0;
         },
 
         /** The icons drawn for the script anew: it reads them once, at init(). */
@@ -524,7 +501,7 @@ const OURS = new Set(['emit', 'bootViewport', '_onKeyDown', '_onKeyUp', '_onNavi
 const list = <T>(value: T[] | null | undefined): T[] => (Array.isArray(value) ? value : []);
 
 export type FlowEngine = ReturnType<typeof createFlow>;
-export type FlowState = NeuraFlow & { _size: string };
+export type FlowState = NeuraFlow;
 
 /* --------------------------------------------------- what the view binds */
 
@@ -594,12 +571,10 @@ export type FlowNodeLook = ReturnType<typeof flowNodeView>;
 
 /** The map in the corner: a mark a node, and what the canvas shows of them. */
 export function flowMap(flow: FlowState) {
-    // Measured from the canvas, which tells of no change itself.
-    void flow._size;
     const { x, y, w, h } = flow.minimapViewport;
     const box = (at: { x: number; y: number; w: number; h: number }) => ({ left: `${at.x}%`, top: `${at.y}%`, width: `${at.w}%`, height: `${at.h}%` });
 
-    return { nodes: flow.minimapNodes.map((node) => ({ id: node.id, className: cx('flow-map-node', node.selected && 'is-on'), place: box(node) })), view: box({ x, y, w, h }) };
+    return { nodes: flow.minimapNodes.map((node) => ({ id: node.id, className: cx('flow-map-node', node.selected && 'is-on'), place: { ...box(node), '--flow-accent': node.accent } })), view: box({ x, y, w, h }) };
 }
 
 /** The root's :class. */
@@ -639,16 +614,19 @@ const FLOW_ICONS = {
     run: { size: 16, d: 'M5 3.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L5.9 3.1a.6.6 0 0 0-.9.5Z', hidden: true },
     toggle: { size: 16, d: 'M8 2.5v5M4.6 4.4a5 5 0 1 0 6.8 0', width: '1.6', hidden: true },
     remove: { size: 16, d: 'M3.5 4.5h9M6.5 4.5V3h3v1.5M5 4.5l.5 8h5l.5-8', width: '1.5', joined: true, hidden: true },
-    zoomIn: { size: 20, d: 'M10 4v12M4 10h12', width: '1.75', hidden: true },
-    zoomOut: { size: 20, d: 'M4 10h12', width: '1.75', hidden: true },
-    fit: { size: 20, d: 'M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4', width: '1.75', joined: true, hidden: true },
-    removeSelection: { size: 20, d: 'M5 6h10M8 6V4h4v2M7 6v9a1 1 0 001 1h4a1 1 0 001-1V6', width: '1.75', joined: true, hidden: true },
+    zoomIn: { size: 20, d: 'M10 5v10M5 10h10', width: '1.6', hidden: true },
+    zoomOut: { size: 20, d: 'M5 10h10', width: '1.6', hidden: true },
+    fit: { size: 20, d: 'M4 7.5V5.3A1.3 1.3 0 0 1 5.3 4h2.2M12.5 4h2.2A1.3 1.3 0 0 1 16 5.3v2.2M16 12.5v2.2a1.3 1.3 0 0 1-1.3 1.3h-2.2M7.5 16H5.3A1.3 1.3 0 0 1 4 14.7v-2.2', width: '1.6', joined: true, hidden: true },
+    removeSelection: { size: 20, d: 'M4.5 6.2h11M8 6.2V4.4h4v1.8M6.2 6.2l.6 8.7a1.1 1.1 0 0 0 1.1 1h4.2a1.1 1.1 0 0 0 1.1-1l.6-8.7', width: '1.5', joined: true, hidden: true },
 } satisfies Record<string, FlowIcon>;
 export type FlowIconName = keyof typeof FLOW_ICONS;
 export const flowIcon = (name: FlowIconName): FlowIcon => FLOW_ICONS[name];
 
 /** The execution state's four marks: the CSS shows the one of the node's status. */
 export const FLOW_MARKS = ['success', 'error', 'running', 'waiting'] as const;
+
+/** What an empty flow shows: two steps (their corners) and the line between them. */
+export const FLOW_EMPTY = { steps: [[3, 4], [14, 14]], line: 'M10 7h3.5a2 2 0 0 1 2 2v5' } as const;
 
 /** An arrow head, and a table row's keys. */
 export const FLOW_ARROW = 'M 0 1.2 L 8 5 L 0 8.8 Z';

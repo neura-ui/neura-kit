@@ -54,21 +54,25 @@
         ? "--nk-tone: var(--color-{$color}-600); --nk-tone-strong: var(--color-{$color}-900); --nk-tone-soft: var(--color-{$color}-100);"
         : '';
 
-    $peopleList = is_string($people) ? (json_decode($people, true) ?: []) : ($people ?: []);
-    $channelList = is_string($channels) ? (json_decode($channels, true) ?: []) : ($channels ?: []);
-    $mentionList = is_string($mentions) ? (json_decode($mentions, true) ?: []) : ($mentions ?: []);
+    $peopleList = is_string($people) ? (json_decode($people, true) ?: []) : (neura_plain($people) ?: []);
+    $channelList = is_string($channels) ? (json_decode($channels, true) ?: []) : (neura_plain($channels) ?: []);
+    $mentionList = is_string($mentions) ? (json_decode($mentions, true) ?: []) : (neura_plain($mentions) ?: []);
 
     $wireModel = null;
+    // .live sends each change, .blur, .change and .lazy once the field is left; a plain one waits.
+    $wireLive = $wireOnLeave = false;
     foreach ($attributes->getAttributes() as $key => $attrValue) {
         if (str_starts_with($key, 'wire:model')) {
             $wireModel = $attrValue;
+            $wireOnLeave = (bool) preg_match('/\.(blur|change|lazy)\b/', $key);
+            $wireLive = str_contains($key, '.live') && ! $wireOnLeave;
             break;
         }
     }
 
     $ariaLabel = $ariaLabel ?: $attributes->get('aria-label');
     $describedBy = $attributes->get('aria-describedby');
-    $fieldId = $id ?: 'nk-mention-'.substr(md5(uniqid((string) $label, true)), 0, 8);
+    $fieldId = $id ?: neura_id('nk-mention', $name ?: ($wireModel ?: $label));
     $fieldName = $name ?: $wireModel;
     $minRows = max(1, (int) $minRows);
     $maxRows = max($minRows, (int) $maxRows);
@@ -86,6 +90,7 @@
         'disabled' => (bool) $disabled,
         'method' => $method,
         'wireProperty' => $wireModel,
+        ...($wireModel !== null ? ['wireLive' => $wireLive] : []),
         'listId' => $fieldId.'-list',
     ];
 
@@ -104,6 +109,9 @@
     if ($style !== '') {
         $root['style'] = $style;
     }
+    if ($wireOnLeave) {
+        $root['x-on:focusout'] = '$root.contains($event.relatedTarget) || $nextTick(() => pushWire(true))';
+    }
 
     $rootAttributes = $attributes
         ->whereDoesntStartWith('wire:model')
@@ -119,7 +127,7 @@
 
     <div @class(['nk-mention-shell', $roundedClass, $shadowClass]) x-ref="shell">
         <div class="nk-mention-field">
-            <div class="nk-mention-mirror" x-ref="mirror" aria-hidden="true"></div>
+            <div class="nk-mention-mirror" x-ref="mirror" aria-hidden="true" wire:ignore></div>
             <textarea
                 x-ref="input"
                 id="{{ $fieldId }}"

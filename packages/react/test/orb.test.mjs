@@ -2,7 +2,7 @@ import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, h, kit, render, teardown, wait } from './support/dom.mjs';
 import { likeABrowser, orbFilm, stubCanvas, stubMedia, stubMotion, stubReadyState } from '../../shared/test/live.mjs';
-import { checkOrbState, checkPreloaderBugsNotCopied, checkPreloaderState, checkPreloaderUnmount, checkReducedOrbFollowsInk, orbCase, orbStates, preloaderStates } from '../../shared/test/orbs.mjs';
+import { checkOrbState, checkPreloaderShownAgain, checkPreloaderState, checkPreloaderUnmount, checkReducedOrbFollowsInk, orbCase, orbStates, preloaderStates } from '../../shared/test/orbs.mjs';
 
 /**
  * The orb and the preloader against their Blade views as Alpine runs them
@@ -60,9 +60,9 @@ const preloaderDrive = {
 for (const state of orbStates()) test(`orb: ${state.name}`, () => checkOrbState(state, drive));
 for (const state of preloaderStates()) test(`preloader: ${state.name}`, () => checkPreloaderState(state, preloaderDrive));
 
-test('preloader: the two Blade bugs are not copied', () => checkPreloaderBugsNotCopied(preloaderDrive));
+test('preloader: shown again by the page, it stays', () => checkPreloaderShownAgain(preloaderDrive));
 test('preloader: taken off the page, it stops and gives the handle back', () => checkPreloaderUnmount(preloaderDrive));
-test('orb: motion reduced, it follows its ink (Blade keeps the old one)', () => checkReducedOrbFollowsInk(drive));
+test('orb: motion reduced, it follows its ink', () => checkReducedOrbFollowsInk(drive));
 
 test('orb: under <StrictMode>, one loop', async () => {
     const state = orbStates().find((s) => s.name === 'orb: working');

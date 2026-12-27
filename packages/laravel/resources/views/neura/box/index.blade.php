@@ -1,4 +1,5 @@
 @props([
+    'as' => 'div',
     'padding' => 'default',
     'variant' => 'default',
     'width' => 'auto',
@@ -10,6 +11,13 @@
 ])
 
 @php
+    $tag = neura_tag($as);
+
+    // A width or a position in the class wins over the prop.
+    $incomingClass = $attributes->get('class', '');
+    $hasWidth = preg_match('/(^|\s)(w|size)-/', $incomingClass);
+    $hasPosition = preg_match('/(^|\s)(relative|absolute|fixed|sticky)(\s|$)/', $incomingClass);
+
     $gapClasses = match ($gap) {
         'none' => 'gap-0',
         'xs' => 'gap-1',
@@ -39,10 +47,10 @@
         'auto' => 'w-auto',
         'full' => 'w-full',
         'fit' => 'w-fit',
-        'sm' => 'w-64',
-        'md' => 'w-96',
-        'lg' => 'w-[32rem]',
-        'xl' => 'w-[40rem]',
+        'sm' => 'w-64 max-w-full',
+        'md' => 'w-96 max-w-full',
+        'lg' => 'w-[32rem] max-w-full',
+        'xl' => 'w-[40rem] max-w-full',
         default => null,
     };
 
@@ -90,14 +98,14 @@
     $classes = array_filter([
         $displayClasses,
         $directionClasses,
-        $positionClasses,
-        $widthClasses,
+        $hasPosition ? null : $positionClasses,
+        $hasWidth ? null : $widthClasses,
         $paddingClasses,
         $variantClasses,
         $roundedClasses,
         $gapClasses,
     ]);
 @endphp
-<div {{ $attributes->merge(['class' => implode(' ', $classes)]) }} data-slot="box">
+<{{ $tag }} {{ $attributes->merge(['class' => implode(' ', $classes)]) }} data-slot="box">
     {{ $slot }}
-</div>
+</{{ $tag }}>

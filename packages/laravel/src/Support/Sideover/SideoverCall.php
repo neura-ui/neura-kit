@@ -31,6 +31,7 @@ final class SideoverCall
 
         $this->attrs['side'] ??= $sideover::sideoverSide();
         $this->attrs['width'] ??= $sideover::sideoverWidth();
+        $this->attrs['mode'] ??= $sideover::sideoverMode();
         $this->syncWidthClass($this->attrs['width']);
     }
 
@@ -91,6 +92,26 @@ final class SideoverCall
         $this->syncWidthClass($width);
 
         return $this;
+    }
+
+    /** `push` slides the page aside, `over` covers it. */
+    public function mode(string $mode): self
+    {
+        $this->attrs['mode'] = $mode;
+
+        return $this;
+    }
+
+    /** Over the page, which stays where it is. */
+    public function over(): self
+    {
+        return $this->mode('over');
+    }
+
+    /** The page slides aside to make room for it. */
+    public function push(): self
+    {
+        return $this->mode('push');
     }
 
     private function syncWidthClass(string $width): void

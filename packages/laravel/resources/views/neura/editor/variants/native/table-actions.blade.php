@@ -51,6 +51,12 @@
 <button type="button" class="nk-editor-menu-item" x-bind:disabled="!tableInfo()?.sized" x-on:click="{{ $then('distributeColumns()') }}">
     {{ $t('DistributeColumns', 'Distribute columns') }}
 </button>
+<button type="button" class="nk-editor-menu-item" x-bind:disabled="!canSortTable()" x-on:click="{{ $then('sortTable(true)') }}">
+    {{ $t('SortAscending', 'Sort A → Z') }}
+</button>
+<button type="button" class="nk-editor-menu-item" x-bind:disabled="!canSortTable()" x-on:click="{{ $then('sortTable(false)') }}">
+    {{ $t('SortDescending', 'Sort Z → A') }}
+</button>
 
 <div class="nk-table-menu-divider" aria-hidden="true"></div>
 

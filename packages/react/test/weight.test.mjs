@@ -30,7 +30,7 @@ async function bundled(names) {
 }
 
 // A class each of these writes, and no other component.
-const OTHERS = { Editor: 'nk-native-canvas', FileManager: 'data-fm-list', Map: 'nk-map-status', Table: 'nk-table-sort', Flow: 'nk-flow' };
+const OTHERS = { Editor: 'nk-native-canvas', FileManager: 'data-fm-list', Map: 'nk-map-status', Table: 'nk-table-sort', Flow: 'nk-flow', FloatButton: 'nk-fab-face', Sheets: 'nk-office' };
 
 test('one component brings the kit neither in weight nor in parts', async () => {
     const { text, weight } = await bundled('Button');

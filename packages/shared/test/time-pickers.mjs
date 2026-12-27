@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bladeRoot, compare } from './markup.mjs';
 import { freeze } from './live.mjs';
-import { enabledButtons } from './described.mjs';
 
 /**
  * The time picker's states: tests/fixtures/time-picker-states.json, from
@@ -54,10 +53,7 @@ const pick = (n, part, list, k) => ({ click: timeOption(n, part, list, k) });
 const SHUT = { wait: 250 };
 
 /**
- * [name, case, steps, extra]: `model`, the app's value (x-model or wire:model); `untimed`, a
- * slot just added and not timed yet, which only Blade posts; `focusFix`, where the packages
- * put the focus on Escape in the panel (the row's field, or Add when the row goes), which
- * Blade leaves on an option it hides (in a browser, on the page).
+ * [name, case, steps, extra]: `model`, the app's value (x-model or wire:model).
  */
 export const TIME_PICKERS = [
     ['at rest', 'time picker: default', []],
@@ -80,7 +76,7 @@ export const TIME_PICKERS = [
     ['a name, a time: AM to PM with the keys', 'time picker: a name, a time', [open(), { focus: timeOption(1, 'start', 'period', 1) }, key('ArrowDown')]],
     ['a name, a time: a key that does nothing', 'time picker: a name, a time', [open(), { focus: timeOption(1, 'start', 'hour', 10) }, key('ArrowRight')]],
     ['Escape', 'time picker: default', [open(), key('Escape', timeField(1)), SHUT]],
-    ['Escape from an option', 'time picker: a name, a time', [open(), { focus: timeOption(1, 'start', 'hour', 10) }, key('Escape'), SHUT], { focusFix: 'field 1' }],
+    ['Escape from an option', 'time picker: a name, a time', [open(), { focus: timeOption(1, 'start', 'hour', 10) }, key('Escape'), SHUT]],
     ['clicked outside', 'time picker: default', [open(), OUTSIDE, SHUT]],
     ['picked, then outside', 'time picker: default', [open(), pick(1, 'start', 'hour', 5), OUTSIDE, SHUT]],
     ['bounds: opened', 'time picker: 24 hours, a quarter, bounds', [open()]],
@@ -108,19 +104,19 @@ export const TIME_PICKERS = [
     ['several: at rest', 'time picker: several, a name', []],
     ['several: one opened', 'time picker: several, a name', [open(2)]],
     ['several: another opened', 'time picker: several, a name', [open(1), open(2)]],
-    ['several: one added', 'time picker: several, a name', [{ click: TIME_ADD }], { untimed: true }],
+    ['several: one added', 'time picker: several, a name', [{ click: TIME_ADD }]],
     ['several: one added, shut empty', 'time picker: several, a name', [{ click: TIME_ADD }, OUTSIDE, SHUT]],
     ['several: one added, Escape', 'time picker: several, a name', [{ click: TIME_ADD }, key('Escape', timeField(3)), SHUT]],
-    ['several: one added, Escape from an option', 'time picker: several, a name', [{ click: TIME_ADD }, { focus: timeOption(3, 'start', 'minute', 2) }, key('Escape'), SHUT], { focusFix: 'button' }],
-    ['several: one added, Escape from its field', 'time picker: several, a name', [{ click: TIME_ADD }, { focus: timeField(3) }, key('Escape'), SHUT], { focusFix: 'button' }],
+    ['several: one added, Escape from an option', 'time picker: several, a name', [{ click: TIME_ADD }, { focus: timeOption(3, 'start', 'minute', 2) }, key('Escape'), SHUT]],
+    ['several: one added, Escape from its field', 'time picker: several, a name', [{ click: TIME_ADD }, { focus: timeField(3) }, key('Escape'), SHUT]],
     ['several: one added, Escape from the first field', 'time picker: several, a name', [{ click: TIME_ADD }, { focus: timeField(1) }, key('Escape'), SHUT]],
-    ['several: the second, Escape from an option', 'time picker: several, a name', [open(2), { focus: timeOption(2, 'start', 'minute', 2) }, key('Escape'), SHUT], { focusFix: 'field 2' }],
+    ['several: the second, Escape from an option', 'time picker: several, a name', [open(2), { focus: timeOption(2, 'start', 'minute', 2) }, key('Escape'), SHUT]],
     ['several: one added and given a time', 'time picker: several, a name', [{ click: TIME_ADD }, pick(3, 'start', 'hour', 7), OUTSIDE, SHUT]],
-    ['several: two added', 'time picker: several, a name', [{ click: TIME_ADD }, { click: TIME_ADD }], { untimed: true }],
+    ['several: two added', 'time picker: several, a name', [{ click: TIME_ADD }, { click: TIME_ADD }]],
     ['several: one removed', 'time picker: several, a name', [{ click: timeRemove(1) }]],
     ['several: the open one removed', 'time picker: several, a name', [open(2), { click: timeRemove(2) }]],
     ['several slots: at rest', 'time picker: several slots, a name', []],
-    ['several slots: one added', 'time picker: several slots, a name', [{ click: TIME_ADD }], { untimed: true }],
+    ['several slots: one added', 'time picker: several slots, a name', [{ click: TIME_ADD }]],
     ['several slots: one added, a start', 'time picker: several slots, a name', [{ click: TIME_ADD }, pick(3, 'start', 'hour', 8)]],
     ['several slots: one added, an end', 'time picker: several slots, a name', [{ click: TIME_ADD }, pick(3, 'end', 'period', 2), OUTSIDE, SHUT]],
     ['several slots: the second moved', 'time picker: several slots, a name', [open(2), pick(2, 'start', 'period', 1)]],
@@ -161,20 +157,13 @@ export function timePickerFocus(root) {
     return active.tagName.toLowerCase();
 }
 
-/** Whether a case's Add and Remove buttons are disabled (Blade's aria-disabled is then right). */
-const disabledCase = (state) => /disabled/.test(state.case);
-
 /**
  * One state of a component, against Blade's: the markup in live mode, the focus, the app's
  * value and the values it was sent (`sets`, with wire:model).
  */
 export function checkTimePickerState(state, mine, caught) {
-    const blade = bladeRoot(state.html);
-    // `untimed`: a slot just added, not timed yet, which Blade posts with the form (its hidden
-    // inputs, last) and the packages do not.
-    if (state.untimed) [...blade.querySelectorAll(':scope > div[hidden]')].at(-1).remove();
-    compare(blade, freeze(mine), { live: true, ...(disabledCase(state) ? {} : { bladeFix: enabledButtons }) });
-    assert.equal(caught.focus, state.focusFix ?? state.focus, 'the focus');
+    compare(bladeRoot(state.html), freeze(mine), { live: true });
+    assert.equal(caught.focus, state.focus, 'the focus');
     if (state.sets) assert.deepEqual(caught.sets, state.sets, 'what the app was sent');
     if ('value' in state) assert.deepEqual(caught.value, state.value, "the app's value");
 }

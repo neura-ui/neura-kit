@@ -35,7 +35,8 @@ export const TRASH_IDLE = 'col-span-1 row-start-1 text-fg-muted hover:text-neutr
  */
 export function selectOptions(props = {}, children = [], { row = false } = {}) {
     const values = [props.value ?? []].flat().map(String);
-    const options = { drawnInto: '.nk-multi', restExpect: {} };
+    // The value's id, which describes a button with a name: random in Blade, useId() here.
+    const options = { drawnInto: '.nk-multi', restExpect: {}, ids: /^[\w:-]+(?=-value$)/ };
     if (props.searchable) options.restOnly = ['value'];
     const field = `root > div[${props.name ? 1 : 0}]`;
     const trigger = `${field} > div.relative[0]${row ? ' > div.flex[0] > div.relative[0]' : ''} > div.relative[0]`;
@@ -48,7 +49,7 @@ export function selectOptions(props = {}, children = [], { row = false } = {}) {
     }
     const list = `${field} > div.nk-menu-motion[1] > div.min-w-0[0] > ul.grid[${props.searchable ? 1 : 0}]`;
     children.forEach(([, given], index) => {
-        if (values.includes(String(given.value))) options.restExpect[`${list} > li.[${index}] > div.flex[0] > span.flex[0] > span.flex[0]`] = { style: null };
+        if (values.includes(String(given.value))) options.restExpect[`${list} > li.rounded-[calc(var(--popup-round)-var(--popup-padding))][${index}] > div.flex[0] > span.flex[0] > span.flex[0]`] = { style: null };
     });
 
     return options;
@@ -59,12 +60,8 @@ export function selectCase(entry, icon) {
     const { value, ...props } = entry.props;
     if (value !== undefined) props.defaultValue = value;
     for (const key of ['icon', 'iconAfter']) if (key in props) props[key] = props[key] ? icon(props[key]) : null;
-    const options = selectOptions(entry.props, entry.slot ?? []);
-    // An option named by its slot: the view escapes what Blade had escaped (select-views faults,
-    // tests/Feature/SelectViewTest.php); the packages show the text.
-    if (entry.name === 'select: an option named by its slot') options.expect = { 'root > div[0] > div.nk-menu-motion[1] > div.min-w-0[0] > ul.grid[0] > li.[0] > div.flex[0] > span.text-start[0]': { '#text': "Fish & chips, l'été" } };
 
-    return { props, options };
+    return { props, options: selectOptions(entry.props, entry.slot ?? []) };
 }
 
 /**
@@ -112,9 +109,8 @@ const TRASH = { click: SELECT_TRASH, detail: 1 };
 const DONE = { finish: 'all' };
 
 /**
- * [name, case, steps, extra]. `model`: the app's value (x-model). `focus`: where the packages
- * leave the focus where Blade loses it, or leaves it on what it hid (its faults, pinned in
- * select-states.test.ts). Animations run to their end with `finish`.
+ * [name, case, steps, extra]. `model`: the app's value (x-model). Animations run to their end
+ * with `finish`.
  */
 export const SELECTS = [
     ['at rest', 'select: default', []],
@@ -163,21 +159,21 @@ export const SELECTS = [
     ['hovered', 'select: default', [...OPEN, { mouseenter: selectOption(3) }, { wait: 50 }]],
     ['hovered, then the arrows in the list', 'select: default', [...OPEN, { mouseenter: selectOption(3) }, { wait: 50 }, { key: 'ArrowDown', on: 'focused' }, { key: 'ArrowDown', on: 'focused' }]],
     ['hovered, then the arrows up past the first', 'select: default', [...OPEN, { mouseenter: selectOption(1) }, { wait: 50 }, { key: 'ArrowUp', on: 'focused' }]],
-    ['hovered, then Enter in the list', 'select: default', [...OPEN, { mouseenter: selectOption(4) }, { wait: 50 }, { key: 'Enter', on: 'focused' }, SETTLED], { focus: 'control' }],
-    ['hovered, then Escape in the list', 'select: default', [...OPEN, { mouseenter: selectOption(4) }, { wait: 50 }, { key: 'Escape', on: 'focused' }, SETTLED], { focus: 'control' }],
+    ['hovered, then Enter in the list', 'select: default', [...OPEN, { mouseenter: selectOption(4) }, { wait: 50 }, { key: 'Enter', on: 'focused' }, SETTLED]],
+    ['hovered, then Escape in the list', 'select: default', [...OPEN, { mouseenter: selectOption(4) }, { wait: 50 }, { key: 'Escape', on: 'focused' }, SETTLED]],
     ['hovered, then left', 'select: default', [...OPEN, { mouseenter: selectOption(3) }, { wait: 50 }, { mouseleave: selectOption(3) }]],
 
-    ['picked', 'select: default', [...OPEN, ...pick(2), SETTLED], { focus: 'control' }],
-    ['picked, the label rolled', 'select: default', [...OPEN, ...pick(2), SETTLED, DONE, SETTLED], { focus: 'control' }],
-    ['picked, the one already chosen', 'select: a name, a value, clearable', [...OPEN, ...pick(3), SETTLED], { focus: 'control' }],
-    ['picked, numbers', 'select: numbers', [...OPEN, ...pick(3), SETTLED], { focus: 'control' }],
+    ['picked', 'select: default', [...OPEN, ...pick(2), SETTLED]],
+    ['picked, the label rolled', 'select: default', [...OPEN, ...pick(2), SETTLED, DONE, SETTLED]],
+    ['picked, the one already chosen', 'select: a name, a value, clearable', [...OPEN, ...pick(3), SETTLED]],
+    ['picked, numbers', 'select: numbers', [...OPEN, ...pick(3), SETTLED]],
     ['picked, then opened again', 'select: default', [...OPEN, ...pick(4), SETTLED, ...OPEN]],
-    ['picked twice, as it rolls', 'select: default', [...OPEN, ...pick(4), SETTLED, ...OPEN, ...pick(1), SETTLED], { focus: 'control' }],
-    ['the empty option picked', 'select: options by value, by slot, with an icon, an empty one', [...OPEN, ...pick(2), SETTLED, DONE, SETTLED, ...OPEN, ...pick(1), SETTLED, DONE, SETTLED], { focus: 'control' }],
+    ['picked twice, as it rolls', 'select: default', [...OPEN, ...pick(4), SETTLED, ...OPEN, ...pick(1), SETTLED]],
+    ['the empty option picked', 'select: options by value, by slot, with an icon, an empty one', [...OPEN, ...pick(2), SETTLED, DONE, SETTLED, ...OPEN, ...pick(1), SETTLED, DONE, SETTLED]],
     ['the trash', 'select: a name, a value, clearable', [TRASH, SETTLED]],
     ['the trash, the list open', 'select: a name, a value, clearable', [...OPEN, TRASH, SETTLED]],
     ['the trash with nothing chosen', 'select: searchable, a name', [TRASH, SETTLED]],
-    ['the trash, then picked', 'select: a name, a value, clearable', [TRASH, SETTLED, DONE, SETTLED, ...OPEN, ...pick(6), SETTLED], { focus: 'control' }],
+    ['the trash, then picked', 'select: a name, a value, clearable', [TRASH, SETTLED, DONE, SETTLED, ...OPEN, ...pick(6), SETTLED]],
 
     ['searched', 'select: searchable, a name', [...OPEN, type('1'), SETTLED]],
     ['searched by value', 'select: searchable, a value, its own words', [...OPEN, type('US'), SETTLED]],
@@ -187,13 +183,13 @@ export const SELECTS = [
     ['searched, only spaces', 'select: searchable, a name', [...OPEN, type('   '), SETTLED]],
     ['searched, then its cross', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, { click: SELECT_SEARCH_CLEAR }, SETTLED]],
     ['searched, then Escape', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, find('Escape'), SETTLED]],
-    ['searched, Escape twice', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, find('Escape'), SETTLED, find('Escape'), SETTLED], { focus: 'control' }],
+    ['searched, Escape twice', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, find('Escape'), SETTLED, find('Escape'), SETTLED]],
     ['searched, the arrows', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, find('ArrowDown'), find('ArrowDown')]],
     ['searched, the arrows past the last', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, ...Array.from({ length: 4 }, () => find('ArrowDown'))]],
-    ['searched, the arrows, then Enter', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, find('ArrowDown'), find('Enter'), SETTLED], { focus: 'control' }],
-    ['searched, then picked', 'select: searchable, a name', [...OPEN, type('2'), SETTLED, ...pick(12), SETTLED, DONE, SETTLED], { focus: 'control' }],
+    ['searched, the arrows, then Enter', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, find('ArrowDown'), find('Enter'), SETTLED]],
+    ['searched, then picked', 'select: searchable, a name', [...OPEN, type('2'), SETTLED, ...pick(12), SETTLED, DONE, SETTLED]],
     ['searched, then hovered', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, { mouseenter: selectOption(11) }, { wait: 50 }]],
-    ['searchable: Enter on the first', 'select: searchable, a name', [...OPEN, find('Enter'), SETTLED], { focus: 'control' }],
+    ['searchable: Enter on the first', 'select: searchable, a name', [...OPEN, find('Enter'), SETTLED]],
     ['searched, a click elsewhere, opened again', 'select: searchable, a name', [...OPEN, type('1'), SETTLED, { outside: true }, SETTLED, ...OPEN]],
 
     ['several: one more', 'select: several, none', [...OPEN, ...pick(2), SETTLED]],
@@ -211,23 +207,23 @@ export const SELECTS = [
     ['several: the trash, at rest', 'select: several, a name', [TRASH, SETTLED, DONE, SETTLED]],
     ['several, searchable: Enter', 'select: several, searchable', [...OPEN, find('ArrowDown'), find('Enter'), SETTLED]],
 
-    ['a panel from its button', 'select: actions and panels', [{ focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED], { focus: 'input[name=email]' }],
-    ['a panel from its button, the list open', 'select: actions and panels', [...OPEN, { focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED], { focus: 'input[name=email]' }],
+    ['a panel from its button', 'select: actions and panels', [{ focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED]],
+    ['a panel from its button, the list open', 'select: actions and panels', [...OPEN, { focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED]],
     ['a panel, its button again', 'select: actions and panels', [{ focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED, { focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED]],
-    ['a panel, then back', 'select: actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: SELECT_BACK('invite') }, { click: SELECT_BACK('invite') }, SETTLED], { focus: 'control' }],
+    ['a panel, then back', 'select: actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: SELECT_BACK('invite') }, { click: SELECT_BACK('invite') }, SETTLED]],
     ['a panel, then back to the search', 'select: searchable, actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: SELECT_BACK('invite') }, { click: SELECT_BACK('invite') }, SETTLED]],
-    ['a panel, then Escape', 'select: actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: 'input[name=email]' }, { key: 'Escape', on: 'focused' }, SETTLED], { focus: 'control' }],
-    ['a panel, Escape twice', 'select: searchable, actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: 'input[name=email]' }, { key: 'Escape', on: 'focused' }, SETTLED, find('Escape'), SETTLED], { focus: 'control' }],
+    ['a panel, then Escape', 'select: actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: 'input[name=email]' }, { key: 'Escape', on: 'focused' }, SETTLED]],
+    ['a panel, Escape twice', 'select: searchable, actions and panels', [{ click: SELECT_ACTION }, SETTLED, { focus: 'input[name=email]' }, { key: 'Escape', on: 'focused' }, SETTLED, find('Escape'), SETTLED]],
     ['a panel, a click elsewhere', 'select: actions and panels', [{ focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED, { focus: SELECT_ACTION }, { outside: true }, SETTLED]],
-    ['searched, then a panel', 'select: searchable, actions and panels', [...OPEN, type('cy'), SETTLED, { focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED], { focus: 'input[name=email]' }],
-    ["a row's panel", 'select: prefixes, suffixes and their panels', [...OPEN, { mouseenter: selectOption(1) }, { wait: 50 }, { focus: selectOptionAction(1) }, { click: selectOptionAction(1) }, SETTLED], { focus: 'back' }],
-    ["a row's panel, no back", 'select: prefixes, suffixes and their panels', [...OPEN, { mouseenter: selectOption(3) }, { wait: 50 }, { focus: selectOptionAction(3) }, { click: selectOptionAction(3) }, SETTLED], { focus: 'control' }],
-    ["a row's button with no panel picks", 'select: prefixes, suffixes and their panels', [...OPEN, { focus: selectOptionAction(3, 2) }, { click: selectOptionAction(3, 2) }, SETTLED], { focus: 'control' }],
-    ["several: a row's panel", 'select: several, prefixes, suffixes and their panels', [...OPEN, ...pick(2), SETTLED, DONE, SETTLED, { focus: selectOptionAction(1) }, { click: selectOptionAction(1) }, SETTLED], { focus: 'back' }],
+    ['searched, then a panel', 'select: searchable, actions and panels', [...OPEN, type('cy'), SETTLED, { focus: SELECT_ACTION }, { click: SELECT_ACTION }, SETTLED]],
+    ["a row's panel", 'select: prefixes, suffixes and their panels', [...OPEN, { mouseenter: selectOption(1) }, { wait: 50 }, { focus: selectOptionAction(1) }, { click: selectOptionAction(1) }, SETTLED]],
+    ["a row's panel, no back", 'select: prefixes, suffixes and their panels', [...OPEN, { mouseenter: selectOption(3) }, { wait: 50 }, { focus: selectOptionAction(3) }, { click: selectOptionAction(3) }, SETTLED]],
+    ["a row's button with no panel picks", 'select: prefixes, suffixes and their panels', [...OPEN, { focus: selectOptionAction(3, 2) }, { click: selectOptionAction(3, 2) }, SETTLED]],
+    ["several: a row's panel", 'select: several, prefixes, suffixes and their panels', [...OPEN, ...pick(2), SETTLED, DONE, SETTLED, { focus: selectOptionAction(1) }, { click: selectOptionAction(1) }, SETTLED]],
     ['a disabled one: its action', 'select: actions, disabled', [{ click: SELECT_ACTION }, SETTLED]],
 
     ['x-model: at rest', 'select: x-model', [], { model: 'bob' }],
-    ['x-model: picked', 'select: x-model', [...OPEN, ...pick(3), SETTLED], { model: 'bob', focus: 'control' }],
+    ['x-model: picked', 'select: x-model', [...OPEN, ...pick(3), SETTLED], { model: 'bob' }],
     ['x-model: set by the app', 'select: x-model', [{ sync: 'cyd' }, SETTLED], { model: 'ada' }],
     ['x-model: set by the app, rolled', 'select: x-model', [{ sync: 'ada' }, SETTLED, DONE, SETTLED], { model: 'cyd' }],
     ['x-model: emptied by the app', 'select: x-model', [{ sync: { value: null } }, SETTLED, DONE, SETTLED], { model: 'cyd' }],
@@ -254,9 +250,9 @@ export function selectFocus(root) {
 
 /**
  * The ids: the select's own (Alpine's $id in Blade, useId() in the packages), compared from
- * `option-` on; an option a search hides has none.
+ * `option-` on; an option a search hides has none. The value's, which describes a button with a name, from `value` on.
  */
-const IDS = /^(?:.*-)?(?=option-\d+$)/;
+const IDS = /^(?:.*-)?(?=(?:option-\d+|value)$)/;
 
 export const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -264,7 +260,7 @@ export const plain = (value) => JSON.parse(JSON.stringify(value));
 export function checkSelectState(state, mine, caught) {
     const blade = bladeRoot(state.html);
     compare(blade, freeze(mine), { live: true, ids: IDS });
-    assert.equal(caught.focus, state.focus ?? state.bladeFocus, 'the focus');
+    assert.equal(caught.focus, state.focus, 'the focus');
     // The popup's own motion (menu-morph) is the kit's runtime, which no recording loads: the browser holds it.
     const own = (motion) => motion.filter((entry) => entry.on !== 'div.nk-menu-motion');
     assert.deepEqual(own(plain(caught.motion)), own(state.motion), "what moved (the label's roll, the chips)");

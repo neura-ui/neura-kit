@@ -80,7 +80,7 @@ test('the Blade composer, as Alpine runs it, is frozen in composer-states.json',
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-test("Blade's composer, its text set by the app, keeps its height and its hint (the components fit it)", async () => {
+test('text set by the app fits the textarea and its hint, and Enter sends what it holds', async () => {
     const host = await mount(composerWrap(blade('composer: x-model, its attributes'), ''));
     const root = host.firstElementChild as HTMLElement;
     await wait(20);
@@ -95,14 +95,23 @@ test("Blade's composer, its text set by the app, keeps its height and its hint (
     assert.equal(field.style.height, '88px');
     assert.notEqual(hint.style.display, 'none');
     Alpine().$data(host).text = '';
-    await wait(40);
+    // Enter at once, before the hint has faded.
     await settle();
-    assert.equal(field.value, '');
-    assert.equal(field.style.height, '88px', 'the height stays');
-    assert.notEqual(hint.style.display, 'none', 'the hint stays');
     heard.length = 0;
-    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    assert.deepEqual(heard[0], { submit: 'textarea[data-slot=composer-input]', detail: {} }, 'and Enter sends the empty text');
+    const enter = () => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    enter();
+    assert.equal(heard.filter((event: any) => event.submit).length, 0, 'emptied: nothing to send');
+    await wait(250);
+    assert.equal(field.value, '');
+    assert.equal(field.style.height, '44px', 'one line again');
+    assert.equal(hint.style.display, 'none', 'no hint');
+    Alpine().$data(host).text = 'a\nb';
+    await wait(250);
+    assert.equal(field.style.height, '66px');
+    assert.notEqual(hint.style.display, 'none');
+    heard.length = 0;
+    enter();
+    assert.deepEqual(heard[0], { submit: 'textarea[data-slot=composer-input]', detail: {} });
     await cleanup();
     assert.deepEqual(errors, []);
 });

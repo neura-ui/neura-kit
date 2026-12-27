@@ -4,7 +4,7 @@
  * compared is all the script draws in the viewport, the buttons around it, and the events that
  * leave the root.
  *
- * Steps: `{ tick }` frames; `{ press }` a button by its label; `{ call }` a method of the component;
+ * Steps: `{ tick }` frames; `{ press }` a button by its label, as Enter does; `{ call, with }` a method of the component;
  * `{ over, at }`, `{ down, at }`, `{ move }`, `{ up }` the pointer, on an element or not; `{ tap, at }`
  * down and up; `{ out }`; `{ wheel, at, pinch }`; `{ twice, at }`; `{ key }`; `{ data }` new data;
  * `{ width }` the room; `{ release }` the network answers; `{ rest }` the pause after which a map says
@@ -18,6 +18,7 @@ const zone = (n) => `.nk-map-layer-zones > path:nth-child(${n})`;
 const marker = (n) => `.nk-map-marker:nth-child(${n})`;
 const city = (n) => `.nk-map-city:nth-child(${n})`;
 const division = (key) => ({ division: key });
+const NEAR = 'Bring the distant territories closer';
 
 const square = (key, code, name, lng, lat, side, more = {}) => ({
     type: 'Feature',
@@ -53,6 +54,9 @@ export const MAPS = [
     { name: 'values: the tooltip, a click', case: 'map: values, markers', steps: [T, T, { over: land(1), at: [200, 150] }, { over: land(2), at: [620, 300] }, { over: null, at: [5, 5] }, { over: land(3), at: [300, 150] }, { out: true }, { tap: land(2), at: [360, 120] }, { tap: null, at: [10, 10] }] },
     { name: 'markers: the popup, moved with the map, closed', case: 'map: values, markers', steps: [T, T, { tap: marker(1), at: [250, 130] }, T, { key: 'ArrowRight' }, T, { tap: marker(2), at: [400, 180] }, { tap: marker(3), at: [300, 90] }, { key: 'Escape' }] },
     { name: 'new values, colours, details, selected', case: 'map: its own world', steps: [T, T, { data: { values: { AA: 5, BB: 7 } } }, { over: land(1), at: [200, 150] }, { data: { colors: { AA: 'danger', BB: 'transparent' }, selected: ['AA', 'CC'], details: { AA: { title: 'Alpha', lines: ['one', 'two'] } } } }, { over: land(2), at: [220, 150] }, { over: land(3), at: [221, 150] }, { data: { values: {}, colors: {}, selected: [], details: {} } }, T] },
+    { name: 'Enter on a marker, then new values, then new markers', case: 'map: values, markers', steps: [T, T, { press: 'Office' }, { data: { values: { AA: 1 } } }, T, { data: { markers: [{ lat: 10, lng: 10, label: 'One' }] } }, T] },
+    { name: 'Enter on a city', case: 'map: a country, its cities', steps: [T, T, { press: 'Bravo' }] },
+    { name: 'nulls', case: 'map: its own world', steps: [T, T, { data: { values: { AA: null, CC: 4 }, colors: { AA: null }, details: { AA: null }, markers: [{ lat: null, lng: null }, { lat: 1, lng: 2 }] } }, { over: land(1), at: [200, 150] }, T] },
     { name: 'new markers', case: 'map: its own world', steps: [T, T, { data: { markers: [{ lat: 10, lng: 10, label: 'One' }] } }, T, { data: { markers: [{ lat: 10, lng: 20, label: 'One' }, { lat: '40.5', lng: '-3', color: 'success' }] } }, T, { data: { markers: [] } }, T] },
     { name: 'values of zero, under zero, as text', case: 'map: its own world', steps: [T, T, { data: { values: { AA: 0, BB: -12.5, CC: '1234567.891' } } }, { over: land(1), at: [200, 150] }, { over: land(2), at: [201, 150] }, { over: land(3), at: [202, 150] }, { data: { values: { AA: 3 } } }] },
     { name: 'colours, details, selected', case: 'map: colours, details, selected', steps: [T, T, { over: land(1), at: [200, 150] }, { over: land(2), at: [201, 150] }, { over: land(3), at: [202, 150] }, { tap: land(3), at: [360, 220] }] },
@@ -60,6 +64,10 @@ export const MAPS = [
     { name: 'an overlay', case: 'map: an overlay', steps: [T, T, { over: '.nk-map-layer-overlay > path', at: [260, 190] }, { tap: '.nk-map-layer-overlay > path', at: [260, 190] }] },
     { name: 'a country, its cities, their zones', case: 'map: a country, its cities', steps: [T, T, { over: city(1), at: [200, 150] }, { over: zone(2), at: [300, 100] }, { tap: city(2), at: [300, 100] }, { tap: zone(3), at: [340, 300] }, { data: { cityValues: { Bravo: 1 } } }, { over: city(3), at: [340, 300] }, { data: { cityValues: {} } }, { over: city(3), at: [340, 300] }] },
     { name: 'a country, its cities, no zones', case: 'map: a country, its cities, no zones', steps: [T, T] },
+    { name: 'a country and the islands close to it, the far ones left out', case: 'map: a country in parts', steps: [T, T, { rest: true }, { key: 'ArrowLeft' }, T, { call: 'fit' }, T] },
+    { name: 'a small country on both sides of the antimeridian', case: 'map: a small country', steps: [T, T, { rest: true }, { press: 'Zoom in' }, { tick: 20 }, { width: 320 }, T, { call: 'fit' }, T] },
+    { name: 'a tiny country, closer than the map goes by itself', case: 'map: a tiny country', steps: [T, T, { rest: true }, { press: 'Zoom in' }, { tick: 20 }, { press: 'Zoom out' }, { tick: 20 }, { width: 320 }, T, { call: 'fit' }, T] },
+    { name: 'a tiny country, no closer than the app says', case: 'map: a tiny country, its closest zoom', steps: [T, T, { press: 'Zoom in' }, { tick: 20 }] },
     { name: 'a country, no city', case: 'map: a country, no city', steps: [T, T, { over: land(2), at: [300, 200] }] },
     {
         name: 'divisions: one opened, then left', case: 'map: divisions, a finer level in them',
@@ -68,6 +76,26 @@ export const MAPS = [
             '/neura-kit/map/divisions/BB/adm2?of=states&within=BB-S': collection(square('BB-S-1', null, 'Port', 0, 10, 7, { level: 'adm2', parent: 'BB-S' }), square('BB-S-2', null, 'Hill', 7, 17, 8, { level: 'adm2', parent: 'BB-S' })),
         },
         steps: [T, T, { over: division('BB-S'), at: [200, 250] }, { tap: division('BB-S'), at: [200, 250] }, T, T, { over: division('BB-S-1'), at: [200, 250] }, { tap: division('BB-S-1'), at: [200, 250] }, T, { press: 'South' }, T, { tap: division('BB-N'), at: [400, 100] }, T, { key: 'Escape' }, T, { rest: true }],
+    },
+    {
+        name: 'far territories: their cities, a marker, a click in a frame, put back, brought near', case: 'map: far territories beside their country',
+        steps: [
+            T, T, { over: zone(4), at: [200, 250] }, { over: city(4), at: [200, 250] }, { tap: city(4), at: [200, 250] }, { tap: marker(1), at: [210, 240] }, { tap: null, at: [80, 300] }, { data: { cityValues: { Farport: 1 } } },
+            { press: NEAR }, T, { tap: null, at: [80, 300] }, { press: NEAR }, T,
+            { call: 'toggleTerritories', with: true }, { call: 'toggleTerritories', with: false }, T, { call: 'toggleTerritories', with: false }, { call: 'toggleTerritories' }, T, { rest: true },
+        ],
+    },
+    { name: 'far territories: another room, then the map moved', case: 'map: far territories beside their country', steps: [T, T, { width: 320 }, T, { width: 900 }, T, { key: 'ArrowRight' }, T, { width: 640 }, T, { call: 'fit' }, T] },
+    { name: 'far territories: other data, then zoomed', case: 'map: far territories beside their country', steps: [T, T, { data: { markers: [{ lat: 41, lng: -118, label: 'Up there' }], values: { DD: 3 } } }, T, { press: 'Zoom in' }, { tick: 20 }] },
+    { name: 'far territories at their own place first', case: 'map: far territories at their own place', steps: [T, T, { press: NEAR }, T, { over: land(1), at: [200, 150] }, { press: NEAR }, T] },
+    { name: 'far territories, none', case: 'map: far territories of a country that has none', steps: [T, T, { call: 'toggleTerritories', with: true }, T] },
+    {
+        name: 'far territories, divisions: one of them opened', case: 'map: far territories, divisions',
+        files: {
+            '/neura-kit/map/divisions/DD/states': collection(square('DD-S', 'S', 'South', 0, 10, 15), square('DD-F', 'F', 'Far Isle', 100, -40, 5)),
+            '/neura-kit/map/divisions/DD/adm2?of=states&within=DD-F': collection(square('DD-F-1', null, 'Quay', 100, -40, 2, { level: 'adm2', parent: 'DD-F' }), square('DD-F-2', null, 'Cliff', 102, -38, 3, { level: 'adm2', parent: 'DD-F' })),
+        },
+        steps: [T, T, { over: division('DD-F'), at: [200, 250] }, { tap: division('DD-F'), at: [200, 250] }, T, T, { over: division('DD-F-2'), at: [200, 250] }, { press: 'Far Isle' }, T, { tap: division('DD-F'), at: [200, 250] }, T, { press: NEAR }, T, { rest: true }],
     },
     { name: 'divisions by name', case: 'map: divisions by name', files: { '/neura-kit/map/divisions/BB/adm1': collection(square('BB-1', '01', 'First', 0, 10, 15), square('BB-2', '02', 'Second', 15, 25, 15)) }, steps: [T, T, { data: { selected: ['bb-2'], details: { '01': ['A line'] } } }, { over: division('BB-1'), at: [200, 250] }, { tap: division('BB-1'), at: [200, 250] }] },
     { name: 'another look', case: 'map: looks to choose from', steps: [T, T, { press: 'Dots' }, { press: 'Dots' }, { call: 'useStyle', with: 'standard' }, { call: 'useStyle', with: 'nope' }, T] },
@@ -102,15 +130,17 @@ function drawn(viewport) {
 function around(root) {
     const shown = (el) => !!el && el.style.display !== 'none';
     const back = root.querySelector('.nk-map-back');
+    const near = root.querySelector('.nk-map-control[title]');
 
     return {
         back: shown(back) ? back.textContent.trim() : null,
+        ...(near ? { territories: `${shown(near) ? 'shown' : 'hidden'} ${near.getAttribute('aria-pressed')}${near.classList.contains('is-active') ? ' active' : ''}` } : {}),
         loading: shown(root.querySelector('.nk-map-status')),
         looks: [...root.querySelectorAll('.nk-map-style')].map((el) => `${el.textContent.trim()} ${el.getAttribute('aria-checked')}${el.classList.contains('is-active') ? ' active' : ''}`),
     };
 }
 
-const EVENTS = ['busy', 'error', 'move', 'click', 'marker-click', 'city-click', 'feature-click', 'division-click', 'drill', 'undrill', 'style'];
+const EVENTS = ['busy', 'error', 'move', 'click', 'marker-click', 'city-click', 'feature-click', 'division-click', 'drill', 'undrill', 'style', 'territories'];
 
 /** Plays a state's steps on a page `drive` runs; each step's film holds only the lines that changed. */
 export async function playMap(root, state, drive) {
@@ -156,7 +186,7 @@ export async function playMap(root, state, drive) {
         if (step.release) await drive.run(() => drive.geo.release());
         if (step.tick) await drive.run(() => drive.frames.tick(step.tick));
         if (step.press) await drive.run(() => [...root.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? el.textContent.trim()) === step.press && el.style.display !== 'none').click());
-        if (step.call) await drive.run(() => drive.component()[step.call](...(step.with ? [step.with] : [])));
+        if (step.call) await drive.run(() => drive.component()[step.call](...('with' in step ? [step.with] : [])));
         if ('over' in step) await drive.run(() => pointer('pointermove', target(step.over), step.at));
         if (step.out) await drive.run(() => viewport.dispatchEvent(new window.PointerEvent('pointerleave')));
         if ('down' in step) await drive.run(() => pointer('pointerdown', target(step.down), step.at, step.finger));

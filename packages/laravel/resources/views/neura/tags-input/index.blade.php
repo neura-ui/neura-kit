@@ -63,11 +63,13 @@
         $sizeClasses,
     ];
 
-    // Extract wire:model property name
+    // Extract wire:model property name, and whether a change is sent at once (.live)
     $wireModel = null;
+    $wireLive = false;
     foreach ($attributes->getAttributes() as $key => $attribute) {
         if (str_starts_with($key, 'wire:model')) {
             $wireModel = $attribute;
+            $wireLive = str_contains($key, '.live');
             break;
         }
     }
@@ -88,15 +90,18 @@
         focused: false,
         trimWhitespace: @js($trimWhitespace),
         wireProperty: @js($wireModel),
-        isLiveWire: false,
+        isLiveWire: @js($wireLive),
         error: '',
+        errorTimer: null,
+        pasting: false, // The input event that comes next is a paste's
         dragIndex: -1,
         isSyncing: false, // Prevent sync loops
+        fromWire: false, // The tags just read from Livewire: they are not sent back to it
 
         splitKeys: @js($splitKeys),
 
         // handle suggestion state
-        suggestions: @js($suggestions),
+        suggestions: @js(neura_list($suggestions)),
         filteredSuggestions: [],
         showSuggestions: false,
         selectedSuggestionIndex: -1,
@@ -125,14 +130,6 @@
         },
 
         init: function() {
-            // Check if using wire:model.live
-            if (this.wireProperty) {
-                // Check the actual attribute on the element
-                const wireModelAttr = Array.from(this.$root.attributes)
-                    .find(attr => attr.name.startsWith('wire:model'));
-                this.isLiveWire = wireModelAttr?.name.includes('.live') || false;
-            }
-
             // Initialize state from the Livewire model (x-modelable reads Alpine's)
             this.$nextTick(() => {
                 this.syncFromWire();
@@ -144,7 +141,7 @@
                     if (this.isSyncing) return; // Prevent loop
 
                     this.isSyncing = true;
-                    this.state = Array.isArray(value) ? value : (value ? [value] : []);
+                    this.state = this.fromApp(value);
 
                     this.$nextTick(() => {
                         this.isSyncing = false;
@@ -154,35 +151,23 @@
 
             // Watch state changes and sync back to Livewire/Alpine (Alpine -> Livewire)
             this.$watch('state', (value) => {
+                const fromWire = this.fromWire;
+                this.fromWire = false;
                 if (this.isSyncing) return; // Prevent loop
 
-                // Apply sorting if enabled
-                if (this.sortTags) {
-                    const sorted = [...value].sort((a, b) => {
-                        const result = a.localeCompare(b);
-                        return this.sortDirection === 'desc' ? -result : result;
-                    });
-
-                    // Only update if actually different
-                    if (JSON.stringify(sorted) !== JSON.stringify(value)) {
-                        this.isSyncing = true;
-                        this.state = sorted;
-                        this.$nextTick(() => {
-                            this.isSyncing = false;
-                        });
-                        return;
-                    }
+                // Out of order: this runs again with the sorted ones, and sends them
+                const sorted = this.inOrder(value);
+                if (sorted !== value) {
+                    this.state = sorted;
+                    return;
                 }
 
                 // Sync to Livewire wire:model
-                if (this.wireProperty && this.$wire) {
+                if (this.wireProperty && this.$wire && !fromWire) {
                     this.isSyncing = true;
 
-                    // Use $commit for .live modifier, set for regular
-                    if (this.isLiveWire) {
-                        this.$wire.$commit();
-                    }
-                    this.$wire.set(this.wireProperty, value);
+                    // Sent at once with .live, else with the next request
+                    this.$wire.set(this.wireProperty, value, this.isLiveWire);
 
                     this.$nextTick(() => {
                         this.isSyncing = false;
@@ -191,18 +176,40 @@
             });
         },
 
+        destroy: function() {
+            clearTimeout(this.errorTimer);
+        },
+
         // What x-model reads and sets: always a list here, whatever the app holds (null, one tag).
         get model() {
             return this.state;
         },
         set model(value) {
-            this.state = Array.isArray(value) ? value : (value ? [value] : []);
+            this.state = this.fromApp(value);
+        },
+
+        fromApp: function(value) {
+            {{-- A list stays the same one: a copy would be a change, sent back to the app. A PHP list with a gap in its keys (unset, filter) comes as an object. --}}
+            if (Array.isArray(value)) return this.inOrder(value);
+            return this.inOrder(value && typeof value === 'object' ? Object.values(value) : (value ? [value] : []));
+        },
+
+        // The tags in order, or the same list when they are
+        inOrder: function(tags) {
+            if (!this.sortTags) return tags;
+
+            const sorted = [...tags].sort((a, b) => {
+                const result = a.localeCompare(b);
+                return this.sortDirection === 'desc' ? -result : result;
+            });
+
+            return JSON.stringify(sorted) === JSON.stringify(tags) ? tags : sorted;
         },
 
         syncFromWire: function() {
             if (this.wireProperty && this.$wire) {
-                const wireValue = this.$wire.get(this.wireProperty);
-                this.state = Array.isArray(wireValue) ? wireValue : (wireValue ? [wireValue] : []);
+                this.fromWire = true;
+                this.state = this.fromApp(this.$wire.get(this.wireProperty));
             }
         },
 
@@ -285,11 +292,13 @@
         },
 
         showError: function(message) {
+            clearTimeout(this.errorTimer);
             this.error = message;
-            setTimeout(() => this.clearError(), 3000);
+            this.errorTimer = setTimeout(() => this.clearError(), 3000);
         },
 
         clearError: function() {
+            clearTimeout(this.errorTimer);
             this.error = '';
         },
 
@@ -325,22 +334,22 @@
             if (event.key === 'Enter' ) {
                 event.preventDefault();
 
-                if (this.selectedSuggestionIndex >= 0 && this.filteredSuggestions[this.selectedSuggestionIndex]) {
+                if (this.showSuggestions && this.selectedSuggestionIndex >= 0 && this.filteredSuggestions[this.selectedSuggestionIndex]) {
                     this.addTag(this.filteredSuggestions[this.selectedSuggestionIndex]);
                     this.hideSuggestions();
                 } else if (this.newTag.trim()) {
-                    this.addTag(this.newTag);
+                    if (this.addTag(this.newTag)) this.updateSuggestions();
                 }
 
             } else if (event.key === 'ArrowDown') {
                 event.preventDefault();
-                if (this.filteredSuggestions.length > 0) {
+                if (this.showSuggestions && this.filteredSuggestions.length > 0) {
                     this.selectedSuggestionIndex = (this.selectedSuggestionIndex + 1) % this.filteredSuggestions.length;
                 }
 
             } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
-                if (this.filteredSuggestions.length > 0) {
+                if (this.showSuggestions && this.filteredSuggestions.length > 0) {
                     this.selectedSuggestionIndex = (this.selectedSuggestionIndex - 1 + this.filteredSuggestions.length) % this.filteredSuggestions.length;
                 }
 
@@ -349,17 +358,26 @@
             }
         },
 
-        handlePaste: function(event) {
-            if (!this.createOnPaste) return;
-
+        // The pasted text comes with the input event that follows, in the same task
+        handlePaste: function() {
+            this.pasting = true;
             this.$nextTick(() => {
-                this.processSplitKeys(this.newTag);
+                this.pasting = false;
             });
         },
 
         handleInput: function(event) {
             const inputValue = event.target.value;
             const lastChar = inputValue.slice(-1);
+
+            // A paste is split whole, or kept as text
+            if (this.pasting) {
+                this.pasting = false;
+                this.newTag = inputValue;
+                if (this.createOnPaste) this.processSplitKeys(inputValue);
+                this.updateSuggestions();
+                return;
+            }
 
             // Check if the last character is a split key
             if (this.splitKeys.includes(lastChar)) {
@@ -378,6 +396,7 @@
                     this.newTag = '';
                     event.target.value = '';
                 }
+                this.updateSuggestions();
             } else {
                 // Normal input handling
                 this.newTag = inputValue;
@@ -418,8 +437,13 @@
             this.dragIndex = index;
         },
 
+        onDragEnd: function(){
+            this.dragIndex = -1;
+        },
+
         onDrop: function(event, dropIndex){
-            if(this.dragIndex === -1 || this.dragIndex === dropIndex) return;
+            // Dropped on itself: let go
+            if(this.dragIndex === -1 || this.dragIndex === dropIndex) return this.onDragEnd();
 
             const updatedTags = [...this.state];
             const [movedTag] = updatedTags.splice(this.dragIndex, 1);
@@ -456,6 +480,7 @@
                     <button
                         type="button"
                         x-on:click="clearAllTags()"
+                        aria-label="{{ neura_trans('clearAll') }}"
                         x-bind:disabled="isEmpty()"
                         class="text-sm hover:opacity-70 transition-opacity text-neutral-400 dark:text-neutral-300 duration-fast ease-standard cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
@@ -498,6 +523,8 @@
             <template x-for="(suggestion, index) in filteredSuggestions" x-bind:key="index">
                 <div
                     tabindex="0"
+                    {{-- The field keeps the focus: its blur would make a tag of what was typed --}}
+                    x-on:mousedown.prevent
                     x-on:click.stop="addTag(suggestion); hideSuggestions()"
                     x-on:keydown.enter="addTag(suggestion); hideSuggestions()"
                     x-text="suggestion"

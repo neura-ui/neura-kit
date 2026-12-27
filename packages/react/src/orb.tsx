@@ -11,13 +11,12 @@ import {
     type CanvasOrbSettings,
     type CssOrbSettings,
 } from '../../shared/src/orb';
-import { PRELOADER_GLYPH, PRELOADER_LEAVE, PRELOADER_TEXT, createPreloader, preloaderSettings } from '../../shared/src/preloader';
+import { PRELOADER_GLYPH, PRELOADER_LAYERS, PRELOADER_LEAVE, createPreloader, preloaderSettings } from '../../shared/src/preloader';
 import { transitionClasses } from '../../shared/src/presence';
 import { Brand } from './blocks';
 import { usePresence } from './presence';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
-import { Text } from './typography';
 import { cx, mergeRefs } from './utils';
 
 export interface OrbProps extends Omit<HTMLAttributes<HTMLElement>, 'color'> {
@@ -188,38 +187,28 @@ export const Preloader = forwardRef<HTMLDivElement, PreloaderProps>(function Pre
             {settings.indicator === 'mark' ? (
                 <div className="nk-preloader-scene">
                     <div className="nk-preloader-stage">
-                        <span className="nk-preloader-glow" aria-hidden="true" />
-                        <svg className="nk-preloader-orbits" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-                            <circle className="nk-preloader-ring" cx="80" cy="80" r="74" />
-                            <circle className="nk-preloader-ring nk-preloader-ring--dashed" cx="80" cy="80" r="62" />
-                            <circle className="nk-preloader-arc" cx="80" cy="80" r="74" pathLength={100} />
-                            <circle className="nk-preloader-arc nk-preloader-arc--reverse" cx="80" cy="80" r="62" pathLength={100} />
-                            <g className="nk-preloader-bead">
-                                <circle cx="80" cy="6" r="2.35" />
-                            </g>
-                            <g className="nk-preloader-bead nk-preloader-bead--slow">
-                                <circle cx="142" cy="80" r="1.6" />
-                            </g>
-                        </svg>
+                        <span className="nk-preloader-field" aria-hidden="true" />
                         <div className="nk-preloader-mark">
-                            {settings.markLight || settings.markDark ? (
-                                <>
-                                    {settings.markLight ? <img src={String(settings.markLight)} alt="" className="nk-preloader-logo dark:hidden" width="48" height="49" /> : null}
-                                    {settings.markDark ? <img src={String(settings.markDark)} alt="" className="nk-preloader-logo hidden dark:block" width="48" height="49" /> : null}
-                                </>
-                            ) : (
-                                <svg className="nk-preloader-glyph" viewBox="0 0 64 68" fill="none" aria-hidden="true">
-                                    {PRELOADER_GLYPH.map((d) => (
-                                        <path key={d} pathLength={100} d={d} />
-                                    ))}
-                                </svg>
-                            )}
+                            {PRELOADER_LAYERS.map((layer) => (
+                                <span key={layer} className={`nk-preloader-${layer}`} aria-hidden="true">
+                                    <span>
+                                        {settings.markLight || settings.markDark ? (
+                                            <>
+                                                {settings.markLight ? <img src={String(settings.markLight)} alt="" className="nk-preloader-logo dark:hidden" /> : null}
+                                                {settings.markDark ? <img src={String(settings.markDark)} alt="" className="nk-preloader-logo hidden dark:block" /> : null}
+                                            </>
+                                        ) : (
+                                            <svg className="nk-preloader-logo" viewBox="0 0 64 68" fill="none">
+                                                <path d={PRELOADER_GLYPH.outline} />
+                                                <path d={PRELOADER_GLYPH.faces} fill="currentColor" />
+                                            </svg>
+                                        )}
+                                    </span>
+                                </span>
+                            ))}
                         </div>
                     </div>
                     {settings.brand !== null ? <p className="nk-preloader-word">{settings.brand}</p> : null}
-                    <span className="nk-preloader-bar" aria-hidden="true">
-                        <span />
-                    </span>
                     {text !== null ? <p className="nk-preloader-label">{text}</p> : null}
                 </div>
             ) : (
@@ -231,11 +220,7 @@ export const Preloader = forwardRef<HTMLDivElement, PreloaderProps>(function Pre
                     ) : null}
                     <div className="flex flex-col items-center gap-4">
                         {settings.indicator === 'orb' ? <Orb state={settings.orbState} size={settings.orbSize} color="muted" /> : settings.indicator === 'spinner' ? <Spinner variant={settings.spinnerVariant as never} size="xl" color="primary" /> : null}
-                        {text !== null ? (
-                            <Text size="sm" className={PRELOADER_TEXT}>
-                                {text}
-                            </Text>
-                        ) : null}
+                        {text !== null ? <p className="nk-preloader-label">{text}</p> : null}
                     </div>
                 </>
             )}

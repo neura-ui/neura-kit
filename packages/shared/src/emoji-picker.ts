@@ -12,17 +12,6 @@ import { cx, own, phpTruthy } from './utils';
  * The emojis are the script's own data, loaded as the kit's runtime loads it: a file apart,
  * asked for once a page by the first picker drawn there. An app without a picker does not carry
  * it, and a server draws none of them (the view's are its templates').
- *
- * Where the components part from the view, on purpose:
- * - a change is sent once, and `emoji-select` too (the view's hidden input and its event go out
- *   twice a pick);
- * - the app's value is read from the start and followed (the view's x-model never is), null
- *   empties the field, and the hidden input holds it at once (the view's waits for a change);
- * - the focus never falls to the page: Escape, or a pick with no field to go to, gives it back
- *   to the button;
- * - Escape shuts the panel from anywhere in it (from the search only in the view), and is
- *   stopped there, so a modal around stays open;
- * - a field named by `for` that has no caret (an email's) still hears of the emoji put in it.
  */
 
 export type { EmojiCategory, EmojiItem };

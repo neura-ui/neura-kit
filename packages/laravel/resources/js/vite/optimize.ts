@@ -39,6 +39,11 @@ const FEATURE_CHUNKS: ReadonlyArray<{ name: string; match: (path: string) => boo
     match: (path) => path.includes('/features/editor/'),
   },
   {
+    // The spreadsheet, the slides, and the menus and tools they share.
+    name: 'neura-office',
+    match: (path) => path.includes('/features/office/') || path.includes('/features/data/sheets/') || path.includes('/features/data/slides/'),
+  },
+  {
     name: 'neura-flow',
     match: (path) => path.includes('/features/flow/'),
   },

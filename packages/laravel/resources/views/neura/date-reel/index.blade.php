@@ -44,7 +44,7 @@
     $presetConfig = null;
     if ($presets === false) {
         $presetConfig = false;
-    } elseif (is_array($presets)) {
+    } elseif (is_array($presets = neura_plain($presets))) {
         $presetConfig = collect($presets)->map(function ($preset) use ($parts) {
             $when = $parts($preset['value'] ?? null);
             if (! $when || empty($preset['label'])) {
@@ -111,7 +111,8 @@
     <p class="nk-reel-title" x-show="title" x-text="title"></p>
     <p class="nk-reel-summary" aria-hidden="true" x-text="summary"></p>
 
-    <div class="nk-reel-stage" x-ref="stage"></div>
+    {{-- Its wheels are the script's: a Livewire render must not empty it. --}}
+    <div class="nk-reel-stage" x-ref="stage" wire:ignore></div>
 
     <div class="nk-reel-foot" x-show="presets.length || showConfirm">
         <div class="nk-reel-presets" role="group" x-bind:aria-label="phrases.presets" x-show="presets.length">

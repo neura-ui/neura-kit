@@ -122,9 +122,12 @@ export function isIconName(value: unknown): value is string {
     return typeof value === 'string' && /^(?:(?:ps|phosphor):)?[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length > 1;
 }
 
-/** `warning` or `violet-600` as the design system's variable; a hex or any CSS colour as given. */
+/**
+ * `warning` or `violet-600` as the design system's variable; a hex or any CSS colour as given.
+ * It ends in a style attribute: what would go on with another declaration is no colour.
+ */
 export function cssColor(color: unknown): string | null {
-    if (typeof color !== 'string' || color.trim() === '') return null;
+    if (typeof color !== 'string' || color.trim() === '' || /[;{}\\]|\/\*/.test(color)) return null;
     const match = /^([a-z]+)(?:-(\d{2,3}))?$/.exec(color.trim());
     if (!match || ['transparent', 'currentcolor', 'inherit', 'none'].includes(match[1])) return color;
     return match[2] ? `var(--color-${match[1]}-${match[2]})` : `var(--color-${match[1]}-500, var(--color-${match[1]}))`;

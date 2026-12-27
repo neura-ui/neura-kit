@@ -57,7 +57,8 @@
     @if($badge)
         <neura::badge
             :attributes="$badgeAttributes->class('ml-auto')->merge([
-                'size' => 'sm'
+                'as' => 'span',
+                'size' => 'sm',
             ])"
         >
             {{ $badge }}

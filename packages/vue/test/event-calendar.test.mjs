@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Vue, cleanup, errors, h, kit, render, settle, teardown } from './support/dom.mjs';
 import { noTransforms, play, stubMotion } from '../../shared/test/live.mjs';
 import { layDays, reduceMotion } from '../../shared/test/calendars.mjs';
-import { calendarNews, checkEventCalendarState, eventCalendarStates, holdClock, layMonth, minuteTimers, passMinutes, resetClock, scrolledTo, stateProps } from '../../shared/test/event-calendars.mjs';
+import { besideCalendar, calendarNews, checkEventCalendarState, eventCalendarStates, holdClock, layMonth, minuteTimers, passMinutes, resetClock, scrolledTo, stateProps } from '../../shared/test/event-calendars.mjs';
 
 /**
  * The event calendar against the Blade view as Alpine runs it
@@ -29,6 +29,7 @@ for (const state of eventCalendarStates()) {
         // The app's own date and view, once it gives them.
         const given = Vue.shallowRef({});
         const heard = calendarNews(document.body);
+        const gone = besideCalendar(state);
         const { host } = await render(() => h(kit.EventCalendar, { ...props, ...given.value }));
         const root = host.firstElementChild;
         for (const step of state.steps) {
@@ -49,6 +50,7 @@ for (const state of eventCalendarStates()) {
         await pause(40);
         checkEventCalendarState(state, root, { heard, scroll: scrolledTo(root) });
         await cleanup();
+        gone();
         assert.equal(minuteTimers(), 0, 'its timer goes with it');
     });
 }

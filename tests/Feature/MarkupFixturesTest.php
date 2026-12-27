@@ -23,10 +23,10 @@ class MarkupFixturesTest extends TestCase
     private const FIXTURE = __DIR__.'/../fixtures/markup.json';
 
     /** The props a package names in camelCase where the view reads a `name:part` attribute. */
-    /** Ids the views make at random: the sparkline's md5(uniqid()), the radio group's uniqid(), a switch's Str::uuid(), a navigation group's and a tree's Str::random(8), a number field's and a mention input's md5(uniqid()), the pull-cord's uniqid('pc'), a chart's uniqid(). */
-    private const RANDOM = ['/nk-spark-[0-9a-f]{8}/', '/radio-group-[0-9a-f]{13}/', '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/', '/navlist-group-[A-Za-z0-9]{8}/', '/(?<=id=")tree-[A-Za-z0-9]{8}(?=")/', '/nk-num-[0-9a-f]{8}(?![0-9a-zA-Z])/', '/nk-mention-[0-9a-f]{8}(?![0-9a-zA-Z])/', '/nk-sign-[0-9a-f]{8}(?![0-9a-zA-Z])/', '/(?<=nk-pc-knob-|nk-pc-knob-sh-)pc[0-9a-f]{13}(?![0-9a-zA-Z])/', '/flow-arrow-[0-9a-f]+/', '/(?<=id="|chartComponent\(\')chart-[0-9a-f]{13}/', '/nk-dz-[0-9A-Za-z]{8}(?=-hint)/', '/nk-fm-[0-9A-Za-z]{8}(?=-)/'];
+    /** Ids the views make at random outside a Livewire component: ElementId, eight hex digits after a prefix of theirs. */
+    private const RANDOM = ['/nk-spark-[0-9a-f]{8}/', '/radio-group-[0-9a-f]{8}/', '/nk-switch-[0-9a-f]{8}/', '/navlist-group-[0-9a-f]{8}/', '/nk-num-[0-9a-f]{8}(?![0-9a-zA-Z])/', '/nk-mention-[0-9a-f]{8}(?![0-9a-zA-Z])/', '/nk-sign-[0-9a-f]{8}(?![0-9a-zA-Z])/', '/(?<=nk-pc-knob-|nk-pc-knob-sh-)pc-[0-9a-f]{8}/', '/flow-arrow-[0-9a-f]{8}/', '/(?<=id="|chartComponent\(\')chart-[0-9a-f]{8}/', '/nk-dz-[0-9a-f]{8}(?=-hint)/', '/nk-fm-[0-9a-f]{8}(?=-)/', '/nk-checkbox-[0-9a-f]{8}/', '/(?<=["\'])desc-[0-9a-f]{8}/', '/progress-[0-9a-f]{8}(?=-label)/', '/(?<=")select-[0-9a-f]{8}(?=-value")/'];
 
-    private const FROZEN = ['nk-spark-id', 'radio-group-id', 'nk-switch-id', 'navlist-group-id', 'tree-id', 'nk-num-00000000', 'nk-mention-00000000', 'nk-sign-00000000', 'pc0000000000000', 'flow-arrow-00000000', 'chart-id', 'nk-dz-00000000', 'nk-fm-00000000'];
+    private const FROZEN = ['nk-spark-id', 'radio-group-id', 'nk-switch-id', 'navlist-group-id', 'nk-num-00000000', 'nk-mention-00000000', 'nk-sign-00000000', 'pc0000000000000', 'flow-arrow-00000000', 'chart-id', 'nk-dz-00000000', 'nk-fm-00000000', 'nk-checkbox-00000000', 'desc-00000000', 'progress-00000000', 'select-00000000'];
 
     private const ATTRIBUTES = [
         'avatar' => [
@@ -74,6 +74,7 @@ class MarkupFixturesTest extends TestCase
             'alert: content and actions' => '<x-neura::alerts type="warning"><x-slot:heading>Heads up</x-slot:heading><x-slot:content>Check the form.</x-slot:content><x-slot:actions><a href="/fix">Fix</a></x-slot:actions></x-neura::alerts>',
             'callout: heading, text, link, actions, controls' => '<x-neura::callout variant="success" icon="check"><x-neura::callout.heading icon="check">Saved</x-neura::callout.heading><x-neura::callout.text>All good. <x-neura::callout.link href="/undo">Undo</x-neura::callout.link></x-neura::callout.text><x-slot:actions><a href="/next">Next</a></x-slot:actions><x-slot:controls><button type="button">x</button></x-slot:controls></x-neura::callout>',
             'callout: inline, actions' => '<x-neura::callout inline variant="info"><x-neura::callout.text>Inline</x-neura::callout.text><x-slot:actions><a href="/go">Go</a></x-slot:actions></x-neura::callout>',
+            'callout: a button of its own, beside its icon' => '<x-neura::callout variant="info" icon="check"><x-slot:actions><x-neura::button size="sm">Undo</x-neura::button></x-slot:actions></x-neura::callout>',
             'callout: actions, no icon' => '<x-neura::callout><x-neura::callout.heading>Title</x-neura::callout.heading><x-slot:actions><a href="/go">Go</a></x-slot:actions></x-neura::callout>',
             'empty state: illustration, actions, footer' => '<x-neura::empty-state title="Nothing yet" description="Add a first item" variant="card"><x-slot:illustration><span>Art</span></x-slot:illustration>
  More text <x-slot:actions><a href="/new">New</a></x-slot:actions><x-slot:footer>Need help?</x-slot:footer></x-neura::empty-state>',
@@ -108,6 +109,7 @@ class MarkupFixturesTest extends TestCase
             'sidebar: not collapsable' => '<x-neura::sidebar :collapsable="false"><x-slot:brand><span>Acme</span></x-slot:brand> Menu</x-neura::sidebar>',
             'sidebar: scroll to the active link' => '<x-neura::sidebar scroll-to-active>Menu</x-neura::sidebar>',
             'sidebar: scroll to the active link, not collapsable' => '<x-neura::sidebar scroll-to-active :collapsable="false">Menu</x-neura::sidebar>',
+            'sidebar: resizable' => '<x-neura::layout collapsable><x-neura::sidebar resizable :width="280" :min-width="220" :max-width="400">Menu</x-neura::sidebar><x-neura::layout.main>Page</x-neura::layout.main></x-neura::layout>',
             'sidebar: class and attributes' => '<x-neura::sidebar class="w-72" id="side" data-x="y">Menu</x-neura::sidebar>',
             'sidebar: in a layout' => '<x-neura::layout><x-neura::sidebar><x-slot:brand><span>Acme</span></x-slot:brand> Menu</x-neura::sidebar></x-neura::layout>',
             'sidebar: in a layout not collapsable' => '<x-neura::layout :collapsable="false"><x-neura::sidebar><x-slot:brand><span>Acme</span></x-slot:brand> Menu</x-neura::sidebar></x-neura::layout>',
@@ -177,6 +179,16 @@ class MarkupFixturesTest extends TestCase
             'expanding group: items in the slot' => '<x-neura::expanding-button-group label="Files"><x-neura::expanding-button-group.item id="edit" label="Edit" icon="pencil" done-label="Saved" /><x-neura::expanding-button-group.item id="off" label="Off" disabled /><x-neura::expanding-button-group.item id="drop" label="Delete" icon="trash" color="danger" method="drop" /></x-neura::expanding-button-group>',
             'expanding group: class and attributes' => '<x-neura::expanding-button-group class="mt-2" id="tools" data-x="y" :items="[[\'id\' => \'edit\', \'label\' => \'Edit\']]" />',
             'expanding group: empty' => '<x-neura::expanding-button-group />',
+            'sheets: with a title' => '<x-neura::sheets :value="[\'data\' => [[\'a\', 1]]]" title="Budget" name="budget" class="mt-4" />',
+            'slides: with a title' => '<x-neura::slides :value="[[\'title\' => \'Launch\', \'subtitle\' => \'May\']]" title="Launch" name="deck" class="mt-4" />',
+            'slides: read only, bare' => '<x-neura::slides label="Launch" height="fill" readonly :menubar="false" :toolbar="false" :strip="false" :notes="false" rounded="none" shadow="none" />',
+            'sheets: read only, bare' => '<x-neura::sheets label="Prices" height="fill" readonly :menubar="false" :toolbar="false" :formula-bar="false" :tabs="false" currency="€" rounded="none" shadow="none" />',
+            'float button: an icon' => '<x-neura::float-button icon="inbox" label="Inbox" badge="3" class="lg:hidden" id="inbox" />',
+            'float button: text, look and place' => '<x-neura::float-button icon="pencil" variant="danger-soft" size="md" rounded="xl" shadow="sm" position="top-left" :offset="12" offset-y="4rem" badge contained>Compose</x-neura::float-button>',
+            'float button: a link, loading, no tooltip' => '<x-neura::float-button icon="folder" label="Files" kbd="⌘ F" href="/files" loading /><x-neura::float-button icon="trash" label="Bin" :tooltip="false" disabled />',
+            'float menu: its actions' => '<x-neura::float-button.menu label="Create" badge="2" :items="[[\'label\' => \'Document\', \'icon\' => \'pencil\', \'method\' => \'newDocument\'], [\'label\' => \'Folder\', \'icon\' => \'folder\', \'href\' => \'/folders/new\', \'badge\' => 4], [\'label\' => \'Bin\', \'icon\' => \'trash\', \'color\' => \'danger\', \'disabled\' => true]]"><x-neura::float-button.item label="Import" icon="inbox" x-on:click="$dispatch(\'imported\')" /></x-neura::float-button.menu>',
+            'float menu: side by side, on hover' => '<x-neura::float-button.menu label="Share" trigger="hover" direction="left" extended tooltip="Share it" icon="folder" open-icon="check" :items="[[\'label\' => \'Mail\', \'icon\' => \'inbox\'], [\'label\' => \'Copy\', \'icon\' => \'pencil\', \'badge\' => true]]" />',
+            'float group: back to top and a button' => '<x-neura::float-button.group position="bottom-left" label="Tools"><x-neura::float-button.back-to-top :after="200" progress variant="outline" /><x-neura::float-button icon="inbox" label="Inbox" /></x-neura::float-button.group>',
             'button group: default' => '<x-neura::button-group :items="[[\'id\' => \'bold\', \'label\' => \'Bold\', \'icon\' => \'pencil\'], [\'id\' => \'italic\', \'label\' => \'Italic\', \'icon\' => \'inbox\'], [\'id\' => \'link\', \'label\' => \'Link\']]" />',
             'button group: icon only, links and disabled items' => '<x-neura::button-group label="Files" :items="[[\'id\' => \'archive\', \'label\' => \'Archive\', \'icon\' => \'inbox\', \'iconOnly\' => true], [\'id\' => \'bin\', \'label\' => \'Bin\', \'icon\' => \'trash\', \'icon-only\' => true, \'disabled\' => true], [\'id\' => \'copy\', \'label\' => \'Copy\', \'href\' => \'/copy\'], [\'id\' => \'docs\', \'label\' => \'Docs\', \'href\' => \'/docs\', \'disabled\' => true], [\'label\' => \'No id\']]" />',
             'button group: confirm and reserve' => '<x-neura::button-group :items="[[\'id\' => \'save\', \'label\' => \'Save\', \'icon\' => \'check\', \'confirm\' => \'Saved\', \'method\' => \'save\', \'resetAfter\' => 300], [\'id\' => \'send\', \'label\' => \'Send\', \'reserve\' => [\'Sending\', \'Send\', \'Sent\'], \'confirm\' => \'Sent\', \'confirm-icon\' => \'inbox\', \'reset-after\' => 0], [\'id\' => \'plain\', \'label\' => \'Plain\', \'confirm\' => \'Done\', \'icon-only\' => true, \'icon\' => \'folder\']]" />',
@@ -213,6 +225,7 @@ class MarkupFixturesTest extends TestCase
             'stack: classes win over props' => '<x-neura::stack class="gap-1 p-3 m-2 rounded-xl items-end justify-start" padding="lg" margin="lg" rounded="sm" gap="xl" align="start" justify="between">Body</x-neura::stack>',
             'stack: a class with no matching prop' => '<x-neura::stack class="bg-surface" padding="sm">Body</x-neura::stack>',
             'grid: class' => '<x-neura::grid cols="3" class="bg-surface p-4">Body</x-neura::grid>',
+            'grid: tracks, beside a style of its own' => '<x-neura::grid cols="[200px_1fr]" style="color: red">Body</x-neura::grid>',
             'col: class' => '<x-neura::col span="2" class="bg-surface">Body</x-neura::col>',
             'form: fields and class' => '<x-neura::form method="patch" action="/profile" class="max-w-md"><input name="email" /></x-neura::form>',
             'brand: logo, name, class' => '<x-neura::brand href="/" logo="/logo.svg" name="Acme" alt="Acme" class="h-6" />',
@@ -243,6 +256,8 @@ class MarkupFixturesTest extends TestCase
             'input: prefix and suffix slots' => '<x-neura::input><x-slot:prefix>https://</x-slot:prefix><x-slot:suffix><b>.com</b></x-slot:suffix></x-neura::input>',
             'input: prefix slot over its icon' => '<x-neura::input prefix-icon="globe-alt"><x-slot:prefix>@</x-slot:prefix></x-neura::input>',
             'input: in a field' => '<x-neura::field><x-neura::label>Email</x-neura::label><x-neura::input name="email" type="email" invalid /><x-neura::error>Required</x-neura::error></x-neura::field>',
+            // With a `for`, a label is a real one.
+            'label: of a field' => '<x-neura::field><x-neura::label for="email" class="mt-2">Email</x-neura::label><x-neura::input id="email" name="email" /></x-neura::field>',
             // The composer's header, tools, submit and actions are named slots; x-model goes to its textarea.
             'composer: header, tools, submit' => '<x-neura::composer placeholder="Ask anything" name="prompt" id="ask" rows="2" max-rows="4"><x-slot:header><b>Model</b></x-slot:header><x-slot:tools><button type="button">Attach</button></x-slot:tools><x-slot:submit><button type="submit">Send</button></x-slot:submit></x-neura::composer>',
             'composer: tools only' => '<x-neura::composer><x-slot:tools><button type="button">Attach</button><button type="button">Mic</button></x-slot:tools></x-neura::composer>',
@@ -255,7 +270,7 @@ class MarkupFixturesTest extends TestCase
             'composer: inline, submit only' => '<x-neura::composer inline><x-slot:submit><button type="submit">Send</button></x-slot:submit></x-neura::composer>',
             'composer: inline, actions' => '<x-neura::composer inline><x-slot:actions><button type="button">Go</button></x-slot:actions></x-neura::composer>',
             'composer: inline, header' => '<x-neura::composer inline><x-slot:header>To: Ada</x-slot:header></x-neura::composer>',
-            // x-model goes to the color picker's hidden input, and names the phone input's.
+            // x-model goes to the hidden input of the color picker, and of the phone input, which it names too.
             'color picker: x-model' => '<x-neura::color-picker x-model="tint" value="blue-500" />',
             'phone input: x-model' => '<x-neura::phone-input x-model="phone" default-country="GB" />',
             // wire:model: the app's value, read by their scripts through $wire (the live states).
@@ -276,6 +291,7 @@ class MarkupFixturesTest extends TestCase
             'kanban: x-model' => '<x-neura::kanban x-model="board" :columns="[[\'title\' => \'Now\', \'cards\' => []]]" />',
             'kanban: wire:model' => '<x-neura::kanban wire:model="board" on-card-click="openCard" :columns="[[\'title\' => \'Now\', \'cards\' => []]]" />',
             'kanban: wire:model, no columns' => '<x-neura::kanban wire:model="board" />',
+            'kanban: wire:model, its own cards, its moves called' => '<x-neura::kanban wire:model="board" on-card-move="cardMoved" on-column-move="columnMoved"><x-slot:card><b class="own" x-text="card.title + \' \' + columnIndex + cardIndex"></b><input class="note"></x-slot:card></x-neura::kanban>',
             // x-model and wire:model stay on the time picker's root, where x-modelable holds them.
             'time picker: x-model' => '<x-neura::time-picker x-model="time" />',
             'time picker: wire:model' => '<x-neura::time-picker wire:model="time" />',
@@ -365,6 +381,15 @@ class MarkupFixturesTest extends TestCase
             foreach (['left', 'center', 'right', 'justify'] as $align) {
                 $cases["{$component}: align {$align}"] = [$component, ['align' => $align], 'Some words'];
             }
+            foreach (['fg', 'secondary', 'muted', 'inherit', 'default', 'odd'] as $color) {
+                $cases["{$component}: color {$color}"] = [$component, ['color' => $color], 'Some words'];
+            }
+            $cases["{$component}: a paragraph"] = [$component, ['as' => 'p'], 'Some words'];
+            $cases["{$component}: a paragraph like its surroundings"] = [$component, ['as' => 'p', 'size' => 'inherit', 'color' => 'inherit'], 'Some words'];
+            $cases["{$component}: a span"] = [$component, ['as' => 'span', 'class' => 'font-medium'], 'Some words'];
+            $cases["{$component}: a term, with a size and a color"] = [$component, ['as' => 'dt', 'size' => 'sm', 'color' => 'muted', 'align' => 'right'], 'Some words'];
+            $cases["{$component}: a link"] = [$component, ['as' => 'a', 'href' => '/docs'], 'Some words'];
+            $cases["{$component}: no such tag"] = [$component, ['as' => 'a b'], 'Some words'];
         }
         foreach (['default', 'primary', 'odd'] as $variant) {
             foreach (['xs', 'sm', 'md', 'lg', 'huge'] as $size) {
@@ -448,6 +473,7 @@ class MarkupFixturesTest extends TestCase
         $cases['alert: colour wins over type'] = ['alerts', ['type' => 'danger', 'color' => 'success'], 'Done'];
         $cases['alert: radius, shadow, icon class'] = ['alerts', ['rounded' => 'none', 'shadow' => 'lg', 'iconClass' => 'size-6'], 'Hey'];
         $cases['alert: own icon'] = ['alerts', ['iconName' => 'bell'], 'Ring'];
+        $cases['alert: no icon'] = ['alerts', ['type' => 'success', 'icon' => false], 'Saved'];
 
         foreach (['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'odd'] as $variant) {
             $cases["callout: {$variant}"] = ['callout', ['variant' => $variant, 'icon' => 'bell'], 'Body'];
@@ -498,6 +524,8 @@ class MarkupFixturesTest extends TestCase
         $cases['progress: below zero'] = ['progress', ['value' => -5, 'showValue' => true]];
         $cases['progress: no max'] = ['progress', ['value' => 5, 'max' => 0, 'showValue' => true]];
         $cases['progress: label'] = ['progress', ['value' => 30, 'label' => 'Upload']];
+        $cases['progress: a name for screen readers'] = ['progress', ['value' => 30, 'aria-label' => 'Upload', 'id' => 'upload']];
+        $cases['progress: named by another element'] = ['progress', ['value' => 30, 'aria-labelledby' => 'heading', 'label' => 'Upload']];
         foreach (['right', 'top', 'bottom', 'inside'] as $position) {
             $cases["progress: value {$position}"] = ['progress', ['value' => 50, 'showValue' => true, 'valuePosition' => $position, 'label' => 'Disk']];
         }
@@ -551,6 +579,7 @@ class MarkupFixturesTest extends TestCase
         $cases['avatar: link'] = ['avatar', ['name' => 'Ada Lovelace', 'href' => '/people/ada']];
         $cases['avatar: button'] = ['avatar', ['name' => 'Ada Lovelace', 'as' => 'button']];
         $cases['avatar: badge'] = ['avatar', ['name' => 'Ada Lovelace', 'badge' => '3']];
+        $cases['avatar: no badge'] = ['avatar', ['name' => 'Ada Lovelace', 'badge' => null]];
         $cases['avatar: badge dot'] = ['avatar', ['name' => 'Ada Lovelace', 'badge' => true]];
         foreach (['top left', 'top right', 'bottom left', 'bottom right', 'middle'] as $position) {
             $cases["avatar: badge {$position}"] = ['avatar', ['name' => 'Ada Lovelace', 'badge' => '1', 'badgePosition' => $position]];
@@ -574,6 +603,7 @@ class MarkupFixturesTest extends TestCase
         $cases['navbar item: icon'] = ['navbar.item', ['href' => '/home', 'label' => 'Home', 'icon' => 'home', 'active' => false]];
         $cases['navbar item: icon class'] = ['navbar.item', ['href' => '/home', 'label' => 'Home', 'icon' => 'home', 'iconClass' => 'text-red-500', 'active' => false]];
         $cases['navbar item: badge'] = ['navbar.item', ['href' => '/inbox', 'label' => 'Inbox', 'badge' => '3', 'active' => false]];
+        $cases['navbar item: no badge'] = ['navbar.item', ['href' => '/inbox', 'label' => 'Inbox', 'badge' => null, 'active' => false]];
         $cases['navbar item: button'] = ['navbar.item', ['label' => 'Menu', 'active' => false]];
         $cases['navbar item: odd variant'] = ['navbar.item', ['href' => '/home', 'label' => 'Home', 'variant' => 'odd', 'active' => false]];
 
@@ -641,6 +671,11 @@ class MarkupFixturesTest extends TestCase
             'tabs: unknown variant' => $tabs(['variant' => 'odd', 'defaultTab' => 'one']),
             'tabs: attributes' => $tabs(['defaultTab' => 'two', 'class' => 'mt-4', 'id' => 'tabs'], ['class' => 'w-auto', 'aria-label' => 'Sections'], [['class' => 'px-6'], ['disabled' => true, 'id' => 't2']], [['class' => 'mt-2'], ['data-test' => 'second']]),
             'tabs: numbers' => ['tabs', ['defaultTab' => 2], [
+                ['tabs.list', [], [['tabs.trigger', ['value' => 1], 'One'], ['tabs.trigger', ['value' => 2], 'Two']]],
+                ['tabs.content', ['value' => 1], 'First'],
+                ['tabs.content', ['value' => 2], 'Second'],
+            ]],
+            'tabs: numbers, no default tab' => ['tabs', [], [
                 ['tabs.list', [], [['tabs.trigger', ['value' => 1], 'One'], ['tabs.trigger', ['value' => 2], 'Two']]],
                 ['tabs.content', ['value' => 1], 'First'],
                 ['tabs.content', ['value' => 2], 'Second'],
@@ -766,6 +801,7 @@ class MarkupFixturesTest extends TestCase
             'otp: with a separator' => ['otp', ['name' => 'pin'], [...$digits(3), ['otp.separator', []], ...$digits(3)]],
             // The view writes the attributes on its root and on the group inside it.
             'otp: attributes' => ['otp', ['class' => 'mt-4', 'id' => 'code', 'data-test' => 'otp']],
+            'otp: no boxes' => ['otp', ['length' => 0]],
             'otp input: alone' => ['otp.input', ['class' => 'font-mono']],
             'otp separator: alone' => ['otp.separator', []],
         ];
@@ -786,12 +822,16 @@ class MarkupFixturesTest extends TestCase
             'input: prefix as text' => ['input', ['prefix' => 'https://', 'suffix' => '.com']],
             'input: every button' => ['input', ['type' => 'password', 'clearable' => true, 'copyable' => true, 'revealable' => true]],
             'input: one button' => ['input', ['clearable' => true]],
+            'input: disabled, a clear button' => ['input', ['value' => 'Kept', 'disabled' => true, 'clearable' => true]],
+            'input: read-only, a clear button' => ['input', ['value' => 'Kept', 'readonly' => true, 'clearable' => true]],
             'input: a search to clear' => ['input', ['type' => 'search', 'clearable' => true, 'leftIcon' => 'magnifying-glass', 'rightIcon' => 'funnel']],
             'input: buttons, both icons' => ['input', ['copyable' => true, 'leftIcon' => 'magnifying-glass', 'rightIcon' => 'command-line']],
             'input: four on the right' => ['input', ['type' => 'password', 'clearable' => true, 'copyable' => true, 'revealable' => true, 'rightIcon' => 'key']],
             'textarea: default' => ['textarea', []],
             'textarea: everything' => ['textarea', ['name' => 'bio', 'rows' => 5, 'resize' => 'none', 'placeholder' => 'Bio', 'invalid' => true, 'disabled' => true, 'class' => 'mt-1', 'id' => 'bio', 'maxlength' => 200]],
+            'textarea: a text to start with' => ['textarea', ['name' => 'bio', 'value' => "I <b>draw</b> & write.\nIt's fun."]],
             'textarea: one row' => ['textarea', ['rows' => 1]],
+            'textarea: unknown resize' => ['textarea', ['resize' => 'sideways']],
         ];
         foreach (['xs', 'sm', 'lg', 'xl', 'odd'] as $size) {
             $cases["input: size {$size}"] = ['input', ['size' => $size]];
@@ -853,6 +893,7 @@ class MarkupFixturesTest extends TestCase
             // The default items draw no icon.
             'radio: default ignores the icon' => ['radio.group', ['name' => 'v'], [$radio('a', 'A', ['icon' => 'bolt'])]],
             'radio: two checked' => ['radio.group', ['name' => 'two'], [$radio('a', 'A', ['checked' => true]), $radio('b', 'B', ['checked' => true])]],
+            'radio: attributes on the items' => ['radio.group', ['name' => 'plan', 'variant' => 'cards'], [$radio('pro', 'Pro', ['class' => 'mt-2', 'id' => 'pro-card', 'data-test' => 'pro']), $radio('team', 'Team')]],
             'switch: default' => ['switch', []],
             'switch: everything' => ['switch', ['name' => 'notify', 'label' => 'Notify me', 'description' => 'By email', 'checked' => true, 'class' => 'mt-2', 'data-test' => 'notify']],
             'switch: left, small, narrow' => ['switch', ['label' => 'Left', 'align' => 'left', 'size' => 'sm', 'maxWidth' => 'max-w-xs']],
@@ -919,6 +960,7 @@ class MarkupFixturesTest extends TestCase
             'popover: tooltip on hover' => $popover(['variant' => 'tooltip', 'onHover' => true]),
             'popover: the overlay\'s own' => $popover(['position' => 'top'], [], ['position' => 'left-end', 'offset' => 0, 'size' => 'xs', 'variant' => 'menu']),
             'popover: classes' => $popover(['class' => 'ml-2'], ['class' => 'font-bold'], ['class' => 'w-64']),
+            'popover: as wide as its trigger' => $popover([], [], ['matchWidth' => true]),
             'popover: odd size and position' => $popover(['position' => 'middle', 'size' => 'odd']),
         ];
 
@@ -948,6 +990,8 @@ class MarkupFixturesTest extends TestCase
             'context menu item: icon, shortcut, primary' => ['context-menu.item', ['label' => 'Rename', 'icon' => 'pencil', 'shortcut' => 'F2', 'variant' => 'primary', 'class' => 'font-bold']],
             'context menu item: slot icon, danger' => ['context-menu.item', ['label' => 'Delete', 'variant' => 'danger'], '!'],
             'context menu item: disabled' => ['context-menu.item', ['label' => 'Delete', 'disabled' => true]],
+            'context menu item: a link' => ['context-menu.item', ['label' => 'Open', 'icon' => 'pencil', 'href' => '/files/1?a=1&b=2', 'target' => '_blank']],
+            'context menu item: a disabled link' => ['context-menu.item', ['label' => 'Open', 'href' => '/files/1', 'disabled' => true]],
             'context menu item: odd variant, no label' => ['context-menu.item', ['variant' => 'odd']],
             'context menu group: default' => ['context-menu.group', ['label' => 'File', 'class' => 'mt-1']],
             'context menu separator: default' => ['context-menu.separator', ['class' => 'opacity-50']],
@@ -996,6 +1040,7 @@ class MarkupFixturesTest extends TestCase
 
         $cases = [
             'breadcrumbs: default' => $trail([], $three),
+            'breadcrumbs: no badge' => $trail([], [$item('/', 'Home', ['badge' => null]), $item(null, 'Page', ['badge' => 3])]),
             'breadcrumbs: not responsive' => $trail(['responsive' => false], $three),
             'breadcrumbs: not responsive, folded' => $trail(['responsive' => false, 'maxItems' => 3], $five),
             'breadcrumbs: no link back' => $trail([], [$item(null, 'A'), $item(null, 'B')]),
@@ -1095,6 +1140,7 @@ class MarkupFixturesTest extends TestCase
 
         $cases += [
             'sparkline: default' => ['sparkline', ['data' => [1, 2.125, 3, 0.375]]],
+            'sparkline: a class that hides it' => ['sparkline', ['data' => [1, 2], 'class' => 'hidden sm:block']],
             'sparkline: linear' => ['sparkline', ['data' => [4, 1, 3, 2, 5], 'curve' => 'linear']],
             'sparkline: one value' => ['sparkline', ['data' => [5]]],
             'sparkline: empty' => ['sparkline', ['data' => []]],
@@ -1153,7 +1199,7 @@ class MarkupFixturesTest extends TestCase
             $cases["contribution graph: rounded {$rounded}"] = ['contribution-graph', ['from' => '2024-01-01', 'to' => '2024-01-06', 'rounded' => $rounded]];
         }
 
-        return $cases + self::aiWidgets() + self::dataWidgets() + self::numberFields() + self::timeDials() + self::ruleBuilders() + self::dateReels() + self::mentionInputs() + self::themeSwitchers() + self::orbs() + self::preloaders() + self::signaturePads() + self::composers() + self::imageGalleries() + self::colorPickers() + self::phoneInputs() + self::autocompletes() + self::tagsInputs() + self::timePickers() + self::calendars() + self::datePickers() + self::recurrences() + self::selects() + self::commands() + self::flows() + self::managers() + self::editors() + self::dropzones() + self::fileManagers() + self::eventCalendars() + self::timeGrids() + self::kanbans() + self::wizards() + self::filterBars() + self::emojiPickers();
+        return $cases + self::aiWidgets() + self::dataWidgets() + self::numberFields() + self::timeDials() + self::ruleBuilders() + self::dateReels() + self::mentionInputs() + self::themeSwitchers() + self::orbs() + self::preloaders() + self::signaturePads() + self::composers() + self::imageGalleries() + self::colorPickers() + self::phoneInputs() + self::autocompletes() + self::tagsInputs() + self::timePickers() + self::simpleTables() + self::calendars() + self::datePickers() + self::recurrences() + self::selects() + self::commands() + self::flows() + self::managers() + self::editors() + self::dropzones() + self::fileManagers() + self::eventCalendars() + self::timeGrids() + self::kanbans() + self::wizards() + self::filterBars() + self::emojiPickers();
     }
 
     /** The AI widgets: thinking state, web search, to-do list. */
@@ -1223,6 +1269,8 @@ class MarkupFixturesTest extends TestCase
             'json viewer: every level open' => ['json-viewer', ['data' => ['user' => $user], 'defaultExpandDepth' => 9]],
             'json viewer: a list in pages of three' => ['json-viewer', ['data' => ['list' => range(1, 8), 'more' => [['id' => 1], ['id' => 2]]], 'pageSize' => 3, 'defaultExpandDepth' => 2]],
             'json viewer: text that is not JSON' => ['json-viewer', ['data' => 'hello world']],
+            'json viewer: JSON text' => ['json-viewer', ['data' => '[{}, [], 1]']],
+            'json viewer: a key with a dot' => ['json-viewer', ['data' => ['empty' => [], 'a.b' => 'dotted', 'a' => ['b' => 'nested']], 'defaultExpandDepth' => 2]],
             'json viewer: a number' => ['json-viewer', ['data' => 42.5]],
             'json viewer: a list at the top' => ['json-viewer', ['data' => ['one', 2, false, null]]],
             'json viewer: a long string' => ['json-viewer', ['data' => ['text' => str_repeat('abcdefghij', 5).'needle', 'short' => 'ok', 'one' => ['x']], 'defaultExpandDepth' => 2]],
@@ -1441,7 +1489,9 @@ class MarkupFixturesTest extends TestCase
             'theme switcher: inline, own icons' => ['theme-switcher', ['variant' => 'inline', 'darkIcon' => 'star', 'lightIcon' => 'bolt']],
             'theme switcher: an unknown icon variant' => ['theme-switcher', ['iconVariant' => 'neon']],
             'theme switcher: an unknown variant' => ['theme-switcher', ['variant' => 'neon', 'animation' => 'gif']],
+            'theme switcher: class and attributes' => ['theme-switcher', ['variant' => 'stacked', 'class' => 'ml-2', 'id' => 'theme', 'data-test' => 'theme']],
             'theme switcher: pullcord' => ['theme-switcher', ['variant' => 'pullcord']],
+            'theme switcher: pullcord, class and attributes' => ['theme-switcher', ['variant' => 'pullcord', 'noEntrance' => true, 'class' => 'top-0', 'data-test' => 'cord']],
             'theme switcher: pullcord, settings' => ['theme-switcher', ['variant' => 'pullcord', 'ariaLabel' => 'Lights', 'noEntrance' => true, 'embedded' => true, 'gravity' => 900, 'damping' => 0.9, 'iterations' => 12, 'stretchMax' => 30]],
             'theme switcher: pullcord, odd settings' => ['theme-switcher', ['variant' => 'pullcord', 'ariaLabel' => '0', 'noEntrance' => true, 'gravity' => 'heavy', 'iterations' => '7.9', 'stretchMax' => '']],
         ];
@@ -1596,8 +1646,20 @@ class MarkupFixturesTest extends TestCase
             'sideover footer: its class' => ['sideover.footer', ['class' => 'gap-1', 'id' => 'foot'], 'Total'],
             'modal manager: nothing open' => ['modal-manager', []],
             'sideover manager: nothing open' => ['sideover-manager', []],
+            'floating window manager: nothing open' => ['floating-window-manager', []],
+            'floating window' => ['floating-window', ['title' => 'Notes'], 'Lines'],
+            'floating window: its icon, no way to fill or close, its attributes' => ['floating-window', ['title' => 'Notes', 'icon' => 'pencil', 'expandable' => false, 'closeable' => false, 'padding' => false, 'class' => 'max-w-lg', 'id' => 'notes', 'data-x' => 'y'], 'Lines'],
+            'floating window: of one size' => ['floating-window', ['title' => 'Notes', 'resizable' => false, 'width' => 320, 'height' => '20rem', 'placement' => 'center'], 'Lines'],
+            'floating window: its own parts' => ['floating-window', [], 'Lines'],
+            'floating window header' => ['floating-window.header', [], 'Notes'],
+            'floating window header: a title and an icon' => ['floating-window.header', ['title' => 'Notes', 'icon' => 'pencil', 'class' => 'px-6', 'id' => 'bar'], 'and more'],
+            'floating window header: no button' => ['floating-window.header', ['expandable' => false, 'closeable' => false], 'Notes'],
+            'floating window body' => ['floating-window.body', [], 'Lines'],
+            'floating window body: no padding, its class' => ['floating-window.body', ['padding' => false, 'class' => 'bg-surface', 'data-x' => 'y'], 'Lines'],
+            'floating window footer' => ['floating-window.footer', ['class' => 'gap-1', 'id' => 'foot'], 'Total'],
         ];
         foreach (['left', 'center', 'right', 'between', 'unknown'] as $align) {
+            $cases["floating window footer: {$align}"] = ['floating-window.footer', ['align' => $align], 'Total'];
             $cases["sideover footer: {$align}"] = ['sideover.footer', ['align' => $align], 'Total'];
         }
 
@@ -1655,6 +1717,9 @@ class MarkupFixturesTest extends TestCase
             'select: invalid, large, another icon after' => ['select', ['invalid' => true, 'size' => 'lg', 'iconAfter' => 'chevron-down'], $countries],
             'select: no icon after' => ['select', ['iconAfter' => '', 'icon' => 'map-pin'], $countries],
             'select: its attributes' => ['select', ['id' => 'country', 'class' => 'max-w-sm', 'data-test' => 'select', 'triggerClass' => 'font-medium'], $countries],
+            'select: its name' => ['select', ['id' => 'country', 'aria-label' => 'Country', 'name' => 'country', 'value' => 'uk'], $countries],
+            'select: named by another element' => ['select', ['aria-labelledby' => 'heading', 'label' => 'Not said'], $countries],
+            'select: its label, a name for its button' => ['select', ['label' => 'Country', 'multiple' => true], $countries],
             'select: no options' => ['select', []],
             'select: no options, searchable' => ['select', ['searchable' => true]],
             'select: options by value, by slot, with an icon, an empty one' => ['select', ['name' => 'status'], [['select.option', ['value' => ''], 'All'], ['select.option', ['value' => 'open'], 'Open now'], $option('shut'), $option('late', 'Late', ['icon' => 'clock', 'iconClass' => 'text-red-500'])]],
@@ -1741,6 +1806,39 @@ class MarkupFixturesTest extends TestCase
             'tags input: words, placeholder, its attributes' => ['tags-input', ['placeholder' => 'Add a label', 'maxTagsMessage' => 'Full', 'duplicateMessage' => 'Twice', 'invalidMessage' => 'Bad', 'emptyMessage' => 'None', 'ariaLabel' => 'Labels', 'id' => 'labels', 'data-test' => 'tags', 'class' => 'max-w-md', 'maxTags' => 2, 'size' => 'sm', 'rounded' => 'none', 'shadow' => 'lg']],
             'tags input: a size it does not know' => ['tags-input', ['size' => 'odd', 'rounded' => 'odd', 'shadow' => 'odd', 'tagColor' => 'odd']],
         ];
+    }
+
+    /** A table written by hand: its parts are drawn in it, as a browser drops a cell that is out of one. */
+    private static function simpleTables(): array
+    {
+        $part = fn (string $name, array $props, string|array|null $slot = null) => ["simple-table.{$name}", $props, $slot];
+        $head = fn (array ...$cells) => $part('head', [], $cells);
+        $body = fn (array ...$rows) => $part('body', [], array_map(fn (array $cells) => $part('row', [], $cells), $rows));
+        $plain = [$head($part('heading', [], 'Name'), $part('heading', [], 'Total')), $body([$part('cell', [], 'Ada'), $part('cell', [], '12')])];
+
+        $cases = [
+            'simple table: default' => ['simple-table', [], $plain],
+            'simple table: hover' => ['simple-table', ['hover' => true], $plain],
+            'simple table: no scroll' => ['simple-table', ['scroll' => false, 'class' => 'table-fixed', 'id' => 'plans'], $plain],
+            'simple table: caption' => ['simple-table', ['caption' => 'What each plan has'], $plain],
+            'simple table: empty caption, class on the table' => ['simple-table', ['caption' => ' ', 'class' => 'min-w-160'], $plain],
+            'simple table: a heading for each row, two bodies' => ['simple-table', [], [
+                $part('head', ['class' => 'text-sm'], [$part('cell', []), $part('heading', ['class' => 'w-12', 'id' => 'team'], 'Team')]),
+                $body([$part('heading', ['scope' => 'row'], 'Seats'), $part('cell', [], '10')]),
+                $part('body', ['id' => 'more', 'class' => 'align-top'], [$part('row', ['class' => 'bg-hover', 'data-row' => 'storage'], [$part('heading', ['scope' => 'row', 'class' => 'font-normal'], 'Storage'), $part('cell', ['class' => 'tabular-nums', 'data-test' => 'size'], '2 GB')])]),
+            ]],
+        ];
+        foreach (['compact', 'normal', 'comfortable', 'odd'] as $density) {
+            $cases["simple table: {$density}"] = ['simple-table', ['density' => $density], $plain];
+        }
+        foreach (['left', 'center', 'right', 'odd'] as $align) {
+            $cases["simple table: aligned {$align}"] = ['simple-table', [], [$head($part('heading', ['align' => $align], 'Total')), $body([$part('cell', ['align' => $align, 'class' => 'font-medium'], '12')])]];
+        }
+        foreach (['fg', 'secondary', 'muted', 'odd'] as $color) {
+            $cases["simple table: a {$color} cell"] = ['simple-table', [], [$body([$part('cell', ['color' => $color], '12')])]];
+        }
+
+        return $cases;
     }
 
     /**
@@ -2099,6 +2197,11 @@ class MarkupFixturesTest extends TestCase
             'event calendar: odd looks' => ['event-calendar', $day + ['size' => 'odd', 'rounded' => 'odd', 'shadow' => 'odd']],
             'event calendar: its height' => ['event-calendar', $day + ['height' => 'calc(100vh - 4rem)']],
             'event calendar: its attributes' => ['event-calendar', $day + ['id' => 'team', 'class' => 'w-full', 'data-test' => 'agenda']],
+            'event calendar: worked with' => ['event-calendar', $day + ['editable' => true, 'details' => true, 'events' => $events]],
+            'event calendar: a month worked with' => ['event-calendar', $day + ['editable' => true, 'details' => true, 'views' => ['month']]],
+            'event calendar: a week worked with' => ['event-calendar', $day + ['editable' => true, 'views' => ['week'], 'view' => 'week', 'hourStart' => 7, 'hourEnd' => 20]],
+            'event calendar: a day by the half hour' => ['event-calendar', $day + ['editable' => true, 'snap' => 30, 'views' => ['day'], 'view' => 'day', 'hourStart' => 8, 'hourEnd' => 18]],
+            'event calendar: a card, nothing to change' => ['event-calendar', $day + ['details' => true, 'views' => ['month']]],
         ];
     }
 
@@ -2157,12 +2260,13 @@ class MarkupFixturesTest extends TestCase
             ['title' => 'Done', 'cards' => []],
         ];
         $rich = [
-            ['title' => 'Backlog', 'description' => 'What comes next', 'class' => 'w-80', 'color' => '#0ea5e9', 'action' => ['label' => 'Add a card', 'icon' => true], 'cards' => [
-                ['id' => 'a', 'title' => 'Audit', 'subtitle' => 'Q2', 'description' => 'Every page.', 'badge' => 'High', 'meta' => ['3 files', 12], 'footer' => 'Due Friday', 'assignee' => ['name' => 'Ada Lovelace', 'src' => '/ada.png']],
-                ['id' => 'b', 'title' => '<b>Bold</b> & co', 'badge' => 'bug', 'meta' => 'One chip', 'assignee' => 'Grace Brewster Hopper'],
+            ['title' => 'Backlog', 'description' => 'What comes next', 'class' => 'w-80', 'color' => '#0ea5e9', 'limit' => 3, 'action' => ['label' => 'Add a card', 'icon' => true], 'cards' => [
+                ['id' => 'a', 'title' => 'Audit', 'subtitle' => 'Q2', 'description' => 'Every page.', 'badge' => 'High', 'meta' => ['3 files', 12], 'footer' => 'Due Friday', 'dueDate' => 'Friday', 'overdue' => true, 'logo' => '/acme.png', 'assignee' => ['name' => 'Ada Lovelace', 'src' => '/ada.png']],
+                ['id' => 'b', 'title' => '<b>Bold</b> & co', 'badge' => 'bug', 'badgeTone' => 'Warning', 'color' => '#8b5cf6', 'meta' => 'One chip', 'assignee' => 'Grace Brewster Hopper'],
                 ['id' => 'c', 'assignee' => ['name' => 'Zoe', 'initials' => 'zzz']],
+                ['id' => 'd', 'title' => 'Shared', 'dueDate' => '2 Jan', 'assignee' => 'Not her', 'assignees' => ['Ada Lovelace', '', ['name' => 'Grace Hopper', 'src' => '/grace.png'], ['initials' => 'at'], 'Linus', 'Margaret Hamilton']],
             ]],
-            ['title' => 'Review', 'emptyState' => 'Nothing to review', 'cards' => null, 'action' => ['label' => 'New', 'class' => 'mt-2', 'attributes' => ['class' => 'w-full', 'data-column' => 'review', 'title' => 'New card']]],
+            ['title' => 'Review', 'emptyState' => 'Nothing to review', 'limit' => 4, 'cards' => null, 'action' => ['label' => 'New', 'class' => 'mt-2', 'attributes' => ['class' => 'w-full', 'data-column' => 'review', 'title' => 'New card']]],
             ['cards' => [['title' => 'No id'], ['title' => 'No id either', 'assignee' => ['initials' => 'x']]], 'action' => ['icon' => true]],
         ];
 
@@ -2173,7 +2277,8 @@ class MarkupFixturesTest extends TestCase
             'kanban: one column' => ['kanban', ['columns' => [$board[0]]]],
             'kanban: everything a card holds' => ['kanban', ['columns' => $rich]],
             'kanban: colorful' => ['kanban', ['columns' => $rich, 'variant' => 'colorful', 'showCount' => false]],
-            'kanban: compact, cards and columns that stay' => ['kanban', ['columns' => $board, 'variant' => 'compact', 'draggable' => false, 'draggableColumns' => false, 'emptyState' => 'Empty']],
+            'kanban: compact, cards and columns that stay' => ['kanban', ['columns' => $board, 'variant' => 'compact', 'draggable' => false, 'draggableColumns' => false, 'emptyState' => 'Empty', 'maxHeight' => 320]],
+            'kanban: columns that scroll' => ['kanban', ['columns' => $board, 'maxHeight' => '20rem', 'style' => 'color: red']],
             'kanban: flat, columns that stay' => ['kanban', ['columns' => $board, 'variant' => 'flat', 'draggableColumns' => false]],
             'kanban: outlined, cards that stay' => ['kanban', ['columns' => $board, 'variant' => 'outlined', 'draggable' => false]],
             'kanban: its cards clicked' => ['kanban', ['columns' => $board, 'onCardClick' => 'openCard']],
@@ -2362,6 +2467,7 @@ class MarkupFixturesTest extends TestCase
             'tree: folders only' => ['tree', ['items' => $items, 'expandAll' => true, 'onlyFolders' => true]],
             'tree: empty' => ['tree', []],
             'tree: its class' => ['tree', ['items' => $items, 'class' => 'max-w-xs border', 'data-test' => 'files']],
+            'tree: its id' => ['tree', ['items' => $items, 'id' => 'files']],
         ];
     }
 
@@ -2445,6 +2551,21 @@ class MarkupFixturesTest extends TestCase
             $cases["stack: justify {$justify}"] = ['stack', ['justify' => $justify], 'Body'];
         }
 
+        foreach (['full', 'auto', 'fit', 'odd'] as $width) {
+            $cases["stack: width {$width}"] = ['stack', ['width' => $width], 'Body'];
+            $cases["stack: width {$width}, horizontal"] = ['stack', ['width' => $width, 'direction' => 'horizontal'], 'Body'];
+        }
+        foreach (['box', 'stack', 'grid'] as $component) {
+            $cases["{$component}: a list"] = [$component, ['as' => 'ul'], 'Body'];
+            $cases["{$component}: a link"] = [$component, ['as' => 'a', 'href' => '/docs'], 'Body'];
+            $cases["{$component}: no such tag"] = [$component, ['as' => 'a b'], 'Body'];
+            // What the class says wins over the prop, unless it only says it from a breakpoint.
+            $cases["{$component}: a width and a position in the class"] = [$component, ['class' => 'absolute w-10'], 'Body'];
+            $cases["{$component}: a size in the class"] = [$component, ['class' => 'relative size-10'], 'Body'];
+            $cases["{$component}: a width from a breakpoint"] = [$component, ['class' => 'sm:w-auto lg:sticky min-w-0'], 'Body'];
+        }
+        $cases['grid: gap and alignment in the class'] = ['grid', ['class' => 'gap-3 items-baseline justify-items-end'], 'Body'];
+        $cases['grid: both alignments in the class'] = ['grid', ['class' => 'place-items-center'], 'Body'];
         $cases['grid: default'] = ['grid', [], 'Body'];
         foreach ([1, 2, 3, 4, 5, 6, 7, 12, 13] as $cols) {
             $cases["grid: {$cols} columns"] = ['grid', ['cols' => $cols], 'Body'];
@@ -2456,6 +2577,8 @@ class MarkupFixturesTest extends TestCase
             $cases["grid: columns {$cols}"] = ['grid', ['cols' => $cols], 'Body'];
         }
         $cases['grid: breakpoints'] = ['grid', ['cols' => 6, 'sm' => 1, 'md' => 4, 'lg' => 5, 'xl' => 6], 'Body'];
+        $cases['grid: up to 2xl'] = ['grid', ['cols' => 2, 'lg' => 4, 'xl' => 6, '2xl' => 8], 'Body'];
+        $cases['grid: a list of tracks'] = ['grid', ['cols' => '200px minmax(0,1fr)'], 'Body'];
         $cases['grid: md like sm'] = ['grid', ['cols' => 4, 'sm' => 3, 'md' => 3], 'Body'];
         $cases['grid: md like sm, as a string'] = ['grid', ['cols' => 4, 'sm' => '3', 'md' => 3], 'Body'];
         $cases['grid: out of range'] = ['grid', ['cols' => 4, 'sm' => 0, 'md' => 13, 'lg' => 20, 'xl' => -1], 'Body'];
@@ -2479,6 +2602,8 @@ class MarkupFixturesTest extends TestCase
         $cases['col: start and end'] = ['col', ['start' => 2, 'end' => 'auto'], 'Body'];
         $cases['col: start auto'] = ['col', ['start' => 'auto', 'end' => 5], 'Body'];
         $cases['col: breakpoints'] = ['col', ['sm' => 2, 'md' => 3, 'lg' => 4, 'xl' => 6], 'Body'];
+        $cases['col: up to 2xl'] = ['col', ['span' => 12, 'xl' => 6, '2xl' => 4], 'Body'];
+        $cases['col: to the last line'] = ['col', ['start' => '3', 'end' => 'rest'], 'Body'];
         $cases['col: rows'] = ['col', ['rowSpan' => 2, 'rowStart' => 1, 'rowEnd' => 3], 'Body'];
         $cases['col: row span auto'] = ['col', ['rowSpan' => 'auto'], 'Body'];
         $cases['col: not responsive'] = ['col', ['span' => 3, 'responsive' => false], 'Body'];
@@ -2568,6 +2693,23 @@ class MarkupFixturesTest extends TestCase
             ['lat' => 40, 'lng' => 10, 'label' => 'Depot', 'color' => '#f97316'],
         ];
         $own = ['land' => $world, 'lakes' => false];
+        // A country in parts, some of them far away.
+        $parts = fn (string $code, string $name, array ...$squares): array => [
+            ...$square($code, $name, 0, 0, 1),
+            'geometry' => ['type' => 'MultiPolygon', 'coordinates' => array_map(fn (array $at): array => $square('', '', ...$at)['geometry']['coordinates'], $squares)],
+        ];
+        $wide = [
+            'land' => ['type' => 'FeatureCollection', 'features' => [$square('AA', 'Alphaland', -40, 0, 30), $parts('DD', 'Deltaland', [0, 10, 30], [32, 12, 2], [100, -40, 5], [-120, 40, 3])]],
+            'lakes' => false,
+            'country' => 'DD',
+            'cities' => ['type' => 'FeatureCollection', 'features' => array_map(fn (array $city): array => [...$city, 'properties' => [...$city['properties'], 'iso_a2' => 'DD']], [...$places['features'], $place('Farport', 102, -38, 90000, 'Isle')])],
+            'cityValues' => ['bravo' => 120, 'farport' => 30],
+            'markers' => [['lat' => -36, 'lng' => 104, 'label' => 'Station', 'popup' => 'Out there'], $pins[2]],
+            'territories' => [['name' => 'Far Isle', 'box' => [98, -42, 107, -33]], ['name' => 'High Isle', 'box' => ['-122', 38, -115, 45]], ['name' => 'Nowhere']],
+        ];
+        $france = ['land' => ['type' => 'FeatureCollection', 'features' => [$parts('FR', 'France', [0, 43, 6], [-54, 3, 2], [-61.6, 16, 0.5])]], 'lakes' => false, 'country' => 'FR', 'cities' => false];
+
+        $tiny = ['land' => ['type' => 'FeatureCollection', 'features' => [$square('AA', 'Alphaland', -40, 0, 30), $parts('MT', 'Malta', [14.3, 35.8, 0.25], [14.15, 36, 0.1])]], 'lakes' => false, 'country' => 'MT', 'cities' => false];
 
         return [
             'map: default' => ['map', []],
@@ -2581,7 +2723,18 @@ class MarkupFixturesTest extends TestCase
             'map: a country, its cities, no zones' => ['map', [...$own, 'country' => 'BB', 'cities' => $places, 'zones' => false]],
             'map: a country, the cities of the config' => ['map', ['country' => 'fr']],
             'map: a country, no city' => ['map', [...$own, 'country' => 'BB', 'cities' => false]],
+            'map: a country in parts' => ['map', ['land' => ['type' => 'FeatureCollection', 'features' => [$parts('DD', 'Deltaland', [0, 10, 30], [32, 12, 2], [38, 14, 2], [56, 0, 12], [100, -40, 5], [-120, 40, 3])]], 'lakes' => false, 'country' => 'DD', 'cities' => false]],
+            'map: a small country' => ['map', [...$tiny, 'country' => 'FJ', 'land' => ['type' => 'FeatureCollection', 'features' => [$parts('FJ', 'Fiji', [177.5, -18.5, 1.2], [-179.8, -17, 0.4], [-170, -17, 0.4])]]]],
+            'map: a tiny country' => ['map', $tiny],
+            'map: a tiny country, its closest zoom' => ['map', [...$tiny, 'maxZoom' => 8]],
             'map: cities, no country' => ['map', [...$own, 'cities' => true]],
+            'map: far territories beside their country' => ['map', $wide],
+            'map: far territories, divisions' => ['map', [...$wide, 'cities' => null, 'divisions' => 'states', 'drillDown' => 'adm2']],
+            'map: far territories at their own place' => ['map', [...$france, 'territories' => 'apart']],
+            'map: far territories of a country that has none' => ['map', [...$own, 'country' => 'BB', 'cities' => false, 'territories' => true]],
+            'map: far territories without a country' => ['map', [...$own, 'territories' => true]],
+            'map: far territories without a place' => ['map', [...$france, 'territories' => [['name' => 'Nowhere'], ['box' => [1, 2, 'x', 4]]]]],
+            'map: far territories, no controls' => ['map', [...$france, 'territories' => true, 'controls' => false]],
             'map: divisions, a finer level in them' => ['map', [...$own, 'country' => 'bb', 'divisions' => 'states', 'drillDown' => 'adm2', 'values' => ['BB-S' => 12, 'NORTH' => 30], 'highlight' => 'orange']],
             'map: divisions by name' => ['map', [...$own, 'country' => 'BB', 'divisions' => 'adm1', 'labelKey' => 'name', 'highlight' => 'warning-600']],
             'map: divisions, no label, an odd level inside' => ['map', [...$own, 'country' => 'BB', 'divisions' => 'states', 'labelKey' => 'none', 'drillDown' => 'states', 'highlight' => '#ff0000']],

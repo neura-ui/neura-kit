@@ -271,7 +271,7 @@ export const WizardSteps = forwardRef<HTMLDivElement, WizardStepsProps>(function
                         <div key={step} className={look.cell(step)}>
                             <button {...tab(step)} className={WIZARD_MARKER_CLASS}>
                                 <span className={look.circleClass(state)}>
-                                    <span className="sr-only">{look.position(step)}</span>
+                                    <span className="sr-only">{look.named(step, item.label)}</span>
                                     <span style={state.done ? undefined : HIDDEN} aria-hidden="true">
                                         <OutlineIcon name="check" className={look.icon} data-slot="icon" />
                                     </span>

@@ -1,13 +1,13 @@
 import { forwardRef, useId, useReducer, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 import {
-    SIGNATURE_INKS,
-    SIGNATURE_NIBS,
-    SIGNATURE_NOTE,
+    INKS,
+    NIBS,
     SIGNATURE_TOOLS,
     createSignaturePad,
     signaturePadId,
     signaturePadLabel,
     signaturePadSettings,
+    signatureSay,
     signaturePadSigned,
     signatureToolOff,
     type Ink,
@@ -75,7 +75,10 @@ export const SignaturePad = forwardRef<HTMLDivElement, SignaturePadProps>(functi
     { signer, hint, ink, nib, fileName, label, name, id, size, variant, color, rounded, shadow, disabled = false, value, defaultValue, onChange, onSignatureChange, className, style, ...rest },
     ref,
 ) {
-    const { config } = useNeuraKit();
+    const { config, t } = useNeuraKit();
+    const word = signatureSay(t);
+    const said = useRef(word);
+    said.current = word;
     const redraw = useReducer((n: number) => n + 1, 0)[1];
     const drawn = useDrawn();
     const live = useRef(false);
@@ -92,9 +95,10 @@ export const SignaturePad = forwardRef<HTMLDivElement, SignaturePadProps>(functi
     const input = useRef<HTMLInputElement>(null);
     const handlers = useRef({ onChange, onSignatureChange });
     handlers.current = { onChange, onSignatureChange };
-    const settings = signaturePadSettings({ signer, hint, ink, nib, fileName, label, name, id, size, variant, color, rounded, shadow, disabled }, signaturePadId(useId()), config);
+    const settings = signaturePadSettings({ signer, hint, ink, nib, fileName, label, name, id, size, variant, color, rounded, shadow, disabled }, signaturePadId(useId()), config, word);
     const [engine] = useState<SignaturePadEngine>(() => {
         const made = createSignaturePad(settings.engine, {
+            word: (...asked) => said.current(...asked),
             pad: () => pad.current,
             stage: () => stage.current,
             wipe: () => wipe.current,
@@ -153,7 +157,7 @@ export const SignaturePad = forwardRef<HTMLDivElement, SignaturePadProps>(functi
     });
 
     const off = (tool: Parameters<typeof signatureToolOff>[1]) => signatureToolOff(state, tool);
-    const act = { Undo: () => engine.undo(), Redo: () => engine.redo(), Clear: () => engine.clear(), Replay: () => engine.replay() };
+    const act = { undo: () => engine.undo(), redo: () => engine.redo(), clear: () => engine.clear(), replay: () => engine.replay() };
     const rootStyle = { ...settings.style, ...style } as CSSProperties;
 
     return (
@@ -179,7 +183,7 @@ export const SignaturePad = forwardRef<HTMLDivElement, SignaturePadProps>(functi
                 tabIndex={state.disabled ? -1 : 0}
                 aria-roledescription="signature pad"
                 aria-describedby={settings.noteId}
-                aria-label={signaturePadLabel(state)}
+                aria-label={signaturePadLabel(state, word)}
                 onPointerDown={(event) => engine.start(event.nativeEvent)}
             >
                 <div className="nk-sign-stage" ref={stage}>
@@ -197,44 +201,44 @@ export const SignaturePad = forwardRef<HTMLDivElement, SignaturePadProps>(functi
             </div>
 
             <div className="nk-sign-tools">
-                <div className="nk-sign-radios" role="radiogroup" aria-label="Ink color" ref={colors}>
+                <div className="nk-sign-radios" role="radiogroup" aria-label={word('ink')} ref={colors}>
                     <span className="nk-sign-glide" ref={colorGlide} aria-hidden="true" />
-                    {SIGNATURE_INKS.map((one) => (
+                    {INKS.map((one) => (
                         <button
-                            key={one.value}
+                            key={one}
                             type="button"
                             className="nk-sign-swatch"
                             role="radio"
-                            aria-label={one.label}
-                            aria-checked={state.ink === one.value}
-                            tabIndex={state.ink === one.value ? 0 : -1}
-                            onClick={() => engine.setInk(one.value)}
+                            aria-label={word(one)}
+                            aria-checked={state.ink === one}
+                            tabIndex={state.ink === one ? 0 : -1}
+                            onClick={() => engine.setInk(one)}
                         >
-                            <span className="nk-sign-dot" data-ink={one.value} />
+                            <span className="nk-sign-dot" data-ink={one} />
                         </button>
                     ))}
                 </div>
 
-                <div className="nk-sign-radios" role="radiogroup" aria-label="Nib width" ref={widths}>
+                <div className="nk-sign-radios" role="radiogroup" aria-label={word('nib')} ref={widths}>
                     <span className="nk-sign-glide" ref={widthGlide} aria-hidden="true" />
-                    {SIGNATURE_NIBS.map((one) => (
+                    {NIBS.map((one) => (
                         <button
-                            key={one.value}
+                            key={one}
                             type="button"
                             className="nk-sign-width"
                             role="radio"
-                            aria-label={one.label}
-                            aria-checked={state.nib === one.value}
-                            tabIndex={state.nib === one.value ? 0 : -1}
-                            onClick={() => engine.setNib(one.value)}
+                            aria-label={word(one)}
+                            aria-checked={state.nib === one}
+                            tabIndex={state.nib === one ? 0 : -1}
+                            onClick={() => engine.setNib(one)}
                         >
-                            <span className="nk-sign-mark" data-nib={one.value} />
+                            <span className="nk-sign-mark" data-nib={one} />
                         </button>
                     ))}
                 </div>
 
                 {SIGNATURE_TOOLS.map(([tool, d]) => (
-                    <button key={tool} type="button" className="nk-sign-tool" aria-label={tool} title={tool} onClick={act[tool]} disabled={off(tool)}>
+                    <button key={tool} type="button" className="nk-sign-tool" aria-label={word(tool)} title={word(tool)} onClick={act[tool]} disabled={off(tool)}>
                         <svg viewBox="0 0 16 16" aria-hidden="true">
                             <path d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
@@ -242,18 +246,18 @@ export const SignaturePad = forwardRef<HTMLDivElement, SignaturePadProps>(functi
                 ))}
 
                 <div className="nk-sign-save">
-                    <span className="nk-sign-save-label">Save as</span>
-                    <button type="button" className="nk-sign-export" onClick={() => engine.save('png')} disabled={off('Export')}>
+                    <span className="nk-sign-save-label">{word('saveAs')}</span>
+                    <button type="button" className="nk-sign-export" onClick={() => engine.save('png')} disabled={off('export')}>
                         PNG
                     </button>
-                    <button type="button" className="nk-sign-export" onClick={() => engine.save('svg')} disabled={off('Export')}>
+                    <button type="button" className="nk-sign-export" onClick={() => engine.save('svg')} disabled={off('export')}>
                         SVG
                     </button>
                 </div>
             </div>
 
             <p className="nk-sign-note" id={settings.noteId}>
-                {SIGNATURE_NOTE}
+                {word('note')}
             </p>
             <span className="sr-only" aria-live="polite">
                 {state.live}

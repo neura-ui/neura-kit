@@ -13,6 +13,7 @@ import {
     isNib,
     safeName,
     signatureToPng,
+    signatureSay,
     signatureToSvg,
     strokePath,
     type Ink,
@@ -21,6 +22,13 @@ import {
     type SignaturePadConfig,
     type Stroke,
 } from './signature-geometry';
+
+// The page's words, once they are loaded.
+const word = signatureSay((key, params, english) => {
+    const said = (window as any).t?.(key, params);
+
+    return said && said !== key ? said : english;
+});
 
 /**
  * Signature pad.
@@ -33,13 +41,15 @@ import {
 onAlpineInit(() => {
     window.Alpine.data('neuraSignaturePad', (config: SignaturePadConfig = {}) => ({
         signer: config.signer ?? '',
-        hint: config.hint || 'Sign here',
+        hint: config.hint || word('hint'),
         ink: (isInk(config.ink) ? config.ink : 'black') as Ink,
         nib: (isNib(config.nib) ? config.nib : 'medium') as Nib,
         fileName: safeName(config.fileName || 'signature'),
-        label: config.label || 'Signature pad',
+        label: config.label || word('label'),
         disabled: !!config.disabled,
         wireProperty: config.wireProperty ?? null,
+        wireLive: config.wireLive ?? true,
+        wireUnsent: false,
         strokes: [] as Stroke[],
         history: [[]] as Stroke[][],
         step: 0,
@@ -48,6 +58,7 @@ onAlpineInit(() => {
         drawing: false,
         replaying: false,
         wiping: false,
+        _gone: false,
         _pointer: -1,
         _current: [] as Point[],
         _live: null as SVGPathElement | null,
@@ -62,7 +73,7 @@ onAlpineInit(() => {
 
         get padLabel(): string {
             const count = this.strokes.length;
-            return `${this.label}, ${count} ${count === 1 ? 'stroke' : 'strokes'}`;
+            return `${this.label}, ${word(count === 1 ? 'stroke' : 'strokes', { count: String(count) })}`;
         },
 
         init() {
@@ -78,6 +89,7 @@ onAlpineInit(() => {
         },
 
         destroy() {
+            this._gone = true;
             if (this._frame) cancelAnimationFrame(this._frame);
             this.replaying = false;
             this.detachPointer();
@@ -107,14 +119,14 @@ onAlpineInit(() => {
         setInk(color: Ink) {
             if (this.ink === color) return;
             this.ink = color;
-            this.say(`${color} ink`);
+            this.say(word('inkPicked', { color: word(color).toLowerCase() }));
             this.$nextTick(() => this.placeGlide(this.$refs.colors, this.$refs.colorGlide, true));
         },
 
         setNib(nib: Nib) {
             if (this.nib === nib) return;
             this.nib = nib;
-            this.say(`${nib} nib`);
+            this.say(word('nibPicked', { width: word(nib).toLowerCase() }));
             this.$nextTick(() => this.placeGlide(this.$refs.widths, this.$refs.widthGlide, true));
         },
 
@@ -173,7 +185,7 @@ onAlpineInit(() => {
             this.cancelStroke();
             if (!points.length) return;
             const stroke: Stroke = { color: this.ink, width: this.nib, points };
-            this.commit(this.strokes.concat([stroke]), 'Stroke added');
+            this.commit(this.strokes.concat([stroke]), word('added'));
         },
 
         cancelStroke() {
@@ -211,7 +223,7 @@ onAlpineInit(() => {
             if (this.wiping || this.step <= 0) return;
             this.step -= 1;
             this.strokes = clone(this.history[this.step]);
-            this.syncOutput('Undone');
+            this.syncOutput(word('undone'));
         },
 
         redo() {
@@ -220,7 +232,7 @@ onAlpineInit(() => {
             if (this.wiping || this.step >= this.history.length - 1) return;
             this.step += 1;
             this.strokes = clone(this.history[this.step]);
-            this.syncOutput('Redone');
+            this.syncOutput(word('redone'));
         },
 
         clear() {
@@ -235,8 +247,9 @@ onAlpineInit(() => {
                 stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }).finished.finally(() => {
                     stage.getAnimations().forEach((animation) => animation.cancel());
                     stage.style.opacity = '';
+                    if (this._gone) return;
                     this.wiping = false;
-                    this.commit([], 'Signature cleared');
+                    this.commit([], word('cleared'));
                 });
                 return;
             }
@@ -256,8 +269,10 @@ onAlpineInit(() => {
                 stage.getAnimations().forEach((animation) => animation.cancel());
                 wipe.getAnimations().forEach((animation) => animation.cancel());
                 stage.style.clipPath = '';
+                // Taken off the page before the end: the signature is not wiped.
+                if (this._gone) return;
                 this.wiping = false;
-                this.commit([], 'Signature cleared');
+                this.commit([], word('cleared'));
             });
         },
 
@@ -266,7 +281,7 @@ onAlpineInit(() => {
             if (this.drawing) this.cancelStroke();
             const strokes = clone(this.strokes) as Stroke[];
             this.replaying = true;
-            this.say('Replaying');
+            this.say(word('replaying'));
             const ink = this.$refs.ink as SVGGElement;
             const nib = this.$refs.nib as SVGCircleElement;
             if (prefersReducedMotion()) {
@@ -274,7 +289,7 @@ onAlpineInit(() => {
                 ink.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: 'forwards' }).finished.finally(() => {
                     ink.style.opacity = '';
                     this.replaying = false;
-                    this.say('Replay finished');
+                    this.say(word('replayFinished'));
                 });
                 return;
             }
@@ -304,7 +319,7 @@ onAlpineInit(() => {
                     this._frame = 0;
                     nib.style.opacity = '0';
                     this.paint();
-                    this.say('Replay finished');
+                    this.say(word('replayFinished'));
                     return;
                 }
                 ink.replaceChildren();
@@ -344,7 +359,7 @@ onAlpineInit(() => {
             const nib = this.$refs.nib as SVGCircleElement | undefined;
             if (nib) nib.style.opacity = '0';
             if (this.$refs.ink) this.paint();
-            if (announce) this.say('Replay stopped');
+            if (announce) this.say(word('replayStopped'));
         },
 
         paint() {
@@ -365,9 +380,14 @@ onAlpineInit(() => {
             this.paint();
             this.say(message);
             this.$dispatch('signature-change', { svg: this.svgText, strokes: clone(this.strokes) });
-            if (this.wireProperty && this.$wire) {
-                this.$wire.set(this.wireProperty, this.svgText);
-            }
+            this.pushWire();
+        },
+
+        /** left: the pad is left, what .blur, .change and .lazy wait for. */
+        pushWire(left = false) {
+            if (!this.wireProperty || !this.$wire || (left && !this.wireUnsent)) return;
+            this.wireUnsent = !this.wireLive && !left;
+            this.$wire.set(this.wireProperty, this.svgText, !this.wireUnsent);
         },
 
         say(message: string) {
@@ -381,20 +401,20 @@ onAlpineInit(() => {
             if (this.replaying) this.stopReplay(false);
             const strokes = clone(this.strokes) as Stroke[];
             if (!strokes.length) {
-                this.say('Nothing to export');
+                this.say(word('nothing'));
                 return;
             }
             if (kind === 'svg') {
                 this.download(new Blob([signatureToSvg(strokes)], { type: 'image/svg+xml' }), `${this.fileName}.svg`);
-                this.say('SVG saved');
+                this.say(word('svgSaved'));
                 return;
             }
             signatureToPng(strokes)
                 .then((blob) => {
                     this.download(blob, `${this.fileName}.png`);
-                    this.say('PNG saved');
+                    this.say(word('pngSaved'));
                 })
-                .catch(() => this.say('Could not save PNG'));
+                .catch(() => this.say(word('pngFailed')));
         },
 
         download(blob: Blob, name: string) {

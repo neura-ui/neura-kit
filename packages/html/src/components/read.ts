@@ -25,7 +25,7 @@ export interface Read {
 }
 
 const SIZES = new Set(['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl']);
-const PLACE = /^(top|bottom|left|right)(-(start|end|center))?$/;
+const PLACE = /^((top|bottom|left|right)(-(start|end|center))?|(top|bottom)-(left|right))$/;
 const ORIENTATIONS = new Set(['horizontal', 'vertical', 'columns', 'landscape', 'portrait']);
 const COLORS = new Set(
     'primary secondary success danger warning info neutral slate gray zinc stone red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose'.split(' '),
@@ -214,6 +214,18 @@ function option(rest: string, component: Declared, entry: Entry): Values | null 
     return has('variant') ? { variant: rest } : null;
 }
 
+/** What a script has put in a field before it is drawn, or the browser on the way back to the page. Null when it is as it was written. */
+function given(element: Element): string | boolean | null {
+    if (element instanceof HTMLTextAreaElement) return element.value === element.defaultValue ? null : element.value;
+    if (!(element instanceof HTMLInputElement) || element.type === 'file') return null;
+    if (/^(checkbox|radio)$/.test(element.type)) return element.checked === element.defaultChecked ? null : element.checked;
+    // The browser has its own reading of what is written: a range has a value without any, a date field none of two dates.
+    const same = document.createElement('input');
+    for (const { name, value } of Array.from(element.attributes)) if (/^(type|min|max|step|value|multiple)$/.test(name)) same.setAttribute(name, value);
+
+    return element.value === same.value ? null : element.value;
+}
+
 export function read(element: Element, name: string, component: unknown, entry: Entry): Read {
     const props: Values = { ...entry.props };
     const attrs: Values = {};
@@ -256,11 +268,16 @@ export function read(element: Element, name: string, component: unknown, entry: 
         } else attrs[raw] = text;
     }
 
-    if (field && element.localName !== 'select' && value === null) value = element.localName === 'textarea' ? (element.textContent || null) : null;
+    if (value === null && element.localName === 'textarea') value = element.textContent || null;
+    const since = given(element);
+    if (typeof since === 'boolean') Object.assign(props, { [SAID.checked.find((one) => takes(component, one)) ?? 'checked']: since });
+    else if (since !== null) value = since;
     if (value !== null) {
         const into = takes(component, 'defaultValue') ? 'defaultValue' : takes(component, 'modelValue') ? 'modelValue' : (entry.data ?? 'value');
         props[into] = entry.lists && !isJson(value) ? list(value, false) : several(value, props, typesOf(declared, into) ?? ['String']);
     }
+    // `picker.value = '2026-01-01'` on an element that is no field, before it is drawn.
+    if (!field && Object.hasOwn(element, 'value') && takes(component, 'modelValue')) props[takes(component, 'defaultValue') ? 'defaultValue' : 'modelValue'] = (element as unknown as Values).value;
     if (kept.length) attrs.class = kept.join(' ');
 
     return { props, attrs, asked };

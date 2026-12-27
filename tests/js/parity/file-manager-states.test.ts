@@ -89,80 +89,97 @@ test('the Blade file manager, as Alpine runs it, is frozen in file-manager-state
     assert.equal(json, readFileSync(FIXTURE, 'utf8'), 'file-manager-states.json is not what Blade draws: NEURA_KIT_UPDATE_FIXTURES=1 rewrites it');
 });
 
-/*
- * Faults of the Blade file manager, which the packages do not have
- * (packages/shared/test/file-manager-behaviour.mjs). Mended in resources/, a pin fails: it goes,
- * and with it what asMeant() allows for in packages/shared/test/file-managers.mjs.
- */
+// What the states do not say, the packages' own checks (packages/shared/test/file-manager-behaviour.mjs) on the view.
+
 const LISTED = 'file manager: default';
 const at = (root: HTMLElement, selector: string) => root.querySelector(selector) as HTMLElement;
 const shut = (el: HTMLElement) => Boolean(el.closest('[style*="display: none"]'));
 
-test('Blade fault: the viewer shut with its button loses the focus, with an error', async () => {
+test('the viewer shut with its button gives the focus back to the list', async () => {
     await played(LISTED, [{ dblclick: row('sunset') }], async (root) => {
         at(root, `${LOOK} [aria-label="Close preview"]`).click();
         await wait(20);
         assert.ok(shut(at(root, LOOK)));
-        assert.notEqual(document.activeElement, at(root, LIST));
-        assert.match(String((errors[0] as any)?.message ?? errors[0]), /querySelector/, '$root, looked for from a button that is gone');
-        errors.length = 0;
+        assert.equal(document.activeElement, at(root, LIST));
+        assert.deepEqual(errors, []);
     });
 });
 
-test('Blade fault: the box that ticks everything never shows its half state', async () => {
-    await played(LISTED, [{ click: row('sunset') }], (root) => {
+test('the box that ticks everything is half ticked when some are', async () => {
+    await played(LISTED, [], async (root) => {
         const box = at(root, '[aria-label="Select all"]') as HTMLInputElement;
-        assert.equal(box.getAttribute('indeterminate'), 'true', 'an attribute, which does nothing');
-        assert.equal(box.indeterminate, false);
+        const half = () => [box.indeterminate, box.checked];
+        assert.deepEqual(half(), [false, false]);
+        at(root, row('sunset')).click();
+        await wait(10);
+        assert.deepEqual(half(), [true, false]);
+        assert.equal(box.hasAttribute('indeterminate'), false);
+        await playManager(root, [{ key: 'a', on: LIST, ctrl: true }], { wait, tell: () => {} });
+        assert.deepEqual(half(), [false, true]);
     });
 });
 
-test('Blade fault: how many are chosen is not said', async () => {
-    assert.equal(en.itemsSelected.includes('{count}'), false);
-    await played(LISTED, [{ click: row('sunset') }, { click: row('report'), ctrl: true }], (root) => assert.equal(at(root, ':scope > [aria-live=polite].sr-only').textContent, 'items selected'));
+test('how many are chosen is said', async () => {
+    await played(LISTED, [{ click: row('sunset') }, { click: row('report'), ctrl: true }], (root) => assert.equal(at(root, ':scope > [aria-live=polite].sr-only').textContent, '2 items selected'));
 });
 
-test("Blade fault: choosing by touch, Move opens its folders in the selection's bar, which is hidden", async () => {
-    await played(LISTED, [...hold(row('report')), { click: `${TOUCH} [aria-label="Move"]` }], (root) => {
-        assert.notEqual(at(root, PICKER).style.display, 'none');
-        assert.equal(at(root, BAR).style.display, 'none');
+test('choosing by touch, Move shows its folders at the foot of the files', async () => {
+    const pickers = (root: HTMLElement) => ([...root.querySelectorAll(PICKER)] as HTMLElement[]).filter((el) => !shut(el));
+    await played(LISTED, [...hold(row('report')), { click: `${TOUCH} [aria-label="Move"]` }], async (root) => {
+        const [picker, ...others] = pickers(root);
+        assert.deepEqual([others, picker.closest(BAR), picker.style.bottom], [[], null, '0.875rem']);
+        await playManager(root, [{ click: `${TOUCH} [aria-label="Clear selection"]` }], { wait, tell: () => {} });
+        assert.deepEqual(pickers(root), [], 'a click elsewhere shuts them');
+        at(root, row('sunset')).click();
+        await wait(20);
+        assert.deepEqual(pickers(root), [], 'and they do not come back with the next choice');
+    });
+    await played(LISTED, [...hold(row('report')), { click: `${TOUCH} [aria-label="Move"]` }], async (root) => {
+        (pickers(root)[0].querySelector('li:nth-of-type(1) ~ li button') as HTMLElement).click();
+        await wait(20);
+        assert.deepEqual(events.at(-2)![0], 'move');
+        assert.deepEqual([pickers(root), root.dataset.touchSelect], [[], undefined]);
     });
 });
 
-test('Blade fault: files are starred in the list and in the menu, not in the grid', async () => {
+test('files are starred in the grid too', async () => {
     await played('file manager: every kind, in a grid, starred', [], (root) => {
-        assert.ok(at(root, '[data-fm-list] [aria-pressed]'));
-        assert.equal(at(root, '.nk-fm-grid [aria-pressed]'), null);
+        const cards = root.querySelectorAll('.nk-fm-cards > [data-entry]');
+        assert.ok(cards.length > 0);
+        assert.equal(root.querySelectorAll('.nk-fm-cards > [data-entry] [aria-pressed]').length, cards.length);
     });
 });
 
-test('Blade fault: files dropped on a row or on a folder of the panel are not taken, and the overlay stays', async () => {
+test('files dropped on a row or on a folder of the panel are taken, and the overlay goes', async () => {
     for (const spot of [row('docs'), branch(1)]) {
         await played('file manager: a side panel', [{ dragenter: LIST }, { drop: ['photo.png'], on: spot }], (root) => {
-            assert.deepEqual(events, [], spot);
-            assert.equal(root.dataset.dropping, 'true');
+            assert.deepEqual(events.map(([name]) => name), ['upload'], spot);
+            assert.equal(root.dataset.dropping, undefined);
         });
     }
 });
 
-test('Blade fault: with nothing to upload, files dropped are still handed over', async () => {
-    await played('file manager: read only', [{ dragenter: LIST }], (root) => assert.equal(root.dataset.dropping, 'true'));
-    await played('file manager: read only', [{ drop: ['photo.png'], on: LIST }], () => assert.deepEqual(events.map(([name]) => name), ['upload']));
-});
-
-test('Blade fault: a new folder asked for with the + button is not given the focus', async () => {
-    await played(LISTED, [{ click: `${FAB} > button` }, { click: `${FAB} [role=menuitem]` }], (root) => {
-        assert.ok(at(root, FIELD('__new__')));
-        assert.equal(managerFocus(root), null, '$root is then the + button, which has an x-data of its own');
+test('with nothing to upload, files dropped are not taken', async () => {
+    await played('file manager: read only', [{ dragenter: LIST }], (root) => assert.equal(root.dataset.dropping, undefined));
+    await played('file manager: read only', [{ drop: ['photo.png'], on: LIST }], (_, drags) => {
+        assert.deepEqual(events, []);
+        assert.notEqual(drags[0], 'drop left', 'the page does not leave for the file either');
     });
-    await played(LISTED, [{ click: '[title="New folder"]' }], (root) => assert.equal(document.activeElement, at(root, FIELD('__new__'))));
 });
 
-test('Blade fault: a menu opened on one that still folds is measured folded, and cut at the foot of the files', async () => {
+test('a new folder asked for with the + button has its name in focus', async () => {
+    for (const steps of [[{ click: `${FAB} > button` }, { click: `${FAB} [role=menuitem]` }], [{ click: '[title="New folder"]' }]]) {
+        await played(LISTED, steps, (root) => assert.equal(document.activeElement, at(root, FIELD('__new__'))));
+    }
+});
+
+test('a menu opened on one that still folds is placed by its real size', async () => {
     await played(LISTED, [{ size: '[data-nk-file-manager]', width: 600, height: 400 }, { size: MENU, width: 200, height: 40 }], async (root) => {
         // 200px high at rest, drawn at a fifth of it (menu-morph.ts scales it).
-        at(root, MENU).style.scale = '1 0.2';
+        const sheet = document.head.appendChild(document.createElement('style'));
+        sheet.textContent = '[data-slot=file-manager-menu] { scale: 1 0.2; }';
         await playManager(root, [{ contextmenu: row('report'), x: 100, y: 330 }], { wait, tell: () => {} });
-        assert.equal(at(root, MENU).style.top, '330px', 'under the pointer, down to 530px of 400');
+        sheet.remove();
+        assert.equal(at(root, MENU).style.top, '130px', 'over the pointer');
     });
 });

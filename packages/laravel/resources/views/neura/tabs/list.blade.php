@@ -1,4 +1,4 @@
-@aware(['variant' => null])
+@neuraAware('tabs', ['variant' => null])
 
 @props([
     'variant' => null,

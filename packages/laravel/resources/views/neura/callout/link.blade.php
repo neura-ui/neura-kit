@@ -1,4 +1,4 @@
-@aware(['variant' => 'primary'])
+@neuraAware('callout', ['variant' => 'primary'])
 
 @props([
     'href' => '#',

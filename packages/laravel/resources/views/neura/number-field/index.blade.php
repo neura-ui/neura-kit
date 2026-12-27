@@ -56,14 +56,18 @@
         : '';
 
     $wireModel = null;
+    // .live sends each change, .blur, .change and .lazy once the field is left; a plain one waits.
+    $wireLive = $wireOnLeave = false;
     foreach ($attributes->getAttributes() as $key => $attrValue) {
         if (str_starts_with($key, 'wire:model')) {
             $wireModel = $attrValue;
+            $wireOnLeave = (bool) preg_match('/\.(blur|change|lazy)\b/', $key);
+            $wireLive = str_contains($key, '.live') && ! $wireOnLeave;
             break;
         }
     }
 
-    $fieldId = $id ?: 'nk-num-'.substr(md5(uniqid((string) $label, true)), 0, 8);
+    $fieldId = $id ?: neura_id('nk-num', $name ?: ($wireModel ?: $label));
     $stepText = (string) $step;
     $precision = $decimals !== null
         ? max(0, (int) $decimals)
@@ -92,6 +96,7 @@
         'limitHint' => $limitHintOn,
         'decimals' => $decimals === null || $decimals === '' ? null : (int) $decimals,
         'wireProperty' => $wireModel,
+        ...($wireModel !== null ? ['wireLive' => $wireLive] : []),
         'fieldId' => $fieldId,
         'hintId' => $fieldId.'-hint',
         'descriptionId' => filled($description) ? $fieldId.'-desc' : null,
@@ -114,6 +119,9 @@
     $style = trim($toneStyle.' '.$userStyle);
     if ($style !== '') {
         $root['style'] = $style;
+    }
+    if ($wireOnLeave) {
+        $root['x-on:focusout'] = '$root.contains($event.relatedTarget) || $nextTick(() => pushWire(true))';
     }
 
     $rootAttributes = $attributes
@@ -139,7 +147,7 @@
             type="button"
             class="nk-num-step"
             x-ref="dec"
-            aria-label="Decrease {{ $label }}"
+            aria-label="{{ neura_trans('numberDecrease', ['label' => $label], 'Decrease {label}') }}"
             x-bind:disabled="disabled"
             x-bind:aria-disabled="atMin() ? 'true' : 'false'"
             x-on:pointerdown="hold($event, -1)"
@@ -157,7 +165,7 @@
             @endif
             <span class="nk-num-figure" x-ref="figure">
                 <span class="nk-num-sizer" x-text="figureText()">{{ $initialNumber }}</span>
-                <span class="nk-num-reels" x-ref="reels" aria-hidden="true"></span>
+                <span class="nk-num-reels" x-ref="reels" aria-hidden="true" wire:ignore></span>
                 <input
                     x-ref="input"
                     id="{{ $fieldId }}"
@@ -190,7 +198,7 @@
             type="button"
             class="nk-num-step"
             x-ref="inc"
-            aria-label="Increase {{ $label }}"
+            aria-label="{{ neura_trans('numberIncrease', ['label' => $label], 'Increase {label}') }}"
             x-bind:disabled="disabled"
             x-bind:aria-disabled="atMax() ? 'true' : 'false'"
             x-on:pointerdown="hold($event, 1)"

@@ -47,6 +47,56 @@ export interface SignaturePadConfig {
     label?: string;
     disabled?: boolean;
     wireProperty?: string | null;
+    /** wire:model.live: each change sends a request. Not said (a view published before it): it does too. */
+    wireLive?: boolean;
+}
+
+/** The pad's words, under their keys in resources/lang (`signature` and the name). */
+export const SIGNATURE_WORDS = {
+    label: 'Signature pad',
+    hint: 'Sign here',
+    ink: 'Ink color',
+    black: 'Black',
+    blue: 'Blue',
+    violet: 'Violet',
+    nib: 'Nib width',
+    fine: 'Fine',
+    medium: 'Medium',
+    bold: 'Bold',
+    undo: 'Undo',
+    redo: 'Redo',
+    clear: 'Clear',
+    replay: 'Replay',
+    saveAs: 'Save as',
+    note: 'Press Control or Command Z to undo, add Shift to redo, and Delete to clear.',
+    stroke: '{count} stroke',
+    strokes: '{count} strokes',
+    inkPicked: '{color} ink',
+    nibPicked: '{width} nib',
+    added: 'Stroke added',
+    undone: 'Undone',
+    redone: 'Redone',
+    cleared: 'Signature cleared',
+    replaying: 'Replaying',
+    replayFinished: 'Replay finished',
+    replayStopped: 'Replay stopped',
+    nothing: 'Nothing to export',
+    svgSaved: 'SVG saved',
+    pngSaved: 'PNG saved',
+    pngFailed: 'Could not save PNG',
+} as const;
+
+export type SignatureWord = keyof typeof SIGNATURE_WORDS;
+export type SignatureSay = (word: SignatureWord, params?: Record<string, string>) => string;
+
+/** The pad's words as `t` has them, else in English. */
+export function signatureSay(t?: (key: string, params: Record<string, string>, otherwise: string) => string): SignatureSay {
+    return (word, params = {}) => {
+        const english = SIGNATURE_WORDS[word] as string;
+        const said = t?.(`signature${word[0].toUpperCase()}${word.slice(1)}`, params, english) ?? english;
+
+        return Object.entries(params).reduce((text, [name, value]) => text.split(`{${name}}`).join(value), said);
+    };
 }
 
 export const NIB_SIZE: Record<Nib, number> = {

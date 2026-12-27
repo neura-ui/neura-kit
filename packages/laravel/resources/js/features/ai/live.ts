@@ -1,5 +1,5 @@
 /**
- * The AI widgets' live props, for a server that renders them again (a Livewire update).
+ * The AI widgets' live props, and the tree's items, for a server that renders them again (a Livewire update).
  *
  * The view keeps them out of `x-data`, in the root's `data-live` attribute: a changed `x-data`
  * makes Alpine build the component again, and the page then stays as it was (Livewire 3.7 and

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bladeRoot, compare } from './markup.mjs';
 import { freeze } from './live.mjs';
-import { saysDisabled } from './described.mjs';
 
 /**
  * The calendar's states: tests/fixtures/calendar-{days,ranges,words}.json, from
@@ -296,7 +295,7 @@ export function checkCalendarState(state, mine, caught) {
         assert.equal(menus[index].value, chosen[0]?.getAttribute('value') ?? '', `the ${select.getAttribute('aria-label')} menu`);
         chosen.forEach((option) => option.removeAttribute('selected'));
     });
-    compare(blade, own, { live: true, bladeFix: saysDisabled });
+    compare(blade, own, { live: true });
     assert.equal(caught.focus, state.focus, 'the focus');
     assert.deepEqual(caught.events, state.events, 'the events sent');
     assert.deepEqual(caught.motion, state.motion, 'what moved');

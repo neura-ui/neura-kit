@@ -1,7 +1,8 @@
 import { after, afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cleanup, data, errors, mount, settle, start, teardown, Alpine } from '../support/alpine-dom.ts';
+import { cleanup, data, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
+import { stubWire, wired } from '../support/wire.ts';
 import { likeABrowser, play, stubEditing, stubMedia, stubMentionLayout, stubMotion } from '../../../packages/shared/test/live.mjs';
 
 /**
@@ -20,8 +21,7 @@ const motion = stubMotion(window);
 stubEditing(window);
 stubMentionLayout(window);
 likeABrowser(window);
-let wire: Record<string, unknown> | undefined;
-Alpine.magic('wire', () => (wire ? { get: (name: string) => wire![name], set: (name: string, value: unknown) => (wire![name] = value) } : undefined));
+const wire = stubWire();
 await import('../../../packages/laravel/resources/js/features/forms/mention-input.ts');
 start();
 after(teardown);
@@ -33,7 +33,7 @@ beforeEach(() => {
     media.reset({ reduced: false });
     motion.reset();
     events.length = 0;
-    wire = undefined;
+    wire.give(null);
 });
 afterEach(async () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -126,15 +126,33 @@ test("the app's text through x-model keeps the mentions it still reads, at their
 });
 
 test("wire:model's text keeps the mentions it still reads", async () => {
-    wire = { reply: `Oh, ${TEXT}` };
-    const root = await mount(withConfig(blade(VALUE_CASE), (config) => {
-        config.wireProperty = 'reply';
-    }));
+    wire.give({ held: `Oh, ${TEXT}` });
+    const root = await mount(wired(blade(VALUE_CASE), true));
     await settle();
     await wait(20);
     assert.equal(field(root).value, `Oh, ${TEXT}`);
     assert.equal(hidden(root), 'Oh, Hi <@u1>, see <#c2>');
-    assert.equal(wire.reply, `Oh, ${TEXT}`, 'not sent back');
+    assert.deepEqual(wire.sent, [], 'not sent back');
+});
+
+test('a plain wire:model waits for the next request, .live sends each change, .blur once the field is left', async () => {
+    const play1 = async (html: string) => {
+        wire.give({ held: '' });
+        const root = await mount(html);
+        await settle();
+        await drive(root, type('Hi'));
+        field(root).blur();
+        await wait(20);
+        await settle();
+        await cleanup();
+        return [...wire.sent];
+    };
+    const view = blade(PEOPLE_CASE);
+    assert.deepEqual(await play1(wired(view, false)), [['Hi', false]]);
+    assert.deepEqual(await play1(wired(view, true)), [['Hi', true]]);
+    assert.deepEqual(await play1(wired(view, false, true)), [['Hi', false], ['Hi', true]]);
+    assert.deepEqual(await play1(wired(view)), [['Hi', true]], 'a view published before wireLive: as it did');
+    assert.deepEqual(errors, []);
 });
 
 test('mentions that do not read as their token where they are said to be are left out', async () => {

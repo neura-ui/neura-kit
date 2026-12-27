@@ -52,7 +52,7 @@ export const NavbarItem = forwardRef<HTMLElement, NavbarItemProps>(function Navb
             {filled(icon) ? withIcon(icon, cx('[:where(&)]:size-5', iconClass), 'icon') : null}
             <span className="text-base">{label ?? children}</span>
             {filled(badge) ? (
-                <Badge size="sm" {...badgeProps} className={cx('ml-auto', badgeProps?.className)}>
+                <Badge as="span" size="sm" {...badgeProps} className={cx('ml-auto', badgeProps?.className)}>
                     {badge}
                 </Badge>
             ) : null}

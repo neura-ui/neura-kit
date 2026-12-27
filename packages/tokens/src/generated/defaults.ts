@@ -175,6 +175,25 @@ export const components = {
         "size": "sm",
         "variant": "default"
     },
+    "float-button": {
+        "color": "global",
+        "rounded": "full",
+        "shadow": "lg",
+        "size": "lg",
+        "variant": "dark",
+        "position": "bottom-right",
+        "offset": 24
+    },
+    "floating-window": {
+        "width": 480,
+        "height": 600,
+        "min-width": 280,
+        "min-height": 200,
+        "placement": "bottom-right",
+        "close-on-escape": true,
+        "rounded": "global",
+        "shadow": "2xl"
+    },
     "flow": {
         "rounded": "global",
         "shadow": "global",
@@ -322,9 +341,16 @@ export const components = {
         "rounded": "global",
         "size": "md"
     },
+    "sheets": {
+        "height": "36rem",
+        "currency": "$",
+        "rounded": "global",
+        "shadow": "global"
+    },
     "sideover": {
         "side": "right",
         "width": "md",
+        "mode": "push",
         "close-on-click-away": true,
         "close-on-escape": true,
         "shadow": "global"
@@ -343,6 +369,11 @@ export const components = {
         "size": "md",
         "rounded": "full",
         "color": "primary"
+    },
+    "slides": {
+        "height": "42rem",
+        "rounded": "global",
+        "shadow": "global"
     },
     "sparkline": {
         "color": "primary",

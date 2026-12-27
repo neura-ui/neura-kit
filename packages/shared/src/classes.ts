@@ -1,3 +1,4 @@
+import { colVariables } from '../../laravel/resources/js/components/col-variables';
 import {
     alertColor,
     avatarAutoColor,
@@ -14,7 +15,7 @@ import {
     shadowClass,
     type NeuraKitStyleConfig,
 } from '@neura-kit/tokens';
-import { cx, mbSubstr, own, phpCompare, phpFixed, phpFloat, phpFloatText, phpInt, phpIsNumeric, phpNumber, phpNumberFormat, phpLower, phpUpper } from './utils';
+import { cx, mbSubstr, own, phpFixed, phpFloat, phpFloatText, phpInt, phpIsNumeric, phpNumber, phpNumberFormat, phpLower, phpUpper } from './utils';
 
 /**
  * The class lists of the Blade views, for the component packages. Every class is written
@@ -86,7 +87,7 @@ export function modalPanel(config: NeuraKitStyleConfig, size: string | undefined
 
     return {
         class: cx(
-            'relative bg-surface-raised backdrop-blur-xl w-full',
+            'relative bg-surface-raised backdrop-blur-xl outline-none w-full',
             width,
             'border border-edge',
             roundedClass(componentDefault('modal', 'rounded', config), config),
@@ -102,7 +103,7 @@ export const modalFooterClass = (align: string | undefined) =>
 // packages/laravel/resources/views/neura/dialog
 export const dialogPanelClass = (config: NeuraKitStyleConfig) =>
     cx(
-        'relative bg-surface-raised backdrop-blur-xl max-w-md w-full p-6 border border-edge',
+        'relative bg-surface-raised backdrop-blur-xl outline-none max-w-md w-full p-6 border border-edge',
         roundedClass(componentDefault('dialog', 'rounded', config), config),
         shadowClass(componentDefault('dialog', 'shadow', config), config),
     );
@@ -123,7 +124,7 @@ export const DIALOG_SIZES: Record<string, string> = { xs: 'max-w-xs', sm: 'max-w
 
 export const dialogManagerPanelClass = (config: NeuraKitStyleConfig, size: string | undefined) =>
     cx(
-        'relative bg-surface-raised backdrop-blur-xl w-full border border-edge overflow-hidden',
+        'relative bg-surface-raised backdrop-blur-xl outline-none w-full border border-edge overflow-hidden',
         roundedClass(componentDefault('dialog', 'rounded', config), config),
         shadowClass(componentDefault('dialog', 'shadow', config), config),
         own(DIALOG_SIZES, size ?? 'md', 'max-w-md'),
@@ -155,15 +156,26 @@ export const headingClass = (size: string | undefined, align: string | undefined
     cx('font-heading font-semibold text-neutral-900 dark:text-white tracking-heading', own(HEADING_SIZES, size ?? 'sm', 'text-base'), own(HEADING_ALIGN, align));
 
 // packages/laravel/resources/views/neura/text and description: the same sizes and alignments
+/** The element a component draws itself with, from its `as`: a tag name, or a div. */
+export const elementTag = (as: string | undefined): string => (as !== undefined && /^[a-z][a-z0-9-]*$/.test(as) ? as : 'div');
 export const TEXT_SIZES: Record<string, string> = { xs: 'text-xs', sm: 'text-sm', md: 'text-base', lg: 'text-lg', xl: 'text-xl', '2xl': 'text-2xl', '3xl': 'text-3xl', '4xl': 'text-4xl' };
 export const TEXT_ALIGN: Record<string, string> = { left: 'text-left', center: 'text-center', right: 'text-right', justify: 'text-justify' };
-export const textClass = (tone: 'text' | 'description', size: string | undefined, align: string | undefined) =>
-    cx(
-        tone === 'text' ? 'text-neutral-700 dark:text-neutral-300' : 'text-neutral-500 dark:text-neutral-400',
-        '[:where(&)]:leading-relaxed',
-        own(TEXT_SIZES, size ?? 'md', 'text-sm'),
+export const TEXT_COLORS: Record<string, string> = { fg: 'text-fg', secondary: 'text-fg-secondary', muted: 'text-fg-muted', inherit: '' };
+export interface TextOptions { as?: string; size?: string; align?: string; color?: string }
+/**
+ * A paragraph has a size and a colour of its own. Any other element (a span, a dt, a li) is a
+ * part of the text around it, and looks like it until told otherwise.
+ */
+export function textClass(tone: 'text' | 'description', { as, size, align, color }: TextOptions): string {
+    const paragraph = ['div', 'p'].includes(elementTag(as));
+    const sized = size ?? (paragraph ? 'md' : 'inherit');
+
+    return cx(
+        own(TEXT_COLORS, color ?? (paragraph ? 'default' : 'inherit'), tone === 'text' ? 'text-neutral-700 dark:text-neutral-300' : 'text-neutral-500 dark:text-neutral-400'),
+        ...(sized === 'inherit' ? [] : ['[:where(&)]:leading-relaxed', own(TEXT_SIZES, sized, 'text-sm')]),
         own(TEXT_ALIGN, align),
     );
+}
 
 // packages/laravel/resources/views/neura/kbd/index.blade.php
 export const KBD_VARIANTS: Record<string, string> = { default: 'bg-surface-inset border-edge text-fg-muted', primary: 'bg-primary/10 border-primary/20 text-primary' };
@@ -176,8 +188,30 @@ export const KBD_SIZES: Record<string, string> = {
 export const kbdClass = (variant: string | undefined, size: string | undefined) =>
     `inline-flex items-center justify-center font-sans font-medium rounded border ${own(KBD_VARIANTS, variant ?? 'default', KBD_VARIANTS.default)} ${own(KBD_SIZES, size ?? 'md', KBD_SIZES.md)}`;
 
+// packages/laravel/resources/views/neura/simple-table: the look of the cells is on the table and weighs
+// nothing (:where), so any class on a cell, a row or a part wins over it.
+export const SIMPLE_TABLE_CLASS = [
+    'w-full text-left text-sm',
+    '[:where(&>thead)]:text-xs [:where(&>thead)]:text-fg-muted [:where(&>thead>tr)]:border-b [:where(&>thead>tr)]:border-edge',
+    '[:where(&>tbody)]:divide-y [:where(&>tbody)]:divide-edge [:where(&>tbody+tbody)]:border-t [:where(&>tbody+tbody)]:border-edge [:where(&>tbody>tr>*)]:text-fg',
+    '[:where(&>*>tr>th)]:font-medium [:where(&>*>tr>:not(:first-child))]:pl-4 [:where(&>*>tr>:first-child)]:pl-5 [:where(&>*>tr>:not(:last-child))]:pr-4 [:where(&>*>tr>:last-child)]:pr-5',
+].join(' ');
+export const SIMPLE_TABLE_DENSITIES: Record<string, string> = {
+    compact: '[:where(&>thead>tr>*)]:py-1.5 [:where(&>tbody>tr>*)]:py-1.5',
+    normal: '[:where(&>thead>tr>*)]:py-2.5 [:where(&>tbody>tr>*)]:py-2.5',
+    comfortable: '[:where(&>thead>tr>*)]:py-2.5 [:where(&>tbody>tr>*)]:py-3',
+};
+export const SIMPLE_TABLE_HOVER_CLASS = '[:where(&>tbody>tr)]:transition-colors [:where(&>tbody>tr)]:hover:bg-hover';
+export const SIMPLE_TABLE_SCROLL_CLASS = 'relative overflow-x-auto';
+export const SIMPLE_TABLE_ALIGN: Record<string, string> = { left: 'text-left', center: 'text-center', right: 'text-right' };
+export const simpleTableClass = ({ density, hover }: { density?: string; hover?: boolean }) =>
+    cx(SIMPLE_TABLE_CLASS, own(SIMPLE_TABLE_DENSITIES, density, SIMPLE_TABLE_DENSITIES.normal), hover && SIMPLE_TABLE_HOVER_CLASS);
+export const simpleTableCellClass = ({ align, color }: { align?: string; color?: string }) => cx(own(TEXT_COLORS, color), own(SIMPLE_TABLE_ALIGN, align));
+
 // packages/laravel/resources/views/neura/label, field and fieldset
 export const LABEL_CLASS = 'text-sm [:where(&)]:text-start select-none [:where(&)]:text-neutral-900 [:where(&)]:dark:text-white';
+/** Added when it has a `for`: a <label> is inline by itself. */
+export const LABEL_FOR_CLASS = '[:where(&)]:block';
 export const LABEL_REQUIRED_CLASS = 'text-red-600 dark:text-red-500 text-xs px-1 py-1';
 export const fieldClass = (disabled: boolean) =>
     cx(
@@ -518,7 +552,7 @@ export function skeletonStyles(props: { variant?: string; width?: string; height
 export const PROGRESS_SIZES: Record<string, string> = { xs: 'h-1', sm: 'h-1.5', md: 'h-2.5', lg: 'h-4', xl: 'h-5', '2xl': 'h-6' };
 export const PROGRESS_TEXT_SIZES: Record<string, string> = { xs: 'text-xs', sm: 'text-xs', md: 'text-sm', lg: 'text-sm', xl: 'text-base', '2xl': 'text-base' };
 export const PROGRESS_ROUNDED: Record<string, string> = { none: 'rounded-none', sm: 'rounded-sm', md: 'rounded-md', lg: 'rounded-lg', full: 'rounded-full' };
-export const PROGRESS_TRACKS: Record<string, string> = { default: 'bg-surface-inset', soft: 'bg-surface-inset', bordered: 'bg-transparent border border-edge' };
+export const PROGRESS_TRACKS: Record<string, string> = { default: 'bg-surface-inset dark:bg-white/[0.08]', soft: 'bg-surface-inset dark:bg-white/[0.08]', bordered: 'bg-transparent border border-edge' };
 export const PROGRESS_BARS: Record<string, string> = {
     primary: 'bg-primary-500',
     secondary: 'bg-neutral-500',
@@ -567,7 +601,7 @@ export function progressStyles(props: ProgressStyleProps, config: NeuraKitStyleC
         shown: `${Math.round(percentage)}%`,
         label: cx(text, 'font-medium text-fg-secondary'),
         valueClass,
-        track: cx('flex-1', own(PROGRESS_SIZES, props.size ?? 'md', 'h-2.5'), rounded, own(PROGRESS_TRACKS, props.variant ?? 'default', 'bg-surface-inset'), 'overflow-hidden'),
+        track: cx('flex-1', own(PROGRESS_SIZES, props.size ?? 'md', 'h-2.5'), rounded, own(PROGRESS_TRACKS, props.variant ?? 'default', PROGRESS_TRACKS.default), 'overflow-hidden'),
         bar: cx('h-full', props.indeterminate && 'w-1/3', own(PROGRESS_BARS, props.color ?? 'primary', 'bg-primary-500'), rounded, props.striped && 'bg-stripes', animation),
     };
 }
@@ -605,6 +639,9 @@ export function brokenAlready(image: HTMLImageElement | null, broken: () => void
 }
 
 // packages/laravel/resources/views/neura/box/index.blade.php, packages/laravel/resources/views/neura/stack/index.blade.php.
+/** A width, or a position, in the class the caller passes: it wins over the prop. */
+const hasWidth = (incoming: string) => /(^|\s)(w|size)-/.test(incoming);
+const hasPosition = (incoming: string) => /(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(incoming);
 export const LAYOUT_POSITIONS: Record<string, string> = { relative: 'relative', absolute: 'absolute', fixed: 'fixed', sticky: 'sticky' };
 /** The box's and the stack's `rounded`: 4xl to 9xl as the views write them (the theme has no such radius). */
 export const LAYOUT_ROUNDED: Record<string, string> = {
@@ -618,16 +655,16 @@ export const BOX_VARIANTS: Record<string, string> = {
     muted: 'bg-surface-inset rounded-lg',
     card: 'bg-surface border border-edge rounded-lg shadow-sm',
 };
-export const BOX_WIDTHS: Record<string, string> = { auto: 'w-auto', full: 'w-full', fit: 'w-fit', sm: 'w-64', md: 'w-96', lg: 'w-[32rem]', xl: 'w-[40rem]' };
+export const BOX_WIDTHS: Record<string, string> = { auto: 'w-auto', full: 'w-full', fit: 'w-fit', sm: 'w-64 max-w-full', md: 'w-96 max-w-full', lg: 'w-[32rem] max-w-full', xl: 'w-[40rem] max-w-full' };
 export const BOX_DISPLAYS: Record<string, string> = { flex: 'flex', inline: 'inline-block', 'inline-flex': 'inline-flex', grid: 'grid' };
 export interface BoxOptions { padding?: string; variant?: string; width?: string; gap?: string; display?: string; direction?: string; position?: string; rounded?: string }
-export function boxClass({ padding = 'default', variant = 'default', width = 'auto', gap = 'default', display = 'block', direction = 'vertical', position, rounded }: BoxOptions): string {
+export function boxClass({ padding = 'default', variant = 'default', width = 'auto', gap = 'default', display = 'block', direction = 'vertical', position, rounded }: BoxOptions, incoming = ''): string {
     return cx(
         own(BOX_DISPLAYS, display, 'block'),
         // flex-col or flex-row only for display flex (not inline-flex), as the view has it.
         display === 'flex' ? (direction === 'horizontal' ? 'flex-row' : 'flex-col') : undefined,
-        own(LAYOUT_POSITIONS, position, 'static'),
-        own(BOX_WIDTHS, width),
+        hasPosition(incoming) ? undefined : own(LAYOUT_POSITIONS, position, 'static'),
+        hasWidth(incoming) ? undefined : own(BOX_WIDTHS, width),
         own(BOX_PADDING, padding, 'p-4'),
         own(BOX_VARIANTS, variant, ''),
         own(LAYOUT_ROUNDED, rounded),
@@ -641,12 +678,14 @@ export const STACK_PADDING: Record<string, string> = { none: 'p-0', xs: 'p-1', s
 export const STACK_MARGIN: Record<string, string> = { none: 'm-0', xs: 'm-1', sm: 'm-2', md: 'm-4', lg: 'm-6', xl: 'm-8' };
 export const STACK_ALIGN: Record<string, string> = { start: 'items-start', center: 'items-center', end: 'items-end', stretch: 'items-stretch' };
 export const STACK_JUSTIFY: Record<string, string> = { start: 'justify-start', center: 'justify-center', end: 'justify-end', between: 'justify-between', around: 'justify-around' };
-export interface StackOptions { align?: string; direction?: string; gap?: string; justify?: string; padding?: string; margin?: string; rounded?: string; display?: string; position?: string }
+export interface StackOptions { align?: string; direction?: string; gap?: string; justify?: string; padding?: string; margin?: string; rounded?: string; display?: string; position?: string; width?: string }
 /**
  * The stack's classes. As in the view, a class the caller passes wins over the matching
- * prop: a `gap-…` in it drops `gap`, `items-…` drops `align`, and so on.
+ * prop: a `gap-…` in it drops `gap`, `items-…` drops `align`, and so on. `full` fills its
+ * row, and a vertical one does the same with its children; with `auto` and `fit`, the stack
+ * and its children keep the width they would have without it.
  */
-export function stackClass({ align = 'center', direction = 'vertical', gap = 'md', justify, padding, margin, rounded, display = 'flex', position }: StackOptions, incoming: string): string {
+export function stackClass({ align = 'center', direction = 'vertical', gap = 'md', justify, padding, margin, rounded, display = 'flex', position, width = 'full' }: StackOptions, incoming: string): string {
     const flex = display === 'flex' || display === 'inline-flex';
     const has = {
         gap: incoming.includes('gap-'),
@@ -659,8 +698,8 @@ export function stackClass({ align = 'center', direction = 'vertical', gap = 'md
 
     return cx(
         own(STACK_DISPLAYS, display, 'flex'),
-        own(LAYOUT_POSITIONS, position, 'static'),
-        display !== 'contents' ? 'w-full' : undefined,
+        hasPosition(incoming) ? undefined : own(LAYOUT_POSITIONS, position, 'static'),
+        hasWidth(incoming) || display === 'contents' ? undefined : own({ auto: '', fit: 'w-fit' }, width, 'w-full'),
         flex ? (direction === 'horizontal' ? 'flex-row' : 'flex-col') : undefined,
         has.gap || !(flex || display === 'grid') ? undefined : own(STACK_GAPS, gap, 'gap-4'),
         has.padding || padding == null ? undefined : own(STACK_PADDING, padding),
@@ -668,7 +707,7 @@ export function stackClass({ align = 'center', direction = 'vertical', gap = 'md
         has.rounded || rounded == null ? undefined : own(LAYOUT_ROUNDED, rounded),
         has.align || !flex ? undefined : own(STACK_ALIGN, align),
         has.justify || !flex || justify == null ? undefined : own(STACK_JUSTIFY, justify),
-        direction === 'vertical' && display !== 'contents' ? '[&>*:not([class*="w-"])]:w-full' : undefined,
+        direction === 'vertical' && display !== 'contents' && width !== 'auto' && width !== 'fit' ? '[&>*:not([class*="w-"])]:w-full' : undefined,
     );
 }
 
@@ -676,65 +715,91 @@ export function stackClass({ align = 'center', direction = 'vertical', gap = 'md
 export const GRID_GAPS: Record<string, string> = { none: 'gap-0', xs: 'gap-1', sm: 'gap-2', lg: 'gap-6', xl: 'gap-8' };
 export const GRID_ALIGN: Record<string, string> = { start: 'items-start', center: 'items-center', end: 'items-end' };
 export const GRID_JUSTIFY: Record<string, string> = { start: 'justify-items-start', center: 'justify-items-center', end: 'justify-items-end' };
+// Written out in full: Tailwind reads the names in the code, and one put together from a prop
+// (`lg:grid-cols-${lg}`) is in no stylesheet.
+const GRID_COLUMNS = {
+    base: 'grid-cols-1 grid-cols-2 grid-cols-3 grid-cols-4 grid-cols-5 grid-cols-6 grid-cols-7 grid-cols-8 grid-cols-9 grid-cols-10 grid-cols-11 grid-cols-12',
+    sm: 'sm:grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 sm:grid-cols-4 sm:grid-cols-5 sm:grid-cols-6 sm:grid-cols-7 sm:grid-cols-8 sm:grid-cols-9 sm:grid-cols-10 sm:grid-cols-11 sm:grid-cols-12',
+    md: 'md:grid-cols-1 md:grid-cols-2 md:grid-cols-3 md:grid-cols-4 md:grid-cols-5 md:grid-cols-6 md:grid-cols-7 md:grid-cols-8 md:grid-cols-9 md:grid-cols-10 md:grid-cols-11 md:grid-cols-12',
+    lg: 'lg:grid-cols-1 lg:grid-cols-2 lg:grid-cols-3 lg:grid-cols-4 lg:grid-cols-5 lg:grid-cols-6 lg:grid-cols-7 lg:grid-cols-8 lg:grid-cols-9 lg:grid-cols-10 lg:grid-cols-11 lg:grid-cols-12',
+    xl: 'xl:grid-cols-1 xl:grid-cols-2 xl:grid-cols-3 xl:grid-cols-4 xl:grid-cols-5 xl:grid-cols-6 xl:grid-cols-7 xl:grid-cols-8 xl:grid-cols-9 xl:grid-cols-10 xl:grid-cols-11 xl:grid-cols-12',
+    xxl: '2xl:grid-cols-1 2xl:grid-cols-2 2xl:grid-cols-3 2xl:grid-cols-4 2xl:grid-cols-5 2xl:grid-cols-6 2xl:grid-cols-7 2xl:grid-cols-8 2xl:grid-cols-9 2xl:grid-cols-10 2xl:grid-cols-11 2xl:grid-cols-12',
+};
+const GRID_STARTS = 'col-start-1 col-start-2 col-start-3 col-start-4 col-start-5 col-start-6 col-start-7 col-start-8 col-start-9 col-start-10 col-start-11 col-start-12 col-start-13';
+const GRID_ENDS = 'col-end-1 col-end-2 col-end-3 col-end-4 col-end-5 col-end-6 col-end-7 col-end-8 col-end-9 col-end-10 col-end-11 col-end-12 col-end-13';
+const nameAt = (names: string, place: number): string => names.split(' ')[place - 1];
 type Breakpoint = number | string | null | undefined;
-/** A breakpoint's column count, kept when it is 1 to 12 (PHP's loose comparisons, as the view). */
-const fits = (value: Breakpoint): value is number | string => value != null && phpCompare(value, 0) > 0 && phpCompare(value, 12) <= 0;
-/** PHP's `!=` between two breakpoints: numerically when both read as numbers. */
-const differs = (a: number | string, b: Breakpoint) => (b == null ? true : phpIsNumeric(a) && phpIsNumeric(b) ? Number(a) !== Number(b) : String(a) !== String(b));
-/** generateResponsiveCols() of the view. */
-export function gridColumns(cols: number | string, responsive: boolean, breakpoints: { sm?: Breakpoint; md?: Breakpoint; lg?: Breakpoint; xl?: Breakpoint }): string {
+/** The value as a place among `max`, or null: a number of columns, or a line of the grid. */
+const placeIn = (value: Breakpoint, max: number): number | null => {
+    const place = value != null && phpIsNumeric(value) ? phpInt(value) : 0;
+
+    return place >= 1 && place <= max ? place : null;
+};
+/** The columns a list of tracks sets, or a number past the classes: they go in the element's own style. */
+export function gridTemplate(cols: number | string = '1', responsive = true): string | undefined {
+    if (cols === 'auto-fit' || cols === 'auto-fill' || cols === 'auto') return undefined;
+    // As CSS writes it or as Tailwind does: "repeat(3, 1fr)", "[200px_1fr]".
+    if (typeof cols === 'string' && /\[|repeat|minmax/.test(cols)) return cols.replace(/^\[([^[\]]*)\]$/, '$1').replaceAll('_', ' ');
+
+    return !responsive && phpIsNumeric(cols) && phpInt(cols) > 12 ? `repeat(${phpInt(cols)}, minmax(0, 1fr))` : undefined;
+}
+/** The view's columns: one on a phone, then what was asked for, or a step towards it. */
+export function gridColumns(cols: number | string, responsive: boolean, breakpoints: { sm?: Breakpoint; md?: Breakpoint; lg?: Breakpoint; xl?: Breakpoint; xxl?: Breakpoint }): string {
     if (cols === 'auto-fit') return 'grid-cols-[repeat(auto-fit,minmax(0,1fr))]';
     if (cols === 'auto-fill') return 'grid-cols-[repeat(auto-fill,minmax(0,1fr))]';
     if (cols === 'auto') return 'grid-cols-[repeat(auto-fit,minmax(min-content,1fr))]';
-    if (typeof cols === 'string' && (cols.includes('[') || cols.includes('repeat') || cols.includes('minmax'))) return `grid-cols-[${cols}]`;
-    const count = phpInt(cols);
-    if (count <= 0 || !phpIsNumeric(cols)) return 'grid-cols-1';
-    if (!responsive) return count <= 12 ? `grid-cols-${count}` : `grid-cols-[${count}]`;
+    if (gridTemplate(cols, responsive)) return '';
+    const count = phpIsNumeric(cols) ? phpInt(cols) : 0;
+    if (count <= 0) return 'grid-cols-1';
+    if (!responsive) return nameAt(GRID_COLUMNS.base, count);
 
-    const sm = breakpoints.sm ?? (count >= 2 ? 2 : null);
-    const md = breakpoints.md ?? (count >= 6 ? 3 : count >= 2 ? 2 : null);
-    const lg = breakpoints.lg ?? count;
-    const { xl } = breakpoints;
+    const sm = placeIn(breakpoints.sm ?? (count >= 2 ? 2 : null), 12);
+    const md = placeIn(breakpoints.md ?? (count >= 6 ? 3 : count >= 2 ? 2 : null), 12);
+    const lg = placeIn(breakpoints.lg ?? count, 12);
+    const xl = placeIn(breakpoints.xl, 12);
+    const xxl = placeIn(breakpoints.xxl, 12);
 
     return cx(
         'grid-cols-1',
-        fits(sm) && differs(sm, 1) && `sm:grid-cols-${sm}`,
-        fits(md) && differs(md, sm) && `md:grid-cols-${md}`,
-        fits(lg) && `lg:grid-cols-${lg}`,
-        fits(xl) && `xl:grid-cols-${xl}`,
+        sm !== null && sm !== 1 && nameAt(GRID_COLUMNS.sm, sm),
+        md !== null && md !== sm && nameAt(GRID_COLUMNS.md, md),
+        lg !== null && nameAt(GRID_COLUMNS.lg, lg),
+        xl !== null && nameAt(GRID_COLUMNS.xl, xl),
+        xxl !== null && nameAt(GRID_COLUMNS.xxl, xxl),
     );
 }
-export interface GridOptions { cols?: number | string; gap?: string; responsive?: boolean; align?: string; justify?: string; colStart?: number | string; colEnd?: number | string; sm?: Breakpoint; md?: Breakpoint; lg?: Breakpoint; xl?: Breakpoint }
-export function gridClass({ cols = '1', gap = 'md', responsive = true, align = 'stretch', justify = 'stretch', colStart, colEnd, sm, md, lg, xl }: GridOptions): string {
-    // ($colStart && $colStart >= 1 && $colStart <= 13): 0, '0' and '' are no column.
-    const line = (value: number | string | undefined) => value !== undefined && value !== 0 && value !== '' && value !== '0' && phpCompare(value, 1) >= 0 && phpCompare(value, 13) <= 0;
+export interface GridOptions { cols?: number | string; gap?: string; responsive?: boolean; align?: string; justify?: string; colStart?: number | string; colEnd?: number | string; sm?: Breakpoint; md?: Breakpoint; lg?: Breakpoint; xl?: Breakpoint; /** From 1536px (Blade's `2xl`). */ xxl?: Breakpoint }
+export function gridClass({ cols = '1', gap = 'md', responsive = true, align = 'stretch', justify = 'stretch', colStart, colEnd, sm, md, lg, xl, xxl }: GridOptions, incoming = ''): string {
+    const start = placeIn(colStart, 13);
+    const end = placeIn(colEnd, 13);
 
     return cx(
         'grid',
-        gridColumns(cols, responsive, { sm, md, lg, xl }),
-        own(GRID_GAPS, gap, 'gap-4'),
-        own(GRID_ALIGN, align, 'items-stretch'),
-        own(GRID_JUSTIFY, justify, 'justify-items-stretch'),
-        line(colStart) && `col-start-${colStart}`,
-        line(colEnd) && `col-end-${colEnd}`,
+        gridColumns(cols, responsive, { sm, md, lg, xl, xxl }),
+        // As in the stack, a gap or an alignment in the class wins over the prop.
+        incoming.includes('gap-') ? undefined : own(GRID_GAPS, gap, 'gap-4'),
+        /(^|\s)(place-)?items-/.test(incoming) ? undefined : own(GRID_ALIGN, align, 'items-stretch'),
+        /(^|\s)(justify|place)-items-/.test(incoming) ? undefined : own(GRID_JUSTIFY, justify, 'justify-items-stretch'),
+        start !== null && nameAt(GRID_STARTS, start),
+        end !== null && nameAt(GRID_ENDS, end),
     );
 }
 
-// packages/laravel/resources/views/neura/col/index.blade.php. The view hands its props to data attributes and
-// the `col-dynamic` class; the kit CSS reads --col-span and the like, which nothing sets here
-// or in Blade.
-export interface ColOptions { span?: number | string; start?: number | string; end?: number | string; responsive?: boolean; sm?: number | string; md?: number | string; lg?: number | string; xl?: number | string; rowSpan?: number | string; rowStart?: number | string; rowEnd?: number | string }
-export function colAttributes({ span, start, end, responsive = true, sm, md, lg, xl, rowSpan, rowStart, rowEnd }: ColOptions): { className: string; data: Record<string, string> } {
+// packages/laravel/resources/views/neura/col/index.blade.php. The kit CSS (`.col-dynamic`) reads where
+// the column sits from the variables in `style`, and its lines from the data attributes.
+export interface ColOptions { /** Columns, or "full" for the whole grid. */ span?: number | string; start?: number | string; end?: number | string; /** False: one span at every width, on a phone too. */ responsive?: boolean; sm?: number | string; md?: number | string; lg?: number | string; xl?: number | string; /** From 1536px (Blade's `2xl`). */ xxl?: number | string; rowSpan?: number | string; rowStart?: number | string; rowEnd?: number | string }
+export function colAttributes({ span, start, end, responsive = true, sm, md, lg, xl, xxl, rowSpan, rowStart, rowEnd }: ColOptions): { className: string; data: Record<string, string>; style: Record<string, string> } {
     const entries: Array<[string, number | string | undefined]> = [
         ['data-col-span', span], ['data-col-start', start], ['data-col-end', end], ['data-responsive', responsive ? 'true' : 'false'],
-        ['data-sm', sm], ['data-md', md], ['data-lg', lg], ['data-xl', xl], ['data-row-span', rowSpan], ['data-row-start', rowStart], ['data-row-end', rowEnd],
+        ['data-sm', sm], ['data-md', md], ['data-lg', lg], ['data-xl', xl], ['data-2xl', xxl], ['data-row-span', rowSpan], ['data-row-start', rowStart], ['data-row-end', rowEnd],
     ];
     const data = Object.fromEntries(entries.filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]));
-    const dynamic = [span, sm, md, lg, xl, start, end, rowSpan, rowStart, rowEnd].some((value) => value != null);
+    const dynamic = [span, sm, md, lg, xl, xxl, start, end, rowSpan, rowStart, rowEnd].some((value) => value != null);
 
     return {
         className: cx(span === 'auto' && 'col-auto', start === 'auto' && 'col-start-auto', end === 'auto' && 'col-end-auto', rowSpan === 'auto' && 'row-auto', dynamic && 'col-dynamic'),
         data,
+        style: colVariables({ span, start, end, sm, md, lg, xl, '2xl': xxl, rowSpan, rowStart, rowEnd }),
     };
 }
 

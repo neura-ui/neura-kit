@@ -33,9 +33,11 @@
 
 <div {{ $attributes }}>
     <div class="flex items-center gap-x-1" data-slot="alert-heading">
-        <div class="shrink-0 size-7 grid place-items-center">
-            <neura::icon name="{{ $iconName }}" class="{{ Arr::toCssClasses([$iconColor, $iconClass]) }}" />
-        </div>
+        @if ($icon)
+            <div class="shrink-0 size-7 grid place-items-center">
+                <neura::icon name="{{ $iconName }}" class="{{ Arr::toCssClasses([$iconColor, $iconClass]) }}" />
+            </div>
+        @endif
 
         <div class="flex-1 text-start">
             {{ $heading ?? $slot }}

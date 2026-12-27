@@ -94,7 +94,7 @@ export const Sparkline = defineComponent({
                     height: model.height,
                     role: 'img',
                     'aria-label': model.count ? say('Sparkline with :count values from :min to :max', { count: model.count, min: model.low, max: model.high }) : say('Empty sparkline'),
-                    class: cx('inline-block overflow-visible', model.tone),
+                    class: cx('[:where(&)]:inline-block overflow-visible', model.tone),
                 },
                 [
                     model.count > 0 && props.fill && model.area !== ''

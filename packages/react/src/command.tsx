@@ -226,7 +226,8 @@ export interface CommandItemsProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** The palette's list: its commands, or the words that say none was found. */
-export const CommandItems = forwardRef<HTMLDivElement, CommandItemsProps>(function CommandItems({ empty = COMMAND_EMPTY, className, children, ...rest }, ref) {
+export const CommandItems = forwardRef<HTMLDivElement, CommandItemsProps>(function CommandItems({ empty, className, children, ...rest }, ref) {
+    const { t } = useNeuraKit();
     const { engine, commands, list, picked } = useCommand('CommandItems');
     const none = useRef<HTMLDivElement>(null);
     const count = engine.filtered().length;
@@ -254,7 +255,7 @@ export const CommandItems = forwardRef<HTMLDivElement, CommandItemsProps>(functi
                     })}
             </div>
             <div ref={none} className={COMMAND_EMPTY_CLASS}>
-                <Text className={COMMAND_EMPTY_TEXT_CLASS}>{empty}</Text>
+                <Text className={COMMAND_EMPTY_TEXT_CLASS}>{empty ?? t(COMMAND_EMPTY)}</Text>
             </div>
         </>
     );

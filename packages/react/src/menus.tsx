@@ -7,12 +7,15 @@ import {
     useMemo,
     useRef,
     useState,
+    type AnchorHTMLAttributes,
     type ButtonHTMLAttributes,
     type CSSProperties,
     type HTMLAttributes,
+    type MouseEvent,
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { holdMenu } from '../../shared/src/dialog-focus';
 import { anchor, anchorPlacement } from '../../shared/src/anchor';
 import { clickAway } from '../../shared/src/floating';
 import {
@@ -30,9 +33,11 @@ import {
     dropdownModel,
     focusables,
     focusLater,
+    followTrigger,
     keepInWindow,
     openAtPointer,
     menuKeys,
+    pressItem,
     submenuController,
     submenuModel,
     watchFocus,
@@ -90,8 +95,8 @@ const noop = () => {};
 
 /**
  * A button and the menu it opens: a click, Enter or Space toggles it; Escape or a click
- * outside closes it and gives the focus back to the button; the arrows, Home and End move
- * through its items. What it holds closes it with useDropdownClose().
+ * outside closes it and gives the focus back to the button; the arrows go into it; they, Home and
+ * End move through its items, and Enter or Space presses one. What it holds closes it with useDropdownClose().
  */
 export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropdown(
     { button, buttonProps, menuProps, position, portal = false, teleport = 'body', disabled = false, children, ...rest },
@@ -138,7 +143,18 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
         return anchor(buttonEl.current, panel.current, { placement: anchorPlacement(model.position), offset: 6 });
     }, [model.position, target, portal]);
 
-    const { className: buttonClass, onClick, onKeyDown: onButtonKey, ...buttonRest } = buttonProps ?? {};
+    // What it was given is what Tab stops at and what says the menu is open, or the element around it.
+    const follow = useRef<ReturnType<typeof followTrigger> | null>(null);
+    useEffect(() => {
+        if (!buttonEl.current) return;
+        const trigger = (follow.current = followTrigger(buttonEl.current, () => ({ open: openRef.current, disabled: disabledRef.current, panel: id })));
+        return () => trigger.stop();
+    }, [id]);
+    useEffect(() => follow.current?.update(), [open, disabled]);
+
+    useEffect(() => (open && portal ? holdMenu(panel.current, buttonEl.current) : undefined), [open, portal]);
+
+    const { className: buttonClass, onClick, onKeyDown: onButtonKey, onKeyUp: onButtonKeyUp, ...buttonRest } = buttonProps ?? {};
     const { className: menuClassName, style: menuStyle, onKeyDown: onMenuKey, ...menuRest } = menuProps ?? {};
     const panelEl = (
         <div
@@ -151,7 +167,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
             className={menuClass(cx(model.panelClass, menuClassName), stage)}
             style={{ ...menuStyle, display: mounted ? menuStyle?.display : 'none', zIndex: 9999, '--dropdown-radius': model.radius } as CSSProperties}
             onKeyDown={(event) => {
-                menuKeys(event, panel.current);
+                if (!menuKeys(event, panel.current)) pressItem(event);
                 onMenuKey?.(event);
             }}
         >
@@ -164,7 +180,8 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
             <div
                 className="relative"
                 onKeyDown={(event) => {
-                    if (event.key !== 'Escape') return;
+                    // Shut, it leaves Escape to what is around it: a modal.
+                    if (event.key !== 'Escape' || !openRef.current) return;
                     event.preventDefault();
                     event.stopPropagation();
                     control.close(buttonEl.current);
@@ -172,9 +189,8 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
             >
                 <div
                     {...buttonRest}
+                    {...('aria-expanded' in buttonRest ? { 'aria-expanded': open } : {})}
                     ref={buttonEl}
-                    aria-disabled={disabled ? 'true' : 'false'}
-                    tabIndex={disabled ? -1 : 0}
                     className={cx('flex items-center rounded-field', buttonClass)}
                     onClick={(event) => {
                         event.preventDefault();
@@ -185,8 +201,13 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
                         if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
                             control.toggle();
-                        }
+                        } else control.enter(event);
                         onButtonKey?.(event);
+                    }}
+                    onKeyUp={(event) => {
+                        // Or Firefox clicks a button once Space is let go, and shuts the menu it opened.
+                        if (event.key === ' ') event.preventDefault();
+                        onButtonKeyUp?.(event);
                     }}
                 >
                     {button}
@@ -221,8 +242,8 @@ export const DropdownItem = forwardRef<HTMLElement, DropdownItemProps>(function 
     ref,
 ) {
     void shortcut;
-    const model = dropdownItemModel({ variant, disabled });
     const tag = abstractTag(as, href);
+    const model = dropdownItemModel({ variant, disabled }, tag);
     const inner = (
         <>
             {filled(icon) ? withIcon(icon, model.iconClass, 'icon', naturalIconSize('mini')) : null}
@@ -231,18 +252,19 @@ export const DropdownItem = forwardRef<HTMLElement, DropdownItemProps>(function 
         </>
     );
     const props = {
+        // A form's button is the item: with the form too, Tab stopped twice.
+        ...(tag === 'form' ? { role: 'none' } : { role: 'menuitem', tabIndex: disabled ? -1 : 0 }),
         ...rest,
         ref: ref as never,
         className: cx(model.className, className),
         'data-slot': 'dropdown-item',
-        tabIndex: disabled ? -1 : 0,
         ...(disabled ? { disabled: true } : {}),
     };
 
     if (tag === 'form') {
         return (
             <form {...(props as HTMLAttributes<HTMLFormElement>)}>
-                <button type="submit" className="flex w-full items-center gap-2 text-left cursor-pointer">
+                <button type="submit" role="menuitem" className="flex w-full items-center gap-2 text-left cursor-pointer" disabled={disabled}>
                     {inner}
                 </button>
             </form>
@@ -291,9 +313,7 @@ export interface DropdownSubmenuProps {
 /**
  * A row that opens a menu beside it: on hover (after 50ms; it closes 100ms after the pointer
  * leaves), on focus, or with the right arrow, which also moves the focus into it. The left
- * arrow and Escape close it and give the focus back to the row; there the view opens it
- * again at once (the row's focus opens it), so it cannot be closed from the keyboard: a
- * Blade bug.
+ * arrow and Escape close it and give the focus back to the row.
  */
 export function DropdownSubmenu({ label, icon, disabled = false, position, className, children }: DropdownSubmenuProps) {
     const { config } = useNeuraKit();
@@ -491,6 +511,10 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(function
 
 export interface ContextMenuItemProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     label?: ReactNode;
+    /** Where it leads: the entry is a link then, unless it is disabled. */
+    href?: string;
+    target?: string;
+    rel?: string;
     /** Before the label: an element from any icon set. The children stand in for it when there is none. */
     icon?: ReactNode;
     /** Its key, after the label. */
@@ -502,24 +526,21 @@ export interface ContextMenuItemProps extends ButtonHTMLAttributes<HTMLButtonEle
 
 /** An entry of the context menu: a click runs it and closes the menu. */
 export const ContextMenuItem = forwardRef<HTMLButtonElement, ContextMenuItemProps>(function ContextMenuItem(
-    { label = '', icon, shortcut, variant = 'default', disabled = false, className, children, onClick, ...rest },
+    { label = '', href, target, rel, icon, shortcut, variant = 'default', disabled = false, className, children, onClick, ...rest },
     ref,
 ) {
     const close = useContext(ContextMenuClose);
-
-    return (
-        <button
-            type="button"
-            role="menuitem"
-            {...rest}
-            ref={ref}
-            disabled={disabled || undefined}
-            className={cx(contextMenuItemClass({ variant, disabled }), className)}
-            onClick={(event) => {
-                onClick?.(event);
-                if (!disabled) close?.();
-            }}
-        >
+    const props = {
+        ...rest,
+        ref,
+        className: cx(contextMenuItemClass({ variant, disabled }), className),
+        onClick: (event: MouseEvent<HTMLButtonElement>) => {
+            onClick?.(event);
+            if (!disabled) close?.();
+        },
+    };
+    const inner = (
+        <>
             {shown(icon) ? (
                 withIcon(icon, 'size-4 shrink-0 opacity-70', 'icon')
             ) : filled(children) ? (
@@ -527,8 +548,13 @@ export const ContextMenuItem = forwardRef<HTMLButtonElement, ContextMenuItemProp
             ) : null}
             <span className="flex-1 truncate">{label}</span>
             {shown(shortcut) ? <span className="text-xs text-fg-disabled font-sans ml-auto pl-4">{shortcut}</span> : null}
-        </button>
+        </>
     );
+
+    // A disabled entry leads nowhere: it stays a button, which can be disabled.
+    if (href && !disabled) return <a role="menuitem" {...(props as unknown as AnchorHTMLAttributes<HTMLAnchorElement>)} href={href} target={target} rel={rel}>{inner}</a>;
+
+    return <button type="button" role="menuitem" {...props} disabled={disabled || undefined}>{inner}</button>;
 });
 
 export interface ContextMenuGroupProps extends HTMLAttributes<HTMLDivElement> {

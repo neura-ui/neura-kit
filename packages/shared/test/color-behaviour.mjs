@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { COLOR_FIELD, COLOR_TOGGLE, swatch } from './colors.mjs';
 
 /**
- * The color picker where the components leave Blade on purpose (each a fault of the view or
- * its script, which tests/js/parity/color-states.test.ts shows in Blade), and what the app
- * does to it. `drive` is the package's: mount(props) gives the picker (an app holding its
+ * The color picker beyond its states: what the app does to it, a value or an option it changes,
+ * the picker taken away (tests/js/parity/color-states.test.ts checks Blade's own). `drive` is the package's: mount(props) gives the picker (an app holding its
  * props: `update` gives new ones), play(el, steps), pause(ms).
  */
 
@@ -26,7 +25,7 @@ export async function checkColorShortHex(drive) {
     assert.equal(field(root).value, '#EF4444');
     assert.equal(hidden(root).value, '#ef4444');
     assert.deepEqual(changes, ['', '', '', '#eeff44', '', '', '#ef4444']);
-    // Picked, given or not typed: written out, as Blade does.
+    // Picked, given or not typed: written out.
     await picker.update({ name: 'tint', value: '#abc', onChange: () => {} });
     assert.equal(field(root).value, '#AABBCC');
     await picker.unmount();

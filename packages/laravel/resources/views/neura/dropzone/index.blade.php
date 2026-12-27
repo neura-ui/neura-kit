@@ -69,6 +69,11 @@
     $resolvedUploadUrl = $uploadUrl ?? route('neura-kit.upload.chunks');
     $fieldName = $name ?? $wireModelValue;
 
+    // Without an address, the model of a Livewire component that takes files (WithFileUploads) is
+    // filled by Livewire's own upload.
+    $wireUploads = ! $resolvedUploadUrl && $wireModelValue && app()->bound('livewire')
+        && method_exists(app('livewire')->current() ?: '', '_startUpload');
+
     $hasFieldError = $fieldName
         && collect($errors->keys())->contains(
             fn ($key) => $key === $fieldName || str_starts_with($key, $fieldName.'.')
@@ -137,7 +142,7 @@
         'removable' => $removable && ! $disabled,
     ];
 
-    $uid = 'nk-dz-'.Str::random(8);
+    $uid = neura_id('nk-dz', $fieldName);
 @endphp
 
 <div
@@ -145,6 +150,7 @@
     x-data="neuraDropzone({
         accept: @js($accept),
         maxSizeBytes: @js($maxSizeBytes),
+        maxSizeText: @js((string) $maxSize),
         maxFiles: @js($maxFiles),
         multiple: @js($multiple),
         chunkSize: @js($chunkSizeBytes),
@@ -154,6 +160,7 @@
         invalid: @js($isInvalid),
         wireModel: @js($wireModelValue),
         wireModelLive: @js($wireModelLive),
+        wireUploads: @js($wireUploads),
         previewEnabled: @js((bool) $preview),
         removable: @js((bool) $removable),
         disabled: @js($disabled),
@@ -178,7 +185,9 @@
          re-renders keep the visual state in sync without polling. --}}
     <span x-ref="validity" data-invalid="{{ $isInvalid ? '1' : '0' }}" hidden></span>
 
-    @if ($label)
+    @if ($label && $attributes->has('required') /* not given, the field around it says it */)
+        <neura::label :text="$label" :required="$attributes->get('required')" class="mb-2" />
+    @elseif ($label)
         <neura::label :text="$label" class="mb-2" />
     @endif
 
@@ -320,7 +329,7 @@
                     <p class="{{ $sizes['meta'] }} text-fg-muted">
                         <span x-text="previews.length"></span>
                         <span x-show="previews.length > 1">{{ neura_trans('files') }}</span>
-                        <span x-show="previews.length === 1">{{ neura_trans('aFile') }}</span>
+                        <span x-show="previews.length === 1">{{ neura_trans('file') }}</span>
                         <span aria-hidden="true"> · </span>
                         <span x-text="totalSize"></span>
                         <template x-if="isUploading">

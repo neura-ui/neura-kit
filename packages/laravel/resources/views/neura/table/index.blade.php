@@ -6,7 +6,6 @@
     $sortBy = $this->sortBy ?? '';
     $sortDirection = $this->sortDirection ?? 'asc';
     $columnWidths = $this->columnWidths ?? [];
-    $hasPagination = $rows->hasPages();
 
     $styles = $this->getTableStyles();
     $v = $styles['variant'];
@@ -26,18 +25,18 @@
     ]);
 
     $toolbarClass = Arr::toCssClasses([
-        'relative z-20 flex flex-wrap items-center justify-between gap-2',
+        'relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2',
         $d['toolbar'],
         $v['toolbar'],
         !$isBordered ? '!border-transparent' : '',
         $r['toolbar'],
     ]);
 
-    $theadBgClass = $v['thead'] . ' backdrop-blur-sm';
+    $theadBgClass = $v['thead'];
 
     $rowClass = Arr::toCssClasses([
         'group last:border-b-0 transition-colors duration-fast ease-standard',
-        $v['row'],
+        $styles['hoverable'] ? $v['row'] : preg_replace('/(?<!\S)hover:\S+\s*/', '', $v['row']),
         !$isBordered ? '!border-transparent' : '',
     ]);
 
@@ -60,8 +59,6 @@
         :columns="$columns"
         :toolbarClass="$toolbarClass"
     />
-
-    <neura::table.parts.bulk-banner />
 
     <div class="{{ $isFullHeight ? 'flex-1 overflow-auto' : 'overflow-x-auto overflow-y-visible' }}">
         <table class="w-full {{ $textSize }} min-w-max">
@@ -92,9 +89,11 @@
         </table>
     </div>
 
-    @if ($hasPagination)
+    @if ($rows->total() > 0)
         <div class="{{ $footerClass }}">
             {{ $rows->links('neura::table.parts.pagination') }}
         </div>
     @endif
+
+    <neura::table.parts.bulk-banner />
 </div>

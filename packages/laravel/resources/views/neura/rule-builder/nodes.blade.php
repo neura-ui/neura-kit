@@ -140,6 +140,7 @@
                         <input
                             type="text"
                             class="{{ $controlClass }} min-w-28 rounded-md border border-edge/80 bg-surface text-fg placeholder:text-fg-muted focus:outline-none focus:ring-1 focus:ring-fg/15"
+                            x-bind:aria-label="fieldConfig(item.field)?.label"
                             x-bind:placeholder="fieldConfig(item.field)?.placeholder || label('selectValue')"
                             x-bind:value="item.values[0] ?? ''"
                             x-on:input.stop="setTextValue(item.id, $event.target.value)"
@@ -153,6 +154,7 @@
                             step="any"
                             inputmode="decimal"
                             class="{{ $controlClass }} min-w-24 rounded-md border border-edge/80 bg-surface text-fg placeholder:text-fg-muted focus:outline-none focus:ring-1 focus:ring-fg/15"
+                            x-bind:aria-label="fieldConfig(item.field)?.label"
                             x-bind:placeholder="fieldConfig(item.field)?.placeholder || label('selectValue')"
                             x-bind:value="item.values[0] ?? ''"
                             x-on:input.stop="setTextValue(item.id, $event.target.value)"
@@ -164,6 +166,7 @@
                         <input
                             type="date"
                             class="{{ $controlClass }} min-w-36 rounded-md border border-edge/80 bg-surface text-fg placeholder:text-fg-muted focus:outline-none focus:ring-1 focus:ring-fg/15"
+                            x-bind:aria-label="fieldConfig(item.field)?.label"
                             x-bind:value="item.values[0] ?? ''"
                             x-on:input.stop="setTextValue(item.id, $event.target.value)"
                             x-bind:disabled="isDisabled"
@@ -176,7 +179,7 @@
                             <template x-for="chip in keyedValues(item.values)" :key="chip.key">
                                 <span class="{{ $chipClass }} inline-flex items-center rounded-md border border-edge/80 bg-surface text-fg">
                                     <span x-text="chip.value"></span>
-                                    <button type="button" class="ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40" x-on:click="removeMultiValue(item.id, chip.value)" x-bind:disabled="isDisabled">
+                                    <button type="button" class="ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40" x-on:click="removeMultiValue(item.id, chip.value)" x-bind:disabled="isDisabled" x-bind:aria-label="label('removeValue', { value: chip.value })">
                                         <neura::icon name="x-mark" class="size-3" />
                                     </button>
                                 </span>
@@ -229,7 +232,7 @@
                             <template x-for="chip in keyedValues(item.values)" :key="chip.key">
                                 <span class="{{ $chipClass }} inline-flex items-center rounded-md border border-edge/80 bg-surface text-fg">
                                     <span x-text="optionLabel(item.field, chip.value)"></span>
-                                    <button type="button" class="ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40" x-on:click="removeMultiValue(item.id, chip.value)" x-bind:disabled="isDisabled">
+                                    <button type="button" class="ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40" x-on:click="removeMultiValue(item.id, chip.value)" x-bind:disabled="isDisabled" x-bind:aria-label="label('removeValue', { value: optionLabel(item.field, chip.value) })">
                                         <neura::icon name="x-mark" class="size-3" />
                                     </button>
                                 </span>
@@ -239,6 +242,8 @@
                                     type="button"
                                     class="{{ $chipClass }} inline-flex items-center justify-center rounded-md border border-dashed border-edge text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-40"
                                     x-on:click="toggleOpen('multi-' + item.id)"
+                                    x-bind:aria-label="label('selectValue')"
+                                    x-bind:aria-expanded="open === 'multi-' + item.id"
                                     x-bind:disabled="isDisabled"
                                 >
                                     <neura::icon name="plus" class="size-3" />

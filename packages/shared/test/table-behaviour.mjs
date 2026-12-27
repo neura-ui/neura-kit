@@ -3,10 +3,9 @@ import { columnsWide, tableCase, tablePages } from './tables.mjs';
 
 /**
  * What the table does in a page, the same in React and Vue: what it asks its app or its `load`,
- * what it does with the answers, the ticked rows, the actions, the cells edited, and the faults
- * of the Livewire table it does not have (each pinned in tests/js/parity/table-states.test.ts,
- * tests/Feature/TableViewTest.php). `drive.mount(props)` mounts a table as React takes its
- * props; drive.vue says whether Vue does.
+ * what it does with the answers, the ticked rows, the actions and the cells edited. The Livewire
+ * table's own: tests/js/parity/table-states.test.ts, tests/Feature/TableViewTest.php.
+ * `drive.mount(props)` mounts a table as React takes its props; drive.vue says whether Vue does.
  */
 
 const people = ['people', 'people: page 2', 'people: page 3'].flatMap((name) => tableCase[name].data.rows);
@@ -39,10 +38,14 @@ const header = (root, name) => all(root, 'thead th').find((th) => th.textContent
 const boxes = (root) => all(root, 'tbody [role=checkbox]');
 const pageBox = (root) => one(root, 'thead [role=checkbox]');
 const ticked = (root) => boxes(root).map((box) => box.getAttribute('aria-checked') === 'true');
-const banner = (root) => (one(root, '.nk-table-selection') ? all(root, '.nk-table-selection span, .nk-table-selection button').map((el) => el.textContent.trim()).join(' ') : null);
-const spinner = (root) => one(root, '.nk-table-search, input')?.closest('.flex-1').querySelector('.shrink-0:last-child').style.display;
+/** The bar of the ticked rows: how many, and what offers all of them. */
+const banner = (root) => (one(root, '.nk-table-bar') ? all(root, '.nk-table-bar-count, .nk-table-bar > .nk-table-clear').map((el) => el.textContent.trim()).join(' | ') : null);
+const progress = (root) => one(root, '.nk-table-progress').style.display;
+const untick = (root) => one(root, '.nk-table-bar > [aria-label="Deselect all"]');
+/** What is filtered, under the toolbar. */
+const chips = (root) => all(root, '.nk-table-filterchip').map((el) => all(el, 'span').map((part) => part.textContent).join(': '));
 const page = (root, number) => all(root, '.nk-table-page').find((el) => el.textContent.trim() === String(number));
-const bulkItem = (root, name) => all(root, '[data-slot=dropdown-item]').find((el) => el.textContent.trim() === name);
+const bulkItem = (root, name) => all(root, '.nk-table-bar-action, .nk-table-bar [data-slot=dropdown-item]').find((el) => el.textContent.trim() === name);
 const filterText = (root, key) => one(root, `input[name="filters.${key}"]`);
 const option = (root, key, name) => all(one(root, `input[type=hidden][name="filters.${key}"]`).parentElement, '[data-slot=option]').find((el) => el.textContent.trim() === name);
 const columnBox = (root, name) => all(root, '[data-slot=dropdown-item] [role=checkbox]').find((el) => el.parentElement.textContent.trim() === name);
@@ -100,7 +103,7 @@ async function requests(drive) {
     heard.length = 0;
     await drive.click(page(root, 3));
     await table.update({ data: peopleFor({ sort: 'city', page: 3 }) });
-    assert.equal(byText(root, 'Next »').disabled, true, 'no page after the last');
+    assert.equal(one(root, '[aria-label="Next page"]').disabled, true, 'no page after the last');
     await drive.click(one(root, '[aria-label="Previous page"]'));
     await table.update({ data: peopleFor({ sort: 'city', page: 2 }) });
     await drive.click(header(root, 'City'));
@@ -113,18 +116,27 @@ async function filters(drive) {
     const table = await drive.mount({ data: peopleFor(), onRequest: (request) => void heard.push(request) });
     const root = table.root();
     const count = () => one(root, '.nk-table-filtercount')?.textContent ?? null;
-    assert.deepEqual([count(), byText(root, 'Clear filters')], [null, undefined]);
+    assert.deepEqual([count(), chips(root), byText(root, 'Clear filters')], [null, [], undefined]);
 
     await drive.click(option(root, 'city', 'Lyon'));
     assert.deepEqual(heard, [ask({ filters: { city: 'Lyon' } })], 'a choice is asked at once');
-    assert.equal(count(), null, 'the count is of the rows shown');
+    assert.deepEqual([count(), chips(root)], [null, []], 'the count and the chips are of the rows shown');
     await table.update({ data: peopleFor({ filters: { city: 'Lyon' } }) });
-    assert.equal(count(), '1');
+    assert.deepEqual([count(), chips(root)], ['1', ['City: Lyon']]);
 
     await drive.click(option(root, 'is_active', 'No'));
     assert.deepEqual(heard.at(-1), ask({ filters: { city: 'Lyon', is_active: '0' } }), 'no is a filter too');
     await table.update({ data: peopleFor({ filters: { city: 'Lyon', is_active: '0' } }) });
-    assert.equal(count(), '2');
+    assert.deepEqual([count(), chips(root)], ['2', ['City: Lyon', 'Active: No']], 'a chip says what its field says');
+
+    // A chip's cross takes its own filter off, in its field too.
+    await drive.click(one(root, '[aria-label="Remove the filter Active"]'));
+    assert.deepEqual(heard.at(-1), ask({ filters: { city: 'Lyon' } }));
+    assert.equal(one(root, 'input[type=hidden][name="filters.is_active"]').value, '');
+    await table.update({ data: peopleFor({ filters: { city: 'Lyon' } }) });
+    assert.deepEqual(chips(root), ['City: Lyon']);
+    await drive.click(option(root, 'is_active', 'No'));
+    await table.update({ data: peopleFor({ filters: { city: 'Lyon', is_active: '0' } }) });
 
     // "All" gives '', the trash null: both take the filter off.
     await drive.click(option(root, 'city', 'All'));
@@ -153,6 +165,16 @@ async function filters(drive) {
     assert.deepEqual([field(root).value, filterText(root, 'role').value], ['', '']);
     await table.update({ data: peopleFor() });
     assert.equal(byText(root, 'Clear filters'), undefined);
+
+    // The chips' own way out, then that of a table left with nothing to show.
+    heard.length = 0;
+    await table.update({ data: peopleFor({ filters: { role: 'adm' } }) });
+    assert.deepEqual(chips(root), ['Role: adm']);
+    await drive.click(one(root, '.nk-table-chips > .nk-table-clear'));
+    assert.deepEqual(heard, [ask()]);
+    await table.update({ data: peopleFor({ search: 'zzz' }) });
+    await drive.click(byText(one(root, '.nk-table-empty'), 'Clear filters'));
+    assert.deepEqual(heard, [ask(), ask()], 'a search that finds nothing is emptied from there');
 }
 
 /** The table fetches: the first page, the looks of it, answers out of turn, errors. */
@@ -172,10 +194,14 @@ async function loads(drive) {
     await drive.wrap(() => asked[0].resolve(peopleFor({ sort: 'name' })));
     assert.deepEqual(names(root), ['Ada', 'Bob', 'Cyd', 'Dee']);
     assert.equal(one(root, 'table').hasAttribute('aria-busy'), false);
-    assert.equal(spinner(root), 'none');
+    assert.equal(progress(root), 'none');
 
+    // From the click itself: drawing the table again takes its part of the wait.
+    const since = performance.now();
     await drive.click(header(root, 'Name'));
-    assert.equal(spinner(root), 'inline-block', 'it says it loads');
+    assert.equal(progress(root), 'none', 'an answer that comes at once shows no line');
+    await drive.until(() => progress(root) === 'inline-block');
+    assert.ok(performance.now() - since >= 180, 'a while after, it says it loads');
     assert.ok([page(root, 2), one(root, '[aria-label="Next page"]')].every((el) => !el.disabled), 'the pages can still be turned: a button waits for its own move');
     assert.deepEqual(names(root), ['Ada', 'Bob', 'Cyd', 'Dee'], 'over the rows of before');
     await drive.click(header(root, 'City'));
@@ -191,7 +217,7 @@ async function loads(drive) {
     assert.equal(page(root, 2).disabled, false);
     assert.deepEqual(errors, ['Down']);
     assert.deepEqual(names(root), shown, 'the rows stay');
-    assert.equal(spinner(root), 'none');
+    assert.equal(progress(root), 'none');
     assert.equal(one(root, '[aria-current=page]').textContent.trim(), '1');
     await drive.click(header(root, 'City'));
     assert.deepEqual(asked[4].request, ask({ sort: 'city', direction: 'desc' }), 'and the next request starts from them');
@@ -235,8 +261,25 @@ async function shows(drive) {
     const table = await drive.mount({ data: peopleFor({ page: 2 }) });
     const root = table.root();
     assert.deepEqual(names(root), ['Eve', 'Fay', 'Gus', 'Hal']);
-    assert.deepEqual([field(root), one(root, '[aria-label=Filters]'), one(root, 'nav'), one(root, 'th[aria-sort]'), one(root, 'th.cursor-pointer'), one(root, '[role=checkbox][aria-label]')], [null, null, null, null, null, null]);
+    assert.deepEqual([field(root), one(root, '[aria-label=Filters]'), one(root, 'nav button'), one(root, 'th[aria-sort]'), one(root, 'th.cursor-pointer'), one(root, '[role=checkbox][aria-label]')], [null, null, null, null, null, null]);
     assert.ok(columnBox(root, 'City'), 'its columns can still be hidden');
+    assert.equal(one(root, 'nav').textContent.trim(), '5–8 of 11', 'where they stand is said, without the pages');
+    await table.update({ data: peopleFor({ filters: { city: 'Lyon' }, search: 'zzz' }) });
+    assert.deepEqual([chips(root), byText(root, 'Clear filters'), one(root, 'nav')], [[], undefined, null], 'nor filters nobody can take off');
+}
+
+/** The foot: how many, on one page too; the page the rows went from. */
+async function counts(drive) {
+    const table = await drive.mount({ data: peopleFor({ perPage: 20 }), onRequest: () => {} });
+    const said = () => one(table.root(), 'nav')?.textContent.trim() ?? null;
+    assert.deepEqual([said(), one(table.root(), 'nav button')], ['11 results', null]);
+    await table.update({ data: peopleFor({ search: 'ada' }) });
+    assert.equal(said(), '1 result');
+    await table.update({ data: peopleFor({ search: 'zzz' }) });
+    assert.equal(said(), null);
+    await table.update({ data: peopleFor({ page: 9 }) });
+    assert.ok(said().startsWith('0 of 11'), said());
+    assert.equal(one(table.root(), '[aria-label="Previous page"]').disabled, false, 'and the way back');
 }
 
 /** Rows ticked one by one, by page, all of them; what the app hears. */
@@ -251,22 +294,22 @@ async function ticks(drive) {
         onBulkAction: (key, rows) => void acted.push([key, rows]),
     });
     const root = table.root();
-    const menu = one(root, '[aria-label="Bulk actions"]');
-    assert.deepEqual([menu.disabled, banner(root)], [true, null]);
+    assert.equal(banner(root), null, 'nothing to do with no row');
     assert.deepEqual(boxes(root).map((box) => box.getAttribute('aria-label')), ['Select Ada', 'Select Bob', 'Select Cyd', 'Select Dee']);
 
     await drive.click(boxes(root)[1]);
-    assert.deepEqual([heard, ticked(root), banner(root), menu.disabled], [[[['2'], false]], [false, true, false, false], '1 row selected Deselect all', false]);
+    assert.deepEqual([heard, ticked(root), banner(root)], [[[['2'], false]], [false, true, false, false], '1 row selected']);
+    assert.deepEqual(all(root, '.nk-table-bar-action').map((el) => [el.textContent.trim(), el.dataset.tone]), [['Export', 'default'], ['Delete them', 'danger']]);
     assert.ok(cellOf(root, 2, 1).parentElement.classList.contains('is-selected'));
     await drive.click(boxes(root)[3]);
-    assert.equal(banner(root), '2 rows selected Deselect all');
+    assert.equal(banner(root), '2 rows selected');
 
     // The page's box: its rows in place of the ones ticked, or all but them.
     await drive.click(pageBox(root));
     assert.deepEqual(heard.at(-1), [['1', '2', '3', '4'], false]);
-    assert.equal(banner(root), '4 rows selected Select all 11 rows Deselect all');
+    assert.equal(banner(root), '4 rows selected | Select all 11 rows');
     await table.update({ data: peopleFor({ page: 2 }) });
-    assert.deepEqual([ticked(root), pageBox(root).getAttribute('aria-checked'), banner(root)], [[false, false, false, false], 'false', '4 rows selected Deselect all'], 'another page: its box is its own, and no "all" from there');
+    assert.deepEqual([ticked(root), pageBox(root).getAttribute('aria-checked'), banner(root)], [[false, false, false, false], 'false', '4 rows selected'], 'another page: its box is its own, and no "all" from there');
     await drive.click(boxes(root)[0]);
     await table.update({ data: peopleFor() });
     await drive.click(pageBox(root));
@@ -276,7 +319,7 @@ async function ticks(drive) {
     await drive.click(pageBox(root));
     await drive.click(byText(root, 'Select all 11 rows'));
     assert.deepEqual(heard.at(-1), [['1', '2', '3', '4'], true]);
-    assert.equal(banner(root), '11 rows selected All 11 rows are selected Deselect all');
+    assert.equal(banner(root), 'All 11 rows are selected');
     await table.update({ data: peopleFor({ page: 3 }) });
     assert.deepEqual([ticked(root), pageBox(root).getAttribute('aria-checked')], [[true, true, true], 'true']);
     await drive.click(bulkItem(root, 'Export'));
@@ -291,8 +334,8 @@ async function ticks(drive) {
     await table.update({ data: peopleFor({ page: 2 }) });
     await drive.click(boxes(root)[0]);
     assert.deepEqual(heard.at(-1), [['1', '2', '3', '4', '6', '7', '8'], false]);
-    await drive.click(byText(root, 'Deselect all'));
-    assert.deepEqual([heard.at(-1), banner(root), menu.disabled], [[[], false], null, true]);
+    await drive.click(untick(root));
+    assert.deepEqual([heard.at(-1), banner(root)], [[[], false], null]);
 }
 
 /** "Every row" was of the rows searched then: another search does not take the new ones with it. */
@@ -306,11 +349,11 @@ async function ends(drive) {
     await drive.click(byText(root, 'Select all 11 rows'));
     await drive.click(header(root, 'Name'));
     await drive.pause(20);
-    assert.equal(banner(root).startsWith('11 rows selected All 11'), true, 'another order is the same rows');
+    assert.equal(banner(root), 'All 11 rows are selected', 'another order is the same rows');
     await drive.type(field(root), 'e');
     await drive.until(() => names(root).length === 2);
     assert.deepEqual(names(root), ['Dee', 'Eve']);
-    assert.deepEqual([heard.at(-1), banner(root), ticked(root)], [[['1', '2', '3', '4'], false], '4 rows selected Deselect all', [true, false]]);
+    assert.deepEqual([heard.at(-1), banner(root), ticked(root)], [[['1', '2', '3', '4'], false], '4 rows selected', [true, false]]);
     await drive.click(bulkItem(root, 'Delete them'));
     await drive.pause(20);
     assert.deepEqual(acted, [{ keys: ['1', '2', '3', '4'], all: false, state: { search: 'e', filters: {}, sort: 'name', direction: 'asc' } }]);
@@ -321,7 +364,7 @@ async function held(drive) {
     const heard = [];
     const table = await drive.mount({ data: peopleFor(), selected: ['3'], onSelectedChange: (keys) => heard.push(keys) });
     const root = table.root();
-    assert.deepEqual([ticked(root), one(root, '[aria-label="Bulk actions"]')], [[false, false, true, false], null], 'boxes, and no menu without an action');
+    assert.deepEqual([ticked(root), banner(root), all(root, '.nk-table-bar-action, .nk-table-bar-rule').length], [[false, false, true, false], '1 row selected', 0], 'boxes and how many, without an action too');
     await drive.click(boxes(root)[0]);
     assert.deepEqual([heard, ticked(root)], [[['3', '1']], [false, false, true, false]], 'told, not taken');
     await table.update({ selected: ['3', '1'] });
@@ -330,7 +373,7 @@ async function held(drive) {
     await table.update({ selected: heard.at(-1) });
     await drive.click(byText(root, 'Select all 11 rows') ?? pageBox(root));
     await table.update({ selected: ['2'] });
-    assert.equal(banner(root), '1 row selected Deselect all', 'other keys given: not every row any more');
+    assert.equal(banner(root), '1 row selected', 'other keys given: not every row any more');
 }
 
 /** An action asks first, waits, and says when it fails. */
@@ -372,11 +415,12 @@ async function acts(drive) {
         says = true;
         await drive.click(bulkItem(root, 'Send mail'));
         await drive.pause(20);
-        assert.deepEqual([acted, one(root, 'table').getAttribute('aria-busy'), banner(root)], [[['send_mail', ['1']]], 'true', '1 row selected Deselect all']);
+        assert.deepEqual([acted, one(root, 'table').getAttribute('aria-busy'), banner(root)], [[['send_mail', ['1']]], 'true', '1 row selected']);
+        assert.equal(bulkItem(root, 'Send mail').disabled, true, 'not twice');
         await drive.wrap(() => answer.reject(new Error('Refused')));
         await drive.pause(20);
-        assert.deepEqual([errors, banner(root), one(root, 'table').hasAttribute('aria-busy')], [['Refused'], '1 row selected Deselect all', false], 'refused: what was ticked stays');
-        assert.equal(bulkItem(root, 'Never'), undefined);
+        assert.deepEqual([errors, banner(root), one(root, 'table').hasAttribute('aria-busy')], [['Refused'], '1 row selected', false], 'refused: what was ticked stays');
+        assert.deepEqual([bulkItem(root, 'Send mail').disabled, bulkItem(root, 'Never')], [false, undefined]);
 
         acted.length = 0;
         asked.length = 0;
@@ -402,6 +446,28 @@ async function acts(drive) {
     } finally {
         window.confirm = was;
     }
+}
+
+/** The bar holds three actions; past three, two and the rest in a menu. None to show: no bar. */
+async function more(drive) {
+    const acted = [];
+    const actions = ['One', 'Two', 'Three', 'Four'].map((label) => ({ label, variant: label === 'Four' ? 'danger-soft' : undefined }));
+    const props = { data: peopleFor(), onRequest: () => {}, defaultSelected: ['1'], onBulkAction: (key, { keys }) => void acted.push([key, keys]) };
+    const table = await drive.mount({ ...props, bulkActions: actions.slice(0, 3) });
+    const root = table.root();
+    const shown = () => all(root, '.nk-table-bar-action').map((el) => el.textContent.trim());
+    const listed = () => all(root, '.nk-table-bar [data-slot=dropdown-item]').map((el) => el.textContent.trim());
+    assert.deepEqual([shown(), listed()], [['One', 'Two', 'Three'], []]);
+    await table.update({ bulkActions: actions });
+    assert.deepEqual([shown(), listed()], [['One', 'Two'], ['Three', 'Four']]);
+    await drive.click(one(root, '.nk-table-bar button[aria-label="Bulk actions"]'));
+    await drive.click(bulkItem(root, 'Four'));
+    await drive.pause(20);
+    assert.deepEqual([acted, banner(root)], [[['four', ['1']]], null]);
+    await drive.click(boxes(root)[1]);
+    assert.equal(banner(root), '1 row selected');
+    await table.update({ bulkActions: actions.map((action) => ({ ...action, visible: false })) });
+    assert.equal(banner(root), null, 'nothing can be done: no bar');
 }
 
 /** Under a DialogProvider, the kit's own dialog asks. */
@@ -632,10 +698,14 @@ async function takes(drive) {
     const root = table.root();
     assert.deepEqual([root.id, root.getAttribute('data-test'), root.className.split(' ').at(-1), root.className.split(' ')[0]], ['people', 'x', 'mt-4', 'nk-table']);
     assert.equal(all(root, 'b').at(-1).textContent, 'Mine');
-    assert.deepEqual([field(root).placeholder, pageBox(root).getAttribute('aria-label'), one(root, '[aria-label="Actions groupées"]') !== null], ['Rechercher...', 'Tout sélectionner', true]);
+    assert.deepEqual([field(root).placeholder, pageBox(root).getAttribute('aria-label'), all(root, '.nk-table-tool').map((el) => el.textContent.trim())], ['Rechercher...', 'Tout sélectionner', ['Filtres', 'Colonnes']]);
     await drive.click(boxes(root)[0]);
-    assert.equal(banner(root), '1 ligne sélectionnée Tout désélectionner');
-    assert.ok(byText(root, 'Suivant »'));
+    assert.equal(banner(root), '1 ligne sélectionnée');
+    assert.deepEqual([one(root, '.nk-table-bar').getAttribute('aria-label'), one(root, '.nk-table-bar > .nk-table-iconbtn').getAttribute('aria-label')], ['Actions groupées', 'Tout désélectionner']);
+    assert.ok(one(root, '[aria-label="Page suivante"]') && one(root, '[aria-label="Page précédente"]'));
+    await table.update({ data: peopleFor({ filters: { city: 'Lyon' } }) });
+    assert.ok(one(root, '[aria-label="Retirer le filtre City"]'));
+    await table.update({ data: peopleFor() });
 
     const config = { components: { table: { rounded: 'none', density: 'compact' } } };
     const [plain, own] = [await drive.mount({ data: peopleFor() }, { config }), await drive.mount({ data: peopleFor(), rounded: '2xl' }, { config })];
@@ -652,4 +722,4 @@ export async function checkPageWindow() {
     for (const { lastPage, page: at, items } of tablePages) assert.deepEqual(pageWindow(lastPage, at), items, `page ${at} of ${lastPage}`);
 }
 
-export const TABLE_CHECKS = Object.entries({ requests, filters, loads, starts, shows, ticks, ends, held, acts, dialogs, edits, hides, resizes, cells, keeps, leaves, takes });
+export const TABLE_CHECKS = Object.entries({ requests, filters, loads, starts, shows, counts, ticks, ends, held, acts, more, dialogs, edits, hides, resizes, cells, keeps, leaves, takes });

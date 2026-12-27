@@ -32,23 +32,19 @@
         :iterations="$iterations"
         :stretch-max="$stretchMax"
         :embedded="$embedded"
+        :attributes="$attributes"
     />
 @else
-    <div
-        class="flex items-center"
-        data-nk-theme-animation="{{ $animation }}"
-    >
-        <label class="sr-only">
-            Theme
-        </label>
+    <div {{ $attributes->merge(['class' => 'flex items-center', 'data-nk-theme-animation' => $animation]) }}>
+        <span class="sr-only">{{ neura_trans('theme') }}</span>
 
         <div x-data>
             @if ($variant === 'dropdown')
-                <neura::theme-switcher.variants.dropdown/>
+                <neura::theme-switcher.variants.dropdown :$darkIcon :$lightIcon :$systemIcon :$iconVariant />
             @elseif($variant === 'stacked')
-                <neura::theme-switcher.variants.stacked/>
+                <neura::theme-switcher.variants.stacked :$darkIcon :$lightIcon :$systemIcon :$iconVariant />
             @elseif($variant === 'inline')
-                <neura::theme-switcher.variants.inline/>
+                <neura::theme-switcher.variants.inline :$darkIcon :$lightIcon :$iconVariant />
             @endif
         </div>
     </div>

@@ -75,6 +75,7 @@ const drive = {
     },
     play: (el, steps) => play(el, steps, { wrap: (fn) => act(fn), wait: pause }),
     pause,
+    act: (fn) => act(async () => fn()),
     input: (el, text, after) => act(async () => {
         Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, text);
         el.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -86,9 +87,25 @@ const behave = (name, check) => test(name, () => check(drive));
 behave('phone input: each key formatted as it comes', behaviour.checkPhoneFormatsAtOnce);
 behave('phone input: its placeholder shown', behaviour.checkPhonePlaceholder);
 behave("phone input: the app's number", behaviour.checkPhoneAppNumber);
+behave('phone input: typed key by key, and pasted', behaviour.checkPhoneTyped);
+behave('phone input: a saved number', behaviour.checkPhoneSaved);
+behave('phone input: a saved number, new countries', behaviour.checkPhoneSavedCountries);
 behave('phone input: a search of spaces', behaviour.checkPhoneBlankSearch);
 behave('phone input: the highlight on a new search', behaviour.checkPhoneHighlight);
 behave('phone input: new countries to offer', behaviour.checkPhoneNewCountries);
 behave('phone input: taken away', behaviour.checkPhoneUnmount);
+
+test("phone input: its form set back, it shows the number it posts", async () => {
+    const { host } = await render(h('form', null, h(kit.PhoneInput, { name: 'phone', defaultValue: '+33612345678' })));
+    const form = host.firstElementChild;
+    const field = form.querySelector('input[type=tel]');
+    await play(form, [{ type: '799887766', on: 'input[type=tel]' }], { wrap: (fn) => act(fn), wait: pause });
+    assert.deepEqual([field.value, form.querySelector('input[type=hidden]').value], ['7 99 88 77 66', '+33799887766']);
+    await act(async () => {
+        form.reset();
+        await pause(20);
+    });
+    assert.deepEqual([field.value, form.querySelector('input[type=hidden]').value], ['6 12 34 56 78', '+33612345678']);
+});
 
 test('no errors or React warnings', () => assert.deepEqual(errors, []));

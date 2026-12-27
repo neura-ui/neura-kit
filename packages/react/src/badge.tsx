@@ -25,8 +25,8 @@ export interface BadgeProps extends Omit<HTMLAttributes<HTMLElement>, 'color'> {
     icon?: ReactNode;
     iconAfter?: ReactNode;
     iconVariant?: string;
-    /** The element: a button by default, a link with `href`. */
-    as?: 'button' | 'a' | 'div' | 'form';
+    /** The element: a button by default, a link with `href`; a `span` inside a link or a button of yours. */
+    as?: 'button' | 'a' | 'div' | 'span' | 'form';
     href?: string;
     target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
     rel?: string;
@@ -52,6 +52,7 @@ export const Badge = forwardRef<HTMLElement, BadgeProps>(function Badge(
     // The element <neura::button.abstract> picks.
     if (as === 'form') return <form {...shared}>{content}</form>;
     if (as === 'div' && !href) return <div {...shared}>{content}</div>;
+    if (as === 'span' && !href) return <span {...shared}>{content}</span>;
     if (as === 'a' || href) return <a {...shared} href={href}>{content}</a>;
 
     return (

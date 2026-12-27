@@ -72,14 +72,25 @@ const BOTH = [
 const OF = {
     modal: [
         ['max width class', 'max width class', [{ ...FIRST, attributes: { maxWidthClass: 'max-w-[42rem]' } }, OPENED]],
-        ['max width sm', 'max width sm, its class', [{ ...FIRST, attributes: { maxWidth: 'sm', maxWidthClass: 'max-w-sm' } }, OPENED], { given: { maxWidth: 'sm' } }],
+        ['max width sm', 'max width sm', [{ ...FIRST, attributes: { maxWidth: 'sm' } }, OPENED]],
+        ['max width sm, its class', 'max width sm, its class', [{ ...FIRST, attributes: { maxWidth: 'sm', maxWidthClass: 'max-w-sm' } }, OPENED]],
+        ['max width 42rem', 'max width 42rem', [{ ...FIRST, attributes: { maxWidth: '42rem' } }, OPENED]],
     ],
     sideover: [
         ['left', 'left', [{ ...FIRST, attributes: { side: 'left' } }, OPENED]],
         ['left, a frame in', 'left', [{ ...FIRST, attributes: { side: 'left' } }, { tick: 2 }], { manual: true }],
         ['left, lg', 'left, lg', [{ ...FIRST, attributes: { side: 'left', width: 'lg' } }, OPENED]],
         ['full', 'width full', [{ ...FIRST, attributes: { width: 'full' } }, OPENED]],
+        ['width 30rem', 'width 30rem', [{ ...FIRST, attributes: { width: '30rem' } }, OPENED]],
         ['width class', 'width class', [{ ...FIRST, attributes: { widthClass: 'w-[30rem] max-w-full', width: '30rem' } }, OPENED]],
+        ['width class alone', 'width class alone', [{ ...FIRST, attributes: { widthClass: 'w-[30rem] max-w-full' } }, OPENED]],
+        ['lg, a width class', 'lg, a width class', [{ ...FIRST, attributes: { width: 'lg', widthClass: 'w-[30rem] max-w-full' } }, OPENED]],
+        // Over the page, which stays where it is; one that pushes keeps it pushed while it is open.
+        ['over the page', 'over', [{ ...FIRST, attributes: { mode: 'over' } }, OPENED]],
+        ['over one that pushes', 'over one that pushes', [FIRST, OPENED, { ...SECOND, attributes: { mode: 'over', width: 'sm' } }, OPENED]],
+        ['over one that pushes, both closed', 'over one that pushes', [FIRST, OPENED, { ...SECOND, attributes: { mode: 'over', width: 'sm' } }, OPENED, CLOSE, SETTLED, CLOSE, SETTLED]],
+        ['one that pushes, over one that covers', 'push over one that covers', [{ ...FIRST, attributes: { mode: 'over' } }, OPENED, { ...SECOND, attributes: { mode: 'push' } }, OPENED]],
+        ['one that pushes, over one that covers, back', 'push over one that covers', [{ ...FIRST, attributes: { mode: 'over' } }, OPENED, { ...SECOND, attributes: { mode: 'push' } }, OPENED, CLOSE, SETTLED]],
         ['one on each side', 'two sides', [{ ...FIRST, attributes: { side: 'left' } }, OPENED, { ...SECOND, attributes: { width: 'xl' } }, OPENED]],
         ['one on each side, back', 'two sides', [{ ...FIRST, attributes: { side: 'left' } }, OPENED, { ...SECOND, attributes: { width: 'xl' } }, OPENED, CLOSE, SETTLED]],
     ],
@@ -124,7 +135,7 @@ export function pageUnder(root, kind) {
 /** Plays a state: `drive` opens and closes, `play` does the rest (live.mjs), a step `in` the panel in front or the manager. */
 export async function playManager(root, state, { open, close, goBack, play }) {
     for (const step of state.steps) {
-        if (step.open) await open(step.open, step.attributes && state.given ? state.given : step.attributes);
+        if (step.open) await open(step.open, step.attributes);
         else if (step.close) await (step.goBack ? goBack() : close(step.close));
         else if (step.in) await play(step.in === 'front' ? frontPanel(root(), state.kind) : root(), step);
         else await play(root(), step);
@@ -137,51 +148,16 @@ export function named(html, kind, ids) {
 }
 
 /**
- * The page as the components leave it where Blade's scripts leave it wrong, each pinned in
- * tests/js/parity/manager-states.test.ts: a sideover over another one, the page under them scrolls
- * again (and can stay held once they have closed); gone back to a modal or a sideover, the focus the script
- * gives back to where it was is taken to the first button by the server's answer.
- */
-function pageMeant({ kind, steps, manual, page }) {
-    const open = page.focus !== 'Open';
-    const back = steps.some((step, i) => (step.close || step.key) && steps.slice(0, i).filter((one) => one.open).length > 1);
-    const asked = steps.filter((step) => step.focus).length > 0;
-
-    return {
-        ...page,
-        scroll: kind === 'sideover' ? { ...page.scroll, page: open ? 'hidden' : '' } : page.scroll,
-        focus: back && asked && !manual && page.focus === 'First: Close' ? 'First: Next' : page.focus,
-    };
-}
-
-/**
  * Nothing is animated on this page, so the panel left is hidden while the focus is still in it
  * (in a browser it leaves for 240 ms, the focus moved long before): the components take it off
  * the page then, and the trap moves the focus on; Blade's stays 300 ms, hidden, with the focus.
  */
 const HIDDEN_FOCUS = { 'modal manager: back to the first, two frames in': 'First: Close' };
 
-/**
- * One opened over another slides in, as the stylesheet and the script have it. Blade's is there at
- * once: Livewire's event comes before Alpine has started the panel, whose x-show then has nothing
- * to move from (pinned in tests/js/parity/manager-states.test.ts). The classes it slides in with.
- */
-const SLIDES_IN = {
-    'modal manager: one over another, a frame in': ['nk-modal-step-enter', 'nk-modal-step-enter-from'],
-    'sideover manager: one over another, a frame in': ['nk-sideover-enter', 'nk-sideover-enter-from'],
-};
-
 /** The state against what the component drew and the page it left. */
 export function checkManagerState(state, root, page) {
-    const drawn = freeze(root);
-    if (SLIDES_IN[state.name]) {
-        const front = drawn.querySelector(`[data-${state.kind}-id="${state.kind}-2"]`);
-        assert.deepEqual([...front.classList].filter((name) => name.startsWith('nk-')).sort(), SLIDES_IN[state.name], 'the second slides in');
-        front.classList.remove(...SLIDES_IN[state.name]);
-    }
-    compare(bladeRoot(state.html), drawn, { live: true });
-    const meant = pageMeant(state);
-    assert.deepEqual(page, { ...meant, focus: HIDDEN_FOCUS[state.name] ?? meant.focus }, 'the page under it');
+    compare(bladeRoot(state.html), freeze(root), { live: true });
+    assert.deepEqual(page, { ...state.page, focus: HIDDEN_FOCUS[state.name] ?? state.page.focus }, 'the page under it');
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -205,20 +181,28 @@ export function serveManager(window, kind, answers, { latency = 0 } = {}) {
     const panelsOf = (el) => [...el.querySelectorAll(`[data-${kind}-id]`)];
     const send = (target, name, params = {}) => target.dispatchEvent(Object.assign(new window.CustomEvent(name, { bubbles: true, detail: params }), { __livewire: { name, params } }));
 
+    // Alpine's morph, by key: a panel takes the place of the one it finds there, which goes unheard
+    // (moved that way, it loses the focus), and what is left over is removed if the script lets it.
     const morph = (html) => {
         const box = document.createElement('div');
         box.innerHTML = html;
-        const wanted = panelsOf(box);
-        const has = panelsOf(root);
-        for (const el of has) {
-            if (wanted.some((next) => next.getAttribute('wire:key') === el.getAttribute('wire:key'))) continue;
-            let skipped = false;
-            for (const hook of removing) hook({ el, skip: () => (skipped = true) });
-            if (!skipped) el.remove();
-        }
+        const keyOf = (el) => el.getAttribute('wire:key');
+        const after = (el) => (el.nextElementSibling?.matches(`[data-${kind}-id]`) ? el.nextElementSibling : null);
+        const has = new Map(panelsOf(root).map((el) => [keyOf(el), el]));
         const list = kind === 'modal' ? root.querySelector('[role="dialog"]') : root;
-        for (const next of wanted) {
-            if (!panelsOf(root).some((el) => next.getAttribute('wire:key') === el.getAttribute('wire:key'))) list.appendChild(next);
+        let at = panelsOf(root)[0] ?? null;
+        for (const next of panelsOf(box)) {
+            const panel = has.get(keyOf(next)) ?? next;
+            if (!at) list.appendChild(panel);
+            else if (at !== panel) at.replaceWith(panel);
+            at = after(panel);
+        }
+        while (at) {
+            const left = at;
+            at = after(left);
+            let skipped = false;
+            for (const hook of removing) hook({ el: left, skip: () => (skipped = true) });
+            if (!skipped) left.remove();
         }
     };
     const answer = ({ html, events }) => {

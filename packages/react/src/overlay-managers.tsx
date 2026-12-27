@@ -3,6 +3,7 @@ import {
     createContext,
     createElement,
     useContext,
+    useId,
     useMemo,
     useReducer,
     useRef,
@@ -51,7 +52,7 @@ import { ModalContext } from './modal';
 import { transitionClasses, usePresence } from './presence';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
-import { cx, useIsomorphicLayoutEffect } from './utils';
+import { cx, useIsomorphicLayoutEffect, safeId } from './utils';
 
 /**
  * <neura::modal-manager> and <neura::sideover-manager> in React, with <neura::sideover>'s
@@ -280,6 +281,7 @@ function SideoverPanel({ engine, entry, shown }: { engine: Engine<SideoverAttrib
             data-sideover-id={entry.id}
             data-sideover-push-width={look.push}
             data-sideover-side={look.side}
+            data-sideover-mode={look.mode}
             className={cx(look.class, transitionClasses(presence.stage, SIDEOVER_SLIDE))}
             style={{ ...look.style, ...hidden(presence.mounted) }}
             role="dialog"
@@ -329,10 +331,13 @@ export interface SideoverHeaderProps extends HTMLAttributes<HTMLDivElement> {
 export function SideoverHeader({ closeable = true, className, children, ...rest }: SideoverHeaderProps) {
     const sideover = useContext(SideoverContext);
     const { t } = useNeuraKit();
+    const id = 'nk-dialog-title-' + safeId(useId());
 
     return (
         <div {...rest} className={cx(SIDEOVER_HEADER_CLASS, className)}>
-            <div className="flex-1 min-w-0">{children}</div>
+            <div id={id} className="flex-1 min-w-0" data-dialog-title="">
+                {children}
+            </div>
             {closeable ? <Button icon={<XMarkIcon />} variant="ghost" size="sm" aria-label={t('close', {}, 'Close')} className="rounded-full -m-1" onClick={() => sideover?.close()} /> : null}
         </div>
     );

@@ -155,6 +155,19 @@ export function blocksInRange(range: Range, root: HTMLElement): HTMLElement[] {
   return blocks;
 }
 
+/** A triple click ends on the next block without a letter of it: that block is not meant, and is left out. */
+export function trimRange(range: Range, root: HTMLElement): void {
+  const last = closestBlock(range.endContainer, root);
+  if (!range.toString() || !last || !isElement(range.endContainer) || last === closestBlock(range.startContainer, root)) return;
+  const taken = root.ownerDocument!.createRange();
+  taken.selectNodeContents(last);
+  taken.setEnd(range.endContainer, range.endOffset);
+  if (taken.toString()) return;
+  const before = blocksInRange(range, root).filter((block) => block !== last && !block.contains(last));
+  const end = before[before.length - 1];
+  if (end) range.setEnd(end, end.childNodes.length);
+}
+
 /** Replace an element with its children, keeping document order. */
 export function unwrap(element: HTMLElement): void {
   const parent = element.parentNode;
@@ -209,7 +222,7 @@ export function normalizeInline(container: HTMLElement): void {
       // identical once their ids are stripped, and folding those together
       // would silently collapse the whole document into one paragraph.
       // Chips and footnote markers are units, never merged with a twin beside them.
-      const atom = isBreak || child.hasAttribute('data-chip') || child.hasAttribute('data-footnote');
+      const atom = isBreak || child.hasAttribute('data-chip') || child.hasAttribute('data-math') || child.hasAttribute('data-footnote');
       const mergeable = !atom && !isBlock(child) && !isContainer(child) && !isVoid(child);
 
       if (mergeable && next && isElement(next) && sameElement(child, next)) {
@@ -225,6 +238,45 @@ export function normalizeInline(container: HTMLElement): void {
   }
 
   container.normalize();
+}
+
+/** What stands on its own between the edges of a page: paragraphs, lists, tables, rules, breaks. */
+export const standsAlone = (node: Node | null): boolean =>
+  isElement(node) &&
+  ((isBlock(node) && !['li', 'td', 'th', 'figcaption'].includes(tag(node))) ||
+    ['ul', 'ol', 'table', 'nav', 'hr', 'aside'].includes(tag(node)) ||
+    node.hasAttribute('data-nk-break'));
+
+const isBlank = (node: Node): boolean =>
+  node.nodeType === Node.COMMENT_NODE || (isText(node) && !(node.nodeValue ?? '').replace(/[ \t\r\n\f]+/g, ''));
+
+/**
+ * Put loose text and inline elements in paragraphs, one per run between two blocks, and lone
+ * items in a list: only blocks are laid out, and saved. White space between blocks goes.
+ */
+export function wrapLoose(parent: ParentNode & Node, style = ''): void {
+  const doc = parent.ownerDocument ?? document;
+  let run: HTMLElement | null = null;
+  for (const child of Array.from(parent.childNodes)) {
+    if (standsAlone(child)) {
+      run = null;
+      continue;
+    }
+    const holder = tag(child) === 'li' ? 'ul' : 'p';
+    if (run && tag(run) !== holder) run = null;
+    if (!run) {
+      if (isBlank(child)) {
+        child.parentNode!.removeChild(child);
+        continue;
+      }
+      // A picture alone needs no paragraph.
+      if (tag(child) === 'img' && (!child.nextSibling || standsAlone(child.nextSibling))) continue;
+      run = doc.createElement(holder);
+      if (style) run.setAttribute('style', style);
+      parent.insertBefore(run, child);
+    }
+    run.appendChild(child);
+  }
 }
 
 /** Collapse a range down to a single point at its start. */

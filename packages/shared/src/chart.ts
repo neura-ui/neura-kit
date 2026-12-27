@@ -10,16 +10,6 @@ import { cx, phpIsNumeric } from './utils';
  * the same file, on the canvas the view leaves empty. Here is what stands around it: what the
  * view works out in PHP (chartSettings()), and what its Alpine adapter does (createChart()):
  * the first drawing, the theme followed, new data drawn in place.
- *
- * Departures from Blade, each a fault of the view or of its adapter:
- * - no data is an empty chart (the view's own default, `[]`, stops its script);
- * - a figure written as text ("12.50", what a decimal column gives) is a number (Blade's stops
- *   the script at the first one it writes out);
- * - the app's class and style are added to the view's (Blade writes both attributes twice: the
- *   app's are dropped);
- * - update() with options starts from the view's defaults, as the first drawing does (Blade's
- *   gives a slope chart a legend);
- * - a chart taken away no longer watches the page's theme.
  */
 
 export type ChartType = NativeChartType;

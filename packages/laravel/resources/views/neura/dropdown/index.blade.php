@@ -39,72 +39,29 @@
 
 <div {{ $attributes }}>
     <div
-        x-data="{
-            open: false,
-            disabled: false,
-
-            init() {
-                this.$watch('disabled', (isDisabled) => {
-                    if (isDisabled && this.open) {
-                        this.close();
-                    }
-                });
-            },
-
-            toggle() {
-                if (this.disabled) return;
-                this.open = !this.open;
-            },
-
-            close(focusAfter) {
-                if (!this.open) return;
-
-                this.open = false;
-                focusAfter?.focus();
-            },
-
-            isOpen() {
-                return this.open;
-            },
-
-            handleFocusInOut(event) {
-                if (this.disabled || !this.open) return;
-
-                const panel = this.$refs.panel;
-                const button = this.$refs.button;
-                if (!panel || !button) return;
-
-                const target = event.target;
-                if (panel.contains(target) || button.contains(target)) return;
-
-                const lastFocused = document.activeElement;
-
-                if (
-                    lastFocused &&
-                    !button.contains(lastFocused) &&
-                    !panel.contains(lastFocused)
-                ) {
-                    this.close(button);
-                }
-            }
-        }"
+        x-data="neuraDropdown(@js((bool) $portal))"
         x-effect="
             disabled = @js($disabled);
             if (disabled && open) close();
         "
-        x-on:keydown.escape.prevent.stop="close($refs.button)"
+        x-on:keydown.escape="if (open) { $event.preventDefault(); $event.stopPropagation(); close($refs.button); }"
         x-on:focusin.window="handleFocusInOut($event)"
         x-id="['dropdown-panel']"
         class="relative"
     >
-        {{-- BUTTON --}}
+        {{-- BUTTON: the control given is what Tab stops at, or this element around it when there is none
+             (js/shared/menu-trigger.ts, which also says on it that it opens a menu). --}}
         <div
             x-ref="button"
-            x-bind:aria-disabled="disabled.toString()"
-            x-bind:tabindex="disabled ? -1 : 0"
+            {{-- Bound here, or Livewire's answer takes it off, and the focus with it. --}}
+            x-bind:tabindex="_around ? (disabled ? -1 : 0) : false"
             x-on:click.prevent="toggle()"
             x-on:keydown.enter.prevent="toggle()"
             x-on:keydown.space.prevent="toggle()"
+            {{-- Or Firefox clicks a button once Space is let go, and shuts the menu it opened. --}}
+            x-on:keyup.space.prevent
+            x-on:keydown.down="_enter($event)"
+            x-on:keydown.up="_enter($event)"
             {{ $button->attributes->class('flex items-center rounded-field') }}
         >
             {{ $button }}
@@ -118,11 +75,15 @@
                 <div
                     x-show="open"
                     x-ref="panel"
+                    @if ($portal) x-trap="held" @endif
                     x-anchor.{{ $position }}.offset.6="$refs.button"
+                    x-on:keydown.escape.prevent.stop="close($refs.button)"
                     x-on:keydown.down.prevent.stop="$focus.next()"
                     x-on:keydown.up.prevent.stop="$focus.prev()"
                     x-on:keydown.home.prevent.stop="$focus.first()"
                     x-on:keydown.end.prevent.stop="$focus.last()"
+                    x-on:keydown.enter="_press($event)"
+                    x-on:keydown.space="_press($event)"
                     x-transition:enter="nk-menu-motion"
                     x-transition:enter-start="nk-menu-from"
                     x-transition:enter-end="nk-menu-to"

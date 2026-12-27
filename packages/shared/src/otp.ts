@@ -10,8 +10,8 @@ import { cx } from './utils';
 export const OTP_ROOT_CLASS = 'contents';
 export const OTP_GROUP_CLASS = 'text-start';
 export const OTP_ERROR_CLASS = 'text-sm text-danger-500 mt-2 font-medium';
-/** <neura::otp.separator>: a short line between two groups of boxes. */
-export const OTP_SEPARATOR_CLASS = 'w-4 mx-1.5!';
+/** <neura::otp.separator>: a short line between two groups of boxes (a separator alone is as wide as its row). Its class goes on the line in it too. */
+export const OTP_SEPARATOR_CLASS = 'w-4! shrink-0 mx-1.5! [&>*]:mx-0!';
 
 /** The row of boxes: the corners on either side of a separator, from config('neura-kit.otp.rounded'). */
 export const otpRowClass = (config: NeuraKitStyleConfig = {}) =>
@@ -39,7 +39,7 @@ export function otpInputClass(invalid: boolean, config: NeuraKitStyleConfig = {}
     );
 }
 
-/** "Digit 2 of 6", each box's name (the view's says "of undefined": it counts nothing). */
+/** "Digit 2 of 6", each box's name. */
 export const otpBoxLabel = (t: (key: string) => string, index: number, count: number) => `${t('digit')} ${index + 1} ${t('of')} ${count}`;
 
 /**

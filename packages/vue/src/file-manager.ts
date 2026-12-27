@@ -1,15 +1,18 @@
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, toRaw, useId, watch, type CSSProperties, type PropType, type Ref, type VNode } from 'vue';
 import {
     FILE_MANAGER as LOOK,
+    FILE_MANAGER_DRAWINGS,
     FILE_MANAGER_LOADING,
     FILE_MANAGER_SORTS,
     FILE_MANAGER_SYMBOLS,
     TOUCH_PICKER_STYLE,
+    atShortcut,
     createFileManager,
     dropOverlayStyle,
     fileManagerSettings,
     lassoStyle,
-    treeIndent,
+    treeDepth,
+    underName,
     type FileManagerComponent,
     type FileManagerDropPosition,
     type FileManagerEngine,
@@ -94,7 +97,8 @@ const StarSolid = (className: string, shown: boolean) =>
     ]);
 
 /** An entry's icon, by kind: one of the sprite's symbols. */
-const KindIcon = ({ state, sprite }: Manager, entry: FileManagerEntry, className: string) => h('svg', { class: className }, [h('use', { href: `#${sprite}-${state.icon(entry)}` })]);
+const KindIcon = ({ state, sprite }: Manager, entry: FileManagerEntry, className: string, shown: unknown = true) =>
+    h('svg', { class: className, style: hidden(shown) }, [h('use', { href: `#${sprite}-${state.icon(entry)}` })]);
 
 /** sprite.blade.php */
 const Sprite = (id: string) =>
@@ -110,7 +114,98 @@ const Sprite = (id: string) =>
         ),
     );
 
-/** What a row, a card and a folder's card share: their state, and what the page does to them. */
+/** sheets.blade.php */
+const Sheets = (id: string) =>
+    h(
+        'svg',
+        { class: 'hidden', 'aria-hidden': 'true', focusable: 'false' },
+        FILE_MANAGER_DRAWINGS.map(({ name, viewBox, shapes }) =>
+            h(
+                'symbol',
+                { key: name, id: `${id}-${name}`, viewBox },
+                shapes.map(([tag, shape]) => h(tag, shape)),
+            ),
+        ),
+    );
+
+/** One of the grid's drawings. */
+const Drawing = ({ sprite }: Manager, name: string, more: Record<string, unknown> = {}) => h('svg', more, [h('use', { href: `#${sprite}-${name}` })]);
+
+/** folder.blade.php: a folder, its first files showing out of it. */
+const Folder = (manager: Manager, entry: FileManagerEntry) =>
+    h('span', { key: 'folder', class: 'nk-fm-folder', 'aria-hidden': 'true' }, [
+        Drawing(manager, 'folder-back', { class: 'nk-fm-folder-back' }),
+        ...entry.peek.map(({ kind, src }, index) =>
+            h('span', { key: index, class: 'nk-fm-peek', 'data-kind': kind, 'data-at': index }, [
+                src ? h('img', { key: 'picture', src, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : Drawing(manager, `sheet-${kind}`, { key: 'sheet' }),
+            ]),
+        ),
+        h('span', { key: 'front', class: 'nk-fm-folder-front' }),
+    ]);
+
+/** thumb.blade.php: a file's picture, or a sheet drawn after its type. */
+function Thumb(manager: Manager, entry: FileManagerEntry) {
+    const { src, kind, duration } = entry.preview;
+
+    return h('span', { key: 'thumb', class: 'nk-fm-thumb', 'data-picture': src ? 'true' : undefined }, [
+        src
+            ? h('img', { key: 'picture', src, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })
+            : h('span', { key: 'sheet', class: 'nk-fm-sheet', 'aria-hidden': 'true' }, [Drawing(manager, `sheet-${entry.kind}`), h('span', { class: 'nk-fm-tile-label', style: hidden(entry.badge) }, entry.badge)]),
+        kind === 'video'
+            ? h('span', { key: 'play', class: LOOK.play, 'aria-hidden': 'true' }, [
+                  h('span', { class: LOOK.playDisc }, [h('svg', { viewBox: '0 0 24 24', class: LOOK.playIcon, fill: 'currentColor' }, [h('path', { d: 'M8 5v14l11-7Z' })])]),
+              ])
+            : null,
+        h('span', { key: 'duration', class: LOOK.duration, style: hidden(duration) }, duration ?? ''),
+    ]);
+}
+
+/** mark.blade.php: what an entry of the list is, drawn small as the grid draws it. */
+function Mark(manager: Manager, entry: FileManagerEntry, className: string) {
+    const { src, kind } = entry.preview;
+
+    return h('span', { class: className, 'aria-hidden': 'true' }, [
+        entry.isFolder
+            ? h('span', { key: 'folder', class: 'nk-fm-folder' }, [
+                  Drawing(manager, 'folder-back', { class: 'nk-fm-folder-back' }),
+                  h('span', { class: 'nk-fm-peek', style: hidden(entry.peek.length > 0) }),
+                  h('span', { class: 'nk-fm-folder-front' }),
+              ])
+            : src
+              ? h('span', { key: 'picture', class: 'nk-fm-mark-picture' }, [
+                    h('img', { src, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }),
+                    h('svg', { viewBox: '0 0 24 24', fill: 'currentColor', style: hidden(kind === 'video') }, [h('path', { d: 'M8 5v14l11-7Z' })]),
+                ])
+              : h('span', { key: 'sheet', class: 'nk-fm-sheet' }, [
+                    Drawing(manager, 'sheet-blank'),
+                    KindIcon(manager, entry, 'nk-fm-mark-icon', !entry.badge),
+                    h('span', { class: 'nk-fm-mark-label', style: hidden(entry.badge) }, entry.badge),
+                ]),
+    ]);
+}
+
+/** A folder of the tree, in the side panel and in "Move to". */
+const TreeMark = (manager: Manager) =>
+    h('span', { class: LOOK.treeMark, 'aria-hidden': 'true' }, [
+        h('span', { class: 'nk-fm-folder' }, [Drawing(manager, 'folder-back', { class: 'nk-fm-folder-back' }), h('span', { class: 'nk-fm-folder-front' })]),
+    ]);
+
+/** carried.blade.php */
+function Carried(manager: Manager, setCarried: (el: unknown) => void) {
+    const { carried, dropLabel } = manager.state;
+
+    return h('div', { key: 'carried', class: 'nk-fm-carried', ref: setCarried as never, popover: 'manual', 'aria-hidden': 'true' }, [
+        h('div', { class: 'nk-fm-carried-card', 'data-count': carried ? Math.min(carried.count, 3) : undefined }, [
+            carried
+                ? h('span', { key: 'entry', class: 'contents', 'data-kind': carried.entry.kind }, [Mark(manager, carried.entry, LOOK.carriedMark), h('span', { class: LOOK.carriedName }, carried.entry.name)])
+                : null,
+            h('span', { key: 'count', class: 'nk-fm-carried-count', style: hidden(carried && carried.count > 1) }, carried ? String(carried.count) : ''),
+        ]),
+        h('div', { class: 'nk-fm-carried-place', style: hidden(dropLabel) }, dropLabel),
+    ]);
+}
+
+/** What a row and a card share: their state, and what the page does to them. */
 function entryProps({ state, settings }: Manager, entry: FileManagerEntry) {
     return {
         'data-entry': entry.id,
@@ -128,11 +223,6 @@ function entryProps({ state, settings }: Manager, entry: FileManagerEntry) {
                   draggable: state.canSortEntries && !state.editing ? 'true' : undefined,
                   onDragstart: (event: DragEvent) => state.onItemDragStart(event, entry),
                   onDragend: () => state.onItemDragEnd(),
-                  onDragover: (event: DragEvent) => {
-                      event.preventDefault();
-                      state.onItemDragOver(event, entry);
-                  },
-                  onDragleave: (event: DragEvent) => state.onItemDragLeave(event, entry),
                   // Files from the desktop go on to the file manager's own drop.
                   onDrop: (event: DragEvent) => {
                       event.preventDefault();
@@ -140,6 +230,11 @@ function entryProps({ state, settings }: Manager, entry: FileManagerEntry) {
                   },
               }
             : {}),
+        onDragover: (event: DragEvent) => {
+            event.preventDefault();
+            state.onItemDragOver(event, entry);
+        },
+        onDragleave: (event: DragEvent) => state.onItemDragLeave(event, entry),
         onPointerdown: (event: PointerEvent) => state.onPressStart(event, entry),
         onClick: (event: MouseEvent) => state.select(entry, event),
         onDblclick: () => state.open(entry),
@@ -228,94 +323,71 @@ const More = ({ state, settings }: Manager, entry: FileManagerEntry, className: 
 function Row(manager: Manager, entry: FileManagerEntry) {
     const { state, settings } = manager;
     const { row, sizes, words } = settings;
+    const placed = state.isGlobalSearch && entry.pathNames;
 
     return h('li', { key: entry.id, ...entryProps(manager, entry), class: row.root }, [
         settings.multiple ? h('span', { class: LOOK.checkCell }, [EntryCheck(manager, entry, LOOK.check)]) : null,
 
-        h('span', { class: LOOK.rowName }, [
-            h('span', { class: row.badge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [
-                entry.preview.kind === 'image' && entry.preview.src
-                    ? h('img', { key: 'image', src: entry.preview.src, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })
-                    : h('svg', { key: 'kind', class: row.badgeIcon }, [h('use', { href: `#${manager.sprite}-${state.icon(entry)}` })]),
+        Mark(manager, entry, row.mark),
+
+        h('span', { class: 'nk-fm-row-main' }, [
+            h('span', { class: LOOK.rowName }, [
+                NameField(manager, entry),
+                h('span', { class: LOOK.rowText, style: hidden(!state.isEditing(entry.id)) }, [
+                    h('button', { type: 'button', class: row.name, title: entry.name, onClick: stopped((event) => state.select(entry, event)), onDblclick: stopped(() => state.open(entry)) }, entry.name),
+                    placed
+                        ? h('button', { key: 'place', type: 'button', class: row.place, onClick: stopped(() => state.reveal(entry)), title: words.revealInFolder }, [
+                              Icon('folder', LOOK.placeIcon),
+                              h('span', { class: LOOK.truncate }, [state.rootLabel, ...placed].join(' / ')),
+                          ])
+                        : null,
+                    h('span', { key: 'under', class: LOOK.rowUnder, style: hidden(!placed) }, underName(entry)),
+                ]),
             ]),
 
-            NameField(manager, entry),
-            h('span', { class: LOOK.rowText, style: hidden(!state.isEditing(entry.id)) }, [
-                h('button', { type: 'button', class: row.name, title: entry.name, onClick: stopped((event) => state.select(entry, event)), onDblclick: stopped(() => state.open(entry)) }, entry.name),
-                state.isGlobalSearch && entry.pathNames
-                    ? h('button', { type: 'button', class: row.place, onClick: stopped(() => state.reveal(entry)), title: words.revealInFolder }, [
-                          Icon('folder', LOOK.placeIcon),
-                          h('span', { class: LOOK.truncate }, [state.rootLabel, ...entry.pathNames].join(' / ')),
-                      ])
-                    : null,
+            h('span', { class: row.kind }, entry.typeLabel),
+            h('span', { class: row.size }, entry.sizeLabel),
+            h('span', { class: row.modified, title: entry.modifiedTitle }, entry.modifiedLabel),
+
+            h('span', { class: row.actions }, [
+                settings.starrable ? Star(manager, entry, row.action, sizes.glyph) : null,
+                More(manager, entry, row.action, sizes.glyph),
+                entry.isFolder
+                    ? h('button', { key: 'enter', type: 'button', class: row.action, onClick: stopped(() => state.open(entry)), 'aria-label': entry.name }, [Icon('chevron-right', sizes.glyph)])
+                    : settings.downloadable
+                      ? h('button', { key: 'download', type: 'button', class: row.action, onClick: stopped(() => state.action('download', entry)), 'aria-label': `${words.download} — ${entry.name}` }, [
+                            Icon('arrow-down-tray', sizes.glyph),
+                        ])
+                      : null,
             ]),
-        ]),
-
-        h('span', { class: row.kind }, entry.typeLabel),
-        h('span', { class: row.size }, entry.sizeLabel),
-        h('span', { class: row.modified, title: entry.modifiedTitle }, entry.modifiedLabel),
-
-        h('span', { class: row.actions }, [
-            settings.starrable ? Star(manager, entry, row.action, sizes.glyph) : null,
-            More(manager, entry, row.action, sizes.glyph),
-            entry.isFolder
-                ? h('button', { key: 'enter', type: 'button', class: row.action, onClick: stopped(() => state.open(entry)), 'aria-label': entry.name }, [Icon('chevron-right', sizes.glyph)])
-                : settings.downloadable
-                  ? h('button', { key: 'download', type: 'button', class: row.action, onClick: stopped(() => state.action('download', entry)), 'aria-label': `${words.download} — ${entry.name}` }, [
-                        Icon('arrow-down-tray', sizes.glyph),
-                    ])
-                  : null,
         ]),
     ]);
 }
 
-/** tile.blade.php */
-function Tile(manager: Manager, entry: FileManagerEntry) {
+/** card.blade.php */
+function Card(manager: Manager, entry: FileManagerEntry, art: VNode, meta: string, title?: string) {
     const { state, settings } = manager;
-    const { tile } = settings;
-    const { src, kind, duration } = entry.preview;
 
-    return h('li', { key: entry.id, ...entryProps(manager, entry), class: tile.root }, [
-        settings.selectable ? EntryCheck(manager, entry, LOOK.checkOnCard) : null,
-
-        h('span', { class: LOOK.tilePicture, 'data-kind': entry.kind }, [
-            src
-                ? h('img', { key: 'picture', src, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', class: LOOK.tileImage })
-                : h('span', { key: 'blank', class: LOOK.tileBlank, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.tileIcon)]),
-            kind === 'video'
-                ? h('span', { key: 'play', class: LOOK.tilePlay, 'aria-hidden': 'true' }, [
-                      h('span', { class: LOOK.tilePlayDisc }, [h('svg', { viewBox: '0 0 24 24', class: LOOK.tilePlayIcon, fill: 'currentColor' }, [h('path', { d: 'M8 5v14l11-7Z' })])]),
-                  ])
-                : null,
-            h('span', { key: 'duration', class: LOOK.tileDuration, style: hidden(duration) }, duration ?? ''),
-            h('span', { key: 'badge', class: LOOK.tileBadge, 'data-kind': entry.kind, style: hidden(!src && entry.badge) }, entry.badge),
-            h('span', { key: 'actions', class: LOOK.tileActions }, [settings.starrable ? Star(manager, entry, LOOK.hoverAction, LOOK.glyph4) : null, More(manager, entry, LOOK.hoverAction, LOOK.glyph4)]),
+    return h('li', { key: entry.id, ...entryProps(manager, entry), class: 'nk-fm-card group/entry' }, [
+        h('span', { class: 'nk-fm-card-art' }, [
+            art,
+            settings.selectable ? EntryCheck(manager, entry, LOOK.checkOnCard) : null,
+            h('span', { class: LOOK.cardActions }, [settings.starrable ? Star(manager, entry, LOOK.hoverAction, LOOK.glyph4) : null, More(manager, entry, LOOK.hoverAction, LOOK.glyph4)]),
         ]),
 
-        h('span', { class: LOOK.tileText }, [
+        h('span', { class: 'nk-fm-card-caption' }, [
             NameField(manager, entry),
-            h('span', { class: tile.name, style: hidden(!state.isEditing(entry.id)), title: entry.name }, entry.name),
-            h('span', { class: tile.meta, title: entry.modifiedTitle }, `${entry.sizeLabel} · ${entry.modifiedLabel}`),
+            h('span', { class: settings.card.name, style: hidden(!state.isEditing(entry.id)), title: entry.name }, entry.name),
+            h('span', { class: settings.card.meta, title }, meta),
         ]),
     ]);
 }
 
 /** folder-card.blade.php */
-function FolderCard(manager: Manager, entry: FileManagerEntry) {
-    const { state, settings } = manager;
-    const { card } = settings;
+const FolderCard = (manager: Manager, entry: FileManagerEntry) => Card(manager, entry, Folder(manager, entry), entry.sizeLabel);
 
-    return h('li', { key: entry.id, ...entryProps(manager, entry), class: card.root }, [
-        h('span', { class: LOOK.cardBadge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.glyph4)]),
-        h('span', { class: LOOK.cardText }, [
-            NameField(manager, entry),
-            h('span', { class: card.name, style: hidden(!state.isEditing(entry.id)), title: entry.name }, entry.name),
-            h('span', { class: card.meta }, entry.sizeLabel),
-        ]),
-        settings.starrable ? Star(manager, entry, LOOK.hoverAction, LOOK.glyph4) : null,
-        More(manager, entry, LOOK.hoverAction, LOOK.glyph4),
-    ]);
-}
+/** tile.blade.php */
+const Tile = (manager: Manager, entry: FileManagerEntry) => Card(manager, entry, Thumb(manager, entry), `${entry.sizeLabel} · ${entry.modifiedLabel}`, entry.modifiedTitle);
 
 /** The menu of a right click, on an entry or beside them. */
 function Menu({ state, settings, drawn, newFolder, askUpload }: Manager) {
@@ -506,11 +578,24 @@ function ThumbSize({ state, settings }: Manager) {
     ]);
 }
 
+/** A folder of the path takes what is dropped on it. */
+const takesDrop = ({ state, settings }: Manager, id: string | null, aimed: boolean, upwards = false) =>
+    settings.sortable
+        ? {
+              'data-drop': aimed || undefined,
+              onDragover: (event: DragEvent) => state.onCrumbDragOver(event, id, upwards),
+              onDragleave: () => state.onCrumbDragLeave(id),
+              onDrop: (event: DragEvent) => state.onCrumbDrop(event, id),
+          }
+        : {};
+
 function Toolbar(manager: Manager, sort: VNode, setSearch: (el: unknown) => void, actions: VNode[] | undefined) {
     const { state, settings, drawn, newFolder, askUpload } = manager;
     const { sizes, words } = settings;
     const trail = drawn ? state.visibleTrail : [];
     const top = state.path.length === 0;
+    const { crumb: over, up } = state.drag;
+    const above = state.path[state.path.length - 2] ?? null;
     const view = (name: 'list' | 'grid', icon: OutlineIconName, text: string) =>
         h('button', { type: 'button', class: cx(settings.toggle, state.view === name && settings.toggled), onClick: () => state.setView(name), 'aria-pressed': state.view === name, 'aria-label': text }, [Icon(icon, sizes.glyph)]);
 
@@ -522,7 +607,7 @@ function Toolbar(manager: Manager, sort: VNode, setSearch: (el: unknown) => void
                   [Icon('bars-3', sizes.glyph)],
               )
             : null,
-        h('button', { type: 'button', class: cx(settings.action, top && LOOK.up), onClick: () => state.goUp(), disabled: top, 'aria-label': words.goUp }, [Icon('arrow-left', sizes.glyph)]),
+        h('button', { type: 'button', class: cx(settings.action, top && LOOK.up), onClick: () => state.goUp(), disabled: top, 'aria-label': words.goUp, ...(top ? {} : takesDrop(manager, above, over !== undefined && up, true)) }, [Icon('arrow-left', sizes.glyph)]),
 
         h('nav', { class: LOOK.trail, 'aria-label': words.path }, [
             h(
@@ -540,6 +625,7 @@ function Toolbar(manager: Manager, sort: VNode, setSearch: (el: unknown) => void
                                 'aria-current': last ? 'page' : undefined,
                                 'aria-label': crumb.ellipsis ? words.goUp : undefined,
                                 onClick: () => state.goTo(crumb.id),
+                                ...takesDrop(manager, crumb.id, over === crumb.id && !up),
                             },
                             crumb.name,
                         ),
@@ -568,7 +654,7 @@ function Toolbar(manager: Manager, sort: VNode, setSearch: (el: unknown) => void
                   ])
                 : null,
             settings.uploadable
-                ? h('button', { key: 'upload', type: 'button', class: settings.upload, 'data-fm-toolbar-add': '', onClick: askUpload }, [Icon('arrow-up-tray', sizes.glyph), h('span', { class: LOOK.wideOnly }, words.upload)])
+                ? h('button', { key: 'upload', type: 'button', class: settings.upload, 'data-fm-toolbar-add': '', onClick: askUpload, title: words.upload }, [Icon('arrow-up-tray', sizes.glyph), h('span', { class: LOOK.wideOnly }, words.upload)])
                 : null,
         ]),
     ]);
@@ -592,7 +678,8 @@ function TouchBar({ state, settings }: Manager) {
 const touchPicker = (state: FileManagerComponent) => state.touchSelect && state.movePicker;
 
 /** move-picker.blade.php. `touch`: on its own, the selection's bar being hidden. */
-function MovePicker({ state, settings, drawn }: Manager, el: Ref<HTMLElement | null>, touch = false) {
+function MovePicker(manager: Manager, el: Ref<HTMLElement | null>, touch = false) {
+    const { state, settings, drawn } = manager;
     const { moveTo } = settings.words;
 
     return h(
@@ -616,14 +703,14 @@ function MovePicker({ state, settings, drawn }: Manager, el: Ref<HTMLElement | n
             h('ul', { class: LOOK.pickerList }, [
                 h('li', { key: 'top' }, [
                     h('button', { type: 'button', class: LOOK.pickerHome, disabled: state.path.length === 0, onClick: () => state.moveTo(null) }, [
-                        h('span', { class: LOOK.treeBadge, 'data-kind': 'folder', 'aria-hidden': 'true' }, [Icon('home', LOOK.glyph35)]),
+                        Icon('home', LOOK.pickerIcon),
                         h('span', { class: LOOK.truncate }, drawn ? state.rootLabel : ''),
                     ]),
                 ]),
                 ...(drawn ? state.moveRows : []).map((row) =>
                     h('li', { key: `at ${row.path.join('/')}` }, [
-                        h('button', { type: 'button', class: LOOK.pickerRow, style: { paddingInlineStart: treeIndent(row, 0.375) }, disabled: !state.canMoveTo(row.id), onClick: () => state.moveTo(row.id) }, [
-                            h('span', { class: LOOK.treeBadge, 'data-kind': 'folder', 'aria-hidden': 'true' }, [Icon('folder', LOOK.glyph35)]),
+                        h('button', { type: 'button', class: LOOK.pickerRow, style: treeDepth(row), disabled: !state.canMoveTo(row.id), onClick: () => state.moveTo(row.id) }, [
+                            TreeMark(manager),
                             h('span', { class: LOOK.truncate }, row.name),
                         ]),
                     ]),
@@ -639,7 +726,7 @@ function SelectionBar(manager: Manager, picker: Ref<HTMLElement | null>) {
     const { words } = settings;
     const { length } = state.selected;
     const action = (icon: OutlineIconName, text: string, run: () => void, more: Record<string, unknown> = {}) =>
-        h('button', { type: 'button', class: LOOK.barButton, onClick: run, ...more }, [Icon(icon, LOOK.glyph4), h('span', { class: LOOK.barText }, text)]);
+        h('button', { type: 'button', class: LOOK.barButton, onClick: run, 'aria-label': text, title: text, ...more }, [Icon(icon, LOOK.glyph4), h('span', { class: LOOK.barText }, text)]);
 
     return h(
         'div',
@@ -662,7 +749,8 @@ function SelectionBar(manager: Manager, picker: Ref<HTMLElement | null>) {
             ]),
 
             settings.downloadable ? action('arrow-down-tray', words.download, () => state.action('download')) : null,
-            h('span', { class: 'relative' }, [action('folder-arrow-down', words.move, () => (state.movePicker = true), { 'aria-expanded': state.movePicker }), touchPicker(state) ? null : MovePicker(manager, picker)]),
+            action('folder-arrow-down', words.move, () => (state.movePicker = true), { 'aria-expanded': state.movePicker }),
+            touchPicker(state) ? null : MovePicker(manager, picker),
             settings.renamable ? action('pencil-square', words.rename, () => state.startRename(state.selectedEntries[0]), { style: hidden(length === 1) }) : null,
             settings.deletable ? action('trash', words.delete, () => state.action('delete'), { class: LOOK.barDanger }) : null,
 
@@ -672,7 +760,8 @@ function SelectionBar(manager: Manager, picker: Ref<HTMLElement | null>) {
     );
 }
 
-function Branch({ state, settings }: Manager, row: TreeRow) {
+function Branch(manager: Manager, row: TreeRow) {
+    const { state, settings } = manager;
     const { words } = settings;
     const here = state.isOpenFolder(row);
     const over = state.treeDrop === row.id;
@@ -687,7 +776,7 @@ function Branch({ state, settings }: Manager, row: TreeRow) {
             class: 'nk-fm-tree-row',
             'data-current': here || undefined,
             'data-drop': over || undefined,
-            style: { paddingInlineStart: treeIndent(row, 0.25) },
+            style: treeDepth(row),
             onDragover: (event: DragEvent) => state.onTreeDragOver(event, row),
             onDragleave: () => state.treeDrop === row.id && (state.treeDrop = null),
             onDrop: (event: DragEvent) => {
@@ -702,9 +791,8 @@ function Branch({ state, settings }: Manager, row: TreeRow) {
                 h('span', { class: cx(LOOK.treeArrow, row.expanded && 'rotate-90') }, [Icon('chevron-right', LOOK.glyph35)]),
             ]),
             h('button', { type: 'button', class: LOOK.treeName, onClick: () => state.openFolder(row.path) }, [
-                h('span', { class: LOOK.treeBadge, 'data-kind': 'folder', 'aria-hidden': 'true' }, [Icon('folder', LOOK.glyph35)]),
+                TreeMark(manager),
                 h('span', { class: LOOK.truncate }, row.name),
-                h('span', { class: LOOK.treeDrop, style: hidden(over) }, words.dropHere),
             ]),
         ],
     );
@@ -715,6 +803,8 @@ function Sidebar(manager: Manager, icons: Array<IconProp | undefined>) {
     const { state, settings, drawn } = manager;
     const { shortcuts, words } = settings;
     const rows = drawn ? state.treeRows : [];
+    /** The first button is the top of the files: it takes what is dropped on it. */
+    const top = state.atHome ? takesDrop(manager, null, state.drag.crumb === null) : {};
 
     return h(
         'aside',
@@ -732,10 +822,18 @@ function Sidebar(manager: Manager, icons: Array<IconProp | undefined>) {
         },
         [
             ...shortcuts.map((shortcut, index) =>
-                h('button', { key: `to ${shortcut.id}`, type: 'button', class: 'nk-fm-side-item', 'aria-current': drawn && state.activeShortcut === shortcut.id ? 'page' : undefined, onClick: () => state.pickShortcut(shortcut.id) }, [
-                    icons[index] === undefined ? Icon(index === 0 ? 'home' : 'folder', LOOK.sideIcon) : iconNode(icons[index], undefined, LOOK.sideIcon, 'icon'),
-                    h('span', { class: LOOK.truncate }, shortcut.label),
-                ]),
+                h(
+                    'button',
+                    {
+                        key: `to ${shortcut.id}`,
+                        type: 'button',
+                        class: 'nk-fm-side-item',
+                        'aria-current': drawn && atShortcut(state, shortcut.id) ? 'page' : undefined,
+                        onClick: () => state.pickShortcut(shortcut.id),
+                        ...(index === 0 ? top : {}),
+                    },
+                    [icons[index] === undefined ? Icon(index === 0 ? 'home' : 'folder', LOOK.sideIcon) : iconNode(icons[index], undefined, LOOK.sideIcon, 'icon'), h('span', { class: LOOK.truncate }, shortcut.label)],
+                ),
             ),
             shortcuts.length === 0
                 ? h(
@@ -749,6 +847,7 @@ function Sidebar(manager: Manager, icons: Array<IconProp | undefined>) {
                               state.goTo(null);
                               state.sidebarOpen = false;
                           },
+                          ...top,
                       },
                       [Icon('home', LOOK.sideIcon), h('span', { class: LOOK.truncate }, words.home)],
                   )
@@ -770,10 +869,10 @@ function Details(manager: Manager) {
     const { state, settings, drawn } = manager;
     const { panel, words } = settings;
     const entry = drawn ? state.detailed : null;
-    const line = (term: string, value: string, className = panel.term, valueClass = panel.value) => h('div', { class: LOOK.panelLine }, [h('dt', { class: className }, term), h('dd', { class: valueClass }, value)]);
+    const line = (term: string, value: string, className = panel.value) => h('div', { class: LOOK.panelLine }, [h('dt', { class: panel.term }, term), h('dd', { class: className }, value)]);
 
     return h('aside', { key: 'details', class: panel.root, style: hidden(state.detailsOpen), 'aria-label': words.details }, [
-        h('div', { class: LOOK.panelHead }, [
+        h('div', { class: panel.head }, [
             h('p', { class: panel.title }, words.details),
             h('button', { type: 'button', class: LOOK.panelClose, onClick: () => (state.detailsOpen = false), 'aria-label': words.close }, [Icon('x-mark', LOOK.glyph35)]),
         ]),
@@ -781,20 +880,14 @@ function Details(manager: Manager) {
         h('div', { class: LOOK.panelBody }, [
             drawn && !entry ? h('p', { key: 'none', class: panel.none }, words.selectItemForDetails) : null,
             entry
-                ? h('div', { key: 'entry', class: 'space-y-4', 'data-kind': entry.kind }, [
-                      h('div', { class: LOOK.panelCard }, [
-                          entry.thumbnail
-                              ? h('img', { key: 'image', src: entry.thumbnail, alt: entry.name, class: LOOK.panelImage })
-                              : h('span', { key: 'kind', class: LOOK.panelBadge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.panelIcon)]),
-                          h('p', { class: panel.name }, entry.name),
-                          h('p', { class: panel.kind }, entry.extension || entry.typeLabel),
-                      ]),
+                ? h('div', { key: `of ${entry.id}`, class: LOOK.panelEntry }, [
+                      h('div', { class: 'nk-fm-details-art', 'data-kind': entry.kind }, [entry.isFolder ? Folder(manager, entry) : Thumb(manager, entry)]),
 
-                      h('dl', { class: 'space-y-2' }, [
-                          line(words.size, entry.sizeLabel),
+                      h('div', { class: LOOK.panelNames }, [h('p', { class: panel.name }, entry.name), h('p', { class: panel.kind }, `${entry.typeLabel} · ${entry.sizeLabel}`)]),
+
+                      h('dl', { class: LOOK.panelLines }, [
                           line(words.modified, entry.modifiedTitle || entry.modifiedLabel),
-                          line(words.type, entry.typeLabel),
-                          line(words.path, state.trail.map((crumb) => crumb.name).join(' / '), panel.pathTerm, panel.pathValue),
+                          line(words.path, state.trail.map((crumb) => crumb.name).join(' / '), panel.path),
                       ]),
 
                       h('div', { class: 'flex gap-2' }, [
@@ -927,7 +1020,7 @@ function Shown(manager: Manager, entry: FileManagerEntry) {
     if (mode === 'loading') return h(Spinner, { key: mode, variant: 'ring', size: 'md', color: 'current' });
 
     return h('div', { key: mode, class: LOOK.lookNone }, [
-        h('span', { class: LOOK.lookNoneBadge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.tileIcon)]),
+        h('span', { class: LOOK.lookNoneBadge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.lookNoneIcon)]),
         h('p', { class: LOOK.lookNoneText }, settings.words.noPreview),
         settings.downloadable ? h('button', { type: 'button', class: LOOK.lookNoneDownload, onClick: () => state.action('download', entry) }, [Icon('arrow-down-tray', LOOK.glyph4), ` ${settings.words.download}`]) : null,
     ]);
@@ -943,11 +1036,11 @@ function Viewer(manager: Manager, entry: FileManagerEntry) {
 
     return h('div', { key: 'viewer', class: LOOK.lookInside }, [
         h('div', { class: LOOK.lookHead }, [
-            h('span', { class: LOOK.cardBadge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.glyph4)]),
-            h('span', { class: LOOK.cardText }, [h('span', { class: LOOK.lookName }, entry.name), h('span', { class: LOOK.lookMeta }, state.previewMeta())]),
+            h('span', { class: LOOK.lookBadge, 'data-kind': entry.kind, 'aria-hidden': 'true' }, [KindIcon(manager, entry, LOOK.glyph4)]),
+            h('span', { class: LOOK.lookNames }, [h('span', { class: LOOK.lookName }, entry.name), h('span', { class: LOOK.lookMeta }, state.previewMeta())]),
             h('span', { class: LOOK.lookPlace }, state.previewPosition()),
             settings.downloadable
-                ? h('button', { type: 'button', class: LOOK.lookDownload, onClick: () => state.action('download', entry) }, [Icon('arrow-down-tray', LOOK.glyph4), h('span', { class: LOOK.barText }, words.download)])
+                ? h('button', { type: 'button', class: LOOK.lookDownload, onClick: () => state.action('download', entry), title: words.download }, [Icon('arrow-down-tray', LOOK.glyph4), h('span', { class: LOOK.lookDownloadText }, words.download)])
                 : null,
             h('button', { type: 'button', class: LOOK.lookOpen, onClick: () => state.emit('open', { item: state.raw(entry), path: [...state.path] }) }, words.open),
             button(words.closePreview, LOOK.control, 'x-mark', LOOK.glyph5, () => state.closePreview()),
@@ -983,8 +1076,8 @@ function Viewer(manager: Manager, entry: FileManagerEntry) {
                     },
                     [
                         item.preview.src
-                            ? h('img', { key: 'image', src: item.preview.src, alt: '', loading: 'lazy', class: LOOK.tileImage })
-                            : h('span', { key: 'kind', class: LOOK.tileBlank, 'data-kind': item.kind, 'aria-hidden': 'true' }, [KindIcon(manager, item, LOOK.glyph5)]),
+                            ? h('img', { key: 'image', src: item.preview.src, alt: '', loading: 'lazy', class: LOOK.stripImage })
+                            : h('span', { key: 'kind', class: LOOK.stripBlank, 'data-kind': item.kind, 'aria-hidden': 'true' }, [KindIcon(manager, item, LOOK.glyph5)]),
                     ],
                 ),
             ),
@@ -1020,7 +1113,7 @@ function Preview(manager: Manager, setPreview: (el: unknown) => void) {
     );
 }
 
-function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: unknown): void }, empty: VNode[] | undefined) {
+function Body(manager: Manager, refs: { list(el: unknown): void; folderGrid(el: unknown): void; grid(el: unknown): void }, empty: VNode[] | undefined) {
     const { state, settings, drawn } = manager;
     const { columns, words } = settings;
     const { loading, view, lasso } = state;
@@ -1030,9 +1123,9 @@ function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: 
     const head = (column: FileManagerSort, text: string, className: string) =>
         h('button', { type: 'button', class: className, onClick: () => state.sortBy(column), 'aria-sort': state.sort === column ? (state.direction === 'asc' ? 'ascending' : 'descending') : 'none' }, [
             `${text} `,
-            Icon('bars-arrow-up', LOOK.small, state.sortIcon(column) === 'asc'),
+            Icon('chevron-up', LOOK.small, state.sortIcon(column) === 'asc'),
             ' ',
-            Icon('bars-arrow-down', LOOK.small, state.sortIcon(column) === 'desc'),
+            Icon('chevron-down', LOOK.small, state.sortIcon(column) === 'desc'),
         ]);
 
     return h(
@@ -1047,6 +1140,15 @@ function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: 
             onKeydown: (event: KeyboardEvent) => state.onKeydown(event),
             onClick: (event: MouseEvent) => event.target === event.currentTarget && state.onBodyClick(),
             onPointerdown: (event: PointerEvent) => state.startLasso(event),
+            ref: refs.list as never,
+            ...(settings.sortable
+                ? {
+                      'data-drop': state.drag.here || undefined,
+                      onDragover: (event: DragEvent) => state.onListDragOver(event),
+                      onDragleave: (event: DragEvent) => state.onListDragLeave(event),
+                      onDrop: (event: DragEvent) => state.onListDrop(event),
+                  }
+                : {}),
         },
         [
             h('div', { class: 'nk-fm-lasso', style: lasso ? lassoStyle(lasso) : HIDDEN }),
@@ -1055,7 +1157,8 @@ function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: 
                 { style: hidden(loading), class: 'animate-pulse', role: 'presentation', 'aria-hidden': 'true' },
                 FILE_MANAGER_LOADING.map((width, index) =>
                     h('li', { key: index, class: settings.loadingRow }, [
-                        h('span', { class: settings.loadingIcon }),
+                        settings.multiple ? h('span', { class: LOOK.loadingCheck }) : null,
+                        h('span', { class: settings.loadingMark }),
                         h('span', { class: LOOK.loadingName, style: { maxWidth: `${width}%` } }),
                         h('span', { class: LOOK.loadingSize }),
                         h('span', { class: LOOK.loadingDate }),
@@ -1065,17 +1168,19 @@ function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: 
 
             h('div', { style: hidden(view === 'list' && !loading) }, [
                 h('div', { class: settings.head }, [
-                    settings.multiple
-                        ? h('span', { class: LOOK.checkCell }, [
-                              // Half ticked is a property alone: there is no attribute for it.
-                              h('input', { type: 'checkbox', class: LOOK.checkAll, checked: state.allSelected, indeterminate: drawn ? state.someSelected : undefined, onChange: () => state.toggleAll(), 'aria-label': words.selectAll }),
-                          ])
-                        : null,
-                    head('name', words.name, columns.name),
-                    head('kind', words.type, columns.kind),
-                    head('size', words.size, columns.size),
-                    head('modified', words.modified, columns.modified),
-                    h('span', { class: settings.actionsWidth }),
+                    h('div', { class: settings.headRow }, [
+                        settings.multiple
+                            ? h('span', { class: LOOK.checkCell }, [
+                                  // Half ticked is a property alone: there is no attribute for it.
+                                  h('input', { type: 'checkbox', class: LOOK.checkAll, checked: state.allSelected, indeterminate: drawn ? state.someSelected : undefined, onChange: () => state.toggleAll(), 'aria-label': words.selectAll }),
+                              ])
+                            : null,
+                        head('name', words.name, columns.name),
+                        head('kind', words.type, columns.kind),
+                        head('size', words.size, columns.size),
+                        head('modified', words.modified, columns.modified),
+                        h('span', { class: settings.actionsWidth }),
+                    ]),
                 ]),
 
                 h(
@@ -1090,7 +1195,7 @@ function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: 
                     h('p', { class: settings.section, style: hidden(files.length > 0) }, words.folders),
                     h(
                         'ul',
-                        { class: 'nk-fm-grid nk-fm-grid-folders', role: 'list', ref: refs.folderGrid as never },
+                        { class: 'nk-fm-cards nk-fm-cards-folders', role: 'list', ref: refs.folderGrid as never },
                         folders.map((entry) => FolderCard(manager, entry)),
                     ),
                 ]),
@@ -1098,7 +1203,7 @@ function Body(manager: Manager, refs: { folderGrid(el: unknown): void; grid(el: 
                     h('p', { class: settings.section, style: hidden(folders.length > 0) }, words.filesTitle),
                     h(
                         'ul',
-                        { class: 'nk-fm-grid', role: 'list', ref: refs.grid as never },
+                        { class: 'nk-fm-cards', role: 'list', ref: refs.grid as never },
                         files.map((entry) => Tile(manager, entry)),
                     ),
                 ]),
@@ -1286,7 +1391,8 @@ export const FileManager = defineComponent({
 
         const setRef = (name: string) => (el: unknown) => engine.ref(name, el as Element | null);
         const search = setRef('search');
-        const grids = { folderGrid: setRef('folderGrid'), grid: setRef('grid') };
+        const carried = setRef('carried');
+        const grids = { list: setRef('list'), folderGrid: setRef('folderGrid'), grid: setRef('grid') };
         const preview = setRef('preview');
         const filePicker = setRef('filePicker');
 
@@ -1336,13 +1442,14 @@ export const FileManager = defineComponent({
                 }),
                 [
                     Sprite(sprite),
+                    Sheets(sprite),
+                    look.sortable ? Carried(manager, carried) : null,
 
                     look.selectable ? TouchBar(manager) : null,
                     Toolbar(manager, SortMenu(manager, sort, { mounted: sorting.mounted.value, stage: sorting.stage.value }), search, slots.actions?.()),
                     look.filters ? Filters(manager) : null,
 
                     h('div', { key: 'main', class: LOOK.main }, [
-                        look.selectable ? SelectionBar(manager, picker) : null,
                         look.selectable && touchPicker(state) ? MovePicker(manager, picker, true) : null,
                         ...(look.sidebar
                             ? [
@@ -1350,7 +1457,7 @@ export const FileManager = defineComponent({
                                   h('div', { key: 'scrim', class: 'nk-fm-scrim', style: hidden(state.sidebarOpen), onClick: () => (state.sidebarOpen = false), 'aria-hidden': 'true' }),
                               ]
                             : []),
-                        Body(manager, grids, slots.empty?.()),
+                        h('div', { key: 'files', class: LOOK.files }, [look.selectable ? SelectionBar(manager, picker) : null, Body(manager, grids, slots.empty?.())]),
                         look.details ? Details(manager) : null,
                     ]),
 
@@ -1359,11 +1466,13 @@ export const FileManager = defineComponent({
                         h('span', { class: LOOK.filtered, style: hidden(state.isFiltered && !state.loading) }, words.filtered),
                     ]),
 
-                    // Files over the page: where they would go.
-                    h('div', { key: 'drop', ref: overlay, style: dropping.mounted.value ? (dropOverlayStyle(dropping.stage.value) as CSSProperties) : HIDDEN, class: LOOK.drop }, [
-                        h('span', { class: LOOK.dropMark }, [Icon('arrow-up-tray', LOOK.glyph6)]),
-                        h('p', { class: look.dropTitle }, words.dropToUpload),
-                        h('p', { class: look.dropText }, [h('span', null, drawn.value ? state.trail[state.trail.length - 1]?.name : '')]),
+                    // Files of the desktop held over: where they would go. The folders stay in sight, each takes them.
+                    h('div', { key: 'drop', ref: overlay, style: dropping.mounted.value ? (dropOverlayStyle(dropping.stage.value) as CSSProperties) : HIDDEN, class: 'nk-fm-dropping' }, [
+                        h('p', { class: 'nk-fm-dropping-place' }, [
+                            Icon('arrow-up-tray', LOOK.dropIcon),
+                            h('span', { class: LOOK.dropWord }, words.dropToUpload),
+                            h('span', { class: LOOK.dropPlace }, drawn.value ? state.uploadLabel : ''),
+                        ]),
                     ]),
                     Menu(manager),
                     look.creatable || look.uploadable ? Fab(manager, fab) : null,

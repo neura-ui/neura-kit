@@ -353,6 +353,16 @@ export function numberFieldMachine(config: NumberFieldConfig, host: NumberFieldH
             m.setValue(m.clamp(parsed), true);
         },
 
+        /** Its form set back: `first`, the value it began with, or the app's, written in the field again. */
+        back(first?: unknown): void {
+            m.editing = false;
+            m.draft = '';
+            m.receive(first);
+            const input = host.input();
+            if (input) input.value = m.displayDigits();
+            notify();
+        },
+
         precision(): number {
             if (m.decimals !== null && !Number.isNaN(m.decimals)) return Math.max(0, m.decimals);
             const step = String(m.step);

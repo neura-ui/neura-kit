@@ -11,8 +11,6 @@ import { TABLE_STATES, columnsWide, playTable, tableCase, tableFocus } from '../
  * TABLE_STATES is played on the HTML Livewire drew (the `source` of tests/fixtures/table-markup.json),
  * and frozen in tests/fixtures/table-states.json with what $wire was asked (rewritten with
  * NEURA_KIT_UPDATE_FIXTURES=1); packages/{react,vue}/test/tables.test.mjs replay each state.
- *
- * Below, what the components do otherwise: each a fault of the views, pinned.
  */
 
 const FIXTURE = new URL('../../fixtures/table-states.json', import.meta.url);
@@ -32,6 +30,7 @@ const wire = new Proxy({}, { get: (_, name: string) => (...args: unknown[]) => v
 /** entangle('selected').live.live: a list of its own here, as no server gives it back. */
 (window as any).Livewire = { find: () => ({ entangle: () => ({ live: { live: [] } }) }) };
 
+await import('../../../packages/laravel/resources/js/features/overlays/dropdown.ts');
 await import('../../../packages/laravel/resources/js/features/system/clipboard.ts');
 const anchorModule: any = await import('@alpinejs/anchor');
 Alpine.plugin(anchorModule.default?.default ?? anchorModule.default);
@@ -57,8 +56,6 @@ async function draw(on: string) {
 }
 const leave = async () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
-    // An edge still held: the view's script listens on the document until it is let go.
-    document.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true }) as unknown as Event);
     await cleanup();
     await wait(30);
 };
@@ -104,75 +101,115 @@ test('the Blade table, as Alpine runs it, is frozen in table-states.json', async
     now.forEach((state: any, i: number) => assert.deepEqual(state, then[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-// What the components do otherwise, each a fault of the views, pinned here. The PHP ones:
-// tests/Feature/TableViewTest.php.
+// What a frozen state does not say.
 
 const mouse = (type: string, clientX: number) => new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX }) as unknown as Event;
 const edge = (root: Element, at: number) => root.querySelector<HTMLElement>(`thead th:nth-child(${at}) > .nk-table-resize`)!;
 const wide = (root: Element, at: number) => root.querySelector<HTMLElement>(`tbody > tr > td:nth-child(${at})`)!.style.width;
 
-test('Blade gives a dragged width to the cells of the next column when the rows have a box, in every table of the page (the components to its own cells)', async () => {
+test('a dragged width goes to the cells under the header, in this table alone', async () => {
     const back = columnsWide(window);
     const root = await draw('resize');
     const other = await mount((tableCase as any).edit.source);
     await wait(50);
+    const [next, others] = [wide(root, 3), [2, 3].map((at) => wide(other, at))];
     edge(root, 2).dispatchEvent(mouse('mousedown', 0));
     document.dispatchEvent(mouse('mousemove', 60));
-    assert.deepEqual([root.querySelector<HTMLElement>('thead th:nth-child(2)')!.style.width, wide(root, 2), wide(root, 3)], ['280px', '220px', '280px']);
-    assert.equal(wide(other, 3), '280px', 'a table that was not touched');
+    assert.deepEqual([root.querySelector<HTMLElement>('thead th:nth-child(2)')!.style.width, wide(root, 2), wide(root, 3)], ['280px', '280px', next]);
+    assert.deepEqual([2, 3].map((at) => wide(other, at)), others, 'a table that was not touched');
     document.dispatchEvent(mouse('mouseup', 60));
     await leave();
     back();
 });
 
-test('Blade sorts at the click that ends a drag: the edge stops the press, not the click (the components sort nothing)', async () => {
+test('the click that ends a drag sorts nothing, and the next one does', async () => {
+    const back = columnsWide(window);
     const root = await draw('resize');
     const header = root.querySelector('thead th:nth-child(2)')!;
     assert.match(header.getAttribute('wire:click')!, /^sort\(/);
-    let heard = 0;
-    header.addEventListener('click', () => heard++);
-    edge(root, 2).dispatchEvent(mouse('click', 0));
-    assert.equal(heard, 1);
+    let sorted = 0;
+    header.addEventListener('click', () => sorted++);
+    // Let go over the edge, then over the header itself.
+    for (const under of [edge(root, 2), header]) {
+        edge(root, 2).dispatchEvent(mouse('mousedown', 0));
+        document.dispatchEvent(mouse('mousemove', 60));
+        document.dispatchEvent(mouse('mouseup', 60));
+        under.dispatchEvent(mouse('click', 60));
+        assert.equal(sorted, 0);
+        await wait(10);
+    }
+    header.dispatchEvent(mouse('click', 60));
+    assert.equal(sorted, 1);
     await leave();
+    back();
 });
 
-test('Blade goes on listening, the page’s cursor held, when its table goes in the middle of a drag (the components let go)', async () => {
+test('an edge pressed and let go where it was asks for no width', async () => {
     const root = await draw('resize');
     edge(root, 2).dispatchEvent(mouse('mousedown', 0));
-    await cleanup();
-    assert.equal(document.body.style.cursor, 'col-resize');
-    calls = [];
     document.dispatchEvent(mouse('mouseup', 0));
-    assert.equal(calls.length, 1, 'and asks the server for a width');
+    assert.deepEqual(calls, []);
     await leave();
 });
 
-test('Blade lets Escape in a cell through to the page: a modal around it shuts with the field (the components stop it)', async () => {
-    const root = await draw('edit');
-    const heard: string[] = [];
-    const listen = (event: KeyboardEvent) => heard.push(event.key);
-    window.addEventListener('keydown', listen);
-    await playTable(root, [{ click: 'tbody > tr > td .cursor-text' }, { key: 'Escape', on: '.nk-table-editor' }], { wait } as any);
-    assert.deepEqual(heard, ['Escape']);
-    window.removeEventListener('keydown', listen);
+test('a table that goes in the middle of a drag lets the page go', async () => {
+    const root = await draw('resize');
+    edge(root, 2).dispatchEvent(mouse('mousedown', 0));
+    assert.equal(document.body.style.cursor, 'col-resize');
+    await cleanup();
+    assert.equal(document.body.style.cursor, '');
+    document.dispatchEvent(mouse('mousemove', 60));
+    document.dispatchEvent(mouse('mouseup', 60));
+    assert.deepEqual(calls, []);
     await leave();
 });
 
-test('Blade’s date field is given the time too, which it cannot show: it opens empty (the components give it the day)', async () => {
-    const root = await draw('edit');
-    const field = root.querySelector<HTMLInputElement>('input[type=date]')!;
-    assert.equal((Alpine as any).$data(field).draft, '2026-07-01 09:00:00');
-    await leave();
-});
-
-test('Blade drops the focus once a cell is saved or left: its field is hidden, and nothing takes it (the components give it back to the cell)', async () => {
-    for (const key of ['Enter', 'Escape']) {
+test('Escape in a cell stops there: a modal around the table stays open', async () => {
+    for (const at of [1, 2, 4]) {
         const root = await draw('edit');
-        await playTable(root, [{ click: 'tbody > tr > td .cursor-text' }, { key, on: '.nk-table-editor' }], { wait } as any);
-        const cell = root.querySelector<HTMLElement>('tbody > tr > td .cursor-text')!;
-        assert.equal(cell.hasAttribute('tabindex'), false, 'it cannot have it');
-        assert.notEqual(document.activeElement, cell, key);
-        assert.equal(tableFocus(root), null);
+        const heard: string[] = [];
+        const listen = (event: KeyboardEvent) => heard.push(event.key);
+        window.addEventListener('keydown', listen);
+        await playTable(root, [{ click: `tbody > tr > td:nth-child(${at}) .cursor-text` }, { key: 'Escape', on: `tbody > tr > td:nth-child(${at}) .nk-table-editor` }], { wait } as any);
+        assert.deepEqual(heard, []);
+        window.removeEventListener('keydown', listen);
         await leave();
     }
+});
+
+test('a date opens on its day', async () => {
+    const root = await draw('edit');
+    const field = root.querySelector<HTMLInputElement>('input[type=date]')!;
+    assert.equal((Alpine as any).$data(field).draft, '2026-07-01');
+    await leave();
+});
+
+test('a cell opens with Enter or Space, and has the focus back once it is saved or left with a key', async () => {
+    for (const open of ['Enter', ' ']) {
+        for (const key of ['Enter', 'Escape']) {
+            const root = await draw('edit');
+            const cell = root.querySelector<HTMLElement>('tbody > tr > td .cursor-text')!;
+            assert.equal(cell.tabIndex, 0);
+            cell.focus();
+            await playTable(root, [{ key: open, on: '.cursor-text' }], { wait } as any);
+            assert.equal(document.activeElement, root.querySelector('.nk-table-editor'));
+            await playTable(root, [{ key, on: '.nk-table-editor' }], { wait } as any);
+            assert.equal(document.activeElement, cell, key);
+            assert.deepEqual(calls, []);
+            await leave();
+        }
+    }
+});
+
+test('a cell saved by leaving it does not take the focus back, and is saved once', async () => {
+    const root = await draw('edit');
+    const other = document.createElement('input');
+    document.body.append(other);
+    await playTable(root, [{ click: 'tbody > tr > td .cursor-text' }, { type: 'Floor lamp', on: '.nk-table-editor' }], { wait } as any);
+    other.focus();
+    await wait(50);
+    assert.equal(document.activeElement, other);
+    assert.deepEqual(calls, ['updateField(1, "label", "Floor lamp")']);
+    other.remove();
+    await leave();
 });

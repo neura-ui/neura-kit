@@ -1,11 +1,13 @@
-import { computed, defineComponent, h, inject, provide, type ComputedRef, type InjectionKey } from 'vue';
-import { LABEL_CLASS, LABEL_REQUIRED_CLASS, fieldClass, fieldsetClass, legendClass } from '../../shared/src/classes';
+import { computed, defineComponent, h, inject, onMounted, onUpdated, provide, ref, type ComputedRef, type InjectionKey } from 'vue';
+import { linkField } from '../../laravel/resources/js/shared/field-labels';
+import { LABEL_CLASS, LABEL_FOR_CLASS, LABEL_REQUIRED_CLASS, fieldClass, fieldsetClass, legendClass } from '../../shared/src/classes';
 import { useNeuraKit } from './provider';
 import { isBlank } from './utils';
 
 /**
  * <neura::field>, <neura::label> and <neura::fieldset> in Vue. A Label inside a required
- * Field shows the asterisk, as Blade's label reads `required` from its field (@aware).
+ * Field shows the asterisk, as Blade's label reads `required` from its field (@aware), and
+ * names the control beside it for a screen reader (field-labels.ts).
  */
 
 const FIELD: InjectionKey<ComputedRef<{ required: boolean }>> = Symbol('neura-kit-field');
@@ -20,8 +22,13 @@ export const Field = defineComponent({
     },
     setup(props, { slots }) {
         provide(FIELD, computed(() => ({ required: props.required })));
+        const own = ref<HTMLElement | null>(null);
+        const link = () => own.value && linkField(own.value);
+        onMounted(link);
+        onUpdated(link);
 
-        return () => h('div', { class: fieldClass(props.disabled), 'data-slot': 'field' }, slots.default?.());
+        // On focus too: for a control drawn since the field was.
+        return () => h('div', { ref: own, class: fieldClass(props.disabled), 'data-slot': 'field', onFocusinCapture: link }, slots.default?.());
     },
 });
 
@@ -30,6 +37,8 @@ export const Label = defineComponent({
     props: {
         /** The label when the slot is empty. */
         text: { type: String, default: undefined },
+        /** The id of its field: it is then a real <label>, a click on it goes to the field. */
+        for: { type: String, default: undefined },
     },
     setup(props, { slots }) {
         const field = inject(FIELD, computed(() => ({ required: false })));
@@ -37,7 +46,9 @@ export const Label = defineComponent({
         return () => {
             const content = slots.default?.();
 
-            return h('div', { class: LABEL_CLASS, 'data-slot': 'label' }, [
+            const real = props.for !== undefined;
+
+            return h(real ? 'label' : 'div', { for: props.for, class: [LABEL_CLASS, real && LABEL_FOR_CLASS], 'data-slot': 'label' }, [
                 isBlank(content) ? props.text : content,
                 // The space Blade's view writes before the asterisk: it shows, as a gap.
                 field.value.required ? ' ' : null,

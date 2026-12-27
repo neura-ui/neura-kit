@@ -36,7 +36,23 @@ await import('../../../packages/laravel/resources/js/features/system/translation
 await import('../../../packages/laravel/resources/js/features/forms/dropzone.ts');
 
 const sets: unknown[] = [];
-Alpine.magic('wire', () => ({ set: (_name: string, value: unknown) => sets.push(said(value)) }));
+/** The files given to Livewire's own upload, with its callbacks, and the temporary names taken back. */
+const wired: Array<{ name: string; finish: (tmp: string) => void; fail: () => void; progress: (event: unknown) => void }> = [];
+const takenBack: string[] = [];
+const watching: Array<(value: unknown) => void> = [];
+const wire: Record<string, (...args: any[]) => unknown> = {
+    set: (_name: string, value: unknown) => sets.push(said(value)),
+    upload: (_name: string, file: File, finish: any, fail: any, progress: any) => wired.push({ name: file.name, finish, fail, progress }),
+    removeUpload: (_name: string, tmp: string) => takenBack.push(tmp),
+    $watch: (_name: string, told: (value: unknown) => void) => watching.push(told),
+};
+// As Livewire's: the component is looked for from the element, and not found from one that left the page.
+Alpine.magic('wire', (el) => new Proxy({}, {
+    get(_, name: string) {
+        if (!el.isConnected) throw 'Could not find Livewire component in DOM tree';
+        return wire[name];
+    },
+}));
 const events: Array<[string, unknown]> = [];
 for (const name of [...Object.keys(DROPZONE_EVENTS), 'notify']) document.addEventListener(name, (event: any) => events.push([(DROPZONE_EVENTS as any)[name] ?? name, said(event.detail)]));
 start();
@@ -97,12 +113,13 @@ test('the Blade dropzone, as Alpine runs it, is frozen in dropzone-states.json',
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its script changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-// What the view and its script do otherwise than they mean to, each Blade's own, pinned here.
+// What the states do not say: where the packages differ (Livewire, the address), and what the
+// packages check on their own (packages/shared/test/dropzone-behaviour.mjs).
 
-const pinned = async (name: string, html: string, steps: unknown[]) => {
+const played = async (name: string, html: string, steps: unknown[]) => {
     motion.reset();
     server.reset();
-    for (const list of [sets, events, revoked]) list.length = 0;
+    for (const list of [sets, events, revoked, wired, takenBack, watching]) list.length = 0;
     const root = await mount(html);
     await playFiles(root, steps, { wait }).catch((error: Error) => {
         throw new Error(`${name}: ${error.message}`);
@@ -110,65 +127,129 @@ const pinned = async (name: string, html: string, steps: unknown[]) => {
     return root;
 };
 const FIRST = '[data-slot=dropzone-previews] li:nth-of-type(1) button';
+const statuses = (root: Element) => [...root.querySelectorAll('[data-uuid]')].map((row) => row.getAttribute('data-status'));
 
-test('Blade: a row removed with a click is gone at once, and the focus with it (the packages fold it away, as the Delete key does)', async () => {
+test('a row removed with a click folds away, as with the Delete key, and gives the focus to its neighbour', async () => {
     const steps = [{ pick: ['photo.png', 'notes.txt'] }, { finish: 'all' }, { focus: FIRST }];
-    let root = await pinned('click', page('dropzone: nothing sent'), [...steps, { click: FIRST }]);
-    assert.equal(root.querySelectorAll('[data-slot=dropzone-item]').length, 1);
-    assert.equal(motion.record().length, 2, 'the two entrances alone');
-    assert.equal(dropzoneFocus(root), null);
-    await cleanup();
-
-    root = await pinned('Delete', page('dropzone: nothing sent'), [...steps, { key: 'Delete', on: 'focused' }]);
-    assert.equal(root.querySelectorAll('[data-slot=dropzone-item]').length, 2, 'on its way out');
-    assert.equal(motion.record().length, 3);
-    await cleanup();
+    for (const step of [{ click: FIRST }, { key: 'Delete', on: 'focused' }]) {
+        const root = await played('removed', page('dropzone: nothing sent'), [...steps, step]);
+        assert.equal(root.querySelectorAll('[data-slot=dropzone-item]').length, 2, 'on its way out');
+        assert.equal(motion.record().length, 3);
+        await playFiles(root, [{ finish: 'all' }], { wait });
+        assert.equal(root.querySelectorAll('[data-slot=dropzone-item]').length, 1);
+        assert.equal(dropzoneFocus(root), 'button Remove file — notes.txt');
+        await cleanup();
+    }
 });
 
-test('Blade: the first files come in measured before their list is shown, and keep that height, none (the packages measure them shown, and let the height go)', async () => {
+test('the first files come in at the height of their row, and let it go', async () => {
     const undo = rowsLaidOut(window, 82);
-    await pinned('first', page('dropzone: nothing sent'), [{ pick: ['photo.png'] }, { finish: 'all' }, { pick: ['notes.txt'] }, { finish: 'all' }]);
-    assert.deepEqual(motion.record().map((entry: any) => [entry.keyframes.at(-1).height, entry.options.fill, entry.state]), [['0px', 'both', 'finished'], ['82px', 'both', 'finished']]);
+    await played('first', page('dropzone: nothing sent'), [{ pick: ['photo.png'] }, { finish: 'all' }, { pick: ['notes.txt'] }, { finish: 'all' }]);
+    assert.deepEqual(motion.record().map((entry: any) => [entry.keyframes.at(-1).height, entry.options.fill, entry.state]), [['82px', 'both', 'idle'], ['82px', 'both', 'idle']]);
     undo();
     await cleanup();
 });
 
-test('Blade: a file tried again and sent is not told to the page, its button gone with the event (the packages tell it)', async () => {
-    const root = await pinned('retry', page('dropzone: nothing sent').replace("uploadUrl: ''", "uploadUrl: '/up'"), [{ pick: ['photo.png'] }, { finish: 'all' }, { upload: 1, fail: [422, 'No.'] }, { click: FIRST }, { upload: 2, done: { path: 'x' } }]);
-    assert.equal(root.querySelector('[data-uuid]')!.getAttribute('data-status'), 'success');
-    assert.deepEqual(events.map(([name]) => name), ['added', 'uploadError']);
-    assert.deepEqual(sets.at(-1), [{ path: 'x' }], 'the model has it');
-    await cleanup();
-});
-
-test('Blade: after a click that takes its button away, the form posts what it did before: a file removed is posted, a file tried again is not (the packages post what is there)', async () => {
+test('the form posts the files that are there: one tried again, not one removed', async () => {
     const posted = (root: Element) => [...root.querySelectorAll<HTMLInputElement>('input[type=hidden]')].map((input) => input.value);
-    let root = await pinned('removed', page('dropzone: several, in a list'), [{ pick: ['photo.png'] }, { finish: 'all' }, { upload: 1, done: { path: 'x' } }, { click: FIRST }]);
-    assert.equal(root.querySelectorAll('[data-slot=dropzone-item]').length, 0);
+    let root = await played('removed', page('dropzone: several, in a list'), [{ pick: ['photo.png'] }, { finish: 'all' }, { upload: 1, done: { path: 'x' } }]);
     assert.deepEqual(posted(root), ['{"path":"x"}']);
+    await playFiles(root, [{ click: FIRST }, { finish: 'all' }], { wait });
+    assert.equal(root.querySelectorAll('[data-slot=dropzone-item]').length, 0);
+    assert.deepEqual([posted(root), sets.at(-1)], [[], []]);
     await cleanup();
 
-    root = await pinned('tried again', page('dropzone: several, in a list'), [{ pick: ['photo.png'] }, { finish: 'all' }, { upload: 1, fail: [422, 'No.'] }, { click: FIRST }, { upload: 2, done: { path: 'x' } }]);
-    assert.equal(root.querySelector('[data-uuid]')!.getAttribute('data-status'), 'success');
-    assert.deepEqual(posted(root), []);
+    root = await played('tried again', page('dropzone: several, in a list'), [{ pick: ['photo.png'] }, { finish: 'all' }, { upload: 1, fail: [422, 'No.'] }, { click: FIRST }, { upload: 2, done: { path: 'x' } }]);
+    assert.deepEqual([statuses(root), posted(root), sets.at(-1)], [['success'], ['{"path":"x"}'], [{ path: 'x' }]]);
+    assert.deepEqual(events.map(([name]) => name), ['added', 'uploadError', 'uploadSuccess']);
     await cleanup();
 });
 
-test("Blade: without an address to send to, the model gets nothing of the files held (the packages give them)", async () => {
-    await pinned('held', page('dropzone: nothing sent'), [{ pick: ['photo.png'] }]);
-    assert.deepEqual(sets, [[]]);
+/** A dropzone without an address, in a Livewire component that takes files (WithFileUploads). */
+const inLivewire = (name: string) => page(name).replace('wireUploads: false', 'wireUploads: true');
+
+test("without an address, Livewire's own upload gives the model its files", async () => {
+    const root = await played('livewire', inLivewire('dropzone: nothing sent'), [{ pick: ['photo.png', 'notes.txt', 'report.pdf'] }, { finish: 'all' }]);
+    assert.deepEqual([wired.map(({ name }) => name), sets], [['photo.png', 'notes.txt'], [[]]], 'the list emptied once, then two at a time');
+    wired[0].progress({ detail: { progress: 40 } });
+    await wait(10);
+    assert.equal(root.querySelector('[role=progressbar]')!.getAttribute('aria-valuenow'), '40');
+    wired[0].finish('tmp-photo');
+    await wait(10);
+    wired[1].fail();
+    wired[2].finish('tmp-report');
+    await wait(10);
+    assert.deepEqual([statuses(root), sets], [['success', 'error', 'success'], [[]]], 'the property is Livewire\'s to fill');
+    assert.equal(root.querySelector('input[type=hidden]'), null);
+
+    // Tried again, then a file taken out of the list and of the property.
+    await playFiles(root, [{ click: '[data-uuid]:nth-of-type(2) button' }], { wait });
+    assert.equal(wired[3].name, 'notes.txt');
+    wired[3].finish('tmp-notes');
+    await wait(10);
+    await playFiles(root, [{ click: FIRST }, { finish: 'all' }], { wait });
+    assert.deepEqual([statuses(root), takenBack, sets], [['success', 'success'], ['tmp-photo'], [[]]]);
+    await playFiles(root, [{ click: '[data-slot=dropzone-previews] > div > button' }], { wait });
+    assert.deepEqual(takenBack, ['tmp-photo', 'tmp-report', 'tmp-notes']);
     await cleanup();
 });
 
-test('Blade: the size limit is said rounded (the packages say it as given)', async () => {
-    // 1000 bytes: 0.001 MB.
-    await pinned('a small limit', page('dropzone: default').replace(/maxSizeBytes: \d+/, 'maxSizeBytes: 1000'), [{ pick: ['photo.png'] }]);
+test("Livewire's own upload: one file takes the other's place; one cancelled on its way is taken back", async () => {
+    const root = await played('one', inLivewire('dropzone: nothing sent, one'), [{ pick: ['photo.png'] }, { finish: 'all' }]);
+    wired[0].finish('tmp-photo');
+    await wait(10);
+    await playFiles(root, [{ pick: ['notes.txt'] }, { finish: 'all' }], { wait });
+    assert.deepEqual([wired[1].name, takenBack, sets], ['notes.txt', ['tmp-photo'], []]);
+    await playFiles(root, [{ click: FIRST }], { wait });
+    assert.deepEqual(statuses(root), ['error']);
+    wired[1].finish('tmp-notes');
+    await wait(10);
+    assert.deepEqual([statuses(root), takenBack], [['error'], ['tmp-photo', 'tmp-notes']]);
     await cleanup();
-    assert.equal((events.at(-1)![1] as any).message, 'File photo.png exceeds maximum size of 0MB');
+});
+
+test('emptied by the component, the property empties the list of the files sent', async () => {
+    const inComponent = (html: string) => html.replace('<div', '<div wire:id="documents"');
+    const root = await played('stored', inComponent(inLivewire('dropzone: nothing sent')), [{ pick: ['photo.png', 'notes.txt'] }, { finish: 'all' }]);
+    assert.equal(watching.length, 1);
+    wired[0].finish('tmp-photo');
+    await wait(10);
+    watching[0](['tmp-photo']);
+    await wait(10);
+    assert.deepEqual(statuses(root), ['success', 'uploading']);
+    watching[0]([]);
+    await wait(10);
+    assert.deepEqual([statuses(root), takenBack], [['uploading'], []], 'the one on its way stays, and nothing is asked of Livewire');
+    await cleanup();
+
+    const plain = await played('stored in pieces', inComponent(page('dropzone: several, in a list')), [{ pick: ['photo.png'] }, { finish: 'all' }, { upload: 1, done: { path: 'x' } }]);
+    const before = statuses(plain);
+    watching.at(-1)!(null);
+    await wait(10);
+    assert.deepEqual([before.at(-1), statuses(plain), plain.querySelector('input[type=hidden]')], ['success', [], null]);
+    await cleanup();
+});
+
+test('a dropzone that leaves the page tells Livewire nothing', async () => {
+    await played('gone', page('dropzone: several, in a list'), [{ pick: ['photo.png'] }]);
+    sets.length = 0;
+    await cleanup();
+    await wait(20);
+    assert.deepEqual([sets, errors], [[], []]);
+});
+
+test('the size limit is said as given', async () => {
+    await played('a small limit', page('dropzone: default').replace(/maxSizeBytes: \d+/, 'maxSizeBytes: 1000').replace("maxSizeText: '10'", "maxSizeText: '0.001'"), [{ pick: ['photo.png'] }]);
+    await cleanup();
+    assert.equal((events.at(-1)![1] as any).message, 'File photo.png exceeds maximum size of 0.001MB');
+    // A page whose view is older says no text: it is worked out.
+    await played('no text', page('dropzone: default').replace(/maxSizeBytes: \d+/, 'maxSizeBytes: 314573').replace("maxSizeText: '10',", ''), [{ pick: ['view.jpg'] }]);
+    await cleanup();
+    assert.equal((events.at(-1)![1] as any).message, 'File view.jpg exceeds maximum size of 0.3MB');
 });
 
 // Alpine reported `isDisabled`, a name the script never had. A disabled dropzone draws no button.
-test("Blade: the avatar's remove button is not bound to a name its script does not have", () => {
+test("the avatar's remove button is bound to names its script has", () => {
     assert.match(blade('dropzone: variant avatar'), /removeByUuid\(previews\[0\]\.uuid\)/);
     assert.doesNotMatch(blade('dropzone: variant avatar'), /isDisabled/);
 });

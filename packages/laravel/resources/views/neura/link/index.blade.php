@@ -23,6 +23,4 @@
     {{ $attributes->merge(['class' => Arr::toCssClasses($classes)]) }}
     data-slot="link"
     @if ($openInNewTab) target="_blank" rel="noopener noreferrer" @endif
->
-    {{ $slot }}
-</a>
+>{{ $slot }}</a>@php /* This tag takes the line break after it, which would be a space before the text that follows. */ @endphp

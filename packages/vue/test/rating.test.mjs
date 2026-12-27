@@ -151,7 +151,7 @@ test('otp: a character refused over a digit empties the box, and the code loses 
     const [a] = boxes(host);
     await type(a, 'x');
     assert.equal(a.value, '');
-    assert.deepEqual(seen, ['2'], 'the code without its first digit (Blade\'s state keeps it)');
+    assert.deepEqual(seen, ['2'], 'the code without its first digit');
     assert.equal(state(host), '_ 2 _ (_)');
 });
 
@@ -236,7 +236,7 @@ test('otp: a name holds the whole code in one hidden input; the boxes carry none
     assert.equal(hidden[0].value, '123');
 });
 
-test('otp: a length of 0 draws no box (Blade\'s range(1, 0) draws two)', async () => {
+test('otp: a length of 0 draws no box', async () => {
     const { host } = await render(() => h(Otp, { name: 'code', length: 0 }));
     assert.equal(boxes(host).length, 0);
     assert.equal(host.querySelector('input[type=hidden]').value, '');

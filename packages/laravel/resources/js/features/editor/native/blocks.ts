@@ -14,10 +14,11 @@ import {
   isElement,
   isEmptyBlock,
   tag,
+  topLevelAncestor,
   unwrap,
 } from './dom';
-import { BLOCKS, type Alignment, type BlockName } from './schema';
-import { blockId, blockParts, PART_ATTR, setCaret } from './selection';
+import { BLOCKS, INDENT_STEP_REM, MAX_INDENT, type Alignment, type BlockName } from './schema';
+import { blockId, blockParts, ID_ATTR, PART_ATTR, restore, save, setCaret } from './selection';
 
 /**
  * Blocks that hold running text and take a paragraph style or a list. Table
@@ -28,7 +29,7 @@ const TEXT_BLOCKS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquot
 const isTextBlock = (block: HTMLElement): boolean => TEXT_BLOCKS.has(tag(block)) && !block.closest('figure');
 
 /** Attributes that survive a block being retyped. */
-const CARRIED_ATTRS = ['data-nk-id', 'data-nk-align', 'data-nk-indent', 'data-nk-spacing', 'style', 'data-suggest-split', 'data-suggest-join', 'data-suggest-style'];
+const CARRIED_ATTRS = ['data-nk-id', 'data-nk-align', 'data-nk-indent', 'data-nk-spacing', 'data-nk-before', 'data-nk-after', 'style', 'data-suggest-split', 'data-suggest-join', 'data-suggest-style'];
 
 /** Which schema block an element currently represents. */
 export function blockNameOf(element: HTMLElement): BlockName | null {
@@ -71,14 +72,25 @@ function retag(element: HTMLElement, name: BlockName): HTMLElement {
   return replacement;
 }
 
+/** Change the blocks a selection touches, which may replace them: it stays where it is in their text. */
+function change(root: HTMLElement, range: Range, apply: (blocks: HTMLElement[]) => void): void {
+  const blocks = blocksInRange(range, root);
+  blocks.forEach(blockId);
+  const saved = save(root);
+  apply(blocks);
+  restore(root, saved);
+}
+
 /** Apply a paragraph style to every block the selection touches. */
 export function setBlockType(root: HTMLElement, range: Range, name: BlockName): void {
-  for (const block of blocksInRange(range, root)) {
-    // List items keep their `<li>` shell — Docs styles the text, not the bullet.
-    if (tag(block) === 'li' || !isTextBlock(block)) continue;
-    if (blockNameOf(block) === name) continue;
-    retag(block, name);
-  }
+  change(root, range, (touched) => {
+    for (const block of touched) {
+      // List items keep their `<li>` shell — Docs styles the text, not the bullet.
+      if (tag(block) === 'li' || !isTextBlock(block)) continue;
+      if (blockNameOf(block) === name) continue;
+      retag(block, name);
+    }
+  });
 }
 
 /** The list container (`ul`/`ol`) a block sits in, if any. */
@@ -174,12 +186,13 @@ export function inChecklist(root: HTMLElement, range: Range): boolean {
  * already are one. A bulleted or numbered list becomes a checklist in place.
  */
 export function toggleChecklist(root: HTMLElement, range: Range, checked = false): void {
-  const blocks = blocksInRange(range, root);
+  change(root, range, (blocks) => makeChecklist(root, range, blocks, checked));
+}
+
+function makeChecklist(root: HTMLElement, range: Range, blocks: HTMLElement[], checked: boolean): void {
   if (blocks.length === 0) return;
 
   if (inChecklist(root, range)) {
-    for (const block of blocks) listOf(block, root)?.removeAttribute(CHECKLIST_ATTR);
-    for (const block of blocks) block.removeAttribute(CHECKED_ATTR);
     liftFromList(root, blocks);
     return;
   }
@@ -221,7 +234,10 @@ export function toggleChecked(root: HTMLElement, item: HTMLElement): void {
  * already that kind of list. Consecutive blocks join one list.
  */
 export function toggleList(root: HTMLElement, range: Range, listTag: 'ul' | 'ol'): void {
-  const blocks = blocksInRange(range, root).filter(isTextBlock);
+  change(root, range, (blocks) => makeList(root, range, blocks.filter(isTextBlock), listTag));
+}
+
+function makeList(root: HTMLElement, range: Range, blocks: HTMLElement[], listTag: 'ul' | 'ol'): void {
   if (blocks.length === 0) return;
 
   if (inList(root, range, listTag)) {
@@ -279,36 +295,120 @@ export function toggleList(root: HTMLElement, range: Range, listTag: 'ul' | 'ol'
   }
 }
 
-/** Unwrap list items back into paragraphs. */
+const isList = (node: Node | null): boolean => tag(node) === 'ul' || tag(node) === 'ol';
+
+/** Pull a nested item up one level, after the item it was in; the items below it go on under it. */
+function raiseItem(item: HTMLElement): void {
+  const list = item.parentElement!;
+  const outer = list.parentElement!;
+  if (item.nextElementSibling) {
+    let below = Array.from(item.children).find((child) => tag(child) === tag(list)) as HTMLElement | undefined;
+    if (!below) {
+      below = list.cloneNode(false) as HTMLElement;
+      below.removeAttribute(ID_ATTR);
+      item.appendChild(below);
+    }
+    while (item.nextElementSibling) below.appendChild(item.nextElementSibling);
+  }
+  outer.after(item);
+  if (!list.firstElementChild) list.remove();
+}
+
+/**
+ * Cut a list after one of its items: what follows, on this page and the next ones, becomes a list of
+ * its own, numbered from where it was. Returns it, or null when nothing follows here.
+ */
+function cutListAfter(root: HTMLElement, item: HTMLElement): HTMLElement | null {
+  const list = item.parentElement!;
+  const id = list.getAttribute(ID_ATTR);
+  const parts = id ? blockParts(root, id) : [list];
+  const later = parts.slice(parts.indexOf(list) + 1);
+
+  const rest = item.nextElementSibling ? (list.cloneNode(false) as HTMLElement) : null;
+  if (rest) {
+    if (tag(list) === 'ol') {
+      const before = Array.from(list.children).indexOf(item);
+      const start = Number(list.getAttribute('start') ?? 1) + before;
+      if (start > 1) rest.setAttribute('start', String(start));
+    }
+    while (item.nextElementSibling) rest.appendChild(item.nextElementSibling);
+    list.after(rest);
+  }
+
+  const pieces = rest ? [rest, ...later] : later;
+  if (pieces.length) {
+    pieces[0].removeAttribute(ID_ATTR);
+    const fresh = blockId(pieces[0]);
+    pieces.forEach((piece, index) => {
+      piece.setAttribute(ID_ATTR, fresh);
+      if (pieces.length > 1) piece.setAttribute(PART_ATTR, String(index));
+      else piece.removeAttribute(PART_ATTR);
+    });
+  }
+  return rest;
+}
+
+/**
+ * Turn list items back into paragraphs, each where it is: the items before it stay a list, the ones
+ * after it are one too, and what was nested in it is a list below it.
+ */
 function liftFromList(root: HTMLElement, blocks: HTMLElement[]): void {
   const doc = root.ownerDocument!;
-  const lists = new Set<HTMLElement>();
 
-  for (const block of blocks) {
-    if (tag(block) !== 'li') continue;
-    const list = listOf(block, root);
-    if (list) lists.add(list);
+  for (const item of blocks) {
+    if (tag(item) !== 'li' || !isList(item.parentElement)) continue;
+    while (tag(item.parentElement?.parentElement ?? null) === 'li') raiseItem(item);
+
+    const list = item.parentElement!;
+    const rest = cutListAfter(root, item);
 
     const paragraph = doc.createElement('p');
-    const id = block.getAttribute('data-nk-id');
-    if (id) paragraph.setAttribute('data-nk-id', id);
-    while (block.firstChild) paragraph.appendChild(block.firstChild);
+    for (const attr of CARRIED_ATTRS) {
+      const value = item.getAttribute(attr);
+      if (value !== null) paragraph.setAttribute(attr, value);
+    }
+    const nested: HTMLElement[] = [];
+    while (item.firstChild) {
+      const child = item.firstChild;
+      if (isList(child)) {
+        nested.push(child as HTMLElement);
+        item.removeChild(child);
+      } else paragraph.appendChild(child);
+    }
+    if (!paragraph.firstChild) paragraph.appendChild(doc.createElement('br'));
 
-    list?.parentNode?.insertBefore(paragraph, list);
-    block.parentNode?.removeChild(block);
-  }
+    list.after(paragraph, ...nested);
+    nested.forEach(blockId);
+    item.remove();
+    if (!list.firstElementChild) list.remove();
 
-  for (const list of lists) {
-    if (!list.querySelector('li')) list.parentNode?.removeChild(list);
+    // Bullets below bullets are one list; numbers keep theirs.
+    const last = nested[nested.length - 1];
+    if (last && rest && tag(last) === 'ul' && tag(rest) === 'ul' && isChecklist(last) === isChecklist(rest) && !rest.hasAttribute(PART_ATTR)) {
+      last.append(...Array.from(rest.children));
+      rest.remove();
+    }
   }
 }
 
-const MAX_INDENT = 8;
+/** Put a look in a block's attribute, or take it off. What a loaded document says in its style gives way. */
+function setLook(block: HTMLElement, attr: string, property: string, value: string | null): void {
+  block.style.removeProperty(property);
+  if (!block.getAttribute('style')) block.removeAttribute('style');
+  if (value === null) block.removeAttribute(attr);
+  else block.setAttribute(attr, value);
+}
 
-/** Read the indent level a block carries. */
+/** Read the indent level a block carries; a margin that came with it counts for the nearest one. */
 export function indentOf(block: HTMLElement): number {
-  return Number(block.getAttribute('data-nk-indent') ?? 0);
+  const own = block.getAttribute('data-nk-indent');
+  if (own !== null) return Number(own);
+  const margin = tag(block) === 'figure' ? '' : block.style.marginLeft;
+  const rem = parseFloat(margin) / (margin.endsWith('px') ? 16 : margin.endsWith('pt') ? 12 : 1);
+  return rem > 0 && /(px|pt|em)$/.test(margin) ? Math.max(1, Math.min(MAX_INDENT, Math.round(rem / INDENT_STEP_REM))) : 0;
 }
+
+export const setIndent = (block: HTMLElement, level: number): void => setLook(block, 'data-nk-indent', 'margin-left', level > 0 ? String(level) : null);
 
 /**
  * Indent the selection one step.
@@ -317,37 +417,23 @@ export function indentOf(block: HTMLElement): number {
  * everything else moves on a numeric level the stylesheet turns into padding.
  */
 export function indent(root: HTMLElement, range: Range): void {
-  for (const block of blocksInRange(range, root)) {
-    if (tag(block) === 'li') {
-      nestListItem(block, root);
-      continue;
+  change(root, range, (blocks) => {
+    for (const block of blocks) {
+      if (tag(block) === 'li') nestListItem(block, root);
+      else setIndent(block, Math.min(MAX_INDENT, indentOf(block) + 1));
     }
-    const level = Math.min(MAX_INDENT, indentOf(block) + 1);
-    block.setAttribute('data-nk-indent', String(level));
-  }
+  });
 }
 
 /** Outdent the selection one step. */
 export function outdent(root: HTMLElement, range: Range): void {
-  for (const block of blocksInRange(range, root)) {
-    if (tag(block) === 'li') {
-      const parentList = listOf(block, root);
-      const grandparent = parentList?.parentNode;
-      if (parentList && grandparent && tag(grandparent) === 'li') {
-        // Pull the item up one nesting level.
-        const outerList = listOf(grandparent as HTMLElement, root);
-        outerList?.insertBefore(block, (grandparent as HTMLElement).nextSibling);
-        if (!parentList.querySelector('li')) parentList.parentNode?.removeChild(parentList);
-        continue;
-      }
-      liftFromList(root, [block]);
-      continue;
+  change(root, range, (blocks) => {
+    for (const block of blocks) {
+      if (tag(block) !== 'li') setIndent(block, Math.max(0, indentOf(block) - 1));
+      else if (tag(block.parentElement?.parentElement ?? null) === 'li') raiseItem(block);
+      else liftFromList(root, [block]);
     }
-
-    const level = Math.max(0, indentOf(block) - 1);
-    if (level === 0) block.removeAttribute('data-nk-indent');
-    else block.setAttribute('data-nk-indent', String(level));
-  }
+  });
 }
 
 /** Move a list item into a nested list under its previous sibling. */
@@ -371,44 +457,76 @@ function nestListItem(item: HTMLElement, root: HTMLElement): void {
   target.appendChild(item);
 }
 
+/** The alignment a block has with nothing said: a picture stands in the middle. */
+export const restingAlign = (block: HTMLElement): Alignment => (tag(block) === 'figure' ? 'center' : 'left');
+
+export const alignOf = (block: HTMLElement): Alignment =>
+  (block.getAttribute('data-nk-align') as Alignment | null) || (block.style.textAlign as Alignment) || restingAlign(block);
+
+export const setAlign = (block: HTMLElement, align: Alignment): void =>
+  setLook(block, 'data-nk-align', 'text-align', align === restingAlign(block) ? null : align);
+
 /** Set paragraph alignment on every block in the selection. */
 export function setAlignment(root: HTMLElement, range: Range, align: Alignment): void {
-  for (const block of blocksInRange(range, root)) {
-    if (align === 'left') block.removeAttribute('data-nk-align');
-    else block.setAttribute('data-nk-align', align);
-  }
+  for (const block of blocksInRange(range, root)) setAlign(block, align);
 }
 
 /** The alignment shared by the selection, defaulting to left. */
 export function currentAlignment(root: HTMLElement, range: Range): Alignment {
   const blocks = blocksInRange(range, root);
   if (blocks.length === 0) return 'left';
-  const first = (blocks[0].getAttribute('data-nk-align') as Alignment) ?? 'left';
-  return blocks.every(
-    (block) => ((block.getAttribute('data-nk-align') as Alignment) ?? 'left') === first
-  )
-    ? first
-    : 'left';
+  const first = alignOf(blocks[0]);
+  return blocks.every((block) => alignOf(block) === first) ? first : 'left';
 }
+
+const USUAL_SPACING = 1.15;
+
+export const spacingOf = (block: HTMLElement): number =>
+  Number(block.getAttribute('data-nk-spacing') ?? (/^[\d.]+$/.test(block.style.lineHeight) ? block.style.lineHeight : USUAL_SPACING));
+
+export const setSpacing = (block: HTMLElement, spacing: number): void =>
+  setLook(block, 'data-nk-spacing', 'line-height', spacing === USUAL_SPACING ? null : String(spacing));
 
 /** Set line spacing (a unitless multiplier) on the selected blocks. */
 export function setLineSpacing(root: HTMLElement, range: Range, spacing: number): void {
-  for (const block of blocksInRange(range, root)) {
-    if (spacing === 1.15) block.removeAttribute('data-nk-spacing');
-    else block.setAttribute('data-nk-spacing', String(spacing));
-  }
+  for (const block of blocksInRange(range, root)) setSpacing(block, spacing);
 }
 
 export function currentLineSpacing(root: HTMLElement, range: Range): number {
   const block = closestBlock(range.startContainer, root);
-  return Number(block?.getAttribute('data-nk-spacing') ?? 1.15);
+  return block ? spacingOf(block) : USUAL_SPACING;
 }
 
-/** Insert a node after the block holding the caret, then return it. */
-export function insertAfterCaret(root: HTMLElement, range: Range, node: HTMLElement): HTMLElement {
+type Room = 'before' | 'after';
+const roomStyle = (side: Room) => (side === 'before' ? 'margin-top' : 'margin-bottom');
+const hasRoom = (block: HTMLElement, side: Room): boolean => block.hasAttribute(`data-nk-${side}`) || block.style.getPropertyValue(roomStyle(side)) !== '';
+
+/** Whether the paragraph at the caret has room of its own above or below it. */
+export function currentRoom(root: HTMLElement, range: Range, side: Room): boolean {
   const block = closestBlock(range.startContainer, root);
-  const host = block?.closest('[data-nk-content]') ?? root;
-  const anchor = block && block.parentNode === host ? block : host.lastElementChild;
+  return Boolean(block && hasRoom(block, side));
+}
+
+/** Give the selected blocks room above or below them, or take it back when the first has it. */
+export function toggleRoom(root: HTMLElement, range: Range, side: Room): void {
+  const on = !currentRoom(root, range, side);
+  for (const block of blocksInRange(range, root)) {
+    // A loaded document says it in its style: from here on, the attribute does.
+    block.style.removeProperty(roomStyle(side));
+    if (!block.getAttribute('style')) block.removeAttribute('style');
+    block.toggleAttribute(`data-nk-${side}`, on);
+  }
+}
+
+/**
+ * Insert a node after what holds the caret at the top of the page — the paragraph, the list, the
+ * table — or after the last block of a selection that starts in none, then return it.
+ */
+export function insertAfterCaret(root: HTMLElement, range: Range, node: HTMLElement): HTMLElement {
+  const block = closestBlock(range.startContainer, root) ?? blocksInRange(range, root).pop() ?? null;
+  const start = isElement(range.startContainer) ? range.startContainer : range.startContainer.parentElement;
+  const host = (block ?? start)?.closest<HTMLElement>('[data-nk-content]') ?? root.querySelector<HTMLElement>('[data-nk-content]') ?? root;
+  const anchor = (block && topLevelAncestor(block, host)) ?? host.lastElementChild;
 
   if (anchor) host.insertBefore(node, anchor.nextSibling);
   else host.appendChild(node);
@@ -558,6 +676,8 @@ export function clearBlockFormatting(root: HTMLElement, range: Range): void {
     block.removeAttribute('data-nk-align');
     block.removeAttribute('data-nk-indent');
     block.removeAttribute('data-nk-spacing');
+    block.removeAttribute('data-nk-before');
+    block.removeAttribute('data-nk-after');
     block.removeAttribute('style');
     if (tag(block) !== 'li' && blockNameOf(block) !== 'paragraph') retag(block, 'paragraph');
   }

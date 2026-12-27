@@ -4,6 +4,7 @@ import {
     createMap,
     mapData,
     mapSettings,
+    mapState,
     type MapDataProps,
     type MapDetail,
     type MapDrilled,
@@ -16,6 +17,7 @@ import {
     type MapSettingsProps,
     type MapSource,
     type MapState,
+    type MapTerritory,
     type MapView,
 } from '../../shared/src/map';
 import { sameData } from '../../shared/src/same-data';
@@ -24,7 +26,7 @@ import { OutlineIcon } from './icons';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
 
-export type { MapDetail, MapDrilled, MapEvents, MapGeoData, MapHandle, MapMarker, MapSource, MapView };
+export type { MapDetail, MapDrilled, MapEvents, MapGeoData, MapHandle, MapMarker, MapSource, MapTerritory, MapView };
 
 type Settings = MapSettingsProps;
 type Data = MapDataProps;
@@ -65,6 +67,8 @@ export const NeuraMap = defineComponent({
         cities: { type: [String, Object, Boolean] as PropType<Settings['cities']>, default: undefined },
         /** Split `country` into the zones of its cities. */
         zones: { type: Boolean, default: true },
+        /** The far parts of `country` beside it: true, `apart` to start with them at their own place, or a list of your own. */
+        territories: { type: [Boolean, String, Array] as PropType<Settings['territories']>, default: undefined },
         valueKey: { type: [String, Array] as PropType<Settings['valueKey']>, default: undefined },
         nameKey: { type: [String, Array] as PropType<Settings['nameKey']>, default: undefined },
         /** Frame the data at first. */
@@ -109,6 +113,7 @@ export const NeuraMap = defineComponent({
         'map-drill': (_detail: MapEvents['drill']) => true,
         'map-undrill': (_detail: MapEvents['undrill']) => true,
         'map-style': (_detail: MapEvents['style']) => true,
+        'map-territories': (_detail: MapEvents['territories']) => true,
     },
     setup(props, { emit, expose }) {
         const kit = useNeuraKit();
@@ -116,7 +121,7 @@ export const NeuraMap = defineComponent({
         const viewport = ref<HTMLDivElement | null>(null);
         const settings = computed(() => mapSettings({ ...props, land: raw(props.land), lakes: raw(props.lakes), geojson: raw(props.geojson), cities: raw(props.cities) }, kit.value));
         const data = computed(() => mapData(props));
-        const state = shallowRef<MapState>({ style: settings.value.engine.style, loading: false, failed: false, drilled: null });
+        const state = shallowRef<MapState>(mapState(settings.value.engine));
         let engine: MapEngine | null = null;
         const say = emit as (name: `map-${MapEventName}`, detail: unknown) => void;
 
@@ -159,24 +164,42 @@ export const NeuraMap = defineComponent({
             get drilled() {
                 return state.value.drilled;
             },
+            get distant() {
+                return state.value.distant;
+            },
+            get near() {
+                return state.value.near;
+            },
             zoomIn: () => engine?.zoomIn(),
             zoomOut: () => engine?.zoomOut(),
             fit: () => engine?.fit(),
             back: () => engine?.back(),
             useStyle: (name) => engine?.useStyle(name),
+            toggleTerritories: (near) => engine?.toggleTerritories(near),
         };
         expose(handle as never);
 
-        const icon = (name: 'plus' | 'minus' | 'arrow-left') => h(OutlineIcon, { name, 'data-slot': 'icon', class: 'size-4' });
+        const icon = (name: 'plus' | 'minus' | 'arrow-left' | 'arrows-pointing-in') => h(OutlineIcon, { name, 'data-slot': 'icon', class: 'size-4' });
         const button = (label: string, name: 'plus' | 'minus', onClick: () => void) => h('button', { type: 'button', class: 'nk-map-control', 'aria-label': label, onClick }, [icon(name)]);
 
         return () => {
             const view = settings.value;
-            const { drilled, loading, style: look } = state.value;
+            const { drilled, loading, distant, near, style: look } = state.value;
 
             return h('div', { ref: root, 'data-nk-map': '', class: view.className, style: view.style }, [
                 h('div', { ref: viewport, class: 'nk-map-viewport', tabindex: 0, role: 'region', 'aria-roledescription': 'map', 'aria-label': view.label }),
-                view.controls ? h('div', { class: 'nk-map-controls' }, [button(view.zoomIn, 'plus', () => engine?.zoomIn()), button(view.zoomOut, 'minus', () => engine?.zoomOut())]) : null,
+                view.controls
+                    ? h('div', { class: 'nk-map-controls' }, [
+                        button(view.zoomIn, 'plus', () => engine?.zoomIn()),
+                        button(view.zoomOut, 'minus', () => engine?.zoomOut()),
+                        view.territories
+                            ? h('button', {
+                                type: 'button', class: cx('nk-map-control', near && 'is-active'), style: distant ? undefined : { display: 'none' }, 'aria-pressed': near,
+                                'aria-label': view.territoriesLabel, title: view.territoriesLabel, onClick: () => engine?.toggleTerritories(),
+                            }, [icon('arrows-pointing-in')])
+                            : null,
+                    ])
+                    : null,
                 view.drills
                     ? h('button', { type: 'button', class: 'nk-map-back', style: drilled ? undefined : { display: 'none' }, onClick: () => engine?.back() }, [icon('arrow-left'), h('span', drilled?.name ?? '')])
                     : null,

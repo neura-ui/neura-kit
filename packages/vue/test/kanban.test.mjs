@@ -5,7 +5,7 @@ import { likeABrowser } from '../../shared/test/live.mjs';
 import { untilStill } from '../../shared/test/still.mjs';
 import { byName } from '../../shared/test/markup.mjs';
 import { adapt } from '../../shared/test/described.mjs';
-import { KANBAN_MODELLED, checkKanbanState, hearBoard, kanbanStates, playKanban, stubBoard } from '../../shared/test/kanban.mjs';
+import { KANBAN_MODELLED, checkKanbanState, hearBoard, kanbanStates, keyEvent, playKanban, stubBoard } from '../../shared/test/kanban.mjs';
 import * as behaviour from '../../shared/test/kanban-behaviour.mjs';
 
 /**
@@ -91,6 +91,25 @@ test('kanban: columns the app changes in place, in a deep ref', async () => {
     await settle();
     assert.deepEqual(titles(), ['First', 'Two']);
     assert.equal(host.querySelector('[data-kb-card]'), one, 'the same card, without an id, is the same element');
+});
+
+test('kanban: a card drawn by the app', async () => {
+    const places = [];
+    const value = [{ title: 'A', cards: [{ id: 1, title: 'One', price: 12 }] }, { title: 'B', cards: [] }];
+    const card = ({ card, column, columnIndex, cardIndex }) => (places.push([card.id, column.title, columnIndex, cardIndex]), [h('b', `${card.price} EUR`), h('input')]);
+    const { host } = await render(() => h(kit.Kanban, { defaultValue: value }, { card }));
+    await pause(20);
+    const drawn = () => host.querySelector('[data-kb-card]');
+    assert.equal(drawn().querySelector('b').textContent, '12 EUR');
+    assert.equal(drawn().querySelector('.nk-kanban-card-top, .nk-kanban-row'), null);
+    assert.deepEqual(places.at(-1), [1, 'A', 0, 0]);
+    // What is typed in it is its own; from the card, it moves.
+    assert.equal(keyEvent(drawn().querySelector('input'), 'ArrowRight').defaultPrevented, false);
+    keyEvent(drawn(), 'ArrowRight');
+    await settle();
+    await pause(30);
+    assert.deepEqual(places.at(-1), [1, 'B', 1, 0]);
+    assert.equal(drawn().closest('.nk-kanban-col').querySelector('.nk-kanban-title').textContent, 'B');
 });
 
 test('no errors or Vue warnings', () => assert.deepEqual(errors, []));

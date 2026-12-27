@@ -167,6 +167,10 @@
     color: var(--color-success-700, var(--color-fg));
 }
 
+.dark .nk-dial-pin.is-on {
+    color: var(--color-success-400, var(--color-fg));
+}
+
 .nk-dial-cursor {
     position: absolute;
     z-index: 2;

@@ -4,6 +4,7 @@ namespace Neura\Kit\Tests\Unit\Console;
 
 use Illuminate\Support\Facades\File;
 use Neura\Kit\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** neura-kit:install on an app of its own, in a folder thrown away after. */
 class InstallNeuraKitCommandTest extends TestCase
@@ -55,6 +56,29 @@ class InstallNeuraKitCommandTest extends TestCase
             'resources/js/app.js' => "import Alpine from '../../".self::KIT."/resources/js/alpine.ts';\nimport './neura-kit/resources/mine.js';\n",
         ], $once, 'the addresses alone, and the plugin set with options not added again');
         $this->assertSame($once, $this->all(), 'a second run changes nothing');
+    }
+
+    /** @return array<string, array{string, string}> The imports of a vite.config.js, and with the kit's, `KIT`. */
+    public static function imports(): array
+    {
+        return [
+            'on several lines' => ["import laravel from 'laravel-vite-plugin';\nimport {\n    defineConfig,\n    loadEnv,\n} from 'vite';\n", "import laravel from 'laravel-vite-plugin';\nimport {\n    defineConfig,\n    loadEnv,\n} from 'vite';\nKIT\n"],
+            'with names after a default' => ["import vite, {\n    loadEnv\n}\nfrom \"vite\"\n", "import vite, {\n    loadEnv\n}\nfrom \"vite\"\nKIT\n"],
+            'for what it does' => ["import { a } from 'a';\nimport './env.js'; // first\n", "import { a } from 'a';\nimport './env.js'; // first\nKIT\n"],
+            'loaded later' => ["import a from 'a';\nconst b = await import('b');\n", "import a from 'a';\nKIT\nconst b = await import('b');\n"],
+            'none' => ['', "KIT\n"],
+        ];
+    }
+
+    #[DataProvider('imports')]
+    public function test_the_plugin_is_imported_after_the_others(string $imports, string $expected): void
+    {
+        $this->write('vite.config.js', $imports."\nexport default {\n    plugins: [],\n};\n");
+
+        $this->artisan('neura-kit:install')->assertExitCode(0);
+
+        $plugin = "import neuraKit from './".self::KIT."/resources/js/index.ts';";
+        $this->assertStringStartsWith(str_replace('KIT', $plugin, $expected)."\nexport default {", $this->read('vite.config.js'));
     }
 
     private function all(): array

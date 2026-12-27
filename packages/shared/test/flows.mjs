@@ -248,7 +248,7 @@ const action = (id, n) => `[data-node-id="${id}"] .flow-action:nth-child(${n})`;
 const edge = (id) => `path.flow-edge-hit[data-edge-id="${id}"]`;
 const tool = (id, name) => `[data-edge-action="${name}"][data-edge-id="${id}"]`;
 const end = (name) => `[data-edge-end="${name}"]`;
-const button = (n) => `.flow-btn:nth-of-type(${n})`;
+const button = (title) => `.flow-bar button[title="${title}"]`;
 const CANVAS = '.flow-canvas';
 
 /** `lay`: what layFlow() is told first. */
@@ -290,9 +290,10 @@ export const FLOWS = [
     { name: 'the wheel and Ctrl zoom', case: 'flow: to look at', steps: [['wheel', 300, 100, 0, 120, { ctrl: true }]] },
     { name: 'two fingers', case: 'flow: steps', steps: [['pinch', 100, 150, 220]] },
     { name: 'two fingers, no pinch', case: 'flow: only looked at', steps: [['pinch', 100, 150, 220]] },
-    { name: 'the toolbar', case: 'flow: steps', steps: [['click', button(1)], ['click', button(1)], ['click', button(2)]] },
-    { name: 'the toolbar: fit', case: 'flow: steps', steps: [['wheel', 300, 100, 0, -300], ['click', button(3)]] },
-    { name: 'the toolbar: delete the choice', case: 'flow: steps', steps: [['down', card('w2'), 200, 200], ['up', 200, 200], ['click', button(4)]] },
+    { name: 'the toolbar', case: 'flow: steps', steps: [['click', button('Zoom in')], ['click', button('Zoom in')], ['click', button('Zoom out')]] },
+    { name: 'the toolbar: actual size', case: 'flow: steps', steps: [['wheel', 300, 100, 0, -300], ['click', button('Actual size')]] },
+    { name: 'the toolbar: fit', case: 'flow: steps', steps: [['wheel', 300, 100, 0, -300], ['click', button('Fit view')]] },
+    { name: 'the toolbar: delete the choice', case: 'flow: steps', steps: [['down', card('w2'), 200, 200], ['up', 200, 200], ['click', button('Delete selection')]] },
 
     { name: 'a link on its way', case: 'flow: steps', steps: [['down', port('w1', 'out', 'out'), 150, 150], ['move', 260, 220], ['move', 300, 260, card('w4')]] },
     { name: 'a link made, port to port', case: 'flow: steps', steps: [['down', port('w1', 'out', 'out'), 150, 150], ['move', 300, 260, port('w4', 'in', 'in')], ['up', 300, 260, port('w4', 'in', 'in')]] },

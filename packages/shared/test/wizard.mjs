@@ -187,18 +187,14 @@ export const WIZARDS = [
  * went through, the tab with the focus.
  * A link has no type here, where the button's view writes type="button" on every element.
  * What the components write on purpose where the views write another (`bladeFix`): a button
- * whose answer is awaited says so (aria-busy, and aria-disabled on the one disabled), and past
- * the last step the last tab stays in the reach of Tab.
+ * whose answer is awaited says so (aria-busy, and aria-disabled on the one Livewire disables meanwhile).
  */
 export function checkWizardState(state, mine, { calls, steps }) {
     const blade = bladeRoot(state.html);
     blade.querySelectorAll('a[data-slot=button][type=button]').forEach((link) => link.removeAttribute('type'));
-    const past = !blade.querySelector('[data-wizard-tab][data-state=active]');
-    const last = wizardTabs(mine).at(-1);
     const bladeFix = (name, value, el) => {
         if (name === 'aria-busy' && el.querySelector(':scope > [data-loading=true]')) return 'true';
         if (name === 'aria-disabled' && el.matches('[data-slot=button][disabled]')) return 'true';
-        if (name === 'tabindex' && past && el === last) return '0';
         return value;
     };
     compare(blade, mine, { live: true, ids: WIZARD_OPTIONS.ids, bladeFix });

@@ -58,7 +58,9 @@ function follow(): void {
     new MutationObserver((changes) => {
         for (const { addedNodes, removedNodes } of changes) {
             for (const node of addedNodes) {
-                if (node instanceof Element && node.isConnected && has(node)) void mount(node).catch(console.error);
+                if (!(node instanceof Element) || !node.isConnected) continue;
+                components?.revive(node);
+                if (has(node)) void mount(node).catch(console.error);
             }
             if (removedNodes.length && components && !sweeping) {
                 sweeping = true;
@@ -84,6 +86,7 @@ declare global {
 
 export async function start(): Promise<void> {
     document.addEventListener('click', press, true);
+    document.addEventListener('reset', (event) => components?.reset(event));
     try {
         await mount();
     } finally {

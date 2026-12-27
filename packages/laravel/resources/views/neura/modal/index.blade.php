@@ -53,6 +53,10 @@
     $isOpen = $entangle
         ? $entangle
         : ($open ?? false);
+
+    // Its name for a screen reader: the app's own, else its title's.
+    $aria = $attributes->whereStartsWith(['aria-', 'x-bind:aria-']);
+    $named = $aria->filter(fn ($value, $name) => str_contains($name, 'aria-label'))->isNotEmpty();
 @endphp
 
 <div
@@ -64,6 +68,20 @@
         @else
         open: @js($isOpen),
         @endif
+        held: false,
+        {{-- Once it shows, the focus goes in and stays in (x-trap): before that, there is nothing to give it to. --}}
+        init() {
+            const hold = (open) => open
+                ? requestAnimationFrame(() => requestAnimationFrame(() => this.held = this.open))
+                : this.held = false;
+            this.$watch('open', hold);
+            hold(this.open);
+        },
+        {{-- Escape is for the one in front: a question, or another dialog, opened over this one. --}}
+        front() {
+            const inside = document.activeElement?.closest('[aria-modal=true]');
+            return ! inside || inside === this.$refs.modalPanel;
+        },
         close() {
             @if($persistent)
                 return;
@@ -94,9 +112,11 @@
     @modal-close.window="close()"
     @command-close.window="close()"
     x-show="open"
-    x-on:keydown.escape.window="@if($closeOnEscape && !$persistent) close() @endif"
+    x-on:keydown.escape.window="@if($closeOnEscape && !$persistent) front() && close() @endif"
     style="display: none; z-index: 100;"
     class="fixed inset-0 overflow-y-auto"
+    {{-- The title's id, asked for and not read on the page: Livewire draws the panel before its header has one. --}}
+    x-id="['nk-dialog-title']"
     x-transition:enter="ease-enter duration-standard"
     x-transition:enter-start="opacity-0"
     x-transition:enter-end="opacity-100"
@@ -112,9 +132,19 @@
 
     <div class="flex min-h-full items-center justify-center p-4">
         <div
+            role="dialog"
+            aria-modal="true"
+            tabindex="-1"
+            x-ref="modalPanel"
+            x-trap="held"
+            {{ $aria }}
+            @unless ($named)
+                x-bind:aria-labelledby="held && $el.querySelector('[data-dialog-title]') ? $id('nk-dialog-title') : null"
+                x-bind:aria-label="held && ! $el.querySelector('[data-dialog-title]') ? $el.querySelector('h1, h2, h3, h4')?.textContent.trim() || null : null"
+            @endunless
             x-on:click.stop
             @if($customMaxWidth) style="max-width: {{ $customMaxWidth }};" @endif
-            class="relative bg-surface-raised backdrop-blur-xl w-full {{ $maxWidthClass }} border border-edge {{ $modalRoundedClass }} {{ $modalShadowClass }}"
+            class="relative bg-surface-raised backdrop-blur-xl outline-none w-full {{ $maxWidthClass }} border border-edge {{ $modalRoundedClass }} {{ $modalShadowClass }}"
             x-transition:enter="ease-enter duration-standard"
             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

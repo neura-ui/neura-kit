@@ -1,0 +1,877 @@
+/* The spreadsheet. Its cells are placed by the script; here is how they look. */
+
+.nk-sheets {
+  --nk-sheet-line: color-mix(in srgb, var(--color-fg, #202124) 11%, var(--color-surface, #fff));
+  --nk-sheet-head: var(--color-surface-inset, #f8f9fa);
+  --nk-sheet-ink: #000000;
+  --nk-sheet-pick: var(--color-primary, #1a73e8);
+  min-height: 14rem;
+}
+
+.dark .nk-sheets {
+  --nk-sheet-line: color-mix(in srgb, var(--color-fg, #fff) 14%, var(--color-surface, #1e1e1e));
+  --nk-sheet-ink: #e8eaed;
+}
+
+/* --------------------------------------------------------- the formula bar -- */
+
+.nk-sheets-bar {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--nk-canvas-edge);
+  font-size: var(--text-ui);
+}
+
+.nk-sheets[data-no-bar] .nk-sheets-bar {
+  display: none;
+}
+
+.nk-sheets-name {
+  width: 6.25rem;
+  height: 1.75rem;
+  flex: none;
+  border: 0;
+  border-right: 1px solid var(--nk-canvas-edge);
+  background: transparent;
+  padding: 0 0.7rem;
+  outline: none;
+}
+
+.nk-sheets-name:focus {
+  box-shadow: inset 0 0 0 2px var(--nk-sheet-pick);
+}
+
+.nk-sheets-fx {
+  flex: none;
+  padding: 0 0.6rem;
+  line-height: 1.75rem;
+  font-family: var(--font-serif, serif);
+  font-style: italic;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-sheets-formula {
+  min-height: 1.75rem;
+  flex: 1;
+  resize: none;
+  border: 0;
+  background: transparent;
+  padding: 0.3rem 0.5rem 0.2rem 0;
+  line-height: 1.15rem;
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- the grid -- */
+
+.nk-sheets-stage {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.nk-sheets-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-surface, #fff);
+  user-select: none;
+  -webkit-user-select: none;
+  scrollbar-width: auto;
+  outline: none;
+}
+
+.nk-sheets-room {
+  position: relative;
+}
+
+.nk-sheets-view {
+  position: sticky;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  contain: strict;
+}
+
+.nk-sheets-pane {
+  position: absolute;
+  overflow: hidden;
+  contain: strict;
+}
+
+.nk-sheets-cells,
+.nk-sheets-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.nk-sheets-over {
+  pointer-events: none;
+}
+
+.nk-sheets-line {
+  display: contents;
+}
+
+.nk-sheets-lines > :is(i, b) {
+  position: absolute;
+  background: var(--nk-sheet-line);
+}
+
+.nk-sheets-lines > b {
+  background: var(--color-surface, #fff);
+}
+
+/* In the page's font, its figures one width each: they stand in columns. */
+.nk-sheets-cell {
+  position: absolute;
+  font-size: 13.33px;
+  line-height: 1.2;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.nk-sheets-cell[data-kind='error'] {
+  color: #d93025;
+}
+
+.dark .nk-sheets-cell[data-kind='error'] {
+  color: #f28b82;
+}
+
+/* A border sits on the lines between the cells: one pixel before, up to the next line. */
+.nk-sheets-fill {
+  position: absolute;
+  inset: -1px 0 0 -1px;
+  box-sizing: border-box;
+  background-clip: padding-box;
+}
+
+.nk-sheets-fill:not([style*='border']) {
+  inset: -1px 0 0 -1px;
+}
+
+.nk-sheets-text {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  padding: 2px 4px 3px 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nk-sheets-text > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.nk-sheets-text[style*='white-space: pre;'] > span {
+  flex: none;
+}
+
+.nk-sheets-box {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
+  translate: -50% -50%;
+  border: 1.5px solid var(--color-fg-muted, #5f6368);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.nk-sheets-box svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.nk-sheets-box[data-on] {
+  border-color: var(--nk-sheet-pick);
+  background: var(--nk-sheet-pick);
+}
+
+.nk-sheets-box[data-on] svg {
+  opacity: 1;
+}
+
+.nk-sheets-more {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: grid;
+  width: 1.05rem;
+  height: 1.05rem;
+  place-items: center;
+  border-radius: 0.25rem;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-sheets-more:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.nk-sheets-more svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nk-sheets-more[data-filter='used'] {
+  background: var(--nk-sheet-pick);
+  color: #fff;
+}
+
+.nk-sheets-note {
+  position: absolute;
+  top: 0;
+  right: 1px;
+  border: 3.5px solid transparent;
+  border-top-color: #f9ab00;
+  border-right-color: #f9ab00;
+}
+
+/* --------------------------------------------------------------- the names -- */
+
+.nk-sheets-heads,
+.nk-sheets-corner {
+  position: absolute;
+  overflow: hidden;
+  background: var(--nk-sheet-head);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-sheets-heads.is-columns {
+  top: 0;
+  box-shadow: inset 0 -1px var(--nk-sheet-line);
+}
+
+.nk-sheets-heads.is-rows {
+  left: 0;
+  box-shadow: inset -1px 0 var(--nk-sheet-line);
+}
+
+.nk-sheets-corner {
+  top: 0;
+  left: 0;
+  box-shadow: inset -1px -1px var(--nk-sheet-line);
+}
+
+.nk-sheets-heads > div {
+  position: absolute;
+  inset: 0;
+}
+
+.nk-sheets-head {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.is-columns .nk-sheets-head {
+  inset-block: 0;
+  border-right: 1px solid var(--nk-sheet-line);
+  border-bottom: 1px solid var(--nk-sheet-line);
+}
+
+.is-rows .nk-sheets-head {
+  inset-inline: 0;
+  border-right: 1px solid var(--nk-sheet-line);
+  border-bottom: 1px solid var(--nk-sheet-line);
+}
+
+.nk-sheets-head[data-picked] {
+  background: color-mix(in srgb, var(--nk-sheet-pick) 16%, transparent);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg, #202124);
+}
+
+.nk-sheets-head[data-picked='all'] {
+  background: var(--nk-sheet-pick);
+  color: var(--color-primary-fg, #fff);
+}
+
+/* Hidden lines are before this one. */
+.is-columns .nk-sheets-head[data-gap] {
+  border-left: 3px double var(--color-fg-muted, #5f6368);
+}
+
+.is-rows .nk-sheets-head[data-gap] {
+  border-top: 3px double var(--color-fg-muted, #5f6368);
+}
+
+/* Where the lines that stay end. */
+.nk-sheets-view::before,
+.nk-sheets-view::after {
+  position: absolute;
+  z-index: 1;
+  background: color-mix(in srgb, var(--color-fg, #202124) 24%, var(--color-surface, #fff));
+  pointer-events: none;
+}
+
+.nk-sheets-view[data-still-columns]::before {
+  content: '';
+  top: 0;
+  bottom: 0;
+  left: var(--nk-still-left);
+  width: 2px;
+}
+
+.nk-sheets-view[data-still-rows]::after {
+  content: '';
+  top: var(--nk-still-top);
+  right: 0;
+  left: 0;
+  height: 2px;
+}
+
+/* -------------------------------------------------------- what is picked -- */
+
+.nk-sheets-mark,
+.nk-sheets-range,
+.nk-sheets-active {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.nk-sheets-range {
+  border: 1px solid var(--nk-sheet-pick);
+  background: color-mix(in srgb, var(--nk-sheet-pick) 11%, transparent);
+}
+
+.nk-sheets-range.is-many {
+  border-color: color-mix(in srgb, var(--nk-sheet-pick) 45%, transparent);
+}
+
+.nk-sheets-range.is-one {
+  background: none;
+}
+
+.nk-sheets-active {
+  outline: 2px solid var(--nk-sheet-pick);
+  outline-offset: -2px;
+}
+
+.nk-sheets[data-writing] .nk-sheets-active {
+  opacity: 0;
+}
+
+.nk-sheets-range > i[data-move] {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+}
+
+.nk-sheets-range > :is([data-move='top'], [data-move='bottom']) {
+  inset-inline: 0;
+  height: 5px;
+}
+
+.nk-sheets-range > :is([data-move='left'], [data-move='right']) {
+  inset-block: 0;
+  width: 5px;
+}
+
+.nk-sheets-range > [data-move='top'] { top: -3px; }
+.nk-sheets-range > [data-move='bottom'] { bottom: -3px; }
+.nk-sheets-range > [data-move='left'] { left: -3px; }
+.nk-sheets-range > [data-move='right'] { right: -3px; }
+
+.nk-sheets-handle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--color-surface, #fff);
+  border-radius: 50%;
+  background: var(--nk-sheet-pick);
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.nk-sheets-handle::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
+.nk-sheets-mark.is-place {
+  border: 2px solid var(--nk-mark);
+  background: color-mix(in srgb, var(--nk-mark) 9%, transparent);
+}
+
+.nk-sheets-mark.is-copied {
+  border: 2px dashed var(--nk-sheet-pick);
+}
+
+.nk-sheets-mark.is-fill {
+  border: 1px dashed var(--color-fg-muted, #5f6368);
+  background: color-mix(in srgb, var(--color-fg, #202124) 5%, transparent);
+}
+
+.nk-sheets-mark.is-found {
+  background: color-mix(in srgb, #f9ab00 32%, transparent);
+}
+
+/* ---------------------------------------------------------- what is written -- */
+
+.nk-sheets-float {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nk-sheets-input {
+  position: absolute;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  outline: none;
+  font-size: max(16px, var(--text-base)); /* A phone zooms into anything smaller. */
+  letter-spacing: normal;
+}
+
+.nk-sheets-input[data-writing] {
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  border: 2px solid var(--nk-sheet-pick);
+  background: var(--color-surface, #fff);
+  padding: 2px 3px;
+  opacity: 1;
+  box-shadow: 0 2px 8px rgb(15 18 22 / 0.18);
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.nk-sheets-helper {
+  position: absolute;
+  z-index: 1;
+  min-width: 13rem;
+  max-width: min(26rem, calc(100% - 1rem));
+  pointer-events: auto;
+}
+
+.nk-sheets-helper .nk-editor-menu-item {
+  padding-block: 0.25rem;
+  font-size: var(--text-ui);
+  cursor: default;
+}
+
+.nk-sheets-helper .nk-editor-menu-item[aria-selected='true'] {
+  background: color-mix(in srgb, var(--color-fg, #202124) 7%, transparent);
+}
+
+.nk-sheets-helper .nk-office-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nk-sheets-usage {
+  padding: 0.2rem 0.4rem;
+  font-size: var(--text-ui);
+  color: var(--color-fg-muted, #5f6368);
+}
+
+.nk-sheets-usage strong {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--nk-sheet-pick) 14%, transparent);
+  padding: 0.05rem 0.2rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-fg, #202124);
+}
+
+.nk-sheets-guide {
+  position: absolute;
+  background: var(--nk-sheet-pick);
+}
+
+.nk-sheets-guide.is-column {
+  inset-block: 0;
+  width: 2px;
+}
+
+.nk-sheets-guide.is-row {
+  inset-inline: 0;
+  height: 2px;
+}
+
+/* ----------------------------------------------------------------- the foot -- */
+
+.nk-sheets-foot {
+  display: flex;
+  height: 2.35rem;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+  border-top: 1px solid var(--nk-canvas-edge);
+  padding: 0 0.4rem;
+}
+
+.nk-sheets-tabs {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nk-sheets-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nk-sheets-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.8rem;
+  font-size: var(--text-ui);
+  color: var(--color-fg-muted, #5f6368);
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.nk-sheets-tab:hover {
+  color: var(--color-fg, #202124);
+  background: color-mix(in srgb, var(--color-fg, #202124) 5%, transparent);
+}
+
+.nk-sheets-tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--nk-sheet-pick) 11%, transparent);
+  font-weight: var(--font-weight-medium);
+  color: var(--nk-sheet-pick);
+}
+
+.nk-sheets-tab::after {
+  position: absolute;
+  inset: auto 0.5rem 0.2rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--nk-tab, transparent);
+  content: '';
+}
+
+.nk-sheets-tab:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nk-sheet-pick) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.nk-sheets-tabmenu svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+
+.nk-sheets-rename {
+  align-self: center;
+  border: 1px solid var(--nk-sheet-pick);
+  border-radius: 0.3rem;
+  background: var(--color-surface, #fff);
+  padding: 0.15rem 0.4rem;
+  font-size: var(--text-ui);
+  outline: none;
+}
+
+.nk-sheets-sum {
+  flex: none;
+  margin-left: 0.5rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--color-fg, #202124) 6%, transparent);
+  padding: 0.2rem 0.6rem;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Without tabs there is nothing to keep a line for: the sum lies over the cells. */
+.nk-sheets-foot:not(:has(.nk-sheets-tabs)) {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 3;
+  height: auto;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--color-surface, #fff);
+  padding: 0;
+}
+
+/* ----------------------------------------------------------------- panels -- */
+
+.nk-sheets-borders {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 0.15rem;
+}
+
+.nk-sheets-weights {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-top: 0.3rem;
+  border-top: 1px solid var(--nk-canvas-edge);
+  padding: 0.4rem 0.2rem 0.1rem;
+}
+
+.nk-sheets-weight {
+  display: grid;
+  width: 1.7rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 0.3rem;
+}
+
+.nk-sheets-weight[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--nk-sheet-pick) 14%, transparent);
+}
+
+.nk-sheets-weight i {
+  width: 1.15rem;
+  border-top: 1px solid currentColor;
+}
+
+.nk-sheets-weight[data-weight='medium'] i { border-top-width: 2px; }
+.nk-sheets-weight[data-weight='thick'] i { border-top-width: 3px; }
+.nk-sheets-weight[data-weight='dashed'] i { border-top-style: dashed; }
+.nk-sheets-weight[data-weight='double'] i { border-top: 3px double currentColor; }
+
+.nk-sheets-filter {
+  width: 16rem;
+}
+
+.nk-sheets-values {
+  max-height: 13rem;
+  margin-top: 0.35rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.nk-sheets-links {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.3rem 0.65rem;
+}
+
+.nk-sheets-link {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--nk-sheet-pick);
+}
+
+.nk-sheets-link:hover {
+  text-decoration: underline;
+}
+
+.nk-sheets-looks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.35rem;
+}
+
+/* A picture of a sheet, in the gallery. */
+.nk-sheets-picture {
+  position: absolute;
+  inset: 0;
+}
+
+.nk-sheets-picture .nk-sheets-scroll {
+  overflow: hidden;
+}
+
+/* The header and the look of a table. */
+.nk-sheets-tablelook {
+  display: flex;
+  width: 19rem;
+  max-width: calc(100vw - 1rem);
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.75rem;
+}
+
+.nk-sheets-tablelook > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  font-size: var(--text-ui);
+}
+
+.nk-sheets-tablelook > header b {
+  font-weight: var(--font-weight-semibold);
+}
+
+.nk-sheets-tablelook > header span {
+  color: var(--color-fg-muted, #5f6368);
+  font-size: var(--text-xs);
+}
+
+.nk-sheets-looklist {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.nk-sheets-mini {
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  border-radius: 0.2rem;
+  background: var(--nk-sheet-paper, var(--color-surface, #fff));
+}
+
+.nk-sheets-mini i {
+  display: flex;
+  height: 0.62rem;
+  align-items: center;
+  padding: 0 0.25rem;
+}
+
+.nk-sheets-mini i::before {
+  width: 70%;
+  height: calc(2px + var(--nk-heavy, 0) * 1px);
+  border-radius: 1px;
+  background: currentColor;
+  content: '';
+  opacity: calc(0.3 + var(--nk-heavy, 0) * 0.55);
+}
+
+.nk-sheets-lookcolors {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.7rem 0 0.6rem;
+}
+
+.nk-sheets-lookcolors :is(button, label) {
+  position: relative;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+}
+
+/* Any other colour: the wheel opens the browser's own picker. */
+.nk-sheets-lookcolors label {
+  background: conic-gradient(#dc2626, #d97706, #16a34a, #0d9488, #2563eb, #7c3aed, #db2777, #dc2626);
+  cursor: pointer;
+}
+
+.nk-sheets-lookcolors input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.nk-sheets-lookcolors :is([aria-pressed='true'], [data-on], :focus-visible, label:focus-within) {
+  outline: 2px solid var(--nk-sheet-pick);
+  outline-offset: 2px;
+}
+
+.nk-sheets-looklist [aria-pressed='true'] > :first-child {
+  box-shadow: 0 0 0 2px var(--nk-sheet-pick);
+}
+
+.nk-sheets-lookchecks {
+  display: grid;
+  gap: 0.35rem;
+  border-top: 1px solid var(--nk-canvas-edge);
+  padding-top: 0.6rem;
+  font-size: var(--text-ui);
+}
+
+.nk-sheets-lookchecks label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.nk-sheets-lookchecks input {
+  accent-color: var(--nk-sheet-pick);
+}
+
+.nk-sheets-tablelook > button {
+  margin-top: 0.6rem;
+}
+
+.nk-sheets-lookone {
+  height: 1.75rem;
+  border: 1px solid var(--nk-canvas-edge);
+  border-radius: 0.375rem;
+  font-size: var(--text-xs);
+  color: #202124;
+}
+
+.nk-sheets-lookone[aria-pressed='true'] {
+  outline: 2px solid var(--nk-sheet-pick);
+  outline-offset: 1px;
+}
+
+.nk-sheets-knownone {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.nk-sheets-knownone > span {
+  border: 1px solid var(--nk-canvas-edge);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.4rem;
+  font-size: var(--text-xs);
+  background: #fff;
+  color: #202124;
+}
+
+.nk-sheets-knownone > small {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-fg-muted, #5f6368);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A finger has no edge to pull: what is small is out of its way. */
+@media (pointer: coarse) {
+  .nk-sheets-range > i[data-move] {
+    display: none;
+  }
+}

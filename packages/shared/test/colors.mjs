@@ -29,6 +29,7 @@ export const COLORS = [
     ['rgb: at rest', 'color picker: rgb', []],
     ['a value it cannot read: at rest', 'color picker: a value it cannot read', []],
     ['own colors: at rest', 'color picker: own colors', []],
+    ['disabled, its value: at rest', 'color picker: disabled with a value', []],
     ['focused: the palette opens', 'color picker: default', [{ focus: COLOR_FIELD }, SETTLED]],
     ['the field clicked', 'color picker: default', [{ click: COLOR_FIELD }, SETTLED]],
     ['the swatch button', 'color picker: a token, a name', [OPEN, SETTLED]],
@@ -42,6 +43,8 @@ export const COLORS = [
     ['a prefixed token typed', 'color picker: default', [type('bg-violet-600')]],
     ['a hex typed', 'color picker: a token, a name', [type('#10b981')]],
     ['a hex typed, no #', 'color picker: default', [type('10B981')]],
+    ['a short hex typed', 'color picker: a token, a name', [type('#1a2')]],
+    ['a hex typed key by key', 'color picker: a token, a name', ['#', '#1', '#1a', '#1a2', '#1A2b', '#1A2b3', '#1A2b3c'].map((text) => type(text))],
     ['an rgb() typed', 'color picker: a token, a name', [type('rgb(1, 2, 3)')]],
     ['an rgba() typed', 'color picker: default', [type('rgba(300, 20, 3, .5)')]],
     ['text it cannot read typed', 'color picker: a token, a name', [type('nope')]],
@@ -55,6 +58,7 @@ export const COLORS = [
     ['a swatch picked after a search', 'color picker: a token, a name', [OPEN, SETTLED, type('teal', COLOR_SEARCH), { click: swatch('teal-500 #14b8a6') }, SETTLED, OPEN, SETTLED]],
     ['Effacer', 'color picker: a token, a name', [OPEN, SETTLED, { click: COLOR_CLEAR }, SETTLED]],
     ['own colors: one picked', 'color picker: own colors', [OPEN, SETTLED, { click: swatch('ink #111111') }, SETTLED]],
+    ['own colors: one with no token picked', 'color picker: own colors', [OPEN, SETTLED, { click: swatch('undefined #00ff88') }, SETTLED]],
     ['own colors: a token of its own typed', 'color picker: own colors', [type('brand-500')]],
     ['popup to the right, opened', 'color picker: popup right, small, menu', [OPEN, SETTLED]],
     ['wire: at rest', 'color picker: wire:model', [], { model: 'red-500' }],
@@ -63,6 +67,7 @@ export const COLORS = [
     ['wire: the app empties it', 'color picker: wire:model', [{ sync: { value: '' } }], { model: 'red-500' }],
     ['wire: a swatch picked, the app has it back', 'color picker: wire:model', [OPEN, SETTLED, { click: swatch('pink-400 #f472b6') }, SETTLED], { model: 'red-500' }],
     ['wire: typed', 'color picker: wire:model', [type('amber-300'), type('#123456')], { model: null }],
+    ['wire: a hex typed key by key over a color', 'color picker: wire:model', ['#1', '#1a', '#1a2', '#1A2b', '#1A2b3', '#1A2b3c'].map((text) => type(text)), { model: 'red-500' }],
 ].map(([name, kase, steps, extra = {}]) => ({ name: `color: ${name}`, case: kase, steps, ...extra }));
 
 /** Where the focus is: the field, the search, a swatch button, or nothing. */
@@ -86,51 +91,12 @@ export function listenColors(window) {
 }
 
 /**
- * Blade's script sends a change twice (syncHidden() twice, and $wire.set): within a gesture,
- * the second of two in a row goes. The components send it once.
- */
-export function once(list, sent) {
-    const out = [];
-    let gesture = [];
-    const flush = () => {
-        const kept = [];
-        for (let i = 0; i < gesture.length; i++) {
-            const pair = sent(gesture, i);
-            if (pair && kept.length >= pair && JSON.stringify(kept.slice(-pair)) === JSON.stringify(gesture.slice(i, i + pair))) {
-                i += pair - 1;
-                continue;
-            }
-            kept.push(gesture[i]);
-        }
-        out.push(...kept);
-        gesture = [];
-    };
-    for (const item of list) {
-        if (item === '|') {
-            flush();
-            out.push(item);
-        } else gesture.push(item);
-    }
-    flush();
-    return out;
-}
-
-/** Blade's heard, a change sent once: its hidden input's input and change, twice in a row. */
-export const heardOnce = (heard) => once(heard, (list, i) => (list[i] === 'input@hidden' && list[i + 1] === 'change@hidden' ? 2 : 0));
-/** Blade's $wire.set calls, sent once: the same value twice in a row. */
-export const changesOnce = (changes) => once(changes, () => 1);
-
-/**
  * The state against what the component drew, where the focus is, what the page heard and what
- * the app was told (`changes`, for wire:model: its onChange or v-model). The hidden input holds
- * the hex from the start (Blade's, until a change, nothing).
+ * the app was told (`changes`, for wire:model: its onChange or v-model).
  */
 export function checkColorState(state, mine, caught) {
-    const blade = bladeRoot(state.html);
-    const hidden = blade.querySelector('input[type=hidden]');
-    if (hidden) hidden.setAttribute('value', state.hex ?? '');
-    compare(blade, freeze(mine), { live: true });
+    compare(bladeRoot(state.html), freeze(mine), { live: true });
     assert.equal(caught.focus, state.focus, 'the focus');
-    assert.deepEqual(caught.heard, heardOnce(state.heard), 'what the page heard');
-    if (state.changes) assert.deepEqual(caught.changes, changesOnce(state.changes), 'what the app was told');
+    assert.deepEqual(caught.heard, state.heard, 'what the page heard');
+    if (state.changes) assert.deepEqual(caught.changes, state.changes, 'what the app was told');
 }

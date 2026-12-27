@@ -51,7 +51,7 @@ test('v-model: typing and the clear button update it; its own input listener sti
     assert.equal(field(host).value, 'from code');
 });
 
-test('a field without v-model is cleared too; a disabled or read-only one is left as it is (Blade empties it)', async () => {
+test('a field without v-model is cleared too; a disabled or read-only one is left as it is', async () => {
     const { host } = await render(() => h('div', [h(Input, { clearable: true, value: 'a' }), h(Input, { clearable: true, value: 'b', disabled: true }), h(Input, { clearable: true, value: 'c', readonly: true })]));
     const inputs = [...host.querySelectorAll('input')];
     for (const button of host.querySelectorAll('[data-slot=input-actions] > button')) await click(button);
@@ -109,7 +109,7 @@ test('nothing to copy: no copy, no event', async () => {
     }
 });
 
-test('a copy that fails sends clipboard:error and does not say "Copied!" (Blade says it anyway)', async () => {
+test('a copy that fails sends clipboard:error and does not say "Copied!"', async () => {
     const clipboard = Object.getOwnPropertyDescriptor(window.navigator, 'clipboard');
     Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('denied')) } });
     const execCommand = document.execCommand;
@@ -168,7 +168,7 @@ test('the buttons sit in the order Blade draws them, the right icon last; the le
     assert.equal(grid.firstElementChild.getAttribute('data-slot'), 'left-icon');
 });
 
-test('a prefix or suffix as text is drawn (Blade leaves its box empty), a slot over it; an icon fills it when there is neither', async () => {
+test('a prefix or suffix as text is drawn, a slot over it; an icon fills it when there is neither', async () => {
     const { host } = await render(() => h('div', [h(Input, { prefix: 'https://', suffix: '.com' }), h(Input, { prefix: 'text' }, { prefix: () => h('b', 'slot') }), h(Input, { prefixIcon: h('svg', [h('path')]) })]));
     const [first, second, third] = host.firstElementChild.children;
     const [before, , after] = first.children;
@@ -200,7 +200,7 @@ test("the textarea: three rows, its class after the view's, its attributes, inva
     assert.equal(plain.style.height, '', 'not fitted before it shows');
 });
 
-test('an unknown resize is vertical (Blade fails to render)', async () => {
+test('an unknown resize is vertical', async () => {
     const { host } = await render(() => h(Textarea, { resize: 'sideways' }));
     assert.ok(area(host).classList.contains('resize-y'));
 });
@@ -225,7 +225,7 @@ test('the textarea fits its text as it is typed in, on a key, on a window resize
     tall(el, 120);
     await type(el, 'Hello');
     assert.equal(el.style.height, '120px');
-    assert.equal(bubbled, 1, 'the parent hears the input (Blade stops it)');
+    assert.equal(bubbled, 1, 'the parent hears the input');
     tall(el, 90);
     await key(el, 'a');
     assert.equal(el.style.height, '90px');
@@ -294,7 +294,7 @@ test('the textarea fits once it first shows, then stops watching; it lets go of 
     }
 });
 
-test('a v-model set from code fits the textarea (Blade fits it only when typed in)', async () => {
+test('a v-model set from code fits the textarea', async () => {
     const value = Vue.ref('short');
     const { host } = await render(() => h(Textarea, { modelValue: value.value, 'onUpdate:modelValue': (next) => (value.value = next) }));
     const el = area(host);

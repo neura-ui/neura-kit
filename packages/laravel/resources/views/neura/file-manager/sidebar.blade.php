@@ -2,7 +2,19 @@
 @props([
     'sizes' => [],
     'shortcuts' => [],
+    'sprite' => 'nk-fm',
+    'sortable' => true,
 ])
+
+@php
+    // The first button is the top of the files: it takes what is dropped on it.
+    $takes = $sortable ? new Illuminate\View\ComponentAttributeBag([
+        ':data-drop' => '(drag.crumb === null && atHome) || null',
+        'x-on:dragover' => 'atHome && onCrumbDragOver($event, null)',
+        'x-on:dragleave' => 'atHome && onCrumbDragLeave(null)',
+        'x-on:drop' => 'atHome && onCrumbDrop($event, null)',
+    ]) : null;
+@endphp
 
 <aside
     data-fm-sidebar
@@ -15,20 +27,21 @@
         <button
             type="button"
             class="nk-fm-side-item"
-            :aria-current="activeShortcut === @js((string) $shortcut['id']) ? 'page' : null"
+            :aria-current="activeShortcut === @js((string) $shortcut['id']) && !(atHome && path.length > 0) ? 'page' : null"
             x-on:click="pickShortcut(@js((string) $shortcut['id']))"
+            {{ $index === 0 ? $takes : '' }}
         >
             <neura::icon :name="$shortcut['icon'] ?? ($index === 0 ? 'home' : 'folder')" class="size-4 shrink-0" />
             <span class="truncate">{{ $shortcut['label'] ?? $shortcut['id'] }}</span>
         </button>
     @empty
-        <button type="button" class="nk-fm-side-item" :aria-current="path.length === 0 ? 'page' : null" x-on:click="goTo(null); sidebarOpen = false">
+        <button type="button" class="nk-fm-side-item" :aria-current="path.length === 0 ? 'page' : null" x-on:click="goTo(null); sidebarOpen = false" {{ $takes }}>
             <neura::icon name="home" class="size-4 shrink-0" />
             <span class="truncate">{{ neura_trans('home') }}</span>
         </button>
     @endforelse
 
-    <p class="mx-2 mb-1 mt-4 text-mini font-semibold uppercase tracking-wide text-fg-muted" x-show="treeRows.length > 0">{{ neura_trans('folders') }}</p>
+    <p class="mx-2.5 mb-1 mt-5 text-mini font-semibold uppercase tracking-wide text-fg-muted" x-show="treeRows.length > 0">{{ neura_trans('folders') }}</p>
 
     <ul role="tree" aria-label="{{ neura_trans('foldersTree') }}" class="flex flex-col gap-px">
         <template x-for="row in treeRows" :key="row.path.join('/')">
@@ -39,10 +52,10 @@
                 class="nk-fm-tree-row"
                 :data-current="isOpenFolder(row) || null"
                 :data-drop="treeDrop === row.id || null"
-                :style="{ paddingInlineStart: (row.depth * 0.875 + 0.25) + 'rem' }"
+                :style="{ '--nk-fm-depth': row.depth }"
                 x-on:dragover="onTreeDragOver($event, row)"
                 x-on:dragleave="treeDrop === row.id && (treeDrop = null)"
-                x-on:drop.prevent.stop="onTreeDrop($event, row)"
+                x-on:drop.prevent="if (drag.active) { $event.stopPropagation(); onTreeDrop($event, row) }"
             >
                 <button
                     type="button"
@@ -56,11 +69,13 @@
                     </span>
                 </button>
                 <button type="button" class="flex min-w-0 flex-1 items-center gap-2 text-start" x-on:click="openFolder(row.path)">
-                    <span class="nk-fm-badge size-6 rounded-md" data-kind="folder" aria-hidden="true">
-                        <neura::icon name="folder" class="size-3.5" />
+                    <span class="nk-fm-mark size-5" aria-hidden="true">
+                        <span class="nk-fm-folder">
+                            <svg class="nk-fm-folder-back"><use href="#{{ $sprite }}-folder-back" /></svg>
+                            <span class="nk-fm-folder-front"></span>
+                        </span>
                     </span>
                     <span class="truncate" x-text="row.name"></span>
-                    <span class="ms-auto shrink-0 text-mini text-[var(--nk-fm-accent-ink)]" x-show="treeDrop === row.id" x-cloak>{{ neura_trans('dropHere') }}</span>
                 </button>
             </li>
         </template>

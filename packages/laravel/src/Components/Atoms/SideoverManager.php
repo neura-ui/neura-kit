@@ -8,15 +8,25 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Reflector;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Neura\Kit\Support\Overlays\KeepsKeysOnly;
+use Neura\Kit\Support\Overlays\KeepsOpenOrder;
 use Neura\Kit\Support\Sideover\SideoverComponent;
 use Neura\Kit\Support\Sideover\Contracts\SideoverComponent as SideoverComponentContract;
 use ReflectionClass;
 
 class SideoverManager extends Component
 {
+    use KeepsKeysOnly;
+    use KeepsOpenOrder;
+
     public ?string $activeComponent = null;
 
+    /**
+     * What is mounted, and with what: only openSideover() writes it, which refuses a component that is not a sideover.
+     */
+    #[Locked]
     public array $components = [];
 
     protected static array $classCache = [];
@@ -28,6 +38,7 @@ class SideoverManager extends Component
     public function resetState(): void
     {
         $this->components = [];
+        $this->opened = [];
         $this->activeComponent = null;
     }
 
@@ -48,7 +59,7 @@ class SideoverManager extends Component
         $id = $this->generateComponentId($component, $arguments);
 
         if (isset($this->components[$id])) {
-            $this->activeComponent = $id;
+            $this->bringToFront($id);
             $this->dispatch('activeSideoverComponentChanged', id: $id, sideoverAttributes: $this->components[$id]['sideoverAttributes']);
             $this->dispatch('openSideover');
 
@@ -62,6 +73,11 @@ class SideoverManager extends Component
             $mergedArgs[$key] = $resolvedValue;
         }
 
+        // A width given alone takes the place of the component's class: its own, or none for a CSS length.
+        if (isset($sideoverAttributes['width']) && ! isset($sideoverAttributes['widthClass'])) {
+            $sideoverAttributes['widthClass'] = $componentClass::getWidthClass((string) $sideoverAttributes['width']);
+        }
+
         $sideoverAttributes = array_merge([
             'closeOnClickAway' => $componentClass::closeSideoverOnClickAway(),
             'closeOnEscape' => $componentClass::closeSideoverOnEscape(),
@@ -70,15 +86,10 @@ class SideoverManager extends Component
             'destroyOnClose' => $componentClass::destroyOnClose(),
             'side' => $componentClass::sideoverSide(),
             'width' => $componentClass::sideoverWidth(),
+            // Not in the contract: a component that only implements it may not have the method.
+            'mode' => method_exists($componentClass, 'sideoverMode') ? $componentClass::sideoverMode() : 'push',
             'widthClass' => $componentClass::sideoverWidthClass(),
         ], $sideoverAttributes);
-
-        if (isset($sideoverAttributes['width'])) {
-            $widthClass = $componentClass::getWidthClass($sideoverAttributes['width']);
-            if ($widthClass !== null) {
-                $sideoverAttributes['widthClass'] = $widthClass;
-            }
-        }
 
         $this->components[$id] = [
             'name' => $component,
@@ -86,7 +97,7 @@ class SideoverManager extends Component
             'sideoverAttributes' => $sideoverAttributes,
         ];
 
-        $this->activeComponent = $id;
+        $this->bringToFront($id);
         $this->dispatch('activeSideoverComponentChanged', id: $id, sideoverAttributes: $this->components[$id]['sideoverAttributes']);
         $this->dispatch('openSideover');
     }
@@ -121,7 +132,7 @@ class SideoverManager extends Component
         return $fullClassName;
     }
 
-    public function resolveComponentProps(array $attributes, string $componentClass, ReflectionClass $reflect): Collection
+    protected function resolveComponentProps(array $attributes, string $componentClass, ReflectionClass $reflect): Collection
     {
         return $this->getPublicPropertyTypes($componentClass, $reflect)
             ->intersectByKeys($attributes)
@@ -192,7 +203,7 @@ class SideoverManager extends Component
         }, $arguments);
     }
 
-    public function getPublicPropertyTypes(string $componentClass, ReflectionClass $reflect): Collection
+    protected function getPublicPropertyTypes(string $componentClass, ReflectionClass $reflect): Collection
     {
         if (isset(static::$propertyTypesCache[$componentClass])) {
             return static::$propertyTypesCache[$componentClass];
@@ -210,6 +221,7 @@ class SideoverManager extends Component
     public function destroyComponent($id): void
     {
         unset($this->components[$id]);
+        $this->opened = array_values(array_diff($this->opened, [$id]));
     }
 
     public function getListeners(): array
@@ -228,46 +240,16 @@ class SideoverManager extends Component
             return;
         }
 
-        $keys = array_keys($this->components);
-        $currentId = $this->activeComponent;
+        $skipped = max(0, (int) $skipPreviousSideovers);
 
-        if ($skipPreviousSideovers > 0) {
-            $currentIndex = array_search($currentId, $keys);
-
-            if ($currentIndex !== false) {
-                $startIndex = max(0, $currentIndex - $skipPreviousSideovers);
-                $toRemove = array_slice($keys, $startIndex, $skipPreviousSideovers + 1);
-
-                foreach ($toRemove as $id) {
-                    $this->destroyComponent($id);
-                }
-
-                $remaining = array_keys($this->components);
-                $this->activeComponent = $remaining ? end($remaining) : null;
-            }
-        } else {
-            $attrs = $this->components[$currentId]['sideoverAttributes'] ?? [];
-            $shouldDestroy = $force || ($attrs['destroyOnClose'] ?? true);
-
-            if ($shouldDestroy) {
-                $this->destroyComponent($currentId);
-            }
-
-            $remaining = array_keys($this->components);
-
-            if (! $shouldDestroy) {
-                $currentIndex = array_search($currentId, $remaining);
-                if ($currentIndex !== false && $currentIndex > 0) {
-                    $this->activeComponent = $remaining[$currentIndex - 1];
-                } else {
-                    $this->activeComponent = null;
-                }
-            } else {
-                $this->activeComponent = $remaining ? end($remaining) : null;
+        // Those skipped always go; the one in front is kept when it was opened with destroyOnClose: false.
+        foreach ($this->takeFromFront($skipped) as $id) {
+            if ($skipped > 0 || $force || ($this->components[$id]['sideoverAttributes']['destroyOnClose'] ?? true)) {
+                $this->destroyComponent($id);
             }
         }
 
-        if (empty($this->components) || $this->activeComponent === null) {
+        if ($this->activeComponent === null) {
             $this->resetState();
             $this->dispatch('closeSideover');
         } else {

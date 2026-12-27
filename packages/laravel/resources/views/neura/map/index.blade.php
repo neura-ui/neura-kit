@@ -31,6 +31,7 @@
     'details' => [],
     'selected' => [],
     'highlight' => null,
+    'territories' => null,
 ])
 
 @php
@@ -43,10 +44,15 @@
      * and an optional `geojson` overlay, in one of the looks it paints. A dataset is a name
      * from the config, a URL, or GeoJSON / TopoJSON data.
      *
-     * `country` (an ISO code) draws that country alone, framed on its mainland, with its
-     * cities (the `places` dataset unless `cities` names another, or `false`), each in its own
+     * `country` (an ISO code) draws that country alone, framed with the islands close to it, with
+     * its cities (the `places` dataset unless `cities` names another, or `false`), each in its own
      * colour, or coloured by `city-values` keyed by city name; the country is split into the
      * zones of its cities (the part closer to each), unless `zones` is false.
+     *
+     * `territories` draws the country's far parts (Réunion, Hawaii, the Canary Islands…) beside
+     * it, each in a frame at its own scale: true, `apart` to start with them at their own place
+     * and leave the button to bring them near, or a list of your own (`name`, `box`: west,
+     * south, east, north).
      */
     $levels = function (mixed $source): ?array {
         if ($source === null || $source === false || $source === '') {
@@ -63,6 +69,10 @@
         );
     };
 
+    [$center, $mapStyles, $geojson, $cities, $markers, $values, $cityValues, $colors, $details, $selected, $territories] = neura_plain(
+        [$center, $mapStyles, $geojson, $cities, $markers, $values, $cityValues, $colors, $details, $selected, $territories],
+    );
+
     $country = $country ? strtoupper((string) $country) : null;
 
     // Subdivisions of the focused country (`states`, `adm1`…`adm5`), prepared server-side on first use.
@@ -75,15 +85,16 @@
         'drill' => $drillDown ? route('neura-kit.map.divisions', [$country, $drillDown]).'?of='.$divisions.'&within=__KEY__' : null,
         'labels' => in_array($labelKey, ['code', 'name'], true) ? $labelKey : false,
     ] : null;
+    // A country too small for the closest zoom is drawn closer, unless the app has set one.
+    $zoomLimit = $country !== null && $maxZoom !== null && $maxZoom !== '';
     $maxZoom ??= $drillDown ? 11 : 7;
 
     // The colour of a hovered or selected division: a palette name (`orange`, `warning-600`) or any CSS colour.
-    $highlightStyle = '';
+    $highlightValue = null;
     if (is_string($highlight) && $highlight !== '') {
         $highlightValue = preg_match('/^([a-z]+)(?:-(\d{2,3}))?$/', $highlight, $match)
             ? (isset($match[2]) ? "var(--color-{$match[1]}-{$match[2]})" : "var(--color-{$match[1]}-500, var(--color-{$match[1]}))")
             : $highlight;
-        $highlightStyle = ' --nk-map-highlight: '.e($highlightValue).';';
     }
     $cities ??= $country && ! $divisions ? 'places' : false;
     $zones = $zones && ! $divisions;
@@ -107,6 +118,15 @@
             'theme' => $style['theme'] ?? 'auto',
         ];
     }
+
+    // The far parts of the country: the script knows them, unless a list says which.
+    $territoryList = is_array($territories) ? collect($territories)
+        ->filter(fn ($territory) => is_array($territory) && is_array($territory['box'] ?? null) && count(array_filter($territory['box'], 'is_numeric')) === 4)
+        ->map(fn (array $territory): array => ['name' => $territory['name'] ?? '', 'box' => array_map('floatval', array_values($territory['box']))])
+        ->values()->all() : null;
+    $territoryConfig = $country && $territories && $territoryList !== []
+        ? ['near' => $territories !== 'apart', 'list' => $territoryList]
+        : null;
 
     $locale = str_replace('_', '-', app()->getLocale());
     $language = strtoupper(strtok($locale, '-'));
@@ -140,6 +160,8 @@
 
             return $usesBoundaries && $credit ? [...$credit, 'text' => $credit['text'].' · '.(PackResolver::mapSetting('divisions')['credit']['text'] ?? 'geoBoundaries')] : $credit;
         })() : null,
+        ...($territoryConfig ? ['territories' => $territoryConfig] : []),
+        ...($zoomLimit ? ['zoomLimit' => true] : []),
     ];
 
     $data = [
@@ -162,11 +184,10 @@
 @endphp
 
 <div
-    {{ $attributes->class(['nk-map', $containerClass]) }}
+    {{ $attributes->class(['nk-map', $containerClass])->style(["height: {$height}", "--nk-map-highlight: {$highlightValue}" => $highlightValue !== null]) }}
     data-nk-map
     data-map="{{ json_encode($data) }}"
     x-data="neuraMap(@js($config))"
-    style="height: {{ $height }};{!! $highlightStyle !!}"
 >
     <div
         x-ref="viewport"
@@ -186,6 +207,21 @@
             <button type="button" class="nk-map-control" x-on:click="zoomOut()" aria-label="{{ neura_trans('zoomOut') }}">
                 <neura::icon name="minus" class="size-4" />
             </button>
+@if ($territoryConfig)
+                <button
+                    type="button"
+                    class="nk-map-control"
+                    x-show="distant"
+                    x-cloak
+                    x-bind:class="{ 'is-active': near }"
+                    x-bind:aria-pressed="near"
+                    x-on:click="toggleTerritories()"
+                    aria-label="{{ neura_trans('mapTerritories') }}"
+                    title="{{ neura_trans('mapTerritories') }}"
+                >
+                    <neura::icon name="arrows-pointing-in" class="size-4" />
+                </button>
+@endif
         </div>
     @endif
 

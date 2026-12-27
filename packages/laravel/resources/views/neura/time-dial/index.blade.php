@@ -14,7 +14,7 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $normalized = collect($cities)->take(5)->map(function ($city) {
+    $normalized = collect(neura_list($cities))->take(5)->map(function ($city) {
         return [
             'id' => (string) ($city['id'] ?? ''),
             'name' => (string) ($city['name'] ?? ''),
@@ -201,6 +201,6 @@
         </div>
     </div>
 
-    <input type="hidden" x-ref="input" @if ($name) name="{{ $name }}" @endif value="{{ $initial }}">
+    <input type="hidden" x-ref="input" @if ($name) name="{{ $name }}" @endif value="{{ $initial }}" x-bind:value="value">
     <p class="nk-time-dial-status" role="status" x-text="announcement"></p>
 </div>

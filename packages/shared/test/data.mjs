@@ -11,30 +11,20 @@ import { freeze } from './live.mjs';
 
 export const dataStates = () => JSON.parse(readFileSync(new URL('../../../tests/fixtures/data-states.json', import.meta.url), 'utf8'));
 
+/** The tree's id, from useId(): Blade writes none, as a random one made Livewire put a new tree in its place at each render. */
+const TREE_ID = { ownAt: { root: ['id'] } };
+
 /** A described case's entry: its props (JS names) and its slot. */
 export const dataCase = (name) => byName[name];
 
 /** The state against what the component drew (`mine`): element by element, what was copied, the focus and the tree's scroll. */
 export function checkDataState(state, mine, { events }) {
-    // The tree's id: Str::random(8) in Blade (frozen), useId() in the components.
-    compare(bladeRoot(state.html), bladeIcons(freeze(mine)), { live: true, svg: 'exact', ids: /^tree-[\w-]+$/ });
+    compare(bladeRoot(state.html), freeze(mine), { live: true, svg: 'exact', ...(state.case.startsWith('tree') ? TREE_ID : {}) });
     assert.deepEqual(events, state.events, 'what went to the clipboard, the events sent');
     const document = mine.ownerDocument;
     const focused = document.activeElement && document.activeElement !== document.body ? document.activeElement.className : null;
     assert.equal(focused, state.focused, 'where the focus is');
     assert.equal(mine.querySelector('.nk-json-tree')?.scrollTop ?? null, state.scrolled, "the tree's scroll");
-}
-
-// The tree's code and plain file icons, which the components draw on purpose and Blade does not
-// (its nested x-if draws the image icon only): set aside before the compare (data-behaviour.mjs checks them).
-const CODE_ICON = 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4';
-const FILE_ICON = 'M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z';
-function bladeIcons(root) {
-    for (const path of root.querySelectorAll('[role=treeitem] > div > svg > path')) {
-        const d = path.getAttribute('d');
-        if (d === CODE_ICON || d === FILE_ICON) path.parentElement.remove();
-    }
-    return root;
 }
 
 /** What went to the clipboard; `fail(true)` makes it refuse. */

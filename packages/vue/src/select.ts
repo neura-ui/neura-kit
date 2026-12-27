@@ -51,11 +51,13 @@ import {
     selectBoxClass,
     selectHeadingClass,
     selectInitial,
+    selectNames,
     selectOptionClass,
     selectSettings,
     showNow,
     ucfirst,
     type SelectEngine,
+    type SelectNames,
     type SelectOptionValue,
     type SelectSettings,
 } from '../../shared/src/select';
@@ -146,6 +148,8 @@ export const Select = defineComponent({
         defaultValue: value,
         /** With a name, a hidden input holds the value (several: joined with commas). */
         name: { type: String, default: undefined },
+        /** Its name for screen readers, where neither `aria-label`, `aria-labelledby` nor a `<label for>` gives one. */
+        label: { type: String, default: undefined },
         /** What the button shows with nothing chosen. */
         placeholder: { type: String as PropType<string | null>, default: undefined },
         /** A field over the options that filters them, by label and by value. */
@@ -268,15 +272,17 @@ export const Select = defineComponent({
 
         const trigger = (look: SelectSettings) => {
             const label = state.ready ? engine.label : look.placeholder;
+            const names = selectNames({ ...(attrs as SelectNames), label: props.label }, id);
             const after = iconNode(props.iconAfter, slots.iconAfter?.(), SELECT_ICON_AFTER_CLASS, 'icon');
 
-            return h('div', { 'data-slot': 'trigger', role: 'combobox', class: look.trigger, onClick: (event: MouseEvent) => engine.press(event.target as Element) }, [
+            return h('div', { 'data-slot': 'trigger', class: look.trigger, onClick: (event: MouseEvent) => engine.press(event.target as Element) }, [
                 iconNode(props.icon, slots.icon?.(), SELECT_ICON_CLASS, 'icon'),
                 h(
                     'button',
                     {
                         ref: control,
                         type: 'button',
+                        ...names.button,
                         'aria-haspopup': 'listbox',
                         'aria-expanded': state.open,
                         'aria-activedescendant': look.searchable ? undefined : optionId(state.activeIndex),
@@ -293,7 +299,7 @@ export const Select = defineComponent({
                     },
                     [
                         look.multiple
-                            ? h('span', { key: 'several', class: SELECT_FACES_CLASS }, [
+                            ? h('span', { key: 'several', id: names.value, class: SELECT_FACES_CLASS }, [
                                   h('span', { ref: face, class: cx(SELECT_FACE_CLASS, engine.chosen ? SELECT_CHOSEN : SELECT_UNCHOSEN) }, [
                                       h('span', { class: 'sr-only' }, look.placeholder),
                                       h('span', { class: SELECT_REEL_CLASS, 'aria-hidden': 'true' }, [h('span', { class: SELECT_CHIP_CLASS }, look.placeholder)]),
@@ -301,7 +307,7 @@ export const Select = defineComponent({
                                   h('span', { ref: chips, class: SELECT_CHIPS_CLASS, 'aria-hidden': 'true' }),
                                   h('span', { ref: spoken, class: 'sr-only' }, state.ready ? label : ''),
                               ])
-                            : h('span', { key: 'one', class: cx(SELECT_VALUE_CLASS, engine.chosen ? SELECT_CHOSEN : SELECT_UNCHOSEN) }, [
+                            : h('span', { key: 'one', id: names.value, class: cx(SELECT_VALUE_CLASS, engine.chosen ? SELECT_CHOSEN : SELECT_UNCHOSEN) }, [
                                   h('span', { class: 'sr-only' }, label),
                                   h('span', { ref: reel, class: SELECT_REEL_CLASS, 'aria-hidden': 'true' }, [h('span', { class: SELECT_CHIP_CLASS }, firstLabel)]),
                               ]),
@@ -360,7 +366,7 @@ export const Select = defineComponent({
         return () => {
             follow();
             const look = settings.value;
-            const { class: className, style, onKeydown, ...rest } = attrs;
+            const { class: className, style, onKeydown, id: _id, 'aria-label': _label, 'aria-labelledby': _labelledBy, ...rest } = attrs;
             const action = slots.action?.();
 
             return h(

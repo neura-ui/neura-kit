@@ -93,9 +93,12 @@ function staleFor(feature: Feature): Set<AlpineElement> {
     return elements;
 }
 
+/** Marks Livewire reads while it morphs, or can read twice: they do nothing during Alpine's walk. */
+const PASSIVE = /^wire:(?:key|ignore|replace)(?:\.|$)/;
+
 /** Whether Livewire acts on the element itself during Alpine's walk. */
 function claimedByLivewire(el: Element): boolean {
-    return el.getAttributeNames().some((name) => name.startsWith('wire:'));
+    return el.getAttributeNames().some((name) => name.startsWith('wire:') && !PASSIVE.test(name));
 }
 
 /**
@@ -105,7 +108,7 @@ function claimedByLivewire(el: Element): boolean {
  * runs, the subtree is skipped, and Alpine walks it once the factory exists.
  * Nothing is evaluated against a missing factory, so nothing throws.
  *
- * An element carrying `wire:` attributes cannot be held. Livewire's own
+ * An element carrying `wire:` directives cannot be held (`wire:key` and `wire:ignore` can). Livewire's own
  * interceptor initialises those directives during the same walk, and some of
  * them (`wire:poll`, `wire:init`) register no cleanup, so walking the element
  * a second time would run them twice. Those start as before and are rebuilt

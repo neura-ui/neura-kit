@@ -1,4 +1,4 @@
-@props(['documentTitle' => null])
+@props(['documentTitle' => null, 'templates' => true])
 
 {{--
     Document title and the File / Edit / View / Insert / Format / Tools menus.
@@ -28,6 +28,7 @@
                 'requires' => 'export',
                 'children' => $exportFormats,
             ],
+            ...($templates ? [['label' => $t('Templates', 'Templates'), 'action' => 'openTemplates()', 'when' => 'hasTemplates']] : []),
             ['label' => $t('Rename', 'Rename…'), 'action' => '$refs.titleInput.select(); $refs.titleInput.focus()'],
             [
                 'label' => $t('VersionHistory', 'Version history'),
@@ -42,15 +43,30 @@
         $t('MenuEdit', 'Edit') => [
             ['label' => $t('Undo', 'Undo'), 'action' => 'undo()', 'hint' => 'Ctrl+Z'],
             ['label' => $t('Redo', 'Redo'), 'action' => 'redo()', 'hint' => 'Ctrl+Y'],
+            ['label' => $t('Cut', 'Cut'), 'action' => "clip('cut')", 'hint' => 'Ctrl+X'],
+            ['label' => $t('Copy', 'Copy'), 'action' => "clip('copy')", 'hint' => 'Ctrl+C'],
+            ['label' => $t('Paste', 'Paste'), 'action' => 'pasteFromMenu()', 'hint' => 'Ctrl+V'],
+            ['label' => $t('PastePlain', 'Paste without formatting'), 'action' => 'pasteFromMenu(true)', 'hint' => 'Ctrl+Shift+V'],
+            ['label' => $t('SelectAll', 'Select all'), 'action' => 'selectAll()', 'hint' => 'Ctrl+A'],
             ['label' => $t('FindReplace', 'Find and replace'), 'action' => 'openFind(true)', 'hint' => 'Ctrl+H'],
             ['label' => $t('ClearFormatting', 'Clear formatting'), 'action' => 'clearFormatting()', 'hint' => 'Ctrl+\\'],
         ],
         $t('MenuView', 'View') => [
-            ['label' => $t('ShowOutline', 'Show outline'), 'action' => 'showOutline = !showOutline'],
+            [
+                'label' => $t('Mode', 'Mode'),
+                'children' => [
+                    ['label' => $t('ModeEditing', 'Editing'), 'action' => "setEditMode('editing')", 'when' => 'canReview', 'checked' => "editMode === 'editing'"],
+                    ['label' => $t('ModeSuggesting', 'Suggesting'), 'action' => "setEditMode('suggesting')", 'when' => 'canReview', 'checked' => "editMode === 'suggesting'"],
+                    ['label' => $t('ModeViewing', 'Viewing'), 'action' => "setEditMode('viewing')", 'checked' => "editMode === 'viewing'"],
+                ],
+            ],
+            ['label' => $t('ShowOutline', 'Show outline'), 'action' => 'showOutline = !showOutline', 'checked' => 'showOutline'],
+            ['label' => $t('ShowRuler', 'Show ruler'), 'action' => 'toggleRuler()', 'when' => 'hasRuler', 'checked' => 'rulerShown'],
             ['label' => $t('ReviewPanel', 'Comments and suggestions'), 'action' => 'toggleReview()'],
             ['label' => $t('TogglePagination', 'Pages or continuous'), 'action' => 'togglePagination()'],
             ['label' => $t('FitWidth', 'Fit to width'), 'action' => "setZoom('fit')"],
             ['label' => $t('Zoom100', 'Zoom to 100%'), 'action' => 'setZoom(100)'],
+            ['label' => $t('FullScreen', 'Full screen'), 'action' => 'toggleFullscreen()'],
         ],
         $t('MenuInsert', 'Insert') => [
             ['label' => $t('Image', 'Image…'), 'action' => 'pickImage()'],
@@ -69,6 +85,22 @@
                 ],
             ],
             ['label' => $t('Mention', 'Person or date'), 'action' => 'startMention()', 'hint' => '@'],
+            [
+                'label' => $t('Choice', 'Drop-down'),
+                'children' => [
+                    ['label' => $t('ChoiceProject', 'Project status'), 'action' => "insertChoice('project')"],
+                    ['label' => $t('ChoiceReview', 'Review status'), 'action' => "insertChoice('review')"],
+                ],
+            ],
+            [
+                'label' => $t('Blocks', 'Ready-made blocks'),
+                'children' => [
+                    ['label' => $t('BlockMeeting', 'Meeting notes'), 'action' => "insertTemplate('meeting')"],
+                    ['label' => $t('BlockTracker', 'Task tracker'), 'action' => "insertTemplate('tracker')"],
+                    ['label' => $t('BlockEmail', 'Email draft'), 'action' => "insertTemplate('email')"],
+                ],
+            ],
+            ['label' => $t('Equation', 'Equation…'), 'action' => 'openEquation()'],
             ['label' => $t('SpecialCharactersMenu', 'Special characters…'), 'action' => 'openCharacters()'],
             ['label' => $t('AddComment', 'Add comment'), 'action' => 'startComment()', 'hint' => 'Ctrl+Alt+M'],
             ['label' => $t('Footnote', 'Footnote'), 'action' => 'insertFootnote()', 'hint' => 'Ctrl+Alt+F'],
@@ -108,6 +140,39 @@
                 ],
             ],
             [
+                'label' => $t('ParagraphStyles', 'Paragraph styles'),
+                'children' => [
+                    ['label' => $t('StyleParagraph', 'Normal text'), 'action' => "setStyle('paragraph')", 'checked' => "currentStyle() === 'paragraph'"],
+                    ['label' => $t('StyleTitle', 'Title'), 'action' => "setStyle('title')", 'checked' => "currentStyle() === 'title'"],
+                    ['label' => $t('StyleSubtitle', 'Subtitle'), 'action' => "setStyle('subtitle')", 'checked' => "currentStyle() === 'subtitle'"],
+                    ['label' => $t('StyleHeading1', 'Heading 1'), 'action' => "setStyle('heading1')", 'checked' => "currentStyle() === 'heading1'"],
+                    ['label' => $t('StyleHeading2', 'Heading 2'), 'action' => "setStyle('heading2')", 'checked' => "currentStyle() === 'heading2'"],
+                    ['label' => $t('StyleHeading3', 'Heading 3'), 'action' => "setStyle('heading3')", 'checked' => "currentStyle() === 'heading3'"],
+                ],
+            ],
+            [
+                'label' => $t('AlignIndent', 'Align and indent'),
+                'children' => [
+                    ['label' => $t('AlignLeft', 'Align left'), 'action' => "setAlign('left')", 'checked' => "currentAlign() === 'left'"],
+                    ['label' => $t('AlignCenter', 'Align centre'), 'action' => "setAlign('center')", 'checked' => "currentAlign() === 'center'"],
+                    ['label' => $t('AlignRight', 'Align right'), 'action' => "setAlign('right')", 'checked' => "currentAlign() === 'right'"],
+                    ['label' => $t('Justify', 'Justify'), 'action' => "setAlign('justify')", 'checked' => "currentAlign() === 'justify'"],
+                    ['label' => $t('Indent', 'Increase indent'), 'action' => 'indent()'],
+                    ['label' => $t('Outdent', 'Decrease indent'), 'action' => 'outdent()'],
+                ],
+            ],
+            [
+                'label' => $t('ParagraphSpacing', 'Line and paragraph spacing'),
+                'children' => [
+                    ['label' => $t('Single', 'Single'), 'action' => 'setSpacing(1)', 'checked' => 'currentSpacing() === 1'],
+                    ['label' => '1.15', 'action' => 'setSpacing(1.15)', 'checked' => 'currentSpacing() === 1.15'],
+                    ['label' => '1.5', 'action' => 'setSpacing(1.5)', 'checked' => 'currentSpacing() === 1.5'],
+                    ['label' => $t('Double', 'Double'), 'action' => 'setSpacing(2)', 'checked' => 'currentSpacing() === 2'],
+                    ['label' => $t('SpaceBefore', 'Space before the paragraph'), 'action' => "toggleRoom('before')", 'checked' => "hasRoom('before')"],
+                    ['label' => $t('SpaceAfter', 'Space after the paragraph'), 'action' => "toggleRoom('after')", 'checked' => "hasRoom('after')"],
+                ],
+            ],
+            [
                 'label' => $t('NumberingStyle', 'Numbered list style'),
                 'children' => [
                     ['label' => '1. a. i.', 'action' => "setNumbering('decimal')"],
@@ -135,6 +200,7 @@
             ['label' => $t('WordCount', 'Word count'), 'action' => 'openWordCount()', 'hint' => 'Ctrl+Shift+C'],
             ['label' => $t('FindReplace', 'Find and replace'), 'action' => 'openFind(true)', 'hint' => 'Ctrl+H'],
             ['label' => $t('ModeSuggesting', 'Suggesting'), 'action' => "setEditMode(editMode === 'suggesting' ? 'editing' : 'suggesting')", 'hint' => 'Ctrl+Alt+Shift+X'],
+            ['label' => $t('Autotext', 'Automatic corrections'), 'action' => 'toggleAutotext()', 'checked' => 'autotextOn'],
             ['label' => $t('VoiceTyping', 'Voice typing'), 'action' => 'toggleVoice()', 'hint' => 'Ctrl+Shift+S'],
             ['label' => $t('KeyboardShortcuts', 'Keyboard shortcuts'), 'action' => 'shortcutsOpen = true; shortcutsQuery = \'\'', 'hint' => 'Ctrl+/'],
             ['label' => $t('AcceptAllSuggestions', 'Accept all suggestions'), 'action' => 'settleAll(true)'],
@@ -145,7 +211,11 @@
     $itemClasses = 'nk-editor-menu-item disabled:opacity-40';
 @endphp
 
-<div class="nk-native-menubar">
+<div class="nk-native-menubar nk-doc-bar">
+    <span class="nk-doc-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>
+    </span>
+
     {{--
         The title is a real input so it can be renamed in place, sized to its
         content rather than a fixed width so it reads as text until focused.
@@ -157,7 +227,7 @@
         x-on:change="$dispatch('title-change', documentTitle)"
         x-on:keydown.enter.prevent="$event.target.blur()"
         x-bind:size="Math.max(8, Math.min(40, (documentTitle || '').length + 1))"
-        class="min-w-0 shrink truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold tracking-tight text-fg outline-none hover:border-edge hover:bg-surface/60 focus:border-primary focus:bg-surface"
+        class="nk-doc-name"
         aria-label="{{ $t('DocumentName', 'Document name') }}"
         placeholder="{{ $documentTitle ?? $t('Untitled', 'Untitled document') }}"
     >
@@ -167,7 +237,7 @@
         swaps its items, rather than closing one panel and opening another.
     --}}
     <nav
-        class="relative flex items-center gap-0.5 text-xs"
+        class="nk-doc-menus"
         aria-label="{{ $t('Menu', 'Menu') }}"
         x-data="nkMenubar"
         x-on:click.outside="menuClose()"
@@ -177,8 +247,7 @@
             <button
                 type="button"
                 data-menubar-trigger
-                class="rounded-md px-2.5 py-1 text-fg-muted transition-colors hover:bg-hover hover:text-fg"
-                x-bind:class="menuAt === {{ $index }} && 'bg-hover text-fg'"
+                class="nk-doc-menu"
                 x-on:click="menuToggle({{ $index }})"
                 x-on:mouseenter="menuHover({{ $index }})"
                 x-bind:aria-expanded="menuAt === {{ $index }} ? 'true' : 'false'"
@@ -240,7 +309,7 @@
                                     x-transition:leave="nk-menu-leaving"
                                     x-transition:leave-start="nk-menu-to"
                                     x-transition:leave-end="nk-menu-out"
-                                    class="nk-menu-motion nk-editor-menu absolute left-full top-0 z-50 -mt-1 ml-1 w-40"
+                                    class="nk-menu-motion nk-editor-menu nk-menubar-sub absolute left-full top-0 z-50 -mt-1 ml-1"
                                 >
                                     @foreach($item['children'] as $child)
                                         <button
@@ -264,6 +333,8 @@
                                 type="button"
                                 class="{{ $itemClasses }}"
                                 x-on:click="{{ $item['action'] }}; menuClose()"
+                                @isset($item['when']) x-show="{{ $item['when'] }}" @endisset
+                                @isset($item['checked']) x-bind:aria-checked="{{ $item['checked'] }} ? 'true' : 'false'" role="menuitemcheckbox" @endisset
                                 @isset($item['requires'])
                                     {{-- Conversion entries only work when Paperdoc is installed. --}}
                                     x-show="{{ $item['requires'] === 'import' ? 'importAvailable' : 'exportAvailable' }}"
@@ -274,6 +345,9 @@
                                 @isset($item['hint'])
                                     <span class="text-mini text-fg-muted">{{ $item['hint'] }}</span>
                                 @endisset
+                                @isset($item['checked'])
+                                    <svg x-show="{{ $item['checked'] }}" viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+                                @endisset
                             </button>
                         @endif
                     @endforeach
@@ -283,24 +357,45 @@
     </nav>
 
     {{-- While editing a header or footer: whether the first page has its own, and the way out. --}}
-    <label x-show="hfMode" x-cloak class="ml-auto flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-fg-muted">
-        <input type="checkbox" class="size-3.5 accent-primary" x-bind:checked="differentFirstPage" x-on:mousedown.prevent x-on:click.prevent="toggleFirstPage()">
-        {{ $t('DifferentFirstPage', 'Different first page') }}
-    </label>
-    <button
-        type="button"
-        x-show="hfMode"
-        x-cloak
-        class="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white shadow-sm"
-        x-on:click="exitHeaderFooter()"
-        x-text="hfMode === 'header' ? @js($t('CloseHeader', 'Close header')) : @js($t('CloseFooter', 'Close footer'))"
-    ></button>
+    <div class="nk-doc-task" x-show="hfMode" x-cloak>
+        <label class="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-fg-muted">
+            <input type="checkbox" class="size-3.5 accent-primary" x-bind:checked="differentFirstPage" x-on:mousedown.prevent x-on:click.prevent="toggleFirstPage()">
+            {{ $t('DifferentFirstPage', 'Different first page') }}
+        </label>
+        <button
+            type="button"
+            class="nk-editor-btn nk-editor-btn-primary"
+            x-on:click="exitHeaderFooter()"
+            x-text="hfMode === 'header' ? @js($t('CloseHeader', 'Close header')) : @js($t('CloseFooter', 'Close footer'))"
+        ></button>
+    </div>
+
+    {{-- What is always at hand: any command by its name, and the whole screen. --}}
+    <div class="nk-doc-side">
+        <button type="button" class="nk-doc-search" title="{{ $t('SearchMenus', 'Search the menus') }} (Alt+/)" aria-label="{{ $t('SearchMenus', 'Search the menus') }}" x-on:click="openMenuSearch()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+            <span>{{ $t('SearchMenus', 'Search the menus') }}</span>
+            <kbd>Alt+/</kbd>
+        </button>
+
+        @if ($templates)
+            <button type="button" class="nk-tool" title="{{ $t('Templates', 'Templates') }}" x-show="hasTemplates" x-on:click="openTemplates()">
+                <svg viewBox="0 0 24 24"><path d="M4 5h7v6H4zM4 14h7v5H4zM14 5h6v5h-6zM14 13h6v6h-6z"/></svg>
+                <span class="sr-only">{{ $t('Templates', 'Templates') }}</span>
+            </button>
+        @endif
+
+        <button type="button" class="nk-tool" title="{{ $t('FullScreen', 'Full screen') }}" x-on:click="toggleFullscreen()">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <span class="sr-only">{{ $t('FullScreen', 'Full screen') }}</span>
+        </button>
+    </div>
 
     {{-- Outline panel, toggled from the View menu. --}}
     <div
         x-show="showOutline"
         x-cloak
-        class="nk-editor-menu absolute left-2 top-24 z-30 max-h-80 w-56 overflow-y-auto p-2"
+        class="nk-editor-menu absolute left-2 top-28 z-30 max-h-80 w-56 overflow-y-auto p-2"
     >
         <div class="mb-1.5 flex items-center justify-between px-1">
             <span class="text-mini font-semibold uppercase tracking-wide text-fg-muted">{{ $t('Outline', 'Outline') }}</span>

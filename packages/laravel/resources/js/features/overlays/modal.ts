@@ -1,4 +1,6 @@
 import { onAlpineInit } from '../../runtime/alpine';
+import { afterShown, isFront, titleId, titleText } from '../../shared/dialogs';
+import { holdInert, holdStyle } from '../../shared/page-hold';
 export {}; // top-level ONLY
 
 /* -------------------------------------------------------------------------- */
@@ -147,6 +149,7 @@ if (!isBrowser) {
         // while it may still be animating: sliding out of the stack, or zooming out with the
         // whole dialog on the last close. Such a panel is kept until its animation has ended.
         const PANEL_LEAVE_MS = 300;
+        const leavingPanels = new Map<HTMLElement, number>();
         const keepAnimatingPanels = () => {
             (window as any).Livewire?.hook?.('morph.removing', ({ el, skip }: { el: Element; skip: () => void }) => {
                 if (!(el instanceof HTMLElement) || !el.dataset.modalId) return;
@@ -158,8 +161,27 @@ if (!isBrowser) {
                 if (!leaving) return;
 
                 skip();
-                window.setTimeout(() => el.remove(), PANEL_LEAVE_MS);
+                if (leavingPanels.has(el)) return;
+                leavingPanels.set(
+                    el,
+                    window.setTimeout(() => {
+                        leavingPanels.delete(el);
+                        el.remove();
+                    }, PANEL_LEAVE_MS)
+                );
             });
+        };
+
+        /** The panel of a modal opened again stays, and with `alone` the others that were leaving go at once. */
+        const settleLeavingPanels = (id: string, alone: boolean) => {
+            for (const [el, timer] of [...leavingPanels]) {
+                const again = el.dataset.modalId === id;
+                if (!again && !alone) continue;
+
+                clearTimeout(timer);
+                leavingPanels.delete(el);
+                if (!again) el.remove();
+            }
         };
 
         if ((window as any).Livewire?.hook) {
@@ -167,6 +189,9 @@ if (!isBrowser) {
         } else {
             document.addEventListener('livewire:init', keepAnimatingPanels, { once: true });
         }
+
+        // A view published before closes itself on "modal-close" too, all of it: by then this has answered it
+        let answered = false;
 
         // If you dispatch "modal-close" from anywhere, keep it supported
         window.addEventListener(
@@ -178,6 +203,8 @@ if (!isBrowser) {
                     Number(d.skipPreviousModals ?? 0),
                     Boolean(d.destroySkipped)
                 );
+                answered = true;
+                queueMicrotask(() => (answered = false));
             },
             { passive: true }
         );
@@ -190,34 +217,59 @@ if (!isBrowser) {
                 show: false,
                 activeComponent: null as string | null,
                 showActiveComponent: false,
+                named: 0, // read again once the title is there: its id is bound after the panel shows
                 isLoading: false,
                 // Which way the stack moves, for the panels' slide: null outside the stack
                 stackDirection: null as 'forward' | 'back' | null,
 
-                // Stack to track modal history
-                _modalStack: [] as Array<{ id: string; attrs: ModalAttrs | null }>,
+                // Those under the active one, bottom first, and where the focus was in each when it was covered
+                _modalStack: [] as Array<{ id: string; attrs: ModalAttrs | null; focus: HTMLElement | null }>,
                 _attrs: null as { id: string; attrs: ModalAttrs } | null,
                 _cleanupId: 0,
                 _cleanupTimeout: null as number | null,
                 _loadingTimeout: null as number | null,
                 _prevFocus: null as HTMLElement | null,
-                _focusStack: [] as HTMLElement[],
-                _main: document.querySelector<HTMLElement>('[data-slot="main"], main, [data-slot="layout"]'),
+                // The same, on its way back
+                _returning: null as HTMLElement | null,
+                // Opened on this page, the server has not answered yet
+                _asked: false,
+                // The last one has closed and is still leaving the page
+                _closing: false,
+                _forget: () => {},
 
                 // Keep this above the overlay's leave transition (--nk-duration-standard, 240ms)
                 _teardownDelayMs: 260,
                 _loadingDelayMs: 150,
 
                 init() {
-                    // Toggle inert + scroll lock + focus restore
+                    const root = this.$root as HTMLElement;
+
+                    // The page under it: its scroll and its content held, then given back as they were
+                    let undoPage = () => {};
+                    const holdPage = () => {
+                        const main = document.querySelector<HTMLElement>('[data-slot="main"], main, [data-slot="layout"]');
+                        // A manager drawn inside it stays usable
+                        const holds = [holdStyle(document.body, 'overflow', 'hidden', root)];
+                        if (main && !main.contains(root)) holds.push(holdInert(main, root));
+
+                        undoPage = () => {
+                            undoPage = () => {};
+                            holds.forEach((one) => one.release());
+                        };
+                    };
+
+                    const name = () => afterShown(() => this.named++);
+                    ['show', 'showActiveComponent', 'activeComponent'].forEach((key) => this.$watch(key, name));
+
                     this.$watch('show', (open: boolean) => {
                         if (open) {
-                            this._prevFocus = document.activeElement as HTMLElement;
-                            document.body.style.overflow = 'hidden';
-                            this._main?.setAttribute('inert', '');
+                            // Opened again before the focus was back: where it was going is where it was
+                            this._prevFocus = this._returning ?? (document.activeElement as HTMLElement);
+                            this._returning = null;
+                            undoPage();
+                            holdPage();
                         } else {
-                            document.body.style.overflow = '';
-                            this._main?.removeAttribute('inert');
+                            undoPage();
 
                             // Clear loading state
                             clearTimeout(this._loadingTimeout!);
@@ -225,12 +277,49 @@ if (!isBrowser) {
 
                             // Restore focus on next frame
                             const prev = this._prevFocus;
+                            this._returning = prev;
                             this._prevFocus = null;
-                            requestAnimationFrame(() => prev?.focus?.());
+                            requestAnimationFrame(() => {
+                                if (this._returning !== prev) return;
+                                this._returning = null;
+                                prev?.focus?.();
+                            });
                         }
                     });
 
-                    const activate = (payload: ModalActivatePayload) => {
+                    const focusLater = () => {
+                        // Focus after Livewire/Alpine rendered
+                        this.$nextTick(() => {
+                            requestAnimationFrame(() => this.focusModal());
+                        });
+                    };
+
+                    const goBackTo = (under: number) => {
+                        const previous = this._modalStack[under];
+                        this._modalStack = this._modalStack.slice(0, under);
+
+                        // Switch at once: the current panel slides out while the previous slides back in
+                        this.stackDirection = 'back';
+                        this.activeComponent = previous.id;
+                        this._attrs = previous.attrs ? { id: previous.id, attrs: previous.attrs } : null;
+
+                        // Restore focus to previous modal
+                        this.$nextTick(() => {
+                            if (!previous.focus) {
+                                this.focusModal();
+                                return;
+                            }
+                            requestAnimationFrame(() => {
+                                if (this.show && this.activeComponent === previous.id) previous.focus?.focus?.();
+                            });
+                        });
+                    };
+
+                    let lastFocus: HTMLElement | null = null;
+                    root.addEventListener('focusin', (e) => (lastFocus = e.target as HTMLElement));
+
+                    /** The server names the one in front: `opened`, or gone back to once those over it have closed. */
+                    const activate = (payload: ModalActivatePayload, opened: boolean) => {
                         const id =
                             (payload as any)?.detail?.id ??
                             (payload as any)?.id ??
@@ -243,47 +332,64 @@ if (!isBrowser) {
                             (payload as any)?.modalAttributes ??
                             null;
 
-                        clearTimeout(this._cleanupTimeout!);
-                        clearTimeout(this._loadingTimeout!);
+                        const current = this._closing ? null : this.activeComponent;
 
-                        // If there's already an active modal, the next one slides in over it
-                        if (this.activeComponent && this.activeComponent !== id) {
-                            this._modalStack.push({
-                                id: this.activeComponent,
-                                attrs: this._attrs?.attrs ?? null
-                            });
-                            // Save current focus for this modal
-                            this._focusStack.push(document.activeElement as HTMLElement);
+                        if (!opened) {
+                            // The page has closed them all since
+                            if (!this.show || !current) return;
 
-                            // Switch at once: the current panel slides out while the next slides in
-                            this.stackDirection = 'forward';
-                            this.activeComponent = id;
-                            this._attrs = attrs ? { id, attrs } : null;
-                            this.showActiveComponent = true;
-                            this.isLoading = false;
-
-                            this.$nextTick(() => {
-                                requestAnimationFrame(() => this.focusModal());
-                            });
-                        } else {
-                            // First modal (it zooms in) or same modal - no transition needed
-                            if (this.activeComponent !== id) {
-                                this.stackDirection = null;
+                            // The page went back to it when it was asked to: the focus is where it left it, but
+                            // for a panel Livewire has just moved into the closed one's place, which lost it
+                            if (current === id) {
+                                this._attrs = attrs ? { id, attrs } : null;
+                                // A frame on: until then the server's `x-cloak` is back on the manager
+                                requestAnimationFrame(() => {
+                                    if (!this.show || document.activeElement !== document.body) return;
+                                    if (lastFocus?.closest(`[data-modal-id="${this.activeComponent}"]`)) lastFocus.focus();
+                                });
+                                return;
                             }
 
-                            this.activeComponent = id;
-                            this._attrs = attrs ? { id, attrs } : null;
-                            this.showActiveComponent = true;
-                            this.isLoading = false;
-
-                            // Focus after Livewire/Alpine rendered
-                            this.$nextTick(() => {
-                                requestAnimationFrame(() => this.focusModal());
-                            });
+                            const under = this._modalStack.findIndex((one: { id: string }) => one.id === id);
+                            if (under >= 0) {
+                                goBackTo(under);
+                            } else if (!hasPanel(current)) {
+                                // The page kept one the server has closed
+                                this._modalStack = [{ id, attrs, focus: null }];
+                                goBackTo(0);
+                            }
+                            return;
                         }
+
+                        clearTimeout(this._cleanupTimeout!);
+                        clearTimeout(this._loadingTimeout!);
+                        this._asked = false;
+
+                        if (current && current !== id) {
+                            // It slides in over the one there is, which keeps its focus for later
+                            this._modalStack = [
+                                ...this._modalStack.filter((one: { id: string }) => one.id !== id),
+                                { id: current, attrs: this._attrs?.attrs ?? null, focus: document.activeElement as HTMLElement },
+                            ];
+                            this.stackDirection = 'forward';
+                        } else if (!current) {
+                            // First modal: it zooms in
+                            this.stackDirection = null;
+                        }
+
+                        settleLeavingPanels(id, this._closing);
+                        this._closing = false;
+                        this.activeComponent = id;
+                        this._attrs = attrs ? { id, attrs } : null;
+                        this.showActiveComponent = true;
+                        this.isLoading = false;
+                        focusLater();
                     };
 
-                    const uiOpen = (_e?: CustomEvent<UiOpenDetail>) => {
+                    const hasPanel = (id: string) =>
+                        [...root.querySelectorAll<HTMLElement>(`[data-modal-id="${id}"]`)].some((el) => !leavingPanels.has(el));
+
+                    const uiOpen = () => {
                         clearTimeout(this._cleanupTimeout!);
                         clearTimeout(this._loadingTimeout!);
 
@@ -296,58 +402,88 @@ if (!isBrowser) {
                         }, this._loadingDelayMs);
                     };
 
-                    const uiClose = (_e?: CustomEvent<UiCloseDetail>) => {
-                        // Check if there are modals in the stack to go back to
-                        if (this._modalStack.length > 0) {
-                            const previousModal = this._modalStack.pop()!;
-                            const previousFocus = this._focusStack.pop();
+                    const uiAsked = () => {
+                        this._asked = true;
+                        uiOpen();
+                    };
 
-                            // Switch at once: the current panel slides out while the previous slides back in
-                            this.stackDirection = 'back';
-                            this.activeComponent = previousModal.id;
-                            this._attrs = previousModal.attrs ? { id: previousModal.id, attrs: previousModal.attrs } : null;
+                    const uiClose = (e?: CustomEvent<UiCloseDetail>) => {
+                        if (!this.show) return;
 
-                            // Restore focus to previous modal
-                            this.$nextTick(() => {
-                                if (previousFocus) {
-                                    requestAnimationFrame(() => previousFocus.focus?.());
-                                } else {
-                                    this.focusModal();
-                                }
-                            });
-                        } else {
-                            // No more modals in stack, close completely
-                            this.setShow(false);
-                        }
+                        // Go back to the modal before it, or before those skipped, or close completely
+                        const skipped = Math.max(0, Number(e?.detail?.skipPreviousModals) || 0);
+                        const under = this._modalStack.length - 1 - skipped;
+                        if (under >= 0) goBackTo(under);
+                        else this.setShow(false);
                     };
 
                     // Instant UI open/close (no network)
-                    window.addEventListener(UI_OPEN_EVENT, uiOpen as any, { passive: true });
+                    window.addEventListener(UI_OPEN_EVENT, uiAsked, { passive: true });
                     window.addEventListener(UI_CLOSE_EVENT, uiClose as any, { passive: true });
+                    this._forget = () => {
+                        window.removeEventListener(UI_OPEN_EVENT, uiAsked);
+                        window.removeEventListener(UI_CLOSE_EVENT, uiClose as any);
+                        undoPage();
+                    };
 
-                    // Livewire-driven events (sync + stack)
-                    this.$wire?.on('activeModalComponentChanged', activate);
-                    this.$wire?.on('openModal', uiOpen);
-                    this.$wire?.on('closeModal', uiClose);
+                    // Livewire-driven events (sync + stack). The server names the modal in front, then says
+                    // `openModal` when it was opened. The first shows with the dialog, set before Alpine starts
+                    // its panel; one over another waits until it has, without which it would not slide in.
+                    const named: Array<{ payload: ModalActivatePayload; opened: boolean }> = [];
+                    const settle = () => {
+                        for (const { payload, opened } of named.splice(0)) activate(payload, opened);
+                    };
+                    this.$wire?.on('activeModalComponentChanged', (payload: ModalActivatePayload) => {
+                        named.push({ payload, opened: false });
+                        queueMicrotask(settle);
+                    });
+                    this.$wire?.on('openModal', () => {
+                        const last = named[named.length - 1];
+                        if (last) last.opened = true;
+                        uiOpen();
+                        if (this._closing || !this.activeComponent) settle();
+                    });
+
+                    root.addEventListener('closeModal', (e) => {
+                        // From a component in it: a request to close
+                        if (e.target !== root) {
+                            uiClose(e as CustomEvent<UiCloseDetail>);
+                            return;
+                        }
+
+                        // From the server: nothing is open there. When another was asked for since, that is no
+                        // news, and the server, which hears its own event on the window, would close that one
+                        settle();
+                        if (this._asked && !this.showActiveComponent) e.stopPropagation();
+                        else if (this.show) this.setShow(false);
+                    });
+                },
+
+                destroy() {
+                    this._forget();
                 },
 
                 setShow(value: boolean) {
+                    if (!value && answered) return;
+
                     const id = ++this._cleanupId;
                     this.show = value;
 
                     if (!value) {
                         this.showActiveComponent = false;
                         this.isLoading = false;
+                        this._asked = false;
+                        this._closing = this.activeComponent !== null;
                         clearTimeout(this._loadingTimeout!);
 
                         // Clear the stack when completely closing
                         this._modalStack = [];
-                        this._focusStack = [];
 
                         // Delay teardown to allow exit transitions
                         clearTimeout(this._cleanupTimeout!);
                         this._cleanupTimeout = window.setTimeout(() => {
                             if (this._cleanupId === id) {
+                                this._closing = false;
                                 this.activeComponent = null;
                                 this._attrs = null;
                                 this.stackDirection = null;
@@ -358,7 +494,7 @@ if (!isBrowser) {
 
                 focusModal() {
                     const id = this.activeComponent;
-                    if (!id) return;
+                    if (!id || !this.show) return;
 
                     const root =
                         (this.$refs?.[id] as HTMLElement | undefined) ??
@@ -383,7 +519,27 @@ if (!isBrowser) {
                     }
                 },
 
+                // The panel drawn, whose title names the modal: null until one shows
+                _named(): HTMLElement | null {
+                    void this.named;
+                    const id = this.activeComponent;
+
+                    // Not $refs: read from the dialog before a component is in it, Alpine keeps it empty.
+                    return this.show && this.showActiveComponent && id ? (this.$root as HTMLElement).querySelector(`[data-modal-id="${id}"]`) : null;
+                },
+
+                titleId(): string | null {
+                    return titleId(this._named());
+                },
+
+                titleText(): string | null {
+                    return titleText(this._named());
+                },
+
                 closeModalOnEscape() {
+                    // A dialog opened over it takes Escape for itself
+                    if (!isFront((this.$root as HTMLElement).querySelector('[aria-modal="true"]'))) return;
+
                     const a: any = this.getAttrs();
                     if (a?.closeOnEscape) {
                         (window as any).NeuraKitModal?.close(Boolean(a.closeOnEscapeIsForceful));

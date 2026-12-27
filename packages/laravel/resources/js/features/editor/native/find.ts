@@ -26,7 +26,7 @@ export function textRuns(root: HTMLElement): TextRun[] {
     // A table of contents and footnote numbers are generated: nothing to find there.
     const walker = root.ownerDocument!.createTreeWalker(host, NodeFilter.SHOW_TEXT, {
       acceptNode: (node) =>
-        node.parentElement?.closest('nav[data-toc], [data-footnote], [data-nk-repeat]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+        node.parentElement?.closest('nav[data-toc], [data-footnote], [data-math], [data-nk-repeat]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });
     let run: TextRun | null = null;
     let node = walker.nextNode();

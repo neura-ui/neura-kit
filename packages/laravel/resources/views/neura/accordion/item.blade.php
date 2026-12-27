@@ -1,4 +1,4 @@
-@aware([
+@neuraAware('accordion', [
     'reverse' => false
 ])
 
@@ -22,6 +22,7 @@
         return this.active === this.id && !@js($disabled)
     },
     set isVisible(value) {
+        if (@js($disabled)) return;
         this.active = value ? this.id : null
     },
 }"
@@ -33,7 +34,7 @@
     ]) }}>
 
     @if ($trigger)
-        <neura::accordion.item.trigger>{{ $trigger }}</neura::accordion.item.trigger>
+        <neura::accordion.item.trigger :item="['disabled' => $disabled, 'reverse' => $reverse]">{{ $trigger }}</neura::accordion.item.trigger>
         <neura::accordion.item.content>{{ $slot }}</neura::accordion.item.content>
     @else
         {{ $slot }}

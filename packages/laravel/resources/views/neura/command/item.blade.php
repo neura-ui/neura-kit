@@ -1,16 +1,19 @@
 @props([
     'icon' => null,
     'kbd' => null,
+    'href' => null,
 ])
 
 @php
     $icon = filled($icon) ? $icon : null;
     $kbd = filled($kbd) ? $kbd : null;
     $itemText = trim(strip_tags($slot->toHtml()));
+    $href = filled($href) ? Neura\Kit\Support\Table\LinkUrl::safe($href) : null;
+    $tag = $href === null ? 'button' : 'a';
 @endphp
 
-<button
-    type="button"
+<{{ $tag }}
+    {!! $href === null ? 'type="button"' : 'href="'.e($href).'"' !!}
     data-command-item
     data-item-text="{{ strtolower($itemText) }}"
     x-show="true"
@@ -32,4 +35,4 @@
             {{ $kbd }}
         </kbd>
     @endif
-</button>
+</{{ $tag }}>

@@ -7,11 +7,11 @@
  * expect from Ctrl+Z.
  */
 
-import type { SavedSelection } from './selection';
+import type { Place } from './selection';
 
 export interface HistoryEntry {
   html: string;
-  selection: SavedSelection | null;
+  selection: Place | null;
 }
 
 /** Changes tagged `typing` merge with the previous entry inside the window. */

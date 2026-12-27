@@ -45,6 +45,9 @@ export const CHARTS = [
     { name: 'waffle: motion reduced', case: 'chart: waffle', reduced: true, steps: [{ tick: 1 }] },
     { name: 'slope: its reveal, hovered', case: 'chart: slope', steps: [{ tick: 6 }, END, { at: [200, 120] }, { at: [200, 330] }, { leave: true }] },
     { name: 'slope: one series, one end missing', case: 'chart: slope', steps: [{ data: { datasets: [{ label: 'Email', data: [3] }] } }, END, { at: [330, 200] }] },
+    { name: 'slope: new options, still no legend', case: 'chart: slope', steps: [END, { options: { startLabel: 'Then', unit: 'pt' } }] },
+    { name: 'no data, as the view draws it by default', case: 'chart: no data', steps: [END, { at: [100, 100] }] },
+    { name: 'donut: figures as text, a slice hovered', case: 'chart: donut, a hole, a title', steps: [{ data: { labels: ['Search', 'Direct'], datasets: [{ data: ['12.50', '7'] }] } }, END, { at: [160, 200] }] },
     { name: 'minimal: no padding', case: 'chart: minimal', steps: [END, { at: [330, 100] }] },
 ];
 

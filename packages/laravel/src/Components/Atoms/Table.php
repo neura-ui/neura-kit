@@ -20,11 +20,13 @@ use Neura\Kit\Packs\Table\Shadow;
 use Neura\Kit\Packs\Table\Variant;
 use Neura\Kit\Support\PackResolver;
 use Neura\Kit\Support\Table\Action;
+use Neura\Kit\Support\Table\Concerns\HoldsPageSize;
 use Neura\Kit\Support\Table\EmptyState;
 use Neura\Kit\Support\Table\TableQuery;
 
 abstract class Table extends Component
 {
+    use HoldsPageSize;
     use WithPagination;
 
     public int $perPage = 10;
@@ -97,13 +99,10 @@ abstract class Table extends Component
 
     public function getTotalRowsProperty(): int
     {
-        return $this->applySorting(
-            $this->applyFilters(
-                $this->applySearch(
-                    $this->query()
-                )
-            )
-        )->count();
+        $query = $this->applySorting($this->applyFilters($this->applySearch($this->query())));
+
+        // As the pages are counted: count() on a grouped query gives the size of its first group.
+        return ($query instanceof Builder ? $query->toBase() : $query)->getCountForPagination();
     }
 
     public function updatedSelectPage($value): void
@@ -129,21 +128,31 @@ abstract class Table extends Component
     {
         $this->selected = array_values(
             collect(is_array($value) ? $value : [])
-                ->filter(fn ($v) => $v !== '__rm__')
+                ->filter(fn ($v) => is_scalar($v) && $v !== '__rm__')
                 ->map(fn ($id) => (string) $id)
                 ->unique()
                 ->all()
         );
 
-        $pageIds = $this->currentPageRowIds();
-
-        $this->selectPage = ! empty($pageIds)
-            && count(array_diff($pageIds, $this->selected)) === 0;
+        $this->selectPage = $this->pageIsSelected();
 
         if ($this->selectAll && count($this->selected) < $this->totalRows) {
             $this->selectAll = false;
         }
     }
+
+    /** Whether every row of the page is ticked. */
+    protected function pageIsSelected(): bool
+    {
+        if ($this->selected === []) {
+            return false;
+        }
+
+        $pageIds = $this->currentPageRowIds();
+
+        return $pageIds !== [] && array_diff($pageIds, $this->selected) === [];
+    }
+
     /* -----------------------------------------------------------------
      | Required overrides
      |----------------------------------------------------------------- */
@@ -210,7 +219,8 @@ abstract class Table extends Component
                 continue;
             }
 
-            $this->visibleColumns[$column->key] ??= true;
+            $visible = $column->visibleCallback ?? $column->visible ?? true;
+            $this->visibleColumns[$column->key] ??= (bool) ($visible instanceof \Closure ? $visible() : $visible);
 
             if (! empty($column->width)) {
                 $this->columnWidths[$column->key] ??= (int) $column->width;
@@ -250,6 +260,7 @@ abstract class Table extends Component
         $this->cachedData = null;
         $this->selected = [];
         $this->selectPage = false;
+        $this->selectAll = false;
     }
 
     public function visibleColumns(): array
@@ -307,22 +318,30 @@ abstract class Table extends Component
     {
         $col = collect($this->getColumns())->firstWhere('key', $column);
 
-        if (! $col || ! ($col->editable ?? false)) {
+        // A cell holds one value.
+        if (! $col || ! ($col->editable ?? false) || ! ($value === null || is_scalar($value))) {
             return;
         }
 
-        $query = $this->query();
-
-        if ($query instanceof Builder) {
-            $query->getModel()
-                ->newQuery()
-                ->where($this->getRowKey(), $rowId)
-                ->update([$column => $value]);
-        } else {
-            \Illuminate\Support\Facades\DB::table($query->from)
-                ->where($this->getRowKey(), $rowId)
-                ->update([$column => $value]);
+        // A day or a number taken away is none: a column that holds them refuses ''.
+        if ($value === '' && in_array($col->editableType ?? null, ['date', 'datetime', 'datetime-local', 'time', 'month', 'week', 'number'], true)) {
+            $value = null;
         }
+
+        $query = $this->query();
+        $model = $query instanceof Builder ? $query->getModel() : null;
+        $key = $model?->getKeyName() ?? $this->getRowKey();
+
+        // Found through query(), written by its key alone: MySQL refuses to update a table the condition reads.
+        $rows = TableQuery::held($query, $this->getRowKey(), [$rowId], $key);
+
+        if ($rows === []) {
+            return;
+        }
+
+        ($model?->newQueryWithoutScopes() ?? $query->newQuery()->from($query->from))
+            ->whereIn($key, $rows)
+            ->update([$column => $value]);
 
         $this->cachedData = null;
     }
@@ -336,12 +355,15 @@ abstract class Table extends Component
     {
         $this->resetPage();
         $this->cachedData = null;
+        // "Every row" was said of the rows of before: they stay ticked, as those rows.
+        $this->selectAll = false;
     }
 
     public function updatedFilters(): void
     {
         $this->resetPage();
         $this->cachedData = null;
+        $this->selectAll = false;
     }
 
     public function clearFilters(): void
@@ -460,6 +482,14 @@ abstract class Table extends Component
         $action = collect($this->getNormalizedBulkActions())
             ->firstWhere('key', $key);
         if (! $action || ! method_exists($this, $action['action'])) {
+            return;
+        }
+
+        // Ticked by the browser, which can tick any: those of query() alone.
+        $held = array_map(strval(...), TableQuery::held($this->query(), $this->getRowKey(), $this->selected));
+        $this->selected = array_values(array_intersect($this->selected, $held));
+
+        if ($this->selected === []) {
             return;
         }
 
@@ -585,6 +615,9 @@ abstract class Table extends Component
 
     public function render(): View
     {
+        // The page's box follows the rows shown: another page, search or sort has others.
+        $this->selectPage = $this->pageIsSelected();
+
         return view('neura::table.index');
     }
 }

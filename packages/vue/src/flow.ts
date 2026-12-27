@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch, type PropType, type StyleValue } from 'vue';
 import {
     FLOW_ARROW,
+    FLOW_EMPTY,
     FLOW_EVENTS,
     FLOW_FOREIGN_KEY,
     FLOW_MARKERS,
@@ -312,7 +313,8 @@ export const Flow = defineComponent({
             { deep: true },
         );
 
-        const tool = (name: FlowIconName, title: string, onClick: () => void, disabled?: boolean) => h('button', { type: 'button', class: 'flow-btn', onClick, title, disabled }, [drawing(name)]);
+        const tool = (name: FlowIconName, title: string, onClick: () => void, more: { class?: string; disabled?: boolean } = {}) =>
+            h('button', { type: 'button', onClick, title, ...more, class: cx('flow-btn', more.class) }, [drawing(name)]);
 
         return () => {
             const { className, height, words } = settings.value;
@@ -365,7 +367,7 @@ export const Flow = defineComponent({
                                         ),
                                         // The script's: it draws the connections in it.
                                         h('g', { ref: edgeLayer }),
-                                        h('path', { class: 'flow-preview', style: shown(flow.isConnecting), d: flow.connectionPreviewPath, fill: 'none' }),
+                                        h('path', { class: 'flow-preview', style: shown(flow.isConnecting), d: flow.connectionPreviewPath, fill: 'none', 'marker-end': `url(#${markerId}-on)` }),
                                     ],
                                 ),
                                 h('div', { class: 'flow-nodes' }, live.value ? flow.nodes.map((node) => h(FlowNodeBox, { key: node.id, flow, node, words })) : []),
@@ -377,15 +379,24 @@ export const Flow = defineComponent({
                         { hidden: true, 'data-flow-icons': '' },
                         flowIconNames(props.icons).map((name) => h('span', { key: name, 'data-flow-icon': name }, [slottedIcon(props.icons?.[name])])),
                     ),
-                    h('div', { class: 'flow-empty', style: shown(live.value && !flow.nodes.length) }, [h('strong', null, words.empty), h('span', null, words.start)]),
+                    h('div', { class: 'flow-empty', style: shown(live.value && !flow.nodes.length) }, [
+                        h('span', { class: 'flow-empty-icon', 'aria-hidden': 'true' }, [
+                            h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [
+                                ...FLOW_EMPTY.steps.map(([x, y]) => h('rect', { x, y, width: '7', height: '6', rx: '1.75' })),
+                                h('path', { d: FLOW_EMPTY.line }),
+                            ]),
+                        ]),
+                        h('strong', null, words.empty),
+                        h('span', null, words.start),
+                    ]),
                     h('div', { class: cx('flow-tools', flow.toolbarClass), style: shown(live.value && flow.showToolbar) }, [
                         h('div', { class: 'flow-bar', role: 'toolbar', 'aria-label': words.controls }, [
-                            tool('zoomIn', words.zoomIn, () => flow.zoomIn()),
                             tool('zoomOut', words.zoomOut, () => flow.zoomOut()),
-                            tool('fit', words.fit, () => flow.fitView()),
+                            h('button', { type: 'button', class: 'flow-zoom', onClick: () => flow.zoomAtCenter(1), title: words.actualSize }, flowZoom(flow)),
+                            tool('zoomIn', words.zoomIn, () => flow.zoomIn()),
                             h('span', { class: 'flow-sep', 'aria-hidden': 'true' }),
-                            tool('removeSelection', words.removeSelection, () => flow.deleteSelection(), !flow.selectedNodeIds.length && !flow.selectedEdgeIds.length),
-                            h('span', { class: 'flow-zoom' }, flowZoom(flow)),
+                            tool('fit', words.fit, () => flow.fitView()),
+                            tool('removeSelection', words.removeSelection, () => flow.deleteSelection(), { class: 'is-delete', disabled: !flow.selectedNodeIds.length && !flow.selectedEdgeIds.length }),
                         ]),
                     ]),
                     h('div', { class: 'flow-map', style: shown(live.value && flow.showMinimap && flow.nodes.length), 'aria-hidden': 'true' }, [

@@ -137,7 +137,7 @@ async function viewport(drive) {
     await flow.update({ ...props, value: { ...diagram(), viewport: { x: 50, y: 60, zoom: 99 } } });
     assert.equal(view(flow.root()), 'translate(50px, 60px) scale(2.5)', 'within the bounds');
     assert.deepEqual(sent, []);
-    await flow.play([['click', '.flow-btn:nth-of-type(2)']]);
+    await flow.play([['click', '.flow-btn[title="Zoom out"]']]);
     const zoomed = view(flow.root());
     await flow.update({ ...props, value: { ...diagram(), viewport: sent.at(-1).viewport } });
     assert.equal(view(flow.root()), zoomed);
@@ -147,7 +147,7 @@ async function viewport(drive) {
 }
 
 /** New settings are followed, the diagram kept. */
-async function settings(drive) {
+async function settings(drive, window, page) {
     const props = { defaultValue: diagram() };
     const flow = await drive.mount(props);
     const root = flow.root();
@@ -179,8 +179,13 @@ async function settings(drive) {
     const still = view(root);
     await flow.play([...drag('a', 64, 32), ['wheel', 100, 100, 10, 0]]);
     assert.equal(place(root, 'a'), at);
-    assert.notEqual(view(root), still, 'the wheel moves the view now');
+    const moved = view(root);
+    assert.notEqual(moved, still, 'the wheel moves the view now');
     await flow.unmount();
+    assert.equal(page.watching.size, 0, 'no observer left');
+    const again = await drive.mount(props);
+    assert.equal(view(again.root()), moved, 'and it is remembered');
+    await again.unmount();
 }
 
 /** Only looked at, no card shows its connectors, however tall it is. */
@@ -210,7 +215,8 @@ async function drawnBetween(drive) {
     };
     await flow.play([['hover', '[data-node-id="left"] .flow-row:nth-of-type(1)']]);
     delete layer.appendChild;
-    assert.deepEqual(lit, [false, false, true, true]);
+    assert.deepEqual(lit, lit.toSorted(), 'never drawn unlit once it is lit');
+    assert.deepEqual([...new Set(lit)], [false, true], 'drawn for the node, then for its row');
     await flow.unmount();
 }
 
@@ -228,6 +234,19 @@ async function icons(drive) {
     assert.equal(glyph().querySelector('svg').getAttribute('data-test'), 'three');
     await flow.update(props);
     assert.equal(glyph().innerHTML, 'M', 'and taken back');
+    await flow.unmount();
+}
+
+/** A place, a size, a view and a colour end in a style attribute: what else they carry stays out of it. */
+async function noStyleOfItsOwn(drive) {
+    const more = ';position:fixed;inset:0';
+    const nodes = [{ id: 'a', position: { x: `16px${more}`, y: '32' }, width: `10px${more}`, height: 80, data: { label: 'A', color: `red${more}` } }];
+    const flow = await drive.mount({ defaultValue: { nodes, viewport: { x: `5${more}`, y: 7, zoom: `2${more}` } } });
+    assert.equal(view(flow.root()), 'translate(0px, 7px) scale(1)');
+    const styles = ['.flow-node', '.flow-map-node', '.flow-world'].map((part) => flow.root().querySelector(part).getAttribute('style'));
+    for (const style of styles) assert.doesNotMatch(style, /fixed|inset/);
+    assert.match(styles[0], /, 32px, 0/, 'a number written as text is one');
+    assert.match(styles[0], /height: ?80px/);
     await flow.unmount();
 }
 
@@ -268,10 +287,11 @@ async function methods(drive) {
 /** The map shows what the flow shows, whatever its size. */
 async function mapFollows(drive) {
     const flow = await drive.mount({ defaultValue: diagram() });
-    const width = () => parseFloat(flow.root().querySelector('.flow-map-view').style.width);
-    const before = width();
+    const width = (part) => parseFloat(flow.root().querySelector(part).style.width);
+    const shown = () => width('.flow-map-view') / width('.flow-map-node');
+    const before = shown();
     await flow.play([['resize', 400, 250]]);
-    assert.ok(Math.abs(width() - before / 2) < 0.01, `${width()}: half as much shown (${before})`);
+    assert.ok(Math.abs(shown() - before / 2) < 0.01, `${shown()} steps wide: half as much shown (${before})`);
     await flow.unmount();
 }
 
@@ -364,6 +384,7 @@ export const CHECKS = {
     'only looked at, its connectors hidden': lookedAt,
     'a node and its row, lit one by one': drawnBetween,
     'its icons followed': icons,
+    'a saved diagram brings no style of its own': noStyleOfItsOwn,
     'its methods': methods,
     'its map follows its size': mapFollows,
     'two on a page, each remembered': remembered,
@@ -386,6 +407,7 @@ export const WORDS = {
     'Flow controls': 'Commandes du flux',
     'Zoom in': 'Agrandir',
     'Zoom out': 'Réduire',
+    'Actual size': 'Taille réelle',
     'Fit view': 'Tout voir',
     'Delete selection': 'Supprimer la sélection',
 };

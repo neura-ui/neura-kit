@@ -6,7 +6,7 @@ import { likeABrowser } from '../../shared/test/live.mjs';
 import { untilStill } from '../../shared/test/still.mjs';
 import { byName } from '../../shared/test/markup.mjs';
 import { adapt } from '../../shared/test/described.mjs';
-import { KANBAN_MODELLED, checkKanbanState, hearBoard, kanbanStates, playKanban, stubBoard } from '../../shared/test/kanban.mjs';
+import { KANBAN_MODELLED, checkKanbanState, hearBoard, kanbanStates, keyEvent, playKanban, stubBoard } from '../../shared/test/kanban.mjs';
 import * as behaviour from '../../shared/test/kanban-behaviour.mjs';
 
 /**
@@ -73,5 +73,23 @@ for (const [name, check] of Object.entries(behaviour.CHECKS)) {
     test(`kanban: ${name}`, () => check(driver(false), window, slides));
     test(`kanban, in StrictMode: ${name}`, () => check(driver(true), window, slides));
 }
+
+test('kanban: a card drawn by the app', async () => {
+    const places = [];
+    const value = [{ title: 'A', cards: [{ id: 1, title: 'One', price: 12 }] }, { title: 'B', cards: [] }];
+    const renderCard = (card, place) => (places.push([card.id, place.column.title, place.columnIndex, place.cardIndex]), h('div', null, h('b', null, `${card.price} EUR`), h('input')));
+    const { host } = await render(h(kit.Kanban, { defaultValue: value, renderCard }));
+    await act(() => pause(20));
+    const card = () => host.querySelector('[data-kb-card]');
+    assert.equal(card().querySelector('b').textContent, '12 EUR');
+    assert.equal(card().querySelector('.nk-kanban-card-top, .nk-kanban-row'), null);
+    assert.deepEqual(places.at(-1), [1, 'A', 0, 0]);
+    // What is typed in it is its own; from the card, it moves.
+    assert.equal(keyEvent(card().querySelector('input'), 'ArrowRight').defaultPrevented, false);
+    await act(async () => void keyEvent(card(), 'ArrowRight'));
+    await act(() => pause(30));
+    assert.deepEqual(places.at(-1), [1, 'B', 1, 0]);
+    assert.equal(card().closest('.nk-kanban-col').querySelector('.nk-kanban-title').textContent, 'B');
+});
 
 test('no errors or React warnings', () => assert.deepEqual(errors, []));

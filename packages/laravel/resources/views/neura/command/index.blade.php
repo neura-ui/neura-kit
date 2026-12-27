@@ -6,7 +6,6 @@
 ])
 
 @php
-    use Illuminate\Support\Str;
     use Illuminate\Support\Facades\Blade;
     use Neura\Kit\Support\PackResolver;
 
@@ -16,8 +15,8 @@
 
     $iconCache = [];
 
-    $commands = collect($commands)->map(function ($command) use (&$iconCache) {
-        $id = $command['id'] ?? (string) Str::uuid();
+    $commands = collect(neura_list($commands))->map(function ($command) use (&$iconCache) {
+        $id = $command['id'] ?? neura_id('command', $command['name'] ?? '');
         $icon = $command['icon'] ?? null;
 
         if ($icon && ! isset($iconCache[$icon])) {
@@ -37,11 +36,15 @@
             'iconHtml'    => $icon ? $iconCache[$icon] : '',
             'shortcut'    => $command['shortcut'] ?? null,
             'action'      => $command['action'] ?? null,
+            'synonyms'    => array_values((array) ($command['synonyms'] ?? [])),
+            'href'        => $command['href'] ?? null,
+            'navigate'    => (bool) ($command['navigate'] ?? false),
+            'wireClick'   => $command['wireClick'] ?? null,
         ];
     })->values()->toArray();
 
-    $shortcutBindings = collect($shortcuts)->map(
-        fn ($key) => "@keydown.window.prevent.cmd.$key=\"window.__nkCmdHandled=true;toggleOpen()\" @keydown.window.prevent.ctrl.$key=\"window.__nkCmdHandled=true;toggleOpen()\""
+    $shortcutBindings = collect(neura_plain($shortcuts))->map(
+        fn ($key) => "@keydown.window.prevent.cmd.$key=\"toggleByKey(\$event)\" @keydown.window.prevent.ctrl.$key=\"toggleByKey(\$event)\""
     )->implode(' ');
 @endphp
 
@@ -50,14 +53,12 @@
         commands: @js($commands),
         showResultsWithoutInput: {{ $showResultsWithoutInput ? 'true' : 'false' }},
     })"
-    x-init="init()"
     x-show="isOpen"
     x-cloak
     {!! $shortcutBindings !!}
-    @keydown.window.escape="close()"
     @toggle-command.window="toggleOpen()"
     @command-close-all.window="close()"
-    class="fixed inset-0 z-9999 flex items-start justify-center px-4 pt-20 sm:pt-28">
+    {{ $attributes->merge(['class' => 'fixed inset-0 z-9999 flex items-start justify-center px-4 pt-20 sm:pt-28']) }}>
     <div x-show="isOpen" x-transition.opacity class="absolute inset-0 bg-surface-overlay backdrop-blur-sm" @click="close()"></div>
 
     <div
@@ -78,6 +79,7 @@
         ])>
         <div class="px-4 py-3 border-b border-separator">
             <neura::input
+                bindScopeToParent
                 x-ref="input"
                 x-model="input"
                 autocomplete="off"
@@ -89,7 +91,7 @@
                 class="border-0! shadow-none! bg-transparent! px-0 py-0 h-auto! focus:ring-0!"/>
         </div>
 
-        <div x-show="filteredItems().length" class="max-h-96 overflow-y-auto py-2 px-1">
+        <div x-ref="list" x-show="filteredItems().length" class="max-h-96 overflow-y-auto py-2 px-1">
             <template x-for="(item, i) in filteredItems()" :key="item[0].item.id">
                 <button
                     type="button"

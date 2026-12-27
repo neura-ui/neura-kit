@@ -7,14 +7,15 @@
     $errorMessages = [];
 
     if ($name && $errors->has($name)) {
-        $errorMessages = array_merge($errorMessages, $errors->get($name));
+        // `documents.*` gives the messages of each file, by its key.
+        $errorMessages = array_merge($errorMessages, Arr::flatten($errors->get($name)));
     }
 
     if (filled($messages)) {
         $errorMessages = array_merge($errorMessages, Arr::wrap($messages));
     }
 
-    $errorMessages = array_filter(array_unique($errorMessages));
+    $errorMessages = array_values(array_filter(array_unique($errorMessages)));
 
     $hasSlotContent = ! $slot->isEmpty();
     $hasErrors = ! empty($errorMessages) || $hasSlotContent;

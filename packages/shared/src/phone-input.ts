@@ -1,4 +1,5 @@
 import { componentDefault, input as inputPack, roundedClass, shadowClass, type NeuraKitStyleConfig } from '@neura-kit/tokens';
+import { beginsDialCode, fromAbroad, isBeginning, writeTyped } from '../../laravel/resources/js/shared/phone-typing';
 import { cx, own, phpTruthy } from './utils';
 
 /**
@@ -6,17 +7,6 @@ import { cx, own, phpTruthy } from './utils';
  * out in PHP, and its Alpine script (packages/laravel/resources/js/features/forms/phone-input.ts), step for step,
  * outside Alpine. A country picker (flag and dial code) beside a number field that formats as
  * it is typed and checks the number on blur; what it holds is the full number (+33612345678).
- *
- * Departures from Blade, each a fault of the view or its script:
- * - each key is formatted as it comes (Blade's $nextTick formats it a task later, so each key
- *   shows unformatted for a frame);
- * - `placeholder` shows (Blade's is always replaced by the country's example);
- * - the app emptying its value empties the field (Blade's keeps the number);
- * - a number the app gives keeps the country picked when it shares its dial code (Blade's
- *   takes the first by name: +1 is Canada);
- * - a search of spaces is no search (Blade's then hides the preferred countries);
- * - a new search starts its highlight at the top, and the arrows over no country leave it be
- *   (Blade's keeps a highlight past the list, NaN once the list is empty).
  */
 
 export interface PhoneCountry {
@@ -29,94 +19,100 @@ export interface PhoneCountry {
     example?: string;
     minLength?: number;
     maxLength?: number;
+    /** What is dialled before a number inside the country, and not from abroad: 0 in France, 06 in Hungary. */
     nationalPrefix?: string;
+    /** The area codes that are its own, where countries share a dial code. */
+    areas?: RegExp;
 }
 
 // The script's countries (its COUNTRIES), pinned to it by the package tests.
 export const PHONE_COUNTRIES: PhoneCountry[] = [
     // North America
-    { code: 'US', name: 'United States', dialCode: '1', flag: '🇺🇸', pattern: /^[2-9]\d{2}[2-9]\d{6}$/, format: '(###) ###-####', example: '(201) 555-0123', minLength: 10, maxLength: 10 },
-    { code: 'CA', name: 'Canada', dialCode: '1', flag: '🇨🇦', pattern: /^[2-9]\d{2}[2-9]\d{6}$/, format: '(###) ###-####', example: '(416) 555-0123', minLength: 10, maxLength: 10 },
+    { code: 'US', name: 'United States', dialCode: '1', flag: '🇺🇸', pattern: /^[2-9]\d{2}[2-9]\d{6}$/, format: '(###) ###-####', example: '(201) 555-0123', minLength: 10, maxLength: 10, nationalPrefix: '1' },
+    { code: 'CA', name: 'Canada', dialCode: '1', flag: '🇨🇦', pattern: /^[2-9]\d{2}[2-9]\d{6}$/, format: '(###) ###-####', example: '(416) 555-0123', minLength: 10, maxLength: 10, nationalPrefix: '1', areas: /^(?:204|2[23]6|2[48]9|25[07]|263|306|343|354|36[578]|382|403|41[68]|4[26]8|43[178]|450|474|506|51[49]|548|579|58[147]|604|6[18]3|639|647|672|70[59]|742|753|778|78[02]|8[06]7|819|825|87[39]|90[25]|942)/ },
     { code: 'MX', name: 'Mexico', dialCode: '52', flag: '🇲🇽', pattern: /^\d{10}$/, format: '## #### ####', example: '55 1234 5678', minLength: 10, maxLength: 10 },
     
     // Europe
-    { code: 'GB', name: 'United Kingdom', dialCode: '44', flag: '🇬🇧', pattern: /^[1-9]\d{9,10}$/, format: '#### ######', example: '7911 123456', minLength: 10, maxLength: 11 },
+    { code: 'GB', name: 'United Kingdom', dialCode: '44', flag: '🇬🇧', pattern: /^[1-9]\d{9,10}$/, format: '#### ######', example: '7911 123456', minLength: 10, maxLength: 11, nationalPrefix: '0' },
     { code: 'FR', name: 'France', dialCode: '33', flag: '🇫🇷', pattern: /^[1-9]\d{8}$/, format: '# ## ## ## ##', example: '6 12 34 56 78', minLength: 9, maxLength: 10, nationalPrefix: '0' },
-    { code: 'DE', name: 'Germany', dialCode: '49', flag: '🇩🇪', pattern: /^[1-9]\d{6,14}$/, format: '### ########', example: '151 12345678', minLength: 7, maxLength: 15 },
+    { code: 'DE', name: 'Germany', dialCode: '49', flag: '🇩🇪', pattern: /^[1-9]\d{6,14}$/, format: '### ########', example: '151 12345678', minLength: 7, maxLength: 15, nationalPrefix: '0' },
     { code: 'IT', name: 'Italy', dialCode: '39', flag: '🇮🇹', pattern: /^[0-9]\d{5,11}$/, format: '### ### ####', example: '312 345 6789', minLength: 6, maxLength: 12 },
     { code: 'ES', name: 'Spain', dialCode: '34', flag: '🇪🇸', pattern: /^[6-9]\d{8}$/, format: '### ### ###', example: '612 345 678', minLength: 9, maxLength: 9 },
     { code: 'PT', name: 'Portugal', dialCode: '351', flag: '🇵🇹', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '912 345 678', minLength: 9, maxLength: 9 },
-    { code: 'NL', name: 'Netherlands', dialCode: '31', flag: '🇳🇱', pattern: /^[1-9]\d{8}$/, format: '# ########', example: '6 12345678', minLength: 9, maxLength: 9 },
-    { code: 'BE', name: 'Belgium', dialCode: '32', flag: '🇧🇪', pattern: /^[1-9]\d{7,8}$/, format: '### ## ## ##', example: '470 12 34 56', minLength: 8, maxLength: 9 },
-    { code: 'CH', name: 'Switzerland', dialCode: '41', flag: '🇨🇭', pattern: /^[1-9]\d{8}$/, format: '## ### ## ##', example: '76 123 45 67', minLength: 9, maxLength: 9 },
-    { code: 'AT', name: 'Austria', dialCode: '43', flag: '🇦🇹', pattern: /^[1-9]\d{6,13}$/, format: '### ########', example: '664 1234567', minLength: 7, maxLength: 14 },
+    { code: 'NL', name: 'Netherlands', dialCode: '31', flag: '🇳🇱', pattern: /^[1-9]\d{8}$/, format: '# ########', example: '6 12345678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'BE', name: 'Belgium', dialCode: '32', flag: '🇧🇪', pattern: /^[1-9]\d{7,8}$/, format: '### ## ## ##', example: '470 12 34 56', minLength: 8, maxLength: 9, nationalPrefix: '0' },
+    { code: 'CH', name: 'Switzerland', dialCode: '41', flag: '🇨🇭', pattern: /^[1-9]\d{8}$/, format: '## ### ## ##', example: '76 123 45 67', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'AT', name: 'Austria', dialCode: '43', flag: '🇦🇹', pattern: /^[1-9]\d{6,13}$/, format: '### ########', example: '664 1234567', minLength: 7, maxLength: 14, nationalPrefix: '0' },
     { code: 'PL', name: 'Poland', dialCode: '48', flag: '🇵🇱', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '512 345 678', minLength: 9, maxLength: 9 },
-    { code: 'SE', name: 'Sweden', dialCode: '46', flag: '🇸🇪', pattern: /^[1-9]\d{6,12}$/, format: '## ### ## ##', example: '70 123 45 67', minLength: 7, maxLength: 13 },
+    { code: 'SE', name: 'Sweden', dialCode: '46', flag: '🇸🇪', pattern: /^[1-9]\d{6,12}$/, format: '## ### ## ##', example: '70 123 45 67', minLength: 7, maxLength: 13, nationalPrefix: '0' },
     { code: 'NO', name: 'Norway', dialCode: '47', flag: '🇳🇴', pattern: /^[2-9]\d{7}$/, format: '### ## ###', example: '406 12 345', minLength: 8, maxLength: 8 },
     { code: 'DK', name: 'Denmark', dialCode: '45', flag: '🇩🇰', pattern: /^[2-9]\d{7}$/, format: '## ## ## ##', example: '20 12 34 56', minLength: 8, maxLength: 8 },
-    { code: 'FI', name: 'Finland', dialCode: '358', flag: '🇫🇮', pattern: /^[1-9]\d{5,11}$/, format: '## ### ####', example: '40 123 4567', minLength: 6, maxLength: 12 },
-    { code: 'IE', name: 'Ireland', dialCode: '353', flag: '🇮🇪', pattern: /^[1-9]\d{6,9}$/, format: '## ### ####', example: '85 123 4567', minLength: 7, maxLength: 10 },
+    { code: 'FI', name: 'Finland', dialCode: '358', flag: '🇫🇮', pattern: /^[1-9]\d{5,11}$/, format: '## ### ####', example: '40 123 4567', minLength: 6, maxLength: 12, nationalPrefix: '0' },
+    { code: 'IE', name: 'Ireland', dialCode: '353', flag: '🇮🇪', pattern: /^[1-9]\d{6,9}$/, format: '## ### ####', example: '85 123 4567', minLength: 7, maxLength: 10, nationalPrefix: '0' },
     { code: 'GR', name: 'Greece', dialCode: '30', flag: '🇬🇷', pattern: /^[2-9]\d{9}$/, format: '### ### ####', example: '691 234 5678', minLength: 10, maxLength: 10 },
     { code: 'CZ', name: 'Czech Republic', dialCode: '420', flag: '🇨🇿', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '601 234 567', minLength: 9, maxLength: 9 },
-    { code: 'RO', name: 'Romania', dialCode: '40', flag: '🇷🇴', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '712 345 678', minLength: 9, maxLength: 9 },
-    { code: 'HU', name: 'Hungary', dialCode: '36', flag: '🇭🇺', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '20 123 4567', minLength: 9, maxLength: 9 },
-    { code: 'UA', name: 'Ukraine', dialCode: '380', flag: '🇺🇦', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '50 123 4567', minLength: 9, maxLength: 9 },
-    { code: 'RU', name: 'Russia', dialCode: '7', flag: '🇷🇺', pattern: /^[1-9]\d{9}$/, format: '### ###-##-##', example: '912 345-67-89', minLength: 10, maxLength: 10 },
+    { code: 'RO', name: 'Romania', dialCode: '40', flag: '🇷🇴', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '712 345 678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'HU', name: 'Hungary', dialCode: '36', flag: '🇭🇺', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '20 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '06' },
+    { code: 'UA', name: 'Ukraine', dialCode: '380', flag: '🇺🇦', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '50 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'RU', name: 'Russia', dialCode: '7', flag: '🇷🇺', pattern: /^[1-9]\d{9}$/, format: '### ###-##-##', example: '912 345-67-89', minLength: 10, maxLength: 10, nationalPrefix: '8' },
     
     // Asia
-    { code: 'CN', name: 'China', dialCode: '86', flag: '🇨🇳', pattern: /^1[3-9]\d{9}$/, format: '### #### ####', example: '131 2345 6789', minLength: 11, maxLength: 11 },
-    { code: 'JP', name: 'Japan', dialCode: '81', flag: '🇯🇵', pattern: /^[1-9]\d{8,9}$/, format: '##-####-####', example: '90-1234-5678', minLength: 9, maxLength: 10 },
-    { code: 'KR', name: 'South Korea', dialCode: '82', flag: '🇰🇷', pattern: /^[1-9]\d{8,9}$/, format: '##-####-####', example: '10-1234-5678', minLength: 9, maxLength: 10 },
-    { code: 'IN', name: 'India', dialCode: '91', flag: '🇮🇳', pattern: /^[6-9]\d{9}$/, format: '##### #####', example: '98765 43210', minLength: 10, maxLength: 10 },
-    { code: 'PK', name: 'Pakistan', dialCode: '92', flag: '🇵🇰', pattern: /^[1-9]\d{9}$/, format: '### #######', example: '300 1234567', minLength: 10, maxLength: 10 },
-    { code: 'BD', name: 'Bangladesh', dialCode: '880', flag: '🇧🇩', pattern: /^1[3-9]\d{8}$/, format: '#### ######', example: '1712 345678', minLength: 10, maxLength: 10 },
-    { code: 'ID', name: 'Indonesia', dialCode: '62', flag: '🇮🇩', pattern: /^[1-9]\d{8,11}$/, format: '### #### ####', example: '812 3456 7890', minLength: 9, maxLength: 12 },
-    { code: 'MY', name: 'Malaysia', dialCode: '60', flag: '🇲🇾', pattern: /^[1-9]\d{7,9}$/, format: '##-### ####', example: '12-345 6789', minLength: 8, maxLength: 10 },
+    { code: 'CN', name: 'China', dialCode: '86', flag: '🇨🇳', pattern: /^1[3-9]\d{9}$/, format: '### #### ####', example: '131 2345 6789', minLength: 11, maxLength: 11, nationalPrefix: '0' },
+    { code: 'JP', name: 'Japan', dialCode: '81', flag: '🇯🇵', pattern: /^[1-9]\d{8,9}$/, format: '##-####-####', example: '90-1234-5678', minLength: 9, maxLength: 10, nationalPrefix: '0' },
+    { code: 'KR', name: 'South Korea', dialCode: '82', flag: '🇰🇷', pattern: /^[1-9]\d{8,9}$/, format: '##-####-####', example: '10-1234-5678', minLength: 9, maxLength: 10, nationalPrefix: '0' },
+    { code: 'IN', name: 'India', dialCode: '91', flag: '🇮🇳', pattern: /^[6-9]\d{9}$/, format: '##### #####', example: '98765 43210', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'PK', name: 'Pakistan', dialCode: '92', flag: '🇵🇰', pattern: /^[1-9]\d{9}$/, format: '### #######', example: '300 1234567', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'BD', name: 'Bangladesh', dialCode: '880', flag: '🇧🇩', pattern: /^1[3-9]\d{8}$/, format: '#### ######', example: '1712 345678', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'ID', name: 'Indonesia', dialCode: '62', flag: '🇮🇩', pattern: /^[1-9]\d{8,11}$/, format: '### #### ####', example: '812 3456 7890', minLength: 9, maxLength: 12, nationalPrefix: '0' },
+    { code: 'MY', name: 'Malaysia', dialCode: '60', flag: '🇲🇾', pattern: /^[1-9]\d{7,9}$/, format: '##-### ####', example: '12-345 6789', minLength: 8, maxLength: 10, nationalPrefix: '0' },
     { code: 'SG', name: 'Singapore', dialCode: '65', flag: '🇸🇬', pattern: /^[689]\d{7}$/, format: '#### ####', example: '8123 4567', minLength: 8, maxLength: 8 },
-    { code: 'TH', name: 'Thailand', dialCode: '66', flag: '🇹🇭', pattern: /^[1-9]\d{8}$/, format: '##-###-####', example: '81-234-5678', minLength: 9, maxLength: 9 },
-    { code: 'VN', name: 'Vietnam', dialCode: '84', flag: '🇻🇳', pattern: /^[1-9]\d{8,9}$/, format: '### ### ####', example: '912 345 678', minLength: 9, maxLength: 10 },
-    { code: 'PH', name: 'Philippines', dialCode: '63', flag: '🇵🇭', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '917 123 4567', minLength: 10, maxLength: 10 },
+    { code: 'TH', name: 'Thailand', dialCode: '66', flag: '🇹🇭', pattern: /^[1-9]\d{8}$/, format: '##-###-####', example: '81-234-5678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'VN', name: 'Vietnam', dialCode: '84', flag: '🇻🇳', pattern: /^[1-9]\d{8,9}$/, format: '### ### ####', example: '912 345 678', minLength: 9, maxLength: 10, nationalPrefix: '0' },
+    { code: 'PH', name: 'Philippines', dialCode: '63', flag: '🇵🇭', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '917 123 4567', minLength: 10, maxLength: 10, nationalPrefix: '0' },
     { code: 'HK', name: 'Hong Kong', dialCode: '852', flag: '🇭🇰', pattern: /^[2-9]\d{7}$/, format: '#### ####', example: '5123 4567', minLength: 8, maxLength: 8 },
-    { code: 'TW', name: 'Taiwan', dialCode: '886', flag: '🇹🇼', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '912 345 678', minLength: 9, maxLength: 9 },
+    { code: 'TW', name: 'Taiwan', dialCode: '886', flag: '🇹🇼', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '912 345 678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
     
     // Middle East
-    { code: 'AE', name: 'United Arab Emirates', dialCode: '971', flag: '🇦🇪', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '50 123 4567', minLength: 9, maxLength: 9 },
-    { code: 'SA', name: 'Saudi Arabia', dialCode: '966', flag: '🇸🇦', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '50 123 4567', minLength: 9, maxLength: 9 },
-    { code: 'IL', name: 'Israel', dialCode: '972', flag: '🇮🇱', pattern: /^[1-9]\d{8}$/, format: '##-###-####', example: '50-123-4567', minLength: 9, maxLength: 9 },
-    { code: 'TR', name: 'Turkey', dialCode: '90', flag: '🇹🇷', pattern: /^[1-9]\d{9}$/, format: '### ### ## ##', example: '532 123 45 67', minLength: 10, maxLength: 10 },
+    { code: 'AE', name: 'United Arab Emirates', dialCode: '971', flag: '🇦🇪', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '50 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'SA', name: 'Saudi Arabia', dialCode: '966', flag: '🇸🇦', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '50 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'IL', name: 'Israel', dialCode: '972', flag: '🇮🇱', pattern: /^[1-9]\d{8}$/, format: '##-###-####', example: '50-123-4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'TR', name: 'Turkey', dialCode: '90', flag: '🇹🇷', pattern: /^[1-9]\d{9}$/, format: '### ### ## ##', example: '532 123 45 67', minLength: 10, maxLength: 10, nationalPrefix: '0' },
     { code: 'QA', name: 'Qatar', dialCode: '974', flag: '🇶🇦', pattern: /^[1-9]\d{7}$/, format: '#### ####', example: '3312 3456', minLength: 8, maxLength: 8 },
     { code: 'KW', name: 'Kuwait', dialCode: '965', flag: '🇰🇼', pattern: /^[1-9]\d{7}$/, format: '#### ####', example: '5000 1234', minLength: 8, maxLength: 8 },
     { code: 'OM', name: 'Oman', dialCode: '968', flag: '🇴🇲', pattern: /^[1-9]\d{7}$/, format: '#### ####', example: '9212 3456', minLength: 8, maxLength: 8 },
     { code: 'BH', name: 'Bahrain', dialCode: '973', flag: '🇧🇭', pattern: /^[1-9]\d{7}$/, format: '#### ####', example: '3600 1234', minLength: 8, maxLength: 8 },
-    { code: 'JO', name: 'Jordan', dialCode: '962', flag: '🇯🇴', pattern: /^[1-9]\d{8}$/, format: '# #### ####', example: '7 9012 3456', minLength: 9, maxLength: 9 },
-    { code: 'LB', name: 'Lebanon', dialCode: '961', flag: '🇱🇧', pattern: /^[1-9]\d{6,7}$/, format: '## ### ###', example: '71 123 456', minLength: 7, maxLength: 8 },
+    { code: 'JO', name: 'Jordan', dialCode: '962', flag: '🇯🇴', pattern: /^[1-9]\d{8}$/, format: '# #### ####', example: '7 9012 3456', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'LB', name: 'Lebanon', dialCode: '961', flag: '🇱🇧', pattern: /^[1-9]\d{6,7}$/, format: '## ### ###', example: '71 123 456', minLength: 7, maxLength: 8, nationalPrefix: '0' },
     
     // Africa
-    { code: 'EG', name: 'Egypt', dialCode: '20', flag: '🇪🇬', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '100 123 4567', minLength: 10, maxLength: 10 },
-    { code: 'ZA', name: 'South Africa', dialCode: '27', flag: '🇿🇦', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '71 123 4567', minLength: 9, maxLength: 9 },
-    { code: 'NG', name: 'Nigeria', dialCode: '234', flag: '🇳🇬', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '802 123 4567', minLength: 10, maxLength: 10 },
-    { code: 'KE', name: 'Kenya', dialCode: '254', flag: '🇰🇪', pattern: /^[1-9]\d{8}$/, format: '### ######', example: '712 345678', minLength: 9, maxLength: 9 },
-    { code: 'MA', name: 'Morocco', dialCode: '212', flag: '🇲🇦', pattern: /^[1-9]\d{8}$/, format: '### ## ## ##', example: '612 34 56 78', minLength: 9, maxLength: 9 },
+    { code: 'EG', name: 'Egypt', dialCode: '20', flag: '🇪🇬', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '100 123 4567', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'ZA', name: 'South Africa', dialCode: '27', flag: '🇿🇦', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '71 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'NG', name: 'Nigeria', dialCode: '234', flag: '🇳🇬', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '802 123 4567', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'KE', name: 'Kenya', dialCode: '254', flag: '🇰🇪', pattern: /^[1-9]\d{8}$/, format: '### ######', example: '712 345678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'MA', name: 'Morocco', dialCode: '212', flag: '🇲🇦', pattern: /^[1-9]\d{8}$/, format: '### ## ## ##', example: '612 34 56 78', minLength: 9, maxLength: 9, nationalPrefix: '0' },
     { code: 'TN', name: 'Tunisia', dialCode: '216', flag: '🇹🇳', pattern: /^[1-9]\d{7}$/, format: '## ### ###', example: '20 123 456', minLength: 8, maxLength: 8 },
-    { code: 'DZ', name: 'Algeria', dialCode: '213', flag: '🇩🇿', pattern: /^[1-9]\d{8}$/, format: '### ## ## ##', example: '551 23 45 67', minLength: 9, maxLength: 9 },
-    { code: 'GH', name: 'Ghana', dialCode: '233', flag: '🇬🇭', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '23 123 4567', minLength: 9, maxLength: 9 },
+    { code: 'DZ', name: 'Algeria', dialCode: '213', flag: '🇩🇿', pattern: /^[1-9]\d{8}$/, format: '### ## ## ##', example: '551 23 45 67', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'GH', name: 'Ghana', dialCode: '233', flag: '🇬🇭', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '23 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
     
     // Oceania
-    { code: 'AU', name: 'Australia', dialCode: '61', flag: '🇦🇺', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '412 345 678', minLength: 9, maxLength: 9 },
-    { code: 'NZ', name: 'New Zealand', dialCode: '64', flag: '🇳🇿', pattern: /^[1-9]\d{7,9}$/, format: '## ### ####', example: '21 123 4567', minLength: 8, maxLength: 10 },
+    { code: 'AU', name: 'Australia', dialCode: '61', flag: '🇦🇺', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '412 345 678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'NZ', name: 'New Zealand', dialCode: '64', flag: '🇳🇿', pattern: /^[1-9]\d{7,9}$/, format: '## ### ####', example: '21 123 4567', minLength: 8, maxLength: 10, nationalPrefix: '0' },
     
     // South America
-    { code: 'BR', name: 'Brazil', dialCode: '55', flag: '🇧🇷', pattern: /^[1-9]\d{9,10}$/, format: '## #####-####', example: '11 91234-5678', minLength: 10, maxLength: 11 },
-    { code: 'AR', name: 'Argentina', dialCode: '54', flag: '🇦🇷', pattern: /^[1-9]\d{9}$/, format: '## ####-####', example: '11 1234-5678', minLength: 10, maxLength: 10 },
+    { code: 'BR', name: 'Brazil', dialCode: '55', flag: '🇧🇷', pattern: /^[1-9]\d{9,10}$/, format: '## #####-####', example: '11 91234-5678', minLength: 10, maxLength: 11, nationalPrefix: '0' },
+    { code: 'AR', name: 'Argentina', dialCode: '54', flag: '🇦🇷', pattern: /^[1-9]\d{9}$/, format: '## ####-####', example: '11 1234-5678', minLength: 10, maxLength: 10, nationalPrefix: '0' },
     { code: 'CL', name: 'Chile', dialCode: '56', flag: '🇨🇱', pattern: /^[1-9]\d{8}$/, format: '# #### ####', example: '9 1234 5678', minLength: 9, maxLength: 9 },
-    { code: 'CO', name: 'Colombia', dialCode: '57', flag: '🇨🇴', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '301 234 5678', minLength: 10, maxLength: 10 },
-    { code: 'PE', name: 'Peru', dialCode: '51', flag: '🇵🇪', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '912 345 678', minLength: 9, maxLength: 9 },
-    { code: 'VE', name: 'Venezuela', dialCode: '58', flag: '🇻🇪', pattern: /^[1-9]\d{9}$/, format: '### ###-####', example: '412 123-4567', minLength: 10, maxLength: 10 },
-    { code: 'EC', name: 'Ecuador', dialCode: '593', flag: '🇪🇨', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '99 123 4567', minLength: 9, maxLength: 9 },
-    { code: 'UY', name: 'Uruguay', dialCode: '598', flag: '🇺🇾', pattern: /^[1-9]\d{7}$/, format: '#### ####', example: '9412 3456', minLength: 8, maxLength: 8 },
-    { code: 'PY', name: 'Paraguay', dialCode: '595', flag: '🇵🇾', pattern: /^[1-9]\d{8}$/, format: '### ######', example: '961 456789', minLength: 9, maxLength: 9 },
-    { code: 'BO', name: 'Bolivia', dialCode: '591', flag: '🇧🇴', pattern: /^[1-9]\d{7}$/, format: '# #######', example: '7 1234567', minLength: 8, maxLength: 8 },
+    { code: 'CO', name: 'Colombia', dialCode: '57', flag: '🇨🇴', pattern: /^[1-9]\d{9}$/, format: '### ### ####', example: '301 234 5678', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'PE', name: 'Peru', dialCode: '51', flag: '🇵🇪', pattern: /^[1-9]\d{8}$/, format: '### ### ###', example: '912 345 678', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'VE', name: 'Venezuela', dialCode: '58', flag: '🇻🇪', pattern: /^[1-9]\d{9}$/, format: '### ###-####', example: '412 123-4567', minLength: 10, maxLength: 10, nationalPrefix: '0' },
+    { code: 'EC', name: 'Ecuador', dialCode: '593', flag: '🇪🇨', pattern: /^[1-9]\d{8}$/, format: '## ### ####', example: '99 123 4567', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'UY', name: 'Uruguay', dialCode: '598', flag: '🇺🇾', pattern: /^[1-9]\d{7}$/, format: '#### ####', example: '9412 3456', minLength: 8, maxLength: 8, nationalPrefix: '0' },
+    { code: 'PY', name: 'Paraguay', dialCode: '595', flag: '🇵🇾', pattern: /^[1-9]\d{8}$/, format: '### ######', example: '961 456789', minLength: 9, maxLength: 9, nationalPrefix: '0' },
+    { code: 'BO', name: 'Bolivia', dialCode: '591', flag: '🇧🇴', pattern: /^[1-9]\d{7}$/, format: '# #######', example: '7 1234567', minLength: 8, maxLength: 8, nationalPrefix: '0' },
 ];
+
+/** The area codes no country has for its own: the free numbers of +1. */
+const SHARED_AREAS = /^8(00|33|44|55|66|77|88)/;
 
 export interface PhoneInputProps {
     name?: string | null;
@@ -251,6 +247,8 @@ export interface PhoneInputState {
     search: string;
     nationalNumber: string;
     country: PhoneCountry | null;
+    /** A number the field can't read (a dial code not offered, a short number), sent as it is until another is typed. */
+    kept: string | null;
     focusedIndex: number;
     isValid: boolean;
     validationMessage: string;
@@ -268,15 +266,35 @@ export interface PhoneInputHost {
     changed(full: string): void;
 }
 
-/** The full number: +, the dial code and the digits ('' without a country or a number). */
-export const phoneFullNumber = (state: Pick<PhoneInputState, 'country' | 'nationalNumber'>) =>
-    !state.country || !state.nationalNumber ? '' : `+${state.country.dialCode}${state.nationalNumber.replace(/\D/g, '')}`;
+/** The full number: +, the dial code and the digits ('' without a country or a number); one kept, as it is. */
+export function phoneFullNumber(state: Pick<PhoneInputState, 'country' | 'nationalNumber' | 'kept'>): string {
+    const digits = state.nationalNumber.replace(/\D/g, '');
+
+    return state.kept ?? (!state.country || !digits || isBeginning(digits) ? '' : `+${state.country.dialCode}${digits}`);
+}
+
+/**
+ * A number without what is dialled before it inside its country. Numbers begin with 8 in Russia,
+ * and a 1 may be the start of one mistyped in America: those go once there is a digit too many.
+ */
+export function withoutTrunk(country: PhoneCountry | null, digits: string): string {
+    const prefix = country?.nationalPrefix;
+    if (!prefix || !digits.startsWith(prefix)) return digits;
+
+    return prefix.startsWith('0') || digits.length > (country!.maxLength ?? 0) ? digits.substring(prefix.length) : digits;
+}
+
+const isOf = ({ pattern, minLength = 0, maxLength = Infinity }: PhoneCountry, digits: string) => digits.length >= minLength && digits.length <= maxLength && (!pattern || pattern.test(digits));
 
 export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngineOptions, value?: string | null) {
     let countries = phoneCountries(options());
     let alive = true;
     let lastSynced = '';
-    const state: PhoneInputState = { open: false, search: '', nationalNumber: '', country: null, focusedIndex: 0, isValid: false, validationMessage: '', touched: false };
+    /** The last country known: a number typed with no dial code is one of its own. */
+    let home: PhoneCountry | null = null;
+    /** The digits that were there, while a dial code is typed before them. */
+    let behind = '';
+    const state: PhoneInputState = { open: false, search: '', nationalNumber: '', country: null, kept: null, focusedIndex: 0, isValid: false, validationMessage: '', touched: false };
 
     const searching = () => state.search.trim() !== '';
     const preferred = () => options().preferredCountries.map((code) => countries.find((c) => c.code === code)).filter((c): c is PhoneCountry => c !== undefined);
@@ -295,7 +313,7 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
 
     const format = () => {
         const country = state.country;
-        if (!country?.format || !state.nationalNumber) return;
+        if (!country?.format || !state.nationalNumber || state.kept !== null) return;
         const digits = state.nationalNumber.replace(/\D/g, '');
         let formatted = '';
         let index = 0;
@@ -316,9 +334,8 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
             return false;
         };
         if (!country) return fail('');
-        let digits = state.nationalNumber.replace(/\D/g, '');
+        const digits = withoutTrunk(country, state.nationalNumber.replace(/\D/g, ''));
         if (!digits) return fail('');
-        if (country.nationalPrefix && digits.startsWith(country.nationalPrefix)) digits = digits.substring(country.nationalPrefix.length);
         const { pattern, minLength, maxLength, name } = country;
         if (minLength && digits.length < minLength) return fail(`Phone number is too short for ${name}`);
         if (maxLength && digits.length > maxLength) return fail(`Phone number is too long for ${name}`);
@@ -335,33 +352,45 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
         host.changed(value);
     };
 
-    /** parseFullNumber(): the country by its dial code (the longest first), the rest the number. */
+    /**
+     * An international number's digits read: its country (the one whose area code it has, else the one
+     * shown, for an area code they share) and what follows the dial code. Null: none offered has it.
+     */
+    const read = (digits: string): { country: PhoneCountry; rest: string } | null => {
+        for (let length = 4; length >= 1; length--) {
+            const sharing = countries.filter((c) => c.dialCode === digits.substring(0, length));
+            if (!sharing.length) continue;
+            const rest = digits.substring(length);
+            const shown = state.country ?? home;
+            const own = sharing.find((c) => c.areas?.test(rest));
+            const kept = rest.length < 3 || SHARED_AREAS.test(rest) ? sharing.find((c) => c === shown) : null;
+            return { country: own ?? kept ?? sharing.find((c) => !c.areas) ?? sharing[0], rest };
+        }
+        return null;
+    };
+
+    /** parseFullNumber(): the app's number, international or as dialled inside the country shown; any other is kept. */
     const parse = (number: string) => {
-        if (!number) {
-            state.nationalNumber = '';
-            lastSynced = full();
-            return;
+        state.kept = null;
+        behind = '';
+        const international = fromAbroad(number);
+        const abroad = international !== null ? read(international) : null;
+        const country = abroad?.country ?? state.country ?? home;
+        // `+44 (0)7911…`: the 0 is for those who dial inside the country.
+        const digits = withoutTrunk(country, abroad?.rest ?? number.replace(/\D/g, ''));
+
+        if (!number || abroad || (country && isOf(country, digits))) {
+            state.country = home = country;
+            state.nationalNumber = number ? digits : '';
+            if (options().autoFormat) format();
+        } else {
+            state.country = international !== null ? null : country;
+            state.nationalNumber = state.kept = number;
         }
-        const cleaned = number.replace(/[^\d+]/g, '');
-        if (cleaned.startsWith('+')) {
-            const digits = cleaned.substring(1);
-            for (let length = 4; length >= 1; length--) {
-                const dialCode = digits.substring(0, length);
-                const country = state.country?.dialCode === dialCode ? state.country : countries.find((c) => c.dialCode === dialCode);
-                if (country) {
-                    state.country = country;
-                    state.nationalNumber = digits.substring(length);
-                    if (options().autoFormat) format();
-                    lastSynced = full();
-                    return;
-                }
-            }
-        }
-        state.nationalNumber = cleaned.replace(/^\+/, '');
         lastSynced = full();
     };
 
-    state.country = countries.find((c) => c.code === options().defaultCountry) ?? null;
+    state.country = home = countries.find((c) => c.code === options().defaultCountry) ?? null;
     if (value) parse(String(value));
 
     const close = () => {
@@ -370,7 +399,11 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
     };
 
     const select = (country: PhoneCountry) => {
-        state.country = country;
+        if (state.kept !== null) state.nationalNumber = withoutTrunk(country, state.kept.replace(/\D/g, ''));
+        state.kept = null;
+        behind = '';
+        state.country = home = country;
+        write();
         close();
         host.tel()?.focus();
         validate();
@@ -410,8 +443,13 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
         },
         /** New options: the countries offered again, the country kept if still offered. */
         refresh() {
+            const number = full();
             countries = phoneCountries(options());
-            if (state.country && !countries.includes(state.country)) state.country = countries.find((c) => c.code === state.country!.code) ?? null;
+            if (home && !countries.includes(home)) home = null;
+            if (state.country && !countries.includes(state.country)) state.country = null;
+            // Read again: its country may be offered now, or no longer be.
+            if (!state.country && number) parse(number);
+            write();
             host.render();
         },
         toggle() {
@@ -459,24 +497,47 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
             const country = shown[state.focusedIndex];
             if (country && alive) select(country);
         },
-        /** Typed in the field: only digits and ( ) - . and spaces, the national prefix taken off, then formatted. */
-        input(raw: string) {
+        /**
+         * Typed in the field: only digits and ( ) - . and spaces, the national prefix taken off, then
+         * formatted. One typed or pasted with its + or its 00 names its country. `forward`: what follows
+         * the caret was deleted.
+         */
+        input(raw: string, forward = false) {
             if (!alive) return;
             let text = raw.replace(/[^\d\s\-().]/g, '');
-            const prefix = state.country?.nationalPrefix;
-            if (prefix) {
-                const digits = text.replace(/\D/g, '');
-                if (digits.startsWith(prefix)) text = digits.substring(prefix.length);
+            let digits = text.replace(/\D/g, '');
+            const international = fromAbroad(raw);
+            const there = behind || (state.kept === null ? state.nationalNumber.replace(/\D/g, '') : '');
+            behind = beginsDialCode(international, there, countries.map((c) => c.dialCode)) ? there : '';
+            const abroad = international !== null && !behind ? read(international) : null;
+            state.kept = null;
+            if (international !== null && !abroad) {
+                if (!behind) state.country = null;
+                state.kept = international && `+${international}`;
+                text = raw.trim().startsWith('+') ? `+${text.trim()}` : `+${international}`;
+            } else {
+                if (abroad) text = digits = abroad.rest;
+                state.country = home = abroad?.country ?? state.country ?? home;
+                const own = isBeginning(digits) ? digits : withoutTrunk(state.country, digits);
+                if (own !== digits) text = own;
             }
             state.nationalNumber = text;
             if (options().autoFormat) format();
-            write();
-            sync();
+            const tel = host.tel();
+            if (tel) writeTyped(tel, state.nationalNumber, forward);
+            // Until the dial code is one, the number is the one before.
+            if (!behind) sync();
             host.render();
         },
         blur() {
             if (!alive) return;
             state.touched = true;
+            // A + left alone before the number says nothing.
+            if (behind && state.kept === `+${behind}`) {
+                state.kept = null;
+                state.nationalNumber = behind;
+            }
+            behind = '';
             if (options().autoFormat) format();
             if (options().validateOnBlur) validate();
             write();
@@ -490,6 +551,17 @@ export function createPhoneInput(host: PhoneInputHost, options: () => PhoneEngin
             if (number === lastSynced) return;
             if (number.replace(/\D/g, '') === full().replace(/\D/g, '')) return;
             parse(number);
+            write();
+            host.render();
+        },
+        /** Its form set back: `first`, the number it began with, or the app's, written in the field again. */
+        back(first?: string | null) {
+            if (!alive) return;
+            if (first !== undefined) {
+                parse(first === null ? '' : String(first));
+                state.touched = false;
+                state.validationMessage = '';
+            }
             write();
             host.render();
         },

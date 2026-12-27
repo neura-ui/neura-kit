@@ -49,7 +49,7 @@ export const NavbarItem = defineComponent({
         return () => {
             const current = props.active ?? here.value;
             const label: VNode[] | string | undefined = props.label ?? slots.default?.();
-            const badge = props.badge === undefined || String(props.badge).trim() === '' ? null : String(props.badge);
+            const badge = props.badge == null || String(props.badge).trim() === '' ? null : String(props.badge);
             const shared = {
                 class: navbarItemClass(props.variant, kit.value.config),
                 'data-slot': 'navlist-item',
@@ -58,7 +58,7 @@ export const NavbarItem = defineComponent({
             const content = [
                 iconNode(props.icon, slots.icon?.(), cx('[:where(&)]:size-5', props.iconClass), 'icon'),
                 h('span', { class: 'text-base' }, Array.isArray(label) && isBlank(label) ? undefined : label),
-                badge !== null ? h(Badge, { size: 'sm', ...props.badgeProps, class: cx('ml-auto', props.badgeProps?.class as string | undefined) }, () => badge) : null,
+                badge !== null ? h(Badge, { as: 'span', size: 'sm', ...props.badgeProps, class: cx('ml-auto', props.badgeProps?.class as string | undefined) }, () => badge) : null,
             ];
 
             // <neura::button.abstract>: a link with an address, a button without.

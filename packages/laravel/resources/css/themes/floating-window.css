@@ -1,0 +1,272 @@
+/**
+ * Floating window — a window over the page, which stays usable behind it.
+ *
+ * Its place (left, top, width, height, z-index) is written on the element by the engine
+ * (resources/js/features/overlays/floating-window/NativeWindow.ts), with the state it is in:
+ * `data-front`, `data-moving`, `data-resizing`, `data-expanded`, `data-settling`, `data-sheet`.
+ */
+
+.nk-window {
+    --window-bar: 2.75rem;
+
+    position: fixed;
+    z-index: 52;
+    display: flex;
+    flex-direction: column;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border: 1px solid var(--color-edge);
+    background: var(--color-surface-raised);
+    color: var(--color-fg);
+    outline: none;
+}
+
+/* What it holds is cut at its corners; what grows out of it is not. */
+.nk-window-frame {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+/* A component or a form around the bar, the body and the footer lays them out the same. */
+.nk-window-frame > :only-child:not(.nk-window-body, .nk-window-bar) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* The bar: what moves it. */
+.nk-window-bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.25rem;
+    height: var(--window-bar);
+    padding-inline: 0.875rem 0.5rem;
+    border-bottom: 1px solid var(--color-separator);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.nk-window-bar:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--nk-edge-focus);
+}
+
+.nk-window[data-moving],
+.nk-window[data-moving] .nk-window-bar {
+    cursor: grabbing;
+}
+
+.nk-window-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline-end: 0.375rem;
+    color: var(--color-fg-secondary);
+}
+
+.nk-window-icon > :is(svg, img) {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.nk-window-title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.nk-window-name {
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--nk-duration-fast) var(--nk-ease-standard);
+}
+
+.nk-window:not([data-front]) .nk-window-name {
+    color: var(--color-fg-secondary);
+}
+
+.nk-window-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.125rem;
+}
+
+.nk-window-divider {
+    flex-shrink: 0;
+    width: 1px;
+    height: 1rem;
+    margin-inline: 0.375rem;
+    background: var(--color-separator);
+}
+
+/* One button at a time: fill the screen, or back to its size. */
+.nk-window:not([data-expanded]) [data-window-expand='off'],
+.nk-window[data-expanded] [data-window-expand='on'],
+.nk-window:is([data-sheet], [data-no-expand]) [data-window-expand] {
+    display: none;
+}
+
+.nk-window-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.nk-window-footer {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--color-separator);
+}
+
+/* The edges and the corners: they resize it. Half in, half out, to be easy to catch. */
+.nk-window-edge {
+    position: absolute;
+    z-index: 1;
+    touch-action: none;
+}
+
+.nk-window-edge[data-window-edge='n'],
+.nk-window-edge[data-window-edge='s'] {
+    inset-inline: 0.625rem;
+    height: 0.5rem;
+    cursor: ns-resize;
+}
+
+.nk-window-edge[data-window-edge='e'],
+.nk-window-edge[data-window-edge='w'] {
+    inset-block: 0.625rem;
+    width: 0.5rem;
+    cursor: ew-resize;
+}
+
+.nk-window-edge:is([data-window-edge='ne'], [data-window-edge='se'], [data-window-edge='sw'], [data-window-edge='nw']) {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.nk-window-edge:is([data-window-edge='ne'], [data-window-edge='sw']) {
+    cursor: nesw-resize;
+}
+
+.nk-window-edge:is([data-window-edge='se'], [data-window-edge='nw']) {
+    cursor: nwse-resize;
+}
+
+.nk-window-edge[data-window-edge^='n'] { top: -0.25rem; }
+.nk-window-edge[data-window-edge^='s'] { bottom: -0.25rem; }
+.nk-window-edge[data-window-edge$='e'] { right: -0.25rem; }
+.nk-window-edge[data-window-edge$='w'] { left: -0.25rem; }
+
+.nk-window:is([data-expanded], [data-sheet]) .nk-window-edge {
+    display: none;
+}
+
+/* A frame inside would take the pointer. */
+.nk-window:is([data-moving], [data-resizing]) .nk-window-body {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* On a phone: a sheet at the bottom of the screen, the page still in sight above it. */
+.nk-window[data-sheet] {
+    inset: auto 0 0;
+    width: 100%;
+    height: 85dvh;
+    border-width: 1px 0 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.nk-window[data-sheet] .nk-window-bar {
+    cursor: default;
+    touch-action: auto;
+}
+
+.nk-window[data-sheet] .nk-window-frame > :last-child:not(.nk-window-bar) {
+    padding-bottom: max(var(--window-safe, 0.75rem), env(safe-area-inset-bottom));
+}
+
+/* What floats over a page with a window on it, and may come from that window: the menus, the toasts. */
+[data-nk-windows] body > .nk-menu-motion {
+    z-index: 96;
+}
+
+[data-nk-windows] .nk-toast {
+    z-index: 97;
+}
+
+/* Its motion. */
+.nk-window-enter {
+    transition:
+        opacity var(--nk-duration-standard) var(--nk-ease-enter),
+        transform var(--nk-duration-standard) var(--nk-ease-enter);
+}
+
+.nk-window-leave {
+    transition:
+        opacity var(--nk-duration-fast) var(--nk-ease-standard),
+        transform var(--nk-duration-fast) var(--nk-ease-standard);
+}
+
+.nk-window-from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+}
+
+.nk-window-to {
+    opacity: 1;
+    transform: none;
+}
+
+.nk-window[data-sheet].nk-window-from {
+    opacity: 1;
+    transform: translateY(100%);
+}
+
+.nk-window[data-settling]:not([data-moving], [data-resizing]) {
+    transition:
+        left var(--nk-duration-standard) var(--nk-ease-enter),
+        top var(--nk-duration-standard) var(--nk-ease-enter),
+        width var(--nk-duration-standard) var(--nk-ease-enter),
+        height var(--nk-duration-standard) var(--nk-ease-enter);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nk-window-enter,
+    .nk-window-leave {
+        transition-property: opacity;
+    }
+
+    .nk-window-from,
+    .nk-window[data-sheet].nk-window-from {
+        opacity: 0;
+        transform: none;
+    }
+
+    .nk-window[data-settling]:not([data-moving], [data-resizing]) {
+        transition: none;
+    }
+}

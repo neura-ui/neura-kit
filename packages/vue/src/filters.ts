@@ -263,7 +263,7 @@ function fieldList(m: FiltersMachine, s: FiltersSettings): VNode {
 function drill(m: FiltersMachine, s: FiltersSettings, field: FiltersFieldConfig, key: number): VNode {
     return h(Shown, { key, as: 'div', when: m.menuField === field.key }, () => [
         h('div', { class: FILTERS_CLASSES.head }, [
-            h('button', { type: 'button', class: FILTERS_CLASSES.back, 'aria-label': 'Back', onClick: () => m.back() }, [glyph('chevron-left', 'size-3.5')]),
+            h('button', { type: 'button', class: FILTERS_CLASSES.back, 'aria-label': s.words.back, onClick: () => m.back() }, [glyph('chevron-left', 'size-3.5')]),
             h('span', { class: FILTERS_CLASSES.title }, field.label),
         ]),
         optionSearch(m, s, field),
@@ -364,7 +364,7 @@ const Chip = defineComponent({
                         ),
                     ),
                 ]),
-                h('div', { class: 'relative flex items-stretch' }, [
+                h('div', { class: 'relative flex min-w-0 items-stretch' }, [
                     h(Shown, {
                         as: 'input',
                         when: valued && typed,
@@ -372,6 +372,7 @@ const Chip = defineComponent({
                         step: 'any',
                         class: c.input,
                         'data-filter-input': filter.id,
+                        'aria-label': m.label(filter),
                         placeholder: field?.placeholder ?? '',
                         disabled: m.isDisabled,
                         value: text(filter.values[0]),
@@ -383,7 +384,7 @@ const Chip = defineComponent({
                     }),
                     h(Shown, { as: 'span', when: !valued && typed, class: c.dash }, () => '—'),
                     h(Shown, { as: 'button', when: !typed, type: 'button', class: c.value, disabled: m.isDisabled || !valued, onClick: () => valued && m.togglePanel(valueOf) }, () => [
-                        h('span', { class: FILTERS_CLASSES.grid }, [
+                        h('span', { class: FILTERS_CLASSES.valueGrid }, [
                             ...mine.map((one) =>
                                 one.measures.length
                                     ? h('span', { class: FILTERS_CLASSES.ghost, 'aria-hidden': 'true' }, one.measures.map((measure) => h('span', { class: c.measure }, [one.hasSwatch ? h('span', { class: 'size-2 shrink-0' }) : null, h('span', measure)])))
@@ -408,7 +409,7 @@ const Chip = defineComponent({
                         }),
                     ),
                 ]),
-                h('button', { type: 'button', class: c.remove, disabled: m.isDisabled, 'aria-label': `Remove ${m.label(filter)} filter`, onClick: () => m.remove(filter.id) }, [glyph('x-mark', c.removeIcon)]),
+                h('button', { type: 'button', class: c.remove, disabled: m.isDisabled, 'aria-label': s.words.removeFilter(m.label(filter)), onClick: () => m.remove(filter.id) }, [glyph('x-mark', c.removeIcon)]),
             ]);
         };
     },
@@ -435,7 +436,7 @@ function tagsEditor(m: FiltersMachine, s: FiltersSettings, filter: FiltersFilter
             filtersKeyed(filter.values, valueKey).map(([key, tag]) =>
                 h('div', { key, class: s.classes.tag }, [
                     h('span', { class: 'min-w-0 truncate' }, text(tag)),
-                    h('button', { type: 'button', class: FILTERS_CLASSES.tagRemove, 'aria-label': `Remove ${text(tag)}`, onClick: () => m.removeTag(filter, tag) }, [glyph('x-mark', 'size-3.5')]),
+                    h('button', { type: 'button', class: FILTERS_CLASSES.tagRemove, 'aria-label': s.words.remove(text(tag)), onClick: () => m.removeTag(filter, tag) }, [glyph('x-mark', 'size-3.5')]),
                 ]),
             ),
         ),

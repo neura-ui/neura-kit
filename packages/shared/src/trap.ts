@@ -1,4 +1,5 @@
 import { createFocusTrap, type Options } from 'focus-trap';
+import { holdScroll } from '../../laravel/resources/js/shared/page-hold';
 
 /**
  * Alpine's x-trap (@alpinejs/focus), for the component packages, with the focus-trap library
@@ -7,6 +8,7 @@ import { createFocusTrap, type Options } from 'focus-trap';
  * and stays inside, and `.inert` hides the rest of the page from screen readers (aria-hidden
  * on every sibling up to the body) a $nextTick after that; once it turns off, all of it is
  * undone and the focus goes back where it was. Escape and a click outside do not release it.
+ * The scroll is given back by the last that holds it, where Alpine's gives back what it found.
  */
 export interface XTrapModifiers {
     inert?: boolean;
@@ -40,27 +42,6 @@ function crawlSiblingsUp(el: Element, callback: (sibling: Element) => void) {
     });
 }
 
-/** disableScrolling(): the page's overflow hidden, its scrollbar's width given back as padding. */
-function disableScrolling(): () => void {
-    const root = document.documentElement;
-    const overflow = root.style.overflow;
-    const paddingRight = root.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - root.clientWidth;
-    const scrollbarGutter = window.getComputedStyle(root).scrollbarGutter;
-    root.style.overflow = 'hidden';
-    if (scrollbarGutter && scrollbarGutter !== 'auto') {
-        return () => {
-            root.style.overflow = overflow;
-        };
-    }
-    root.style.paddingRight = `${scrollbarWidth}px`;
-
-    return () => {
-        root.style.overflow = overflow;
-        root.style.paddingRight = paddingRight;
-    };
-}
-
 /**
  * The directive on `el`: set() as its expression's value changes, destroy() as the element goes.
  * `tick`: Alpine's $nextTick as the component has it (Alpine holds them while a transition
@@ -89,7 +70,20 @@ export function xTrap(el: HTMLElement, modifiers: XTrapModifiers = {}, tick: (fn
     const trap = createFocusTrap(el, options);
     let undoDisableScrolling = () => {};
     let activation: ReturnType<typeof setTimeout> | null = null;
+    // A menu opened from inside and drawn in the body is outside what is held: the trap would take
+    // the focus back from its items. It is let in as it takes the focus, before the trap hears of
+    // it (in the document's capture phase). In Blade, such a menu holds the focus itself.
+    let popups: HTMLElement[] = [];
+    const admit = (event: FocusEvent) => {
+        const target = event.target instanceof Element && !el.contains(event.target) ? event.target : null;
+        const popup = target?.closest<HTMLElement>('[role="menu"], .nk-hover-card');
+        if (!popup || popups.includes(popup)) return;
+        popups = [...popups.filter((one) => one.isConnected), popup];
+        trap.updateContainerElements([el, ...popups]);
+    };
     const releaseFocus = () => {
+        window.removeEventListener('focusin', admit, true);
+        if (popups.length) trap.updateContainerElements((popups = [], [el]));
         undoInert();
         undoInert = () => {};
         undoDisableScrolling();
@@ -101,7 +95,8 @@ export function xTrap(el: HTMLElement, modifiers: XTrapModifiers = {}, tick: (fn
         set(value: unknown) {
             if (oldValue === value) return;
             if (value && !oldValue) {
-                if (modifiers.noscroll) undoDisableScrolling = disableScrolling();
+                if (modifiers.noscroll) undoDisableScrolling = holdScroll();
+                window.addEventListener('focusin', admit, true);
                 activation = setTimeout(() => {
                     activation = null;
                     if (!gone) trap.activate();

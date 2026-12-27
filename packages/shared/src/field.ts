@@ -103,8 +103,7 @@ const fieldOf = (button: Element) => button.closest('[data-slot=input-actions]')
 
 /**
  * The clear button: the field emptied as typing would empty it, so a controlled field's
- * handler and a v-model hear it. A disabled or read-only field is left as it is (Blade's
- * empties it too).
+ * handler and a v-model hear it. A disabled or read-only field is left as it is.
  */
 export function clearField(button: Element): void {
     const input = fieldOf(button);
@@ -122,9 +121,8 @@ function send(el: Element, name: string, detail: unknown) {
 
 /**
  * The copy button: the field's value to the clipboard, then `clipboard:copied` from the
- * button, as the view dispatches it, or `clipboard:error`. True once copied. Blade's shows
- * "Copied!" even when the copy failed (window.Clipboard.copy answers false, it does not
- * throw); here it shows only after a copy.
+ * button, as the view dispatches it, or `clipboard:error`. True once copied
+ * (window.Clipboard.copy answers false when it fails, it does not throw).
  */
 export async function copyField(button: Element): Promise<boolean> {
     const input = fieldOf(button);
@@ -188,7 +186,7 @@ export async function copyText(text: string, near: Element): Promise<boolean> {
 // packages/laravel/resources/views/neura/textarea/index.blade.php
 const RESIZE: Record<string, string> = { none: 'resize-none', both: 'resize', horizontal: 'resize-x', vertical: 'resize-y' };
 
-/** The textarea's classes; an unknown `resize` is vertical (Blade's match() throws). */
+/** The textarea's classes; an unknown `resize` is vertical. */
 export function textareaClass(props: { invalid?: boolean; resize?: string }, config: NeuraKitStyleConfig = {}): string {
     const read = (name: string) => componentDefault('textarea', name, config) as string | null;
     const colors = inputPack.color.base;
@@ -226,7 +224,7 @@ export function fitTextarea(el: HTMLTextAreaElement, rows: number | string | und
 
 /**
  * When the view fits its textarea: once it first shows (x-intersect.once), as it is typed
- * in and on a window resize. A value set from code fits it too, which Blade's misses.
+ * in and on a window resize. A value set from code fits it too.
  * Returns the cleanup.
  */
 export function followTextarea(el: HTMLTextAreaElement, fit: () => void): () => void {

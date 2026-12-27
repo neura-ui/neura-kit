@@ -60,7 +60,7 @@
 @endphp
 
 <div
-    {{ $attributes->except(['wire:model', 'wire:model.live', 'wire:model.blur', 'wire:model.defer', 'x-model', 'class'])->merge(['class' => $rootClasses]) }}
+    {{ $attributes->whereDoesntStartWith(['wire:model', 'x-model'])->except('class')->merge(['class' => $rootClasses]) }}
     data-nk-emoji-picker
     x-data="neuraEmojiPicker({
         initialValue: @js($value),
@@ -69,6 +69,7 @@
         closeOnSelect: @js(filter_var($closeOnSelect, FILTER_VALIDATE_BOOLEAN)),
         for: @js($for),
     })"
+    x-on:keydown.escape="escape($event)"
 >
     @if ($hasModel)
         <input
@@ -77,6 +78,7 @@
             {{ $wireModelAttrs }}
             {{ $xModelAttrs }}
             x-ref="hidden"
+            x-bind:value="value"
         />
     @endif
 
@@ -89,6 +91,7 @@
     @if ($isButton)
         <button
             type="button"
+            x-ref="toggle"
             @click.stop="toggle()"
             @disabled($disabled)
             class="inline-flex size-8 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
@@ -126,7 +129,8 @@
                     @disabled($disabled)
                     :value="value"
                     x-on:input="onInput($event)"
-                    x-on:keydown.escape="open = false"
+                    x-on:change="leave(['change'])"
+                    x-on:blur="leave(['blur'])"
                     @class([
                         'z-10 inline-block border w-full text-fg disabled:text-fg-muted',
                         'placeholder-neutral-400 dark:placeholder-neutral-500',
@@ -145,6 +149,7 @@
                 <div class="flex items-center justify-end h-full pr-1.5" data-slot="input-actions">
                     <button
                         type="button"
+                        x-ref="toggle"
                         @click.stop="toggle()"
                         @disabled($disabled)
                         class="inline-flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
@@ -163,6 +168,7 @@
     @endif
 
     <div
+        x-ref="panel"
         x-show="open && !isDisabled"
         x-cloak
         data-side="bottom"
@@ -185,7 +191,6 @@
                 x-ref="search"
                 x-model="query"
                 placeholder="{{ __('Search emoji…') }}"
-                @keydown.escape.stop="open = false"
                 autocomplete="off"
                 @class([
                     'w-full border bg-surface text-fg placeholder-neutral-400 dark:placeholder-neutral-500',

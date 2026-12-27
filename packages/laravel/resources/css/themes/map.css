@@ -67,6 +67,15 @@
   cursor: pointer;
 }
 
+/* A far territory beside its country: its own water, closed by a fine line that says its scale is its own. */
+.nk-map-frame {
+  fill: var(--nk-map-water);
+  stroke: color-mix(in oklab, var(--nk-map-label) 34%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 /* The zones of a focused country's cities, split by lines of the halo colour. */
 .nk-map-zone {
   stroke: var(--nk-map-halo);
@@ -211,6 +220,19 @@
   color: var(--nk-map-ink);
 }
 
+/* The name of a territory, at the top of its frame. */
+.nk-map-label.is-territory {
+  translate: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nk-map-ink);
+}
+
+/* A territory without a city of its own keeps the land's colour. */
+.nk-map-zone.is-empty {
+  fill: var(--nk-map-land);
+}
+
 .nk-map-marker {
   --nk-map-marker: var(--nk-map-fill);
   position: absolute;
@@ -306,6 +328,11 @@
 
 .nk-map-control:hover {
   background: var(--nk-hover);
+  color: var(--nk-fg);
+}
+
+.nk-map-control.is-active {
+  background: var(--nk-active);
   color: var(--nk-fg);
 }
 

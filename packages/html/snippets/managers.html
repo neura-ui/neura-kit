@@ -57,7 +57,9 @@
 
             this.dialogs.push(dialog);
             this.loading[dialog.id] = false;
-            document.body.style.overflow = 'hidden';
+
+            
+            for (let el = this.$root; el; el = el.parentElement) el.removeAttribute('aria-hidden');
 
             return dialog.id;
         },
@@ -121,9 +123,15 @@
         close(id) {
             delete this.loading[id];
             this.dialogs = this.dialogs.filter(d => d.id !== id);
-            if (this.dialogs.length === 0) {
-                document.body.style.overflow = '';
-            }
+        },
+
+        
+        escape(event) {
+            const front = this.dialogs.at(-1);
+            if (! front) return;
+
+            event.stopPropagation();
+            this.cancel(front.id);
         },
 
         getConfig(type) {
@@ -141,10 +149,15 @@
         }
     }"
     x-on:dialog.window="showDialog($event.detail)"
+    x-on:keydown.escape.window.capture="escape($event)"
+    x-hold-page.body="dialogs.length > 0"
     class="relative z-9999"
 >
     <template x-for="dialog in dialogs" :key="dialog.id">
         <div
+            x-data="{ held: false }"
+            x-init="requestAnimationFrame(() => requestAnimationFrame(() => held = true))"
+            x-id="['nk-question']"
             class="fixed inset-0 overflow-y-auto"
             x-transition:enter="ease-enter duration-standard"
             x-transition:enter-start="opacity-0"
@@ -160,10 +173,15 @@
 
             <div class="flex min-h-full items-center justify-center p-4">
                 <div
-                    class="relative bg-surface-raised backdrop-blur-xl w-full border border-edge overflow-hidden rounded-lg shadow-sm"
+                    role="alertdialog"
+                    aria-modal="true"
+                    tabindex="-1"
+                    x-trap="held"
+                    x-bind:aria-labelledby="dialog.title ? $id('nk-question', 'title') : null"
+                    x-bind:aria-describedby="dialog.message ? $id('nk-question', 'message') : null"
+                    class="relative bg-surface-raised backdrop-blur-xl outline-none w-full border border-edge overflow-hidden rounded-lg shadow-sm"
                     :class="getSizeClass(dialog.size)"
                     x-on:click.stop
-                    x-on:keydown.escape.window="cancel(dialog.id)"
                     x-transition:enter="ease-enter duration-standard"
                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
@@ -193,10 +211,12 @@
 
                             <div class="flex-1 min-w-0">
                                 <h3
+                                    x-bind:id="$id('nk-question', 'title')"
                                     class="text-lg font-heading font-semibold text-fg mb-2"
                                     x-text="dialog.title"
                                 ></h3>
                                 <p
+                                    x-bind:id="$id('nk-question', 'message')"
                                     class="text-sm text-fg-secondary mb-6"
                                     x-show="dialog.message"
                                     x-text="dialog.message"

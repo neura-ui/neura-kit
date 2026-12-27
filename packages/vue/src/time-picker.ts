@@ -78,7 +78,6 @@ export const TimePickerColumns = defineComponent({
         const root = ref<HTMLElement | null>(null);
         const look = computed(() => timeColumnsSettings({ hourCycle: props.hourCycle, minuteStep: props.minuteStep, locale: props.locale, label: props.label, size: props.size }, kit.value.config, kit.value.t));
         let alive = false;
-        const first = look.value;
         const engine = createTimeColumns(
             {
                 root: () => root.value,
@@ -90,9 +89,9 @@ export const TimePickerColumns = defineComponent({
                 changed: (time) => emit('update:modelValue', time),
             },
             {
-                cycle: first.cycle,
+                cycle: () => look.value.cycle,
                 step: () => look.value.step,
-                locale: first.locale,
+                locale: () => look.value.locale,
                 bounds: () => props.bounds,
                 disabled: () => props.disabled,
             },
@@ -111,6 +110,7 @@ export const TimePickerColumns = defineComponent({
         // A $nextTick asked for, once drawn.
         onUpdated(() => engine.rendered());
 
+        watch([() => look.value.cycle, () => look.value.locale], () => engine.refresh());
         watch(
             () => props.modelValue,
             (value) => {

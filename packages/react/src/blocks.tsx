@@ -1,4 +1,4 @@
-import { forwardRef, type AnchorHTMLAttributes, type FormHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type AnchorHTMLAttributes, type CSSProperties, type FormHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import {
     BRAND_INITIAL_CLASS,
     BRAND_NAME_CLASS,
@@ -7,15 +7,17 @@ import {
     brandInitial,
     brandLogoAlt,
     colAttributes,
+    elementTag,
     formMethod,
     gridClass,
+    gridTemplate,
     stackClass,
     type BoxOptions,
     type ColOptions,
     type GridOptions,
     type StackOptions,
 } from '../../shared/src/classes';
-import { cx, filled } from './utils';
+import { cx, filled, type ElementProps } from './utils';
 
 /**
  * The building blocks: <neura::box>, <neura::stack>, <neura::grid>, <neura::col>,
@@ -23,38 +25,49 @@ import { cx, filled } from './utils';
  * (packages/shared/src/classes.ts).
  */
 
-export interface BoxProps extends HTMLAttributes<HTMLDivElement>, BoxOptions {}
+export interface BoxProps extends HTMLAttributes<HTMLDivElement>, BoxOptions, ElementProps {}
 
-export const Box = forwardRef<HTMLDivElement, BoxProps>(function Box({ padding, variant, width, gap, display, direction, position, rounded, className, ...rest }, ref) {
-    return <div {...rest} ref={ref} className={cx(boxClass({ padding, variant, width, gap, display, direction, position, rounded }), className)} data-slot="box" />;
+export const Box = forwardRef<HTMLDivElement, BoxProps>(function Box({ as, padding, variant, width, gap, display, direction, position, rounded, className, ...rest }, ref) {
+    const Tag = elementTag(as) as 'div';
+
+    return <Tag {...rest} ref={ref} className={cx(boxClass({ padding, variant, width, gap, display, direction, position, rounded }, className), className)} data-slot="box" />;
 });
 
-export interface StackProps extends HTMLAttributes<HTMLDivElement>, StackOptions {}
+export interface StackProps extends HTMLAttributes<HTMLDivElement>, StackOptions, ElementProps {}
 
 /** A class passed here wins over the matching prop, as in Blade: `gap-…` drops `gap`, and so on. */
-export const Stack = forwardRef<HTMLDivElement, StackProps>(function Stack({ align, direction, gap, justify, padding, margin, rounded, display, position, className, ...rest }, ref) {
-    const own = stackClass({ align, direction, gap, justify, padding, margin, rounded, display, position }, className ?? '');
+export const Stack = forwardRef<HTMLDivElement, StackProps>(function Stack({ as, align, direction, gap, justify, padding, margin, rounded, display, position, width, className, ...rest }, ref) {
+    const Tag = elementTag(as) as 'div';
+    const own = stackClass({ align, direction, gap, justify, padding, margin, rounded, display, position, width }, className ?? '');
 
-    return <div {...rest} ref={ref} className={cx(own, className)} data-slot="stack" />;
+    return <Tag {...rest} ref={ref} className={cx(own, className)} data-slot="stack" />;
 });
 
-/** The view's `2xl` never reaches it (Blade reads it from the attributes it was taken out of): not offered here. */
-export interface GridProps extends HTMLAttributes<HTMLDivElement>, GridOptions {}
+/** `xxl` is Blade's `2xl`. A list of tracks (`cols="200px 1fr"`, with brackets or `repeat`) goes in the style. */
+export interface GridProps extends HTMLAttributes<HTMLDivElement>, GridOptions, ElementProps {}
 
-export const Grid = forwardRef<HTMLDivElement, GridProps>(function Grid({ cols, gap, responsive, align, justify, colStart, colEnd, sm, md, lg, xl, className, ...rest }, ref) {
-    return <div {...rest} ref={ref} className={cx(gridClass({ cols, gap, responsive, align, justify, colStart, colEnd, sm, md, lg, xl }), className)} data-slot="grid" />;
+export const Grid = forwardRef<HTMLDivElement, GridProps>(function Grid({ as, cols, gap, responsive, align, justify, colStart, colEnd, sm, md, lg, xl, xxl, className, style, ...rest }, ref) {
+    const Tag = elementTag(as) as 'div';
+    const gridTemplateColumns = gridTemplate(cols, responsive);
+
+    return (
+        <Tag
+            {...rest}
+            ref={ref}
+            className={cx(gridClass({ cols, gap, responsive, align, justify, colStart, colEnd, sm, md, lg, xl, xxl }, className), className)}
+            style={gridTemplateColumns ? { gridTemplateColumns, ...style } : style}
+            data-slot="grid"
+        />
+    );
 });
 
-/**
- * The props become data attributes and the `col-dynamic` class, as in Blade; nothing sets the
- * --col-span the kit CSS reads, there or here. Its `2xl` is not offered, as on the grid.
- */
+/** Where it sits in a `Grid`: `span`, `start`, `end`, and a span per breakpoint. `xxl` is Blade's `2xl`. */
 export interface ColProps extends HTMLAttributes<HTMLDivElement>, ColOptions {}
 
-export const Col = forwardRef<HTMLDivElement, ColProps>(function Col({ span, start, end, responsive, sm, md, lg, xl, rowSpan, rowStart, rowEnd, className, ...rest }, ref) {
-    const { className: own, data } = colAttributes({ span, start, end, responsive, sm, md, lg, xl, rowSpan, rowStart, rowEnd });
+export const Col = forwardRef<HTMLDivElement, ColProps>(function Col({ span, start, end, responsive, sm, md, lg, xl, xxl, rowSpan, rowStart, rowEnd, className, style, ...rest }, ref) {
+    const { className: own, data, style: place } = colAttributes({ span, start, end, responsive, sm, md, lg, xl, xxl, rowSpan, rowStart, rowEnd });
 
-    return <div {...rest} ref={ref} className={cx(own, className)} {...data} data-slot="col" />;
+    return <div {...rest} ref={ref} className={cx(own, className)} style={{ ...place, ...style } as CSSProperties} {...data} data-slot="col" />;
 });
 
 export interface FormProps extends Omit<FormHTMLAttributes<HTMLFormElement>, 'method'> {

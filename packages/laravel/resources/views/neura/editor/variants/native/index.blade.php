@@ -22,6 +22,8 @@
     'firstFooter' => null,
     'differentFirstPage' => false,
     'columns' => 1,
+    'autotext' => null,
+    'templates' => true, // The ready-made documents offered: true, false, or a list of ids and of ['name', 'text', 'value' => HTML].
     'mentions' => [],
     'mentionsUrl' => null,
     'author' => null,
@@ -116,6 +118,8 @@
         'firstFooter' => $firstFooter,
         'differentFirstPage' => (bool) $differentFirstPage,
         'columns' => max(1, min(3, (int) $columns)),
+        'autotext' => (bool) ($autotext ?? config('neura-kit.editor.autotext', true)),
+        'templates' => $templates,
         'exportUrl' => $exportUrl,
         'importUrl' => $importUrl,
         'exportFormats' => $canConvert ? $converter->exportFormats() : [],
@@ -170,6 +174,38 @@
                 'insert' => $t('SlashInsert', 'Insert'),
                 'people' => $t('ChipPeople', 'People'),
                 'dates' => $t('ChipDates', 'Dates'),
+                'blocks' => $t('Blocks', 'Ready-made blocks'),
+            ],
+            'choices' => [
+                'todo' => $t('ChoiceTodo', 'Not started'),
+                'progress' => $t('ChoiceProgress', 'In progress'),
+                'blocked' => $t('ChoiceBlocked', 'Blocked'),
+                'done' => $t('ChoiceDone', 'Done'),
+                'reviewing' => $t('ChoiceReviewing', 'Under review'),
+                'changes' => $t('ChoiceChanges', 'Changes requested'),
+                'approved' => $t('ChoiceApproved', 'Approved'),
+            ],
+            'gallery' => [
+                'title' => $t('Templates', 'Templates'),
+                'close' => $t('Close', 'Close'),
+                'use' => $t('TemplateUse', 'Use this template'),
+                'add' => $t('TemplateInsert', 'Insert here'),
+                'replace' => $t('TemplateReplace', 'Replace everything'),
+            ],
+            'blocks' => [
+                'blockMeetingTitle' => $t('BlockMeetingTitle', 'Meeting'),
+                'blockAttendees' => $t('BlockAttendees', 'Attendees'),
+                'blockNotes' => $t('BlockNotes', 'Notes'),
+                'blockActions' => $t('BlockActions', 'Action items'),
+                'blockTask' => $t('BlockTask', 'Task'),
+                'blockStatus' => $t('BlockStatus', 'Status'),
+                'blockOwner' => $t('BlockOwner', 'Owner'),
+                'blockDue' => $t('BlockDue', 'Due'),
+                'blockTo' => $t('BlockTo', 'To'),
+                'blockCopy' => $t('BlockCopy', 'Cc'),
+                'blockSubject' => $t('BlockSubject', 'Subject'),
+                'blockHello' => $t('BlockHello', 'Hello,'),
+                'blockRegards' => $t('BlockRegards', 'Best regards,'),
             ],
             'commands' => [
                 'paragraph' => $t('StyleParagraph', 'Normal text'),
@@ -193,6 +229,11 @@
                 'toc' => $t('TableOfContents', 'Table of contents'),
                 'footnote' => $t('Footnote', 'Footnote'),
                 'mention' => $t('Mention', 'Person or date'),
+                'choice' => $t('Choice', 'Drop-down'),
+                'equation' => $t('EquationShort', 'Equation'),
+                'meeting' => $t('BlockMeeting', 'Meeting notes'),
+                'tracker' => $t('BlockTracker', 'Task tracker'),
+                'email' => $t('BlockEmail', 'Email draft'),
             ],
             'findCount' => $t('FindCount', '{current} of {total}'),
             'findNone' => $t('FindNone', 'No results'),
@@ -204,6 +245,7 @@
             'chipToday' => $t('ChipToday', 'Today'),
             'chipTomorrow' => $t('ChipTomorrow', 'Tomorrow'),
             'chipYesterday' => $t('ChipYesterday', 'Yesterday'),
+            'pasteBlocked' => $t('PasteBlocked', 'This browser keeps the clipboard for the keyboard: press Ctrl+V.'),
             'noteHint' => $t('NoteHint', 'Footnote'),
             'tocHint' => $t('TocHint', 'Add headings (Format › Paragraph styles) and they will appear here.'),
             'you' => $t('You', 'You'),
@@ -230,20 +272,20 @@
     @else
         x-data="nativeEditor({ state: @js($initialValue), ...@js($config) })"
     @endif
+    x-id="['nk-editor']"
     x-init="init()"
-    x-on:keydown.escape="linkOpen = false; showPageSetup = false; showTableDialog = false; tableMenuOpen = false; showWordCount = false; chipOpen = false; charsOpen = false; shortcutsOpen = false; historyOpen && closeHistory(); exitHeaderFooter()"
-    {{ $attributes->whereDoesntStartWith(['wire:model', 'class']) }}
-    @class([
+    x-on:keydown.escape="linkOpen = false; showPageSetup = false; showTableDialog = false; tableMenuOpen = false; showWordCount = false; chipOpen = false; charsOpen = false; shortcutsOpen = false; menuSearchOpen = false; closeEquation(); historyOpen && closeHistory(); exitHeaderFooter()"
+    {{ $attributes->whereDoesntStartWith('wire:model')->class([
         'nk-native relative w-full border border-edge bg-surface overflow-hidden',
         $editorRoundedClass,
         $editorShadowClass,
-    ])
+    ]) }}
     wire:ignore
 >
     @if($menubar || $toolbar)
         <div class="nk-native-chrome shrink-0">
             @if($menubar)
-                <neura::editor.variants.native.menubar :documentTitle="$documentTitle" />
+                <neura::editor.variants.native.menubar :documentTitle="$documentTitle" :templates="(bool) $templates" />
             @endif
 
             @if($toolbar && ! $disabled)
@@ -346,7 +388,8 @@
             aria-multiline="true"
             aria-label="{{ $documentTitle }}"
             spellcheck="true"
-            x-bind:style="`--nk-zoom: ${zoom / 100}`"
+            {{-- An object, not a string, which would wipe the page's sizes the script writes here --}}
+            x-bind:style="{ '--nk-zoom': zoom / 100 }"
         >
             <div class="nk-page" data-nk-page="1">
                 <div class="nk-page-header" contenteditable="false" data-nk-header
@@ -389,7 +432,7 @@
             x-on:mousedown.prevent
             x-bind:style="{ left: `${cropBox.left}px`, top: `${cropBox.top}px`, width: `${cropBox.width}px`, height: `${cropBox.height}px` }"
         >
-            <img class="nk-crop-picture" x-bind:src="cropSrc" alt="" draggable="false">
+            <img class="nk-crop-picture" x-bind:src="cropSrc || null" alt="" draggable="false">
             <div
                 class="nk-crop-window"
                 title="{{ $t('CropHint', 'Drag the handles to crop, then press Enter') }}"
@@ -539,10 +582,10 @@
             x-bind:style="{ left: `${imageBar.left}px`, top: `${imageBar.top + 44}px` }"
             x-on:keydown.escape.stop="altOpen = false"
         >
-            <label class="mb-1 block text-xs font-medium text-fg" for="{{ $name ?? 'nk' }}-alt">{{ $t('AltText', 'Alt text') }}</label>
+            <label class="mb-1 block text-xs font-medium text-fg" for="{{ $name ?? 'nk' }}-alt" @unless($name) x-bind:for="$id('nk-editor') + '-alt'" @endunless>{{ $t('AltText', 'Alt text') }}</label>
             <p class="mb-2 text-xs text-fg-muted">{{ $t('AltTextHint', 'Describe the image for people who cannot see it.') }}</p>
             <textarea
-                id="{{ $name ?? 'nk' }}-alt"
+                id="{{ $name ?? 'nk' }}-alt" @unless($name) x-bind:id="$id('nk-editor') + '-alt'" @endunless
                 class="nk-editor-field mb-2 w-full"
                 rows="2"
                 x-model="altText"
@@ -575,9 +618,9 @@
         </div>
         <div x-show="chipCard.kind === 'date'">
             <p class="nk-chip-name" x-text="chipCard.long"></p>
-            <label class="nk-chip-sub mt-2 block" for="{{ $name ?? 'nk' }}-chip-date">{{ $t('ChipChangeDate', 'Change the date') }}</label>
+            <label class="nk-chip-sub mt-2 block" for="{{ $name ?? 'nk' }}-chip-date" @unless($name) x-bind:for="$id('nk-editor') + '-chip-date'" @endunless>{{ $t('ChipChangeDate', 'Change the date') }}</label>
             <input
-                id="{{ $name ?? 'nk' }}-chip-date"
+                id="{{ $name ?? 'nk' }}-chip-date" @unless($name) x-bind:id="$id('nk-editor') + '-chip-date'" @endunless
                 type="date"
                 class="nk-editor-field mt-1"
                 x-bind:value="chipCard.date"
@@ -585,7 +628,17 @@
                 x-on:change="setChipDate($event.target.value)"
             >
         </div>
+        <div class="nk-chip-choices" role="group" x-show="chipCard.kind === 'choice'">
+            <template x-for="choice in choicesOf(chipCard.list)" :key="choice.value">
+                <button type="button" class="nk-chip-choice" x-bind:disabled="!editable" x-bind:aria-pressed="chipCard.value === choice.value ? 'true' : 'false'" x-on:click="setChipChoice(choice.value)">
+                    <span data-chip="choice" x-bind:data-value="choice.value" x-text="choice.label"></span>
+                </button>
+            </template>
+        </div>
+        <a class="nk-chip-link" x-show="chipCard.kind === 'link'" x-bind:href="chipCard.href || null" target="_blank" rel="noopener noreferrer" x-text="chipCard.href"></a>
         <div class="nk-chip-actions">
+            <button type="button" class="nk-editor-btn nk-editor-btn-ghost" x-show="chipCard.kind === 'link'" x-on:click="copyLink()">{{ $t('Copy', 'Copy') }}</button>
+            <button type="button" class="nk-editor-btn nk-editor-btn-ghost" x-show="chipCard.kind === 'link' && editable" x-on:click="editPickedLink()">{{ $t('LinkEdit', 'Edit') }}</button>
             <a
                 class="nk-editor-btn nk-editor-btn-ghost"
                 x-show="chipCard.kind === 'person' && chipCard.email"
@@ -1008,7 +1061,7 @@
                 >
                     <span class="nk-slash-icon" x-show="!item.initials"><svg viewBox="0 0 16 16" aria-hidden="true"><path x-bind:d="item.icon"/></svg></span>
                     <span class="nk-slash-avatar" x-show="item.initials" aria-hidden="true">
-                        <img x-show="item.avatar" x-bind:src="item.avatar || ''" alt="">
+                        <img x-show="item.avatar" x-bind:src="item.avatar || null" alt="">
                         <span x-show="!item.avatar" x-text="item.initials"></span>
                     </span>
                     <span class="nk-slash-text">
@@ -1206,12 +1259,12 @@
         x-on:click.outside="linkOpen = false"
     >
         <div class="nk-editor-dialog mx-auto w-full max-w-md">
-            <label class="mb-1.5 block text-xs font-medium text-fg-muted" for="{{ $name ?? 'nk' }}-link">
+            <label class="mb-1.5 block text-xs font-medium text-fg-muted" for="{{ $name ?? 'nk' }}-link" @unless($name) x-bind:for="$id('nk-editor') + '-link'" @endunless>
                 {{ $t('LinkShort', 'Link') }}
             </label>
             <div class="flex items-center gap-2">
                 <input
-                    id="{{ $name ?? 'nk' }}-link"
+                    id="{{ $name ?? 'nk' }}-link" @unless($name) x-bind:id="$id('nk-editor') + '-link'" @endunless
                     type="url"
                     class="nk-editor-field min-w-0 flex-1"
                     placeholder="https://example.com"
@@ -1326,6 +1379,7 @@
                 [['Ctrl', 'Shift', 'S'], $t('VoiceTyping', 'Voice typing')],
                 [['Ctrl', 'Alt', 'Shift', 'H'], $t('VersionHistory', 'Version history')],
                 [['Ctrl', 'P'], $t('Print', 'Print')],
+                [['Alt', '/'], $t('SearchMenus', 'Search the menus')],
                 [['Ctrl', '/'], $t('KeyboardShortcuts', 'Keyboard shortcuts')],
             ],
             $t('KeysReview', 'Review') => [
@@ -1375,6 +1429,75 @@
         </div>
     </div>
 
+    {{-- The menus, searched: Alt+/ -------------------------------------------- --}}
+    <div
+        class="nk-menu-search nk-editor-menu"
+        x-show="menuSearchOpen"
+        x-cloak
+        role="dialog"
+        aria-label="{{ $t('SearchMenus', 'Search the menus') }}"
+        x-on:click.outside="menuSearchOpen = false"
+        x-on:keydown="menuSearchKey($event)"
+        x-on:keydown.escape.stop="menuSearchOpen = false; focus()"
+    >
+        <input
+            type="search"
+            class="nk-editor-field"
+            x-model="menuSearchQuery"
+            x-on:input="menuSearchIndex = 0"
+            x-effect="menuSearchOpen && $nextTick(() => $el.focus())"
+            placeholder="{{ $t('SearchMenus', 'Search the menus') }}"
+            aria-label="{{ $t('SearchMenus', 'Search the menus') }}"
+            autocomplete="off"
+        >
+        <div class="nk-menu-search-list" role="listbox" aria-label="{{ $t('SearchMenus', 'Search the menus') }}">
+            <template x-for="(entry, index) in menuSearchItems()" :key="entry.id">
+                <button type="button" role="option" class="nk-slash-item" x-bind:aria-selected="index === menuSearchIndex ? 'true' : 'false'" x-on:mouseenter="menuSearchIndex = index" x-on:click="runMenuEntry(entry)">
+                    <span class="nk-slash-text"><span x-text="entry.label"></span><small x-text="entry.path"></small></span>
+                    <span class="text-mini text-fg-muted" x-text="entry.hint"></span>
+                </button>
+            </template>
+            <p class="nk-slash-empty" x-show="!menuSearchItems().length">{{ $t('SearchMenusNone', 'No menu matches') }}</p>
+        </div>
+    </div>
+
+    {{-- An equation, as it is written and as it will show -------------------- --}}
+    <div
+        x-show="equationOpen"
+        x-cloak
+        x-transition.opacity
+        class="nk-editor-backdrop"
+        x-on:click.self="closeEquation()"
+    >
+        <div class="nk-editor-dialog nk-equation" role="dialog" aria-label="{{ $t('EquationShort', 'Equation') }}" x-on:keydown.escape.stop="closeEquation()">
+            <h3>{{ $t('EquationShort', 'Equation') }}</h3>
+            <div class="nk-equation-preview" x-ref="equationPreview" aria-live="polite"></div>
+            <textarea
+                class="nk-editor-field nk-equation-source"
+                rows="2"
+                spellcheck="false"
+                x-ref="equationSource"
+                x-model="equationSource"
+                x-on:input="$nextTick(() => drawEquation())"
+                x-on:keydown.ctrl.enter.prevent="applyEquation()"
+                placeholder="\frac{a}{b} + \sqrt{x^2}"
+                aria-label="{{ $t('EquationSource', 'Written as in LaTeX') }}"
+            ></textarea>
+            <div class="nk-equation-parts" role="group" aria-label="{{ $t('EquationParts', 'Signs to insert') }}">
+                <template x-for="part in equationParts" :key="part.id">
+                    <button type="button" class="nk-equation-part" x-bind:data-equation-part="part.id" x-bind:data-group="part.group" x-bind:title="part.show" x-bind:aria-label="part.show" x-on:click="insertEquationPart(part.insert)"></button>
+                </template>
+            </div>
+            <label class="nk-equation-block"><input type="checkbox" class="size-3.5 accent-primary" x-model="equationBlock"> {{ $t('EquationBlock', 'Large, on a line of its own') }}</label>
+            <div class="flex justify-end gap-2">
+                <button type="button" class="nk-editor-btn nk-editor-btn-ghost" x-on:click="closeEquation()">{{ $t('Cancel', 'Cancel') }}</button>
+                <button type="button" class="nk-editor-btn nk-editor-btn-primary" x-on:click="applyEquation()">{{ $t('Apply', 'Apply') }}</button>
+            </div>
+        </div>
+    </div>
+
+    <p class="nk-editor-notice" role="status" x-show="notice" x-cloak x-text="notice"></p>
+
     {{-- Word count: Tools menu, the status bar or Ctrl+Shift+C --}}
     <div
         x-show="showWordCount"
@@ -1403,7 +1526,8 @@
         <input
             type="hidden"
             name="{{ $name }}"
-            x-bind:value="mode === 'json' ? JSON.stringify(state) : state"
+            {{-- A JSON document comes as text at first, as an object once it changes --}}
+            x-bind:value="typeof (state ?? '') === 'string' ? state ?? '' : JSON.stringify(state)"
         >
     @endif
 </div>

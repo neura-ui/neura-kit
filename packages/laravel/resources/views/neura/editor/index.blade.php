@@ -22,6 +22,8 @@
     'firstFooter' => null,
     'differentFirstPage' => false,
     'columns' => 1,
+    'autotext' => null,
+    'templates' => true,
     'mentions' => [],
     'mentionsUrl' => null,
     'author' => null,
@@ -68,6 +70,8 @@
     :firstFooter="$firstFooter"
     :differentFirstPage="$differentFirstPage"
     :columns="$columns"
+    :autotext="$autotext"
+    :templates="$templates"
     :mentions="$mentions"
     :mentionsUrl="$mentionsUrl"
     :author="$author"

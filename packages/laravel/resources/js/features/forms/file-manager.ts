@@ -8,9 +8,12 @@ import {
 } from './file-manager/model';
 import { byGroup, groupsPresent } from './file-manager/filters';
 import { allFolderIds, folderRows, type TreeRow } from './file-manager/tree';
+import { dropPosition } from './file-manager/drag';
 import { boxFrom, hits, type Box } from './file-manager/lasso';
+import { glide, watchDrag, type DragWatch } from './file-manager/motion';
 import { nameError, stemRange, type NameError } from './file-manager/names';
 import { applyUploadEvent, queueFiles, uploadSummary, type Upload } from './file-manager/uploads';
+import { fromRoot } from '../../shared/from-root';
 
 export type { FileManagerEntry, FileManagerKind, FileManagerNode } from './file-manager/model';
 
@@ -18,6 +21,24 @@ export type FileManagerSort = 'name' | 'size' | 'modified' | 'kind' | 'manual';
 export type FileManagerDropPosition = 'before' | 'after' | 'inside';
 
 const INTERNAL_DRAG_MIME = 'application/x-nk-file-manager';
+
+/** How long something dragged rests on a closed folder before it opens, in ms. */
+const SPRING_MS = 800;
+
+/**
+ * Nothing dragged. `from`: the folder it left. `crumb`: the folder of the path under it (null: the top);
+ * `up`: by the "up" button. */
+const NO_DRAG = {
+  active: false,
+  ids: [] as string[],
+  from: [] as string[],
+  target: null as string | null,
+  position: null as FileManagerDropPosition | null,
+  crumb: undefined as string | null | undefined,
+  up: false,
+  here: false,
+  spring: undefined as string | null | undefined,
+};
 
 export type FileManagerOptions = {
   items?: FileManagerNode[];
@@ -133,7 +154,12 @@ const TRAIL_VISIBLE = 3;
 function t(key: string, fallback: string, params?: Record<string, string>): string {
   const store = (window as any).NeuraKitTranslations;
 
-  if (store?.translations?.[key]) return store.t(key, params ?? {});
+  if (store?.translations?.[key]) {
+    const text = store.t(key, params ?? {});
+
+    // This line holds no {count}: it is said before it.
+    return key === 'itemsSelected' && params && !text.includes(params.count) ? `${params.count} ${text}` : text;
+  }
 
   let out = fallback;
   if (params) {
@@ -147,13 +173,23 @@ function decorate(node: FileManagerNode, locale?: string): FileManagerEntry {
   return decorateNode(node, locale, Date.now(), { t });
 }
 
+/** A menu's size, less the scale it folds and unfolds by (menu-morph.ts). */
+function menuSize(el: HTMLElement) {
+  const { width, height } = el.getBoundingClientRect();
+  const [x = 1, y = x] = (getComputedStyle(el).scale ?? '').split(' ').map(Number).filter((n) => n > 0);
+
+  return { width: width / x, height: height / y };
+}
+
 export function neuraFileManager(options: FileManagerOptions = {}) {
   const config = { ...defaults, ...options };
   // The files being sent, kept out of Alpine's reactivity, for Retry.
   const uploadFiles = new Map<string, File>();
   let onUploadEvent: ((event: Event) => void) | null = null;
+  let watch: DragWatch | null = null;
+  let spring = 0;
 
-  return {
+  const component = {
     // State
     tree: config.items as FileManagerNode[],
     path: [...config.path] as string[],
@@ -211,12 +247,11 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
     loading: config.loading,
     announcement: '',
     menu: { open: false, ready: false, x: 0, y: 0, id: null as string | null },
-    drag: {
-      active: false,
-      ids: [] as string[],
-      target: null as string | null,
-      position: null as FileManagerDropPosition | null,
-    },
+    drag: { ...NO_DRAG },
+    /** What the card that follows the pointer shows. */
+    carried: null as null | { entry: FileManagerEntry; count: number },
+    /** The folder under files that come from the desktop. */
+    uploadTarget: null as string | null,
 
     // Configuration
     sortable: config.sortable,
@@ -423,14 +458,15 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
       this.treeDrop = row.id;
+      this.aim({ target: null, position: null, crumb: undefined, here: false });
     },
 
     onTreeDrop(event: DragEvent, row: TreeRow) {
       event.preventDefault();
       const ids = this.drag.active ? [...this.drag.ids] : [];
+      this.settle(event.currentTarget as HTMLElement);
       this.treeDrop = null;
-      this.onItemDragEnd();
-      if (ids.length) this.moveInto(ids, row.id);
+      if (ids.length) this.glide(() => this.moveInto(ids, row.id));
     },
 
     /**
@@ -589,7 +625,7 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
     },
 
     /** Files picked or dropped: listed in the panel, handed to the app with their ids. */
-    startUploads(files: File[]) {
+    startUploads(files: File[], into: string | null = null) {
       if (files.length === 0) return;
 
       const queued = queueFiles(files, () => `fm-${Math.random().toString(36).slice(2, 10)}`);
@@ -601,7 +637,7 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
       this.announce(t('filesAdded', '{count} file(s) added', { count: String(files.length) }));
       this.emit('upload', {
         files,
-        path: [...this.path],
+        path: into ? [...this.path, into] : [...this.path],
         uploads: queued.map((upload) => ({ id: upload.id, name: upload.name, size: upload.size, file: uploadFiles.get(upload.id) })),
       });
     },
@@ -890,6 +926,8 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
     destroy() {
       if (onUploadEvent) for (const name of UPLOAD_EVENTS) window.removeEventListener(name, onUploadEvent);
       clearTimeout(this._searchTimer);
+      clearTimeout(spring);
+      watch?.end();
     },
 
     /* ---------------------------------------------------------------- */
@@ -1086,6 +1124,7 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
     },
 
     dropHint(entryId: string): FileManagerDropPosition | null {
+      if (this.uploadTarget === entryId) return 'inside';
       if (!this.drag.active || this.drag.target !== entryId) return null;
 
       return this.drag.position;
@@ -1159,8 +1198,8 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
       const bytes = this.entries.reduce((sum, entry) => sum + (entry.isFolder ? 0 : entry.size ?? 0), 0);
 
       return [
-        folders ? t('foldersCount', '{count} folders', { count: String(folders) }) : null,
-        t('filesCount', '{count} files', { count: String(files) }),
+        folders ? (folders === 1 ? t('folderCount', '{count} folder', { count: '1' }) : t('foldersCount', '{count} folders', { count: String(folders) })) : null,
+        files === 1 ? t('fileCount', '{count} file', { count: '1' }) : t('filesCount', '{count} files', { count: String(files) }),
         bytes ? formatSize(bytes) : null,
       ].filter(Boolean).join(' · ');
     },
@@ -1219,7 +1258,7 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
             return;
           }
 
-          const menu = el.getBoundingClientRect();
+          const menu = menuSize(el);
           const gutter = 8;
           let { x, y } = this.menu;
 
@@ -1612,7 +1651,8 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
         ? [...this.selected]
         : [entry.id];
 
-      this.drag = { active: true, ids, target: null, position: null };
+      this.drag = { ...NO_DRAG, active: true, ids, from: [...this.path] };
+      this.carried = { entry, count: ids.length };
       this.focusId = entry.id;
 
       if (event.dataTransfer) {
@@ -1620,80 +1660,209 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
         event.dataTransfer.setData(INTERNAL_DRAG_MIME, ids.join(','));
         event.dataTransfer.setData('text/plain', ids.join(','));
       }
+
+      const refs = (this as any).$refs;
+      watch?.end();
+      watch = watchDrag(event, refs?.carried, () => refs?.list, () => this.onItemDragEnd());
     },
 
+    /** Given up, or over without a drop: back to the folder it started from. */
     onItemDragEnd() {
-      this.drag = { active: false, ids: [], target: null, position: null };
+      if (!this.drag.active) return;
+
+      const { from } = this.drag;
+      const away = from.join('/') !== this.path.join('/');
+      this.settle();
+      if (away) {
+        this.path = [...from];
+        this.afterNavigate();
+      }
+    },
+
+    /** Lets go of what is dragged; the card that followed the pointer goes into `target`. */
+    settle(target: Element | null = null) {
+      clearTimeout(spring);
+      watch?.end(target);
+      watch = null;
+      this.treeDrop = null;
+      this.drag = { ...NO_DRAG };
+    },
+
+    /** Changes what is under the pointer, only when it does: a drag speaks many times a second. */
+    aim(place: Partial<typeof NO_DRAG>) {
+      const drag = this.drag as Record<string, unknown>;
+      if (Object.entries(place).some(([key, value]) => drag[key] !== value)) this.drag = { ...this.drag, ...place };
+      if (!this.drag.here && this.drag.crumb === undefined && this.drag.position !== 'inside') this.rest(undefined);
+    },
+
+    /** Rested on a folder long enough, it opens, and the drag goes on inside. */
+    rest(id: string | null | undefined, open?: () => void) {
+      if (this.drag.spring === id) return;
+      clearTimeout(spring);
+      this.drag = { ...this.drag, spring: id };
+      if (id === undefined || !open) return;
+
+      spring = window.setTimeout(() => {
+        if (!this.drag.active || this.drag.spring !== id) return;
+        open();
+        this.drag = { ...this.drag, target: null, position: null, crumb: undefined, spring: undefined };
+      }, SPRING_MS);
+    },
+
+    /** The folder what is dragged comes from; null at the top. */
+    get dragHome(): string | null {
+      return this.drag.from[this.drag.from.length - 1] ?? null;
+    },
+
+    /** Where it would go, in words, on the card that follows the pointer. */
+    get dropLabel(): string {
+      const { active, target, position, crumb, here } = this.drag;
+      if (!active) return '';
+
+      let name: string | undefined;
+      if (this.treeDrop) name = this.findNode(this.tree, this.treeDrop)?.name;
+      else if (target && position === 'inside') name = this.findNode(this.tree, target)?.name;
+      else if (crumb !== undefined) name = crumb === null ? this.rootLabel ?? '' : this.findNode(this.tree, crumb)?.name;
+      else if (here || (target && this.dragHome !== this.openId)) name = this.trail[this.trail.length - 1]?.name;
+
+      return name ? `${t('moveTo', 'Move to')} ${name}` : '';
+    },
+
+    /** The folder the files of the desktop go to. */
+    get uploadLabel(): string {
+      return (this.uploadTarget && this.findNode(this.tree, this.uploadTarget)?.name) || (this.trail[this.trail.length - 1]?.name ?? '');
+    },
+
+    /** The open folder's id; null at the top. */
+    get openId(): string | null {
+      return this.path[this.path.length - 1] ?? null;
     },
 
     onItemDragOver(event: DragEvent, entry: FileManagerEntry) {
-      if (!this.drag.active || this.drag.ids.includes(entry.id)) return;
+      if (!this.drag.active) {
+        // Files of the desktop go in the folder under them, or in the open one.
+        if (this.dropping) this.uploadTarget = entry.isFolder && entry.id !== NEW_ID ? entry.id : null;
+        return;
+      }
+      if (this.drag.ids.includes(entry.id) || entry.id === NEW_ID) return;
 
       event.preventDefault();
-      event.stopPropagation();
-
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
 
       const target = event.currentTarget as HTMLElement;
       const rect = target.getBoundingClientRect();
-      const xRatio = (event.clientX - rect.left) / Math.max(rect.width, 1);
-      const yRatio = (event.clientY - rect.top) / Math.max(rect.height, 1);
+      const across = (event.clientX - rect.left) / Math.max(rect.width, 1);
+      const folders = this.drag.ids.filter((id) => {
+        const node = this.findNode(this.tree, id);
+        return !!node && (node.type === 'folder' || Array.isArray(node.children));
+      }).length;
 
-      let position: FileManagerDropPosition;
+      const position = dropPosition({
+        view: this.view,
+        isFolder: entry.isFolder,
+        // Never nest a folder inside itself or one of its descendants.
+        nestable: !this.drag.ids.some((id) => this.isSelfOrDescendant(id, entry.id)),
+        dragged: folders === 0 ? 'files' : folders === this.drag.ids.length ? 'folders' : 'both',
+        x: getComputedStyle(target).direction === 'rtl' ? 1 - across : across,
+        y: (event.clientY - rect.top) / Math.max(rect.height, 1),
+      });
 
-      if (this.view === 'grid') {
-        // Icon view: dropping on a folder means "move inside" (Finder / Explorer).
-        // Only a thin horizontal edge reorders as a sibling.
-        if (entry.isFolder) {
-          if (xRatio < 0.12) position = 'before';
-          else if (xRatio > 0.88) position = 'after';
-          else position = 'inside';
-        } else {
-          position = xRatio < 0.5 ? 'before' : 'after';
-        }
-      } else if (entry.isFolder) {
-        if (yRatio < 0.25) position = 'before';
-        else if (yRatio > 0.75) position = 'after';
-        else position = 'inside';
-      } else {
-        position = yRatio < 0.5 ? 'before' : 'after';
+      if (event.dataTransfer) event.dataTransfer.dropEffect = position ? 'move' : 'none';
+      this.treeDrop = null;
+      if (!position) {
+        // Not beside this one; the open folder may still take what comes from another.
+        this.aim({ target: null, position: null, crumb: undefined });
+        return;
       }
 
-      // Never nest a folder inside itself or one of its descendants.
-      if (position === 'inside' && this.drag.ids.some((id) => this.isSelfOrDescendant(id, entry.id))) {
-        position = this.view === 'grid'
-          ? (xRatio < 0.5 ? 'before' : 'after')
-          : (yRatio < 0.5 ? 'before' : 'after');
-      }
-
-      if (this.drag.target !== entry.id || this.drag.position !== position) {
-        this.drag = { ...this.drag, target: entry.id, position };
-      }
+      event.stopPropagation();
+      this.aim({ target: entry.id, position, crumb: undefined, here: false });
+      if (position === 'inside') this.rest(entry.id, () => this.open(entry));
     },
 
     onItemDragLeave(event: DragEvent, entry: FileManagerEntry) {
       const target = event.currentTarget as HTMLElement;
       if (target.contains(event.relatedTarget as Node)) return;
-      if (this.drag.target === entry.id) {
-        this.drag = { ...this.drag, target: null, position: null };
-      }
+      if (this.uploadTarget === entry.id) this.uploadTarget = null;
+      if (this.drag.target === entry.id) this.aim({ target: null, position: null });
     },
 
     onItemDrop(event: DragEvent, entry: FileManagerEntry) {
       event.preventDefault();
       event.stopPropagation();
 
-      if (!this.drag.active || this.drag.ids.includes(entry.id) || !this.drag.position) {
-        this.onItemDragEnd();
-        return;
-      }
+      if (!this.drag.active || this.drag.ids.includes(entry.id)) return this.onItemDragEnd();
+      if (!this.drag.position) return this.onListDrop(event);
 
       const ids = [...this.drag.ids];
       const position = this.drag.position;
       const targetId = entry.id;
 
-      this.applyMove(ids, targetId, position);
-      this.onItemDragEnd();
+      this.settle(position === 'inside' ? (event.currentTarget as HTMLElement) : null);
+      this.glide(() => {
+        // Carried here from another folder: it moves in first, then takes its place.
+        const local = this.currentNodes.some((node) => ids.includes(String(node.id)));
+        if (!local) this.moveInto(ids, position === 'inside' ? targetId : this.openId);
+        if (local || position !== 'inside') this.applyMove(ids, targetId, position);
+      });
+    },
+
+    /** Over the open folder, beside its entries: what comes from another folder may stay here. */
+    onListDragOver(event: DragEvent) {
+      if (!this.drag.active || this.dragHome === this.openId || !this.atHome) return;
+      if (this.drag.ids.some((id) => this.path.includes(id))) return;
+
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      this.aim({ target: null, position: null, crumb: undefined, here: true });
+    },
+
+    onListDragLeave(event: DragEvent) {
+      if (this.drag.here && !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node)) this.aim({ here: false });
+    },
+
+    onListDrop(event: DragEvent) {
+      if (!this.drag.active) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      const ids = [...this.drag.ids];
+      const here = this.drag.here;
+      if (!here) return this.onItemDragEnd();
+      this.settle();
+      this.glide(() => this.moveInto(ids, this.openId));
+    },
+
+    /** A folder of the path takes what is dropped on it, and opens when it is rested on. */
+    onCrumbDragOver(event: DragEvent, id: string | null, up = false) {
+      if (!this.drag.active) return;
+
+      event.preventDefault();
+      const open = id === this.openId;
+      if (open && this.dragHome === id) return;
+      if (event.dataTransfer) event.dataTransfer.dropEffect = this.dragHome === id ? 'none' : 'move';
+      this.aim({ target: null, position: null, here: false, crumb: id, up });
+      if (!open) this.rest(id ?? '', () => this.goTo(id));
+    },
+
+    onCrumbDragLeave(id: string | null) {
+      if (this.drag.crumb === id) this.aim({ crumb: undefined });
+    },
+
+    onCrumbDrop(event: DragEvent, id: string | null) {
+      if (!this.drag.active) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      const ids = [...this.drag.ids];
+      if (this.dragHome === id) return this.onItemDragEnd();
+      this.settle(event.currentTarget as HTMLElement);
+      this.glide(() => this.moveInto(ids, id));
+    },
+
+    /** Changes the entries, and slides those that stay to their new places. */
+    glide(change: () => void) {
+      const self = this as any;
+      glide(self.$refs?.list, change, (after) => (self.$nextTick ? self.$nextTick(after) : after()));
     },
 
     /**
@@ -1701,7 +1870,13 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
      * Switches to manual sort on sibling reorder so the new order sticks.
      */
     applyMove(ids: string[], targetId: string, position: FileManagerDropPosition) {
-      const siblings = this.currentNodes;
+      // Put in an order by hand from the one on the screen, not from the one the app gave.
+      const shown = this.entries.map((entry) => entry.id);
+      const place = (node: FileManagerNode) => {
+        const index = shown.indexOf(String(node.id));
+        return index === -1 ? shown.length : index;
+      };
+      const siblings = this.sort === 'manual' || position === 'inside' ? this.currentNodes : [...this.currentNodes].sort((a, b) => place(a) - place(b));
       const moving = ids
         .map((id) => siblings.find((node) => String(node.id) === id))
         .filter(Boolean) as FileManagerNode[];
@@ -1823,7 +1998,7 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
 
     raw(entry: FileManagerEntry): FileManagerNode {
       const {
-        isFolder, kind, extension, sizeLabel, modifiedLabel, modifiedAt, count, pathIds, pathNames, ...node
+        isFolder, kind, extension, sizeLabel, modifiedLabel, modifiedAt, count, peek, pathIds, pathNames, ...node
       } = entry;
 
       return node as FileManagerNode;
@@ -1849,12 +2024,16 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
 
     handleDragLeave() {
       this._dragDepth = Math.max(0, this._dragDepth - 1);
-      if (this._dragDepth === 0) this.dropping = false;
+      if (this._dragDepth > 0) return;
+      this.dropping = false;
+      this.uploadTarget = null;
     },
 
     handleDrop(event: DragEvent) {
+      const into = this.uploadTarget;
       this._dragDepth = 0;
       this.dropping = false;
+      this.uploadTarget = null;
 
       if (this.drag.active || event.dataTransfer?.types?.includes(INTERNAL_DRAG_MIME)) {
         return;
@@ -1863,7 +2042,7 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
       const files = Array.from(event.dataTransfer?.files ?? []);
       if (files.length === 0) return;
 
-      this.startUploads(files);
+      this.startUploads(files, into);
     },
 
     emit(name: string, detail: Record<string, unknown>) {
@@ -1874,6 +2053,8 @@ export function neuraFileManager(options: FileManagerOptions = {}) {
       this.announcement = message;
     },
   };
+
+  return fromRoot(component);
 }
 
 if (typeof window !== 'undefined') {

@@ -9,11 +9,13 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\Drawer\Utils;
 use Neura\Kit\Support\Spotlight\Enums\SpotlightActionType;
 use Neura\Kit\Support\Spotlight\Enums\SpotlightGroup;
 use Neura\Kit\Support\Spotlight\Enums\SpotlightMode;
 use Neura\Kit\Support\Spotlight\SpotlightRegistry;
 use Neura\Kit\Support\Spotlight\SpotlightResult;
+use Neura\Kit\Support\Table\LinkUrl;
 
 /**
  * Spotlight/Command Palette Component.
@@ -396,7 +398,10 @@ class SpotlightManager extends Component
 
     protected function executeCommand(string $commandId, array $params = []): void
     {
-        $result = SpotlightRegistry::execute($commandId, $params);
+        // The browser names the command: one that is not shown is not there for it.
+        $result = SpotlightRegistry::get($commandId)?->shouldBeShown()
+            ? SpotlightRegistry::execute($commandId, $params)
+            : null;
 
         if ($result instanceof SpotlightResult) {
             $this->handleResult($result->toArray());
@@ -415,7 +420,8 @@ class SpotlightManager extends Component
 
     protected function callWireMethod(string $method, array $params = []): void
     {
-        if (method_exists($this, $method)) {
+        // What the browser could call itself: a public method of the manager, or of the app's own.
+        if (in_array($method, Utils::getPublicMethodsDefinedBySubClass($this), true)) {
             $this->{$method}(...$params);
         } else {
             $this->dispatch('spotlight:wire-action', method: $method, params: $params);
@@ -444,6 +450,12 @@ class SpotlightManager extends Component
     protected function navigateToUrl(string $url): void
     {
         $this->close();
+
+        $url = LinkUrl::safe($url);
+
+        if ($url === null) {
+            return;
+        }
 
         if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
             $this->js('window.open('.json_encode($url).", '_blank')");
@@ -479,23 +491,14 @@ class SpotlightManager extends Component
 
         try {
             SpotlightRegistry::handleAiQuery($this->query, function (string $chunk) {
-                // Stream for real-time async providers (OpenAI, etc.)
-                // For sync providers, the final x-html render handles display
-                try {
-                    $this->stream(
-                        to: 'spotlightAiStream',
-                        content: $chunk,
-                        replace: false,
-                    );
-                } catch (\Throwable) {
-                    // Silently ignore stream errors
-                }
-
+                // For providers that answer as they write (OpenAI, etc.); the whole answer is drawn once it ends.
+                $this->streamText($chunk);
                 $this->aiResponse .= $chunk;
             });
         } catch (\Throwable $e) {
-            $this->aiResponse = '**Error**: '.$e->getMessage();
+            // Its message is for the app's log: it can hold an address, a key or a query.
             report($e);
+            $this->aiResponse = neura_trans('aiFailed');
         }
 
         $this->isLoading = false;
@@ -510,8 +513,14 @@ class SpotlightManager extends Component
             $this->aiResponse = $content;
         }
 
+        $this->streamText($content, replace: ! $append);
+    }
+
+    /** The page puts what is streamed in as HTML, and an answer is text. */
+    protected function streamText(string $text, bool $replace = false): void
+    {
         try {
-            $this->stream(to: 'spotlightAiStream', content: $content, replace: ! $append);
+            $this->stream(to: 'spotlightAiStream', content: e($text), replace: $replace);
         } catch (\Throwable) {
             // Silently ignore stream errors
         }

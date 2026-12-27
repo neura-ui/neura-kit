@@ -8,6 +8,283 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-27
+
+The first stable 4.0: what 4.0.0-beta.1 and 4.0.0-beta.2 brought, and what follows. Coming from 3.x, read [Upgrading from 3.x](#upgrading-from-3x) under 4.0.0-beta.1, then Changed and Security below.
+
+### Added
+- **`floating-window`**: a window over the page, moved by its bar, resized by its eight edges and corners, that fills the screen and comes back. The page behind stays usable, several can be open, and the one pressed comes to the front. It opens in a corner or in the middle, stays on the screen when the browser gets smaller, is worked from the keyboard (arrows to move, Shift and the arrows to resize, Escape), and is a sheet at the bottom of a phone. Modals and sideovers open above it
+  - **Opened from anywhere, as modals and sideovers are.** Livewire: a `FloatingWindowComponent`, and `$this->floatingWindow(NoteWindow::class)->with('note', $note)->width(440)->open()`. React and Vue: `FloatingWindowManagerProvider` with `useFloatingWindowManager()`. A script: `NeuraKitFloatingWindow.open()`, `close()` and `closeAll()`. Opened again with the same arguments, a window comes to the front with what was typed in it
+  - **Or written on the page**: `<neura::floating-window name="help" title="Help">` (Blade alone is enough, with `x-model` and `wire:model`), `<FloatingWindow open onClose title>` in React, `v-model:open` in Vue, and `<div class="floating-window" id="help" title="Help">` with `data-open="help"` in HTML
+  - Its sizes, its corner, Escape, its rounding and its shadow have their defaults in `config/neura-kit.php`, under `floating-window`
+- **`float-button`, in Laravel, React, Vue and HTML**: a button that stays in a corner of the screen while the page scrolls. It is a `<neura::button>`, with its variants, sizes and loading; `label` names it and is its tooltip, text makes it longer, and `badge` draws a count or a dot
+  - **`float-button.menu`** opens on several actions, given as `items` or written as `float-button.item`: up, down or to a side, when pressed or under the mouse too, and from the keyboard
+  - **`float-button.back-to-top`** comes once the page, or the box named by `target`, has scrolled; `progress` draws how far down it is. **`float-button.group`** keeps several buttons in one corner
+  - **React and Vue**: `FloatButton`, `FloatButtonMenu` (`items` with an `onSelect` or an `href`, held open by `open` and `onOpenChange`, or `v-model:open`), `FloatButtonItem`, `FloatButtonBackToTop` and `FloatButtonGroup`. **HTML**: the classes `float-button`, `float-button-menu`, `float-button-item`, `float-button-back-to-top` and `float-button-group`, with a corner in the class: `float-button-bottom-left`
+  - Its corner, its distance and its look have their defaults in `config/neura-kit.php`, under `float-button`, or in the `config` of the packages
+- **`sheets`, in Laravel, React, Vue and HTML**: a spreadsheet in your page. `<neura::sheets wire:model="budget" title="Budget" />` keeps the book in a plain array, where each formula has its last value beside it, so that PHP reads the result
+  - **155 functions**, by their English or French name, offered as they are typed; results that fill several cells (`SORT`, `UNIQUE`, `FILTER`); cells pointed at with the mouse or the arrows, on another sheet too
+  - **Several sheets**, frozen rows and columns, merged cells, borders, number and date formats, conditional looks, notes, tick boxes, drop-down lists, filters, sorting, find and replace, the fill handle, and rows and columns to insert, hide, resize or move
+  - **The font of your page**, in the cells, the headers and on paper, its figures in columns; a cell takes another from the toolbar
+  - **Copy and paste** with other spreadsheets, `.csv` in and out, printing, undo and redo, and the keyboard for all of it. Only the cells in view are drawn, so long sheets stay quick
+  - **Table styles**: six looks for a header and its table, in any color, with shaded rows, a row of totals and a first column in bold. Kept in `tables` and not in the cells, a look is changed at any time, stays in place when the rows are sorted, and takes in the row written under it, with its formulas
+  - **Eight workbooks ready to be filled in** (budget, tasks, invoice, week, expenses, stock, sales, timesheet), their formulas working, in English or in French, shown before they are used. `templates` offers some of them, your own, or none
+  - `readonly`, `menubar`, `toolbar`, `formula-bar` and `tabs` choose what is around the cells; `sheets-change`, `sheets-select` and `title-change` tell the page; **Alt /** finds any menu item by name. Its height, its currency and its look have their defaults in `config/neura-kit.php`, under `sheets`
+  - **React and Vue**: `<Sheets value={book} onChange={setBook} />` and `<Sheets v-model="book" />`; `onSelectionChange`, `onTitleChange`, and a `ref` with `value()` and `flush()`. **HTML**: `<div class="sheets" name="budget">` with the book as JSON, `change` and `NeuraKit.get(id).value`. Its script is loaded when a page has one
+- **`slides`, in Laravel, React, Vue and HTML**: a presentation, made and shown in your page. `<neura::slides wire:model="deck" title="Launch" />` keeps the deck in a plain array; a slide is given by what it says (`title`, `body`, `picture`, `quote`, `number`…) or thing by thing
+  - **On the slide**: texts, 18 shapes, lines and arrows, pictures from a file, an address, a paste or a drop, and tables. Things are moved, resized and turned with guides, grouped, ordered, aligned and spaced evenly; words have their own font, size, colour, link and lists
+  - **Eight themes** whose colours and fonts can be changed, nine layouts, backgrounds, and words that stay readable on whatever they stand on. The slides at the side are added, copied, moved, hidden and removed, several at a time
+  - **Eight decks ready to be filled in** (pitch, review, project, lesson, launch, meeting, report, portfolio), in English or in French, every slide shown before one is used: added to the deck in its own colors, or in place of it. `templates` offers some of them, your own, or none
+  - **Shown full screen**, with transitions and animations, and a window for whoever speaks with the notes, the next slide and the time. Printed, or kept as a PDF by the browser, one slide a page
+  - `readonly`, `menubar`, `toolbar`, `strip` and `notes` choose what is around the slide; `slides-change`, `slides-select` and `title-change` tell the page; **Alt /** finds any menu item by name. Its height and its look have their defaults in `config/neura-kit.php`, under `slides`
+  - **React, Vue and HTML**: `Slides` and `<div class="slides">`, with the same value, events and `ref` as `Sheets`
+- **Sidebar: a width the visitor sets, in Laravel, React, Vue and HTML.** With `<neura::sidebar resizable>`, off by default, its edge is dragged or moved with the arrows, between `min-width` and `max-width` (`resizable`, `minWidth` and `maxWidth` in React and Vue, `data-resizable` in HTML). The width is remembered; dragged past the least one, a `collapsable` sidebar folds
+- **Sideover: two ways to open, in Laravel, React, Vue and HTML.** It pushes the page aside, as before, or opens over it, and the page stays where it is: `$this->sideover(Filters::class)->over()->open()`, `sideoverMode()` on the component, `{ mode: 'over' }` in React and Vue, `data-mode="over"` in HTML. For all of them, `component_defaults.sideover_mode` in `config/neura-kit.php`, under `sideover`, or in the `config` of the packages. In a stack, each does what it says
+- **Editor: closer to a word processor, in Laravel, React, Vue and HTML**
+  - **Corrected as you type**: curled quotes by the language, dashes, arrows, fractions, and addresses made links. Ctrl Z takes a correction back. `autotext` set to false, or Tools › Automatic corrections, turns it off
+  - **Equations**, written in words (`\frac{a}{b}`) or from buttons, drawn in MathML with nothing to load; **drop-downs** for the state of a task or of a review; **ready-made blocks** for meeting notes, tasks and e-mails
+  - **Eight documents ready to be filled in** (letter, report, proposal, minutes, résumé, project brief, article, action plan), in English or in French, under File › Templates: put in at the caret, or in place of everything. `templates` offers some of them, your own, or none
+  - **A click on a link** shows its address, to open, copy, change or remove it. **Alt /** finds any menu item by name and runs it. A table's rows are **sorted** by the column of the caret
+  - **Menus**: cut, copy, paste, paste without formatting, full screen, outline and ruler, paragraph styles, alignment, room before and after a paragraph
+  - **A new top**: the name over the menus, a search through them and the full screen always at hand, and the tools on one strip, on a phone too. It is the same over `sheets` and `slides`
+  - **The toolbar keeps to one line**: the tools that do not fit are behind a button
+  - Every one of its words is new in `lang/`: if you published the kit's translations, publish them again
+- **Kanban, in Laravel, React, Vue and HTML**: a card goes where it is dropped, not at the end of the column, and a line shows the place. With the focus on a card, Alt and the arrows move it; its new place is said to screen readers
+  - **Cards**: several people (`assignees`), a date (`dueDate`, red with `overdue`), a picture (`logo`) or a color, a badge of any tone (`badgeTone`). Columns: a `color`, and a `limit` written beside the count
+  - **Your own cards**: a `card` slot in Blade and in Vue, `renderCard` in React. The card is still dragged, clicked and moved
+  - **`maxHeight`**: a long column stops growing and its cards scroll
+  - **Livewire: `onCardMove` and `onColumnMove`** name the methods to call when a card or a column moves
+- **Event calendar: worked with, in Laravel, React, Vue and HTML.** With `editable`, an event is dragged to another hour, day or week, and stretched by either end; empty hours or days are drawn over to make a new one. Held against a side of the calendar, an event turns the page; near the top or the bottom, the hours scroll. Alt or Ctrl leaves a copy, Escape gives up. On a phone, a finger resting on an event takes it
+  - **From the page**: an element with `data-calendar-event='{"title": "…", "duration": 30}'` is dropped on a day or an hour
+  - **From the keyboard**: Alt and the arrows move the event that has the focus, with Shift they stretch it, Delete asks for it to be removed, Ctrl Z takes the last change back. Its new place is said to screen readers. In every calendar, `m`, `w`, `d`, `a` and `t` change the view, Page Up and Page Down turn the pages
+  - **`details`**: a click on an event opens a card with its dates, its `location` and its `description`; with Edit and Delete where the calendar is `editable`
+  - **Your app decides**: `event-moved`, `event-resized`, `event-copied`, `event-dropped`, `event-edit` and `event-delete` tell it (`onEventMove`… in React, `@event-move`… in Vue, `data-on-event-move`… in HTML). `revert()` in the detail puts an event back. `editable: false` on an event keeps it in place, `snap` sets the minutes a drag moves by
+- **Map: a country's distant territories beside it.** `<neura::map country="FR" :territories="true" />` draws Guadeloupe, Martinique, French Guiana, Réunion and Mayotte next to mainland France, each in a frame at its own scale, with its cities, colours, markers and clicks; a button puts them back at their real place. Known for ten countries (Alaska and Hawaii, the Canary Islands, the Azores…); `territories="apart"` starts with them at their place, and a list of your own names others. In React and Vue, `<Map country="FR" territories />`; in HTML, `<div class="map" data-country="FR" data-territories></div>`. The event `map-territories` (`onMapTerritories` in React) says whether they are near, and `toggleTerritories()` on the map moves them
+- **Layout and text without a tag of your own**: `box`, `stack`, `grid`, `text` and `description` take an `as`, the element to draw: `<neura::stack as="ul">`, `<neura::box as="header">`, `<neura::text as="span">`. In React and Vue too. A div without it, as before
+  - **`text` and `description`: `color`** (`fg`, `secondary`, `muted`, `inherit`), and `size="inherit"`. A text drawn as a part of another (a `span`, a `dt`, a `li`) takes the size and the color around it
+  - **`stack`: `width`** (`full`, `auto`, `fit`). With `auto` and `fit`, the stack and its children keep the width they need
+- **Simple table: a table written by hand, row by row**, for the rows that need no sorting, search or pages: `<neura::simple-table>` with its `head`, `body`, `row`, `heading` and `cell`. `density`, `hover`, `caption`, and a sideways `scroll` on a narrow screen. Any class on a cell wins over the look of the table
+  - **React and Vue**: `SimpleTable`, `SimpleTableHead`, `SimpleTableBody`, `SimpleTableRow`, `SimpleTableHeading` and `SimpleTableCell`. `Table` stays the one a server feeds
+  - **HTML**: `<table class="simple-table">`, its cells bare, with `simple-table-hover`, `simple-table-compact` and `simple-table-comfortable`
+- **HTML: more layout classes in `html.css`**, for whole pages written without a Tailwind build: spacing, columns, order, borders and text sizes from `sm:`, `md:` and `lg:` too. `icon-outline` gives the line drawing of an icon where the filled one is the rule, in a button for example
+
+### Changed
+- **Kanban: a new look.** Columns have no background, only the one a card is dragged over; cards have a fine border and one line for each kind of information: people, badge, tags, description. A column's `color` is a dot before its title, no longer a strip. The same tag has the same color on every card. If you published `kanban/index` or `kanban/card`, publish them again
+- **Event calendar: a new look.** An event over several days is one bar, not one a day; a month has as many events a day as there is room for, and only the weeks it touches. Hours are quieter, overlapping events lie side by side, and the calendar fits a phone. Your buttons in the toolbar come after the views
+  - **It needs the kit's script**: its Alpine is no longer written in the view. Build your assets again; if you published `event-calendar/index`, publish it again
+  - `slot-selected` also carries `allDay`
+- **Table: a new look, in Laravel, React, Vue and HTML.** Filters and Columns are buttons with their name; each filter in use is shown under the toolbar, with a cross to take it away; a line runs under the toolbar when an answer takes more than 200 ms; the foot always says how many rows there are. A search or a filter that finds nothing offers to clear them. If you published views of the table, publish them again
+  - **What can be done to the ticked rows has left the toolbar** for a bar that comes with them, over the foot: how many are ticked, and up to three actions, or two and a menu when there are more. It stays in sight while the table scrolls. On a phone it has its own room under the pages
+  - **While an action runs, the others wait.** In React, Vue and HTML, return the promise of your request
+  - CSS: `.nk-table-selection` and `.nk-table-filterbtn` are gone. `.nk-table-bar` and `.nk-table-tool` take their place
+- **Flow: a new look, in Laravel, React, Vue and HTML.** Steps show their icon on a tint of their own colour; chosen, hovered and dragged ones are told apart; arrows reach their connectors and labels sit on the line; a connection's tools stand beside it. The toolbar reads `− 69% + | fit | delete`, and its percentage goes back to 100%. The map shows the steps in their colours and what is in view. “Running” is blue, no longer the amber of “waiting”. If you published the view of the flow, publish it again
+  - **`fitView()`** keeps the steps clear of the toolbar and the map, and never goes over 100%. With a `padding`, it is what it was
+- **File manager: a new grid, a new list and a new drag, in Laravel, React, Vue and HTML.** A folder is drawn as a folder, with the first three files it holds showing out of it; a file without a picture is a sheet of paper drawn for its kind. Folders and files share one size, which the slider sets. If you published views of the file manager, publish all of them again
+  - **Dragging**: a card follows the pointer, with the number of files and the folder they would go to. Files drop on a folder, on a folder of the path, on the “up” button or on the side panel. Held on a folder, they open it and go on inside; given up, you are back where you started. The list scrolls near its edges, and entries slide to their new places
+  - **The list** draws the same folders and files, small, with the type written on the sheet and a picture's own thumbnail. Where it is too narrow for columns, the size and the date go under the name
+  - **The side panel** shows the folders the same way, with guides down the open ones. Its first shortcut is the top of your files: drop a file on it to move it there
+  - **The details** start with the folder or the file as the grid draws it, then its type, its size, its date and its path
+  - **The selection's bar and “Move to”** follow the width of the files, not of the whole file manager; they no longer run off its edge beside the side panel, and are readable in dark mode
+  - If you wrote your own pack of sizes (`file-manager.packs.sizes` in the config), it needs `mark`, `head` and `headHeight`; `icon`, `badge` and `badgeIcon` are no longer read
+  - **Files of the desktop may be dropped on a folder**: `path`, in the `upload` event and in the `upload` function, is then that folder. The list stays in sight, and a line at its foot says where the files would go
+- **Map: a country fills its map, whatever its size.** With `country`, the map opened no closer than zoom 6: Luxembourg, Cyprus, Belgium, Austria, Jamaica… were small in the middle of it, and so were larger countries on a large map. They now take the room there is, up to zoom 12, unless you give `maxZoom`; the visitor goes one step closer
+  - A map that changes size, such as on a phone that is turned, is framed again until the visitor moves it
+  - The islands of a small country are framed with it some 400 km around, such as Tobago. What lies across the antimeridian is framed too: the east of Fiji, and of Russia
+- **Map: a country is framed with the islands close to it.** With `country`, the map opened on the largest piece of land alone: Corsica was cut under France, and a good part of Indonesia, the Philippines, Japan, New Zealand, Italy, the United Kingdom or Canada was out of sight. These countries open further out, with those islands. Far territories stay out of the frame, as before. A country opens with as many cities as before, or more: Japan does on a wide map
+  - The map opens on a light outline and takes a finer one as it comes: it is framed again then, once, if that one has more islands and the visitor has not moved the map
+- **Dialogs hold the focus, and everything has a name for a screen reader** (below, under Fixed): if you published `modal`, `dialog`, `modal-manager`, `sideover-manager`, `dropdown` (its `item` too), `field` or a form component's view, publish it again; and the kit's translations too, which have new words
+- **Build your assets again** (`npm run build`): views and scripts changed together. If you published views of the kit, compare them with the new ones: an old view keeps its old behaviour. If you published some of the `select` views, publish all of them again: `option` calls what `index` now holds
+- **Button: it no longer takes the icon of what it sits in.** Inside a callout, an empty state or any component with an `icon`, a button without one drew that same icon (`@aware`), and took its `icon-after`, `icon-variant` and `icon-classes`. It now draws what it is given, as in React, Vue and HTML. If you relied on it, give the button its `icon`
+- **A plain `wire:model` waits for the next request**, as Livewire says, on the components that sent one at each change: color picker, emoji picker, phone input, tags input, number field, mention input, signature pad, tree, checkbox group. `.live` sends at once, `.blur` once the field is left. If your page relied on the request, write `wire:model.live`
+- **Dropzone: with `wire:model` and `upload-url=""`, the files go through Livewire's own upload.** The component needs `WithFileUploads`. If you called `$wire.upload` yourself on `dropzone:change`, take that call away
+- **Table: a column with `hidden()` starts hidden**, and is shown from the columns menu. It was drawn all the same. What such a column holds is still sent to the page: do not keep a secret with it
+- **Autocomplete: the app holds what is picked, never what is being typed.** `x-on:input` on the component still hears the typing
+- **Select: an option's `class` and attributes reach it**, a `wire:click` included; they were dropped. A value reaches the app as it was given: picked with a key, a number came as text
+- **Time picker: a slot added and not timed yet is neither sent nor posted**
+- **Editor: words and characters are counted by block and line**; a header repeated from page to page counts once. An editor that leaves the page with unsaved words keeps them in a version
+- **Modals opened from code: in a stack, the header button goes back one step** instead of closing them all. If you published `modal-manager` or `sideover-manager`, publish them again. Both managers have a new public property, `opened`
+- **Wizard without a server (`:stepProperty="false"`)**: its last step has a Finish button, then Start Over
+- **One-time code: a form posts the whole code once**, under its `name`; it posted one digit alone. With a name that ends in `[]`, each box is sent on its own
+- **Tree: a move is told to Livewire once**, and a new render's items are drawn. Items your own script changes in it are no longer sent
+- **Textarea: its `input` event reaches the elements around it**, as a field's does
+- **Preloader: a new look, in Laravel, React, Vue and HTML.** Your logo, or the kit's mark, fills with ink over a field of dots; the rings, the bar and the spaced capitals are gone, and the label is a plain line of text, beside the orb and the spinner too. With motion reduced, the logo stands still and full. Build your assets again; if you published `preloader/index`, publish it again: the old view has no style left
+
+### Security
+- **Dropzone: the helpers of `WithDropzone` are protected.** Being public, they could be called from the browser, which then chose the property to empty, and the disk and the folder a file went to. Call them from the component itself, not from a Form object or a `wire:click`
+- **Table: a cell is written, and a bulk action run, on the rows its `query()` returns** and no others: the browser names the row, and any id of the table was taken. It can no longer call `data()`, `query()` or `columns()`, which gave whole rows with the columns the table does not show, nor ask for more than 500 rows a page (`maxPerPage()` changes it)
+- **Modals and sideovers: the browser cannot choose the component their manager opens**
+- **Spotlight: a command that is not shown cannot be run**, a `wire:` action reaches public methods only, a link never runs a script, and what an AI provider answers is written as text. Its errors go to your log; the visitor reads a sentence that says nothing of them
+- **Command list and float button's menu: what an item holds is escaped**, its address too
+- **File uploads: `allowed_mimes` is checked on the whole file.** Checked on each piece, it refused every large file; and only the first piece says what a file is
+- **An app that published the kit's views publishes `command`, `float-button`, `wizard` and `button` again**: its copies keep the former code
+
+### Fixed
+- **Editor: a list longer than a page.** It made hundreds of empty pages, and the end of the list could not be seen. It is cut between two items, the one nested too, and its numbers go on
+- **Editor: undone, the caret goes to what changed.** It went to the start of the page or was lost, and the next Backspace took the page's own frame away: nothing written after was saved
+- **Editor: a value that is plain text, or lines with no paragraph around them, becomes paragraphs.** The first key pressed erased it
+- **Editor: what is pasted goes where the caret is.** A word cut its paragraph in three, an item or a cell; several lines are now items in a list and lines in a cell, a table or an image goes after them, and text from other word processors keeps its paragraphs. An address pasted over words makes a link of them, and alone it is a link
+- **Editor: a selection over several paragraphs, pages or cells**, deleted, typed over, cut or replaced from a menu, takes its text and nothing else: headers, footers and the cells of a table stay. Backspace and Delete no longer join two cells
+- **Editor, suggesting: a deletion over several paragraphs is a suggestion**, one alone, taken or refused at once. The text was really deleted. So are an Enter, a new line and an accent composed over a selection
+- **Editor: leaving a list leaves its place.** The text after went to the end of the list, and the items after it changed lists; `# Title` and the other shortcuts keep the caret, and so do the styles, lists and indents chosen from a menu
+- **Editor: a highlight keeps the color picked**: every one was the same yellow. The transparent one takes it off
+- **Editor: alignment, spacing, indents, Title and Subtitle are read back** from a saved document, so they can be changed again: a centred paragraph could not go back to the left. In HTML a title is an `h1` with `data-style="title"`
+- **Editor: a templates window still open closes with the editor**, in React and Vue
+- **Links drawn by a button keep every parameter.** `<neura::button :href="$url">`, and `badge`, `dropdown.item` and `float-button`, wrote `&` twice over: a signed address was refused
+- **Lists given as collections** (`Team::with('people')->get()`) are drawn as the arrays they hold, in every component that takes one, filters' `value` included
+- **Command: an item with an `href` is a link**; it was a button that led nowhere
+- **Translations: published to `lang/`**, where your app reads them, and your own `en.json` no longer takes the place of the kit's French. `/neura-kit/lang/*.json` gives the kit's words alone
+- **`make-modal`, `make-table` and `make:spotlight` take `admin/user-edit`** and write `Admin\UserEdit`; they made a file PHP could not read. The installer no longer breaks an `import` over several lines
+- **Dropzone: emptied by the component, it empties on the page.** After `clearDropzone()` the files stored a moment before stayed in the list. One file is counted `1 file`, not `1 a file`
+- **Error: `name="documents.*"` gives the messages of each file**, or of each line of a list; the page broke on it, and on an empty message before another
+- **Dropzone: `storeAllAs()` keeps each file's own name**, cleaned, and never replaces a file already there; `getClientOriginalName()` is the name the file was sent with
+- **Editor: an image limit in gigabytes is read as such**: `1G` was 1 MB
+- **Phone input: a saved number no longer changes by itself**, in Laravel, React, Vue and HTML. One whose dial code is not in the list is shown and sent as it is until the visitor types. A number written as it is dialled inside its country is sent without the prefix dialled first (0 in France, 8 in Russia, 06 in Hungary), and Italy keeps its 0
+- **Phone input: a number typed or pasted with its `+` picks its country.** One given whole with `+1` shows Canada or the United States by its area code
+- **HTML: a field that has an id sends `input` and `change` once** for each change, with the component's value. It sent them again and again, until the page stopped answering
+- **Time picker and date picker: `hourCycle` and `locale` are followed when they change**, in React and Vue
+- **Slides: a large table comes back whole**, up to 500 rows and 100 columns; past the former limit its rows were lost. Replacing a word after a letter such as `İ` replaces that word, not the letters beside it
+- **Sheets and Slides: a templates window still open closes with them**
+- **Event calendar: Alt and the arrows stop at the hours shown**, as the mouse does, and no longer carry an event past midnight
+- **Names read aloud**: the days of the calendars carry their month, a filter's value the name of its field, the time grid its own (`timeGridLabel` in the translations), and an `aria-label` given to a time grid is on the grid itself
+- **React, Vue and HTML: the radios of a group without a name have ids of their own**; two such groups on a page shared them, and a label chose in the other
+- **Time dial and file diff: two colors are easier to read**: the cities at work in the dark, and the count of lines added and removed in the light
+- **Calendar, date picker, time picker and time grid: a date object is the day, or the hour, it says.** `:value="$event->starts_at"` or `:min-date="now()"` was read in UTC: a day off in many time zones, and today blocked. Their lists may be collections
+- **A list may be what a query without a model gives** (`DB::table(…)->get()`), a generator or enums: the filters, the command palette, the kanban, the activity rings and others drew nothing of it
+- **Table: a date or a number emptied in a cell is `null`**, not an empty text the database refuses; and the rows of a grouped query are counted as they are listed
+- **Dropzone: a chunk of a type that is not allowed answers 422** and not 500, which was sent again and again; the chunks of an upload given up are cleaned up too
+- **`make:spotlight`, `neura-kit:make-modal` and `neura-kit:make-table` refuse a name PHP refuses** (`string`, `2024/report`), and write nothing
+- **Phone input: the caret stays where one types.** It went to the end when a digit in the middle was changed. `+33` typed before a number that is there changes its country, `0033…`, `tel:+33…`, `(+33) …` and `+44 (0)7911…` are read, and a `0` alone is no number
+- **A form set back (`<button type="reset">`): a number, a color, a phone number and a mention show what they post.** They showed the first value and posted the last one. HTML: every field goes back to its first value
+- **HTML: a field in a window keeps its value** when the window is shut and opened again, an element taken out of the page and put back is drawn again, a value set by a script before the kit starts is kept, and the events of a group are heard once
+- **Slides: Replace looks again before it writes.** After a change or an undo with the search open, it wrote over other words
+- **Sheets: `FIND`, `SEARCH` and `REPLACE` count characters** as `LEN` and `MID` do: an emoji counted for two, and could be cut in half
+- **Event calendar: an event partly out of the hours shown keeps its hours** when it is taken to another day: it was moved inside them, or past midnight
+- **Time picker: the panel stays open** when the app sorts or rounds what was just picked
+- **Date reel: a date from long ago, or far ahead, is kept.** Without a `min` or a `max`, it became 30 days ago, or a year from now
+- **Preloader: with no script to take it away, it goes by itself** after 8 seconds. A page whose script had failed stayed behind it
+- **Editor: Ctrl+A selects the document.** In Chrome it selected nothing and left the caret between the page and its header: what was typed or pasted next was written outside the document. The browser's own “Select all”, a press on a header or a footer, and the editor entered with Tab did the same. Typing, cutting, pasting or deleting over the whole document now replaces it, its headers and footers kept, and one Ctrl+Z after another gives it back
+- **Floating window, in Laravel: one kept while closed** (`destroyOnClose: false`), opened again, takes the size and the options that opening gives
+- **Kanban: a `null` among the cards** stopped the board; it is no card
+- **Dropzone: its label says it is required** in a `field` that is, as in React and Vue
+- **File uploads: the size limit cannot be passed any more.** A file sent in pieces could say it was small and be larger: the pieces are weighed as they come, and one over the limit is refused and taken away. So is a file whose type is not allowed, which stayed on the disk
+- **Modal, dialog, sideover, spotlight, gallery: the page scrolls again once they are all closed**, whatever order they are closed in, in Laravel, React, Vue and HTML. Two sideovers closed in the order they were opened left the page stuck
+- **Context menu and hover card: over a modal**, in the four versions. They opened behind it
+- **Words left in English**: 93 of them, in the event calendar, the flow, the emoji picker, the signature pad, the wizard, the table, the number field, the tree, the phone input… They are in `lang/` in English and in French: if you published the kit's translations, publish them again
+- **Easier to read**: a badge, a button and a wizard's step in yellow, amber or lime have dark words where white ones could hardly be read, and the muted grey of the texts is a little stronger, in light and in dark
+- **Editor in dark mode: words on a light fill are dark**, in a table's cell and under a highlight. They were white on it
+- **Editor: it starts faster**, with a large toolbar above all: it asked the page for the selection once for every button
+- **Breadcrumbs, navbar and navlist: one Tab stop for an entry with a badge.** The badge was a button inside the link. `<neura::badge as="span">` draws one that is not pressed, in React and Vue too
+- **On a phone**: the presets of a `calendar`, the cards of a horizontal `radio.group` go to the next line, a `box` with a width and a filter's chip stay in the page. They ran off its edge
+- **Event calendar: the days the clocks change** have all their hours. That week, an event dragged or stretched took one hour more or less, or went the wrong way; an event written at 02:30 is shown at 02:30, and an hour pressed is the hour told
+- **Event calendar: with `views` changed, in React and Vue, it stays drawn**, on the first view offered. It was empty when the one shown was taken away
+- **Event calendar: the small month beside it follows** the day the calendar goes to
+- **Rule builder: the field of a rule's value has a name**, its rule's. A date had none
+- **Modal, dialog, sideover: Tab stays in the one that is open, in Laravel, React, Vue and HTML.** It went on through the page behind, hidden from sight. The focus goes in as it opens, and back to what opened it once it is closed; Escape is for the one in front alone, a question asked over a modal included. A menu or a select drawn out of its modal is reached all the same
+- **Modal, dialog, sideover: a screen reader says which one opened**, by its header's title, else by its first heading. Without either, give it an `aria-label`. The name stays after Livewire answers
+- **Dropdown: used with the keyboard alone, in Laravel, React, Vue and HTML.** Tab stopped twice, at the button and at the element around it: it stops once, at the button you gave, which tells a screen reader that it opens a menu and whether it is open. The arrows go from the button into the menu, one drawn in the body (`portal`) included. Enter and Space press an item: on a plain row, the default, they did nothing. An item that is a form is one stop too, its button. If you published `dropdown/index` or `dropdown/item`, publish them again
+- **A label names the field beside it.** In a `field`, a `label` without `for` was read by nobody: the input, the select, the switch or the editor next to it now has its name, unless you gave it one
+- **Controls that had no name have one**, in the four versions: the clear button of a field, the picker of a color and its search, a tag's cross, a rule's remove button, the boxes that tick the rows of a table, the theme switcher, the steps of a wizard, the cells of `sheets`. A `switch` takes your `aria-label` and `aria-labelledby`
+  - **Checkbox**: `controlLabel` names a box that shows no label
+- **Livewire: what a script had drawn went away at the next answer.** The fill of the chosen days of a `calendar` (white figures on white were left), the wheels of `date-reel`, the arrows of `flow`, the rings of `activity-rings`, the rolling figures of `number-field` and the colored words of `mention-input` stay now. If you published one of these views, publish it again
+- **HTML: `data-scroll-to-active` did nothing.** The link of the page being read, marked with `aria-current="page"`, is now brought into view in a long sidebar
+- **Layout: the page's own margins apply.** A class such as `p-6` on what is in `layout.main` was dropped for the 8px the layout gives by default. A page that set its own padding there, `padding="none"` on a box included, moves by those 8px
+- **HTML: the events of `map` and `network-map` came twice** to a page that listens for them
+- **Map: across the antimeridian, land took the colour of the wrong city.** The islands in the east of Fiji went with Nandi, the city furthest to the west, and so did the ends of Russia, New Zealand and Alaska. They now go with the closest one
+- **Map: a line cut Fiji and the east of Russia in two** along the antimeridian, where the data cuts them. Their outline is now the coast alone, on every map
+- **Map: a wide map of the world stopped at the antimeridian.** It drew what lies across only when its centre was close: the end of Russia was missing, with nothing in its place. All that the map shows is now drawn
+- **Map: a small country drew an empty map.** Malta, Singapore, Monaco, Andorra, Mauritius… 62 countries and territories are not in the first outline a map loads: it now looks for them in the next one. A country that would be a dot is drawn closer, up to zoom 12, unless you give `maxZoom`, and an island state such as the Maldives with the islands around
+- **Map: the loading mark went on turning** when the data was already in the page's memory
+- **Event calendar: the hours open at `scrollTo`** when the week or the day is chosen from another view: they stayed at midnight
+- **A component waits for its script on a slow connection.** Those whose element carries a `wire:key` (rating, select, slider…) started without it when it took more than 0.8 s, and wrote errors in the console before they were drawn again
+- **Table: a status finds its colour by its value**, then by its label, in Blade and in the JSON of `TableData`. With a `format()`, the JSON looked for the label alone, and the dot stayed grey in React and Vue
+- **Table: a page past the last one says “0 of 40”**, no longer “– of 40”
+- **Flow: a short connection could not be chosen**, its two ends could not be held, and the dots of the background were not drawn
+- **Flow: connections are drawn again about ten times faster** on a heavy page
+- **Flow: a saved diagram brings no style of its own.** A colour such as `red;position:fixed` wrote whatever it liked in the step's style, and so did a place, a size or the saved view. A colour that carries more than a colour is left out; the rest is read as numbers
+- **Select: the focus stays with the field** when an option is clicked as soon as it is pointed at. It went to the closed list, and Escape no longer closed the menu around it
+- **Label: with `for`, a real `<label>`.** It was a `<div>` that ignored it: a click on the text did not go to the field, and screen readers read the field without its name. Give the field an `id`, and the label the same in `for` (`htmlFor` in React)
+- **Grid: its columns are in every stylesheet.** The view put its class names together from its props (`lg:grid-cols-{$lg}`), which Tailwind cannot see: a grid stayed on one column unless the app wrote the same classes somewhere, and `neura-kit.css` missed most of them. They are written out in full now, in Blade as in React and Vue
+- **Box, stack and grid: a class wins over the prop it answers to.** `w-10` or `absolute` on a box or a stack, `gap-3` or `items-baseline` on a grid lost to the default: they did nothing
+- **Grid and col: `2xl` works.** It was read from the attributes it had just been taken out of. In React and Vue it is `xxl`
+- **Grid: a list of tracks works** (`cols="200px 1fr"`, `"[200px_1fr]"`, `"repeat(3, 1fr)"`), and so does a grid of more than 12 columns with `:responsive="false"`: they go in the element's style
+- **Col: it sits where it is told.** `row-span` never applied, `start` and `end` stopped applying from 640px, and in React and Vue nothing did. In Blade its place came from a script, so it moved once the page was drawn and was lost when Livewire updated it: the view writes it now. With `:responsive="false"`, the span applies on a phone too
+- **Alerts: `:icon="false"` draws no icon** nor the space it took
+- **Modals and sideovers: one can delete what it shows.** Their manager kept the model a component was opened with (`->with('user', $user)`), so once that model was deleted, nothing opened any more until the page was loaded again (404). It keeps the model's key
+- **Context menu: an item with `href` is a link**, in the four versions: it was a button with an `href`, which leads nowhere. `target` and `rel` work with it; a disabled item stays a button
+- **HTML: `data-on-open` and `data-on-close` call the function they name**, on a modal, a sideover, a command palette: they never did. `addEventListener('close', …)` worked
+- **HTML: a page may empty an element that holds a layout.** Taking away a component with no element of its own around it (`innerHTML`, htmx, Turbo) threw “Cannot read properties of null (reading 'nextSibling')”, and those taken away with it were never let go
+- **Tags input: `sort-tags` with `wire:model`**: a tag that had to be sorted into place was shown and never reached the Livewire property
+- **Tags input: it no longer calls the server as the page loads**, to give Livewire the tags it had just read from it
+- **Editor: two editors without a `name` on a page** had the same ids: the “Link”, “Alt text” and “Change the date” labels of the second led to the fields of the first
+- **Checkbox: two boxes with the same label on a page** had the same id, so a screen reader took the second one's name from the first. Each has its own now, the same at each render; so has the description of a card, in React and Vue too
+- **Modal, dialog and the dialog manager** tell a screen reader that a window opened: `role="dialog"` (`alertdialog` for the manager's) and `aria-modal`, as in React and Vue
+- **Wizard: the panel past the last step** was read "Step 4 of 3", in every version: its label alone is read now
+- **Checkbox cards: each is described by its own text.** Two cards with the same label and different descriptions had the same id, so a screen reader read the first one's twice; and a card without a description pointed to one
+- **Kanban: the focus follows a card moved by its buttons** in Blade, as it does in React and Vue: it was lost, so a card could not be moved twice from the keyboard without starting over
+- **Color picker: a hex can be typed.** `#1a2` was written out at once as `#11AA22`, so `#1a2b3c` could not be entered; with `wire:model`, `value` or `v-model`, the first key even emptied the field, in React and Vue too
+- **Color, emoji and phone fields: `x-model` works**: it is read at first and followed, and the app can empty the field. A color picker that is disabled shows its value; a form sent untouched posts it; each change is told once, not twice
+- **Emoji picker: Escape shuts it from anywhere in it**, without shutting the modal around, and the focus goes back to the button. `for` a field with no caret (an email) works
+- **Phone input: `+1` keeps the country picked** (it always became Canada), and `placeholder` shows
+- **Dropzone: a form posts the files it shows.** After a file was removed, or sent again, it still posted what it held before. The rows open and fold away, and the size limit is said as given (`1.5MB`, not `2MB`)
+- **File manager: files dropped on a row, a card or a folder of the panel are taken**; they were ignored, and the overlay stayed. By touch, Move shows its folders. The box that ticks everything shows its half state, and `:uploadable="false"` takes no file
+- **Table: a link never runs a script** (`javascript:`, `data:`), in a cell or in a row's action. The links of `email()` and `phone()` columns lead to `mailto:` and `tel:`
+- **Table: `confirm`, `enabled` and `hoverable` do what they say** on a row's action and on the table: they were ignored
+- **Table: a dragged width stays in its column and its table.** The cells of the next column took it, in every table of the page; letting the edge go also sorted the column
+- **Table: it is worked from the keyboard.** Headers sort and cells open with Enter and Space, a cell takes the focus back when its field shuts, and Escape in a cell no longer shuts the modal around
+- **Table: a date cell opens on its day** when its value has a time, the search has its clear button, the page's box follows the page shown, “every row” ends with a search, a filter or a refresh, and an open field follows its row when the rows are sorted
+- **Command palette: the field has the focus as it opens**, and gives it back as it shuts. Escape shuts the palette and not the modal under it, the highlighted command is scrolled into view, and the spotlight's own keys work again once the palette was used
+- **Command palette: `href`, `navigate`, `synonyms` and `wireClick` work**: the view dropped them. `wireClick` takes a call too (`remove(3)`), and the palette takes a `class` and an `id`
+- **Filters: the focus stays in the bar** from one step to the next, Escape shuts the menu and not the modal around it, text being typed in a filter is no longer replaced by the model's, and accents typed with a composition are not taken as answers
+- **Image gallery: a picture opened just after another was shut is shown**: the viewer came up empty. Its buttons work with `keyboardNavigation` off
+- **Wizard: `:stepProperty="false"` works.** Each part held its own step, so Next moved nothing else. With a server, a second click on Next while it answers is dropped: it went two steps. The focus follows a button that goes away
+- **Chart: no data (`[]`) is an empty chart, and a figure may be text** (`"12.50"`, a decimal column): both stopped its script. Its `class` and `style` apply, and `update()` keeps what the type sets
+- **Map: a null value, color or position is nothing**: it read 0, put a marker at 0, 0, or stopped the script. Enter and Space work on markers and cities, new values leave the open popup alone, and a `style` no longer takes the height away
+- **Modals and sideovers: a width given alone applies** (`->maxWidth('sm')`, `->width('lg')`)
+- **Preloader: shown again by the page, it stays**, and is not taken away by the timer of the first time
+- **Composer: text set by the app refits the field**, and Enter sends what the field holds
+- **Signature pad: taken away while it is being wiped, it no longer tells the app an empty signature**
+- **Orb: with reduced motion, it follows a change of theme**
+- **Select: with a search and several choices, the keys walk only what the search shows** after a pick: Enter could take a hidden option. The chosen option is scrolled into view, the focus comes back to the button, Escape shuts the list and not the modal around it, a press on its icons opens it, and a disabled one can no longer be emptied
+- **Autocomplete: it follows the app's value and its options** when they change; coming back to the field at once no longer empties it
+- **Tags input: a suggestion taken with the mouse adds itself alone** (what was being typed was added too), a paste that ends in a comma makes a tag of each part, and a tag dropped where it was no longer stays faded
+- **Editor: a list started at the end of a document** was not saved while it was empty
+- **Editor: a JSON document is posted as it is.** Given from the start, it was written twice over in the form's field, and `null` for none
+- **Editor: “Fit” fits the page, and the zoom keeps the page's sizes**; renaming a version is told to the app (`editor-version`), the ruler follows the paper at once, and nothing stays listening on the page once the editor is gone
+- **Event calendar: with Livewire, it follows new events**, as its documentation says: it read them once
+- **Event calendar: `10:30Z` is half past ten**, not ten; two events with the same `id` are both drawn (none was); an event that ends at midnight stays on its day; and the headings line up with the hours
+- **Time picker: an `x-model` may be named `time` or `value`** without being taken for the picker's own. A start cannot pass its end, and Escape gives the focus back to the field
+- **Calendar: its arrows, Today and Reset say when they are disabled**
+- **Flow: once off the page, it no longer takes its keys.** After a `wire:navigate`, Delete and Ctrl+A still worked on the diagram of the page before
+- **Flow: each diagram of a page remembers its own zoom**, the lines stay in place under a hovered node, the map follows the size of the frame, a diagram only to look at shows no connector, and a `style` no longer takes the height away
+- **Livewire no longer replaces a field at each of its answers.** Fourteen views gave an element a new random `id` at each render: number field, mention input, signature pad, dropzone, file manager, command palette, filters, chart, flow, sparkline, switch, radio group, navigation group and the pull-cord. Livewire took each for another element, so with `wire:model.live` the letters typed while it answered were lost, with the focus. `neura_id()` gives your own views the same
+- **A list with a gap in its keys is drawn as a list.** After `unset($items[0])` or `collect($items)->filter()`, PHP hands an object to the page: tags read `[object Object]`, a select of several lost what was chosen at the next pick, and the filters, the event calendar, the kanban, the tree, the file manager, the flow and the image gallery stopped
+- **Kanban: the board follows the app's columns**, shows its empty state without a `columns`, and tells the app of a change only when there is one. A drag given up leaves nothing faded, a clickable card opens with Enter, and an action's documented attributes work
+- **Checkbox and radio: they follow a value the app changes later**, and send nothing as the page loads
+- **Tabs: their values may be numbers.** Accordion: its triggers no longer submit the form around them, and a disabled item stays shut
+- **Input: `prefix` and `suffix` may be text**, `invalid` is told to screen readers, and the clear button leaves a disabled or read-only field alone. A copy that failed says so
+- **Textarea: a text set by the app refits it**, and `x-model="name"` reaches the app
+- **One-time code: it follows a code the app sets**, and its boxes say how many they are
+- **Button: `:disabled="false"` no longer tells screen readers it is disabled**
+- **Dropdown, submenu, context menu: the focus stays where it went**, a submenu shuts from the keyboard, and a disabled one never opens
+- **Tree: a folder dropped in one of its own branches is refused**: it left the tree with all it held. `only-folders` keeps the files, code and plain files have their icon, and a given `id` is kept
+- **JSON viewer: `{}` stays an object** and not a list, a key may hold a dot, and its buttons work with Enter and Space
+- **Time dial: a form posts the time shown**, not the first one. Split button: Escape shuts its menu, or what is around it once it is shut
+- **Timeline and theme switcher: their `class` and attributes are kept.** Layout header: `brand` and `actions` may be text. Popover: `match-width` measures the button each time it opens
+- **Modals and sideovers opened from code: closing one of several shows the one under it.** A modal's header button closed them all, and the first came back with the next one closed; `skipPrevious…` and `destroyOnClose` left an empty dialog or brought one back; closing one and opening another at once left the new one empty
+- **Sideovers opened from code: the page is no longer left pushed aside** when another opens while it slides back; the page stays still under several, and gets its own margin back
+- **Modals and sideovers opened from code: the focus goes back to what opened them**, and stays where it was in the one under. The app's own scroll lock and `inert` are given back
+- **Radio: it is worked from the keyboard.** Its inputs were `hidden`, so Tab went past the group. Tab reaches it now, the arrows choose within it (past a disabled item, around its ends, and never in another group of the same name), and a ring shows where the focus is, in the four looks. A click with the mouse shows none
+- **Progress: `aria-label` and `aria-labelledby` name the bar.** They were on the element around it, which has no role; without them, its `label` names it. In dark mode its track shows on a surface, and the Blade view no longer writes a `<style>` for every bar: the rules are in the kit's CSS
+- **Blade: a part takes `size`, `variant` and the like from its own component only.** In a `container` with a `size`, a select was 56px tall and a checkbox 28px; in a card with a `variant`, tabs and radios took it. What a group, a navlist or a select is given still reaches its own items. If you published the views of `accordion`, `checkbox` or `otp`, publish them again
+- **Dropzone: with `required`, its label has its asterisk** in Blade, and so has a `<neura::label required>` alone
+- **Textarea: `value` and the slot give it its first text** in Blade; both were lost
+- **Link: no space inside it nor after it** in Blade. "privacy policy ." was underlined one space too far
+- **One-time code: the separator is a short line** again, in every version: it took the whole width it could
+- **Vue: `:badge="null"` draws no badge** on a navbar item, a breadcrumb and an avatar. It showed one that said "null"
+- **HTML: the rows of `choice` with a switch and a description** are as tall as in Blade
+- **Sparkline: a class that changes its display works** (`hidden sm:block`), in Blade, React and Vue
+- **Select: its button has a name.** `id`, `aria-label` and `aria-labelledby` were on the element around it: they are on the button, so a `<label for>` reaches it, and `label` names it otherwise (in React and Vue too, where the prop is new). What is chosen is read as its description. If a script or a style of yours finds a select by its `id`, it now finds the button
+
 ## [4.0.0-beta.2] - 2026-12-24
 
 Coming from 3.x, read [Upgrading from 3.x](#upgrading-from-3x) under 4.0.0-beta.1.
@@ -92,6 +369,7 @@ Coming from 3.x, read [Upgrading from 3.x](#upgrading-from-3x) under 4.0.0-beta.
 - **`neura::tags-input` sent nothing with a form**: `name`, or the model's, names a field for each tag, `name[]`, none while it is disabled. In React and Vue too
 - **The tags input's message had one id on every tags input of a page** (`error-message`), so a field could name another's: each has its own, in Blade, React and Vue
 - **`neura::tags-input` never read `x-model`**, and a list given in `:value` broke the page: the tags of the app's `x-model` are drawn and each change is sent back, always as a list; `value` (a list, a collection or one tag) gives the tags at first
+- **Editor: the button that ends the editing of a header or a footer could not be seen**, white on the bar's own colour, where an app defines no `--color-primary`. In Laravel, React, Vue and HTML
 - **Two `neura::select` on a page gave their options the same ids** (`option-0`…), so `aria-activedescendant` could name the other's option: each select's are its own, and an option the search hides has none
 - **The context menu flew in from the top-left corner of the page**: a panel drawn at the end of the page grew out of whatever stood before it there. The context menu grows out of the pointer, and near an edge it is in the window from its first frame. The split button's and the button group's menus, the hover card, the table's relation count and a dropdown with `portal` grow out of their own button. In Blade, React and Vue
 - **Two clear buttons in a search field**: Chrome and Safari draw their own in `type="search"`, beside the kit's with `clearable`. Only the kit's is left, in the file manager's search too. In Blade, React and Vue

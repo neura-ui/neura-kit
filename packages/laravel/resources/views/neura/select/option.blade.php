@@ -1,7 +1,7 @@
-@aware([
+@neuraAware('select', [
     'searchable' => false,
     'multiple' => false,
-    'size' => 'md',
+    'size' => neura_config('select', 'size'),
 ])
 
 @props([
@@ -18,7 +18,9 @@
     use Illuminate\View\ComponentSlot;
     use Neura\Kit\Support\PackResolver;
 
-    $rawLabel = $label ?? (filled($slot->__toString()) ? $slot->__toString() : $value);
+    // The slot is HTML: its text, which is escaped again where it is written
+    $slotLabel = trim(html_entity_decode(strip_tags($slot->__toString()), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $rawLabel = $label ?? ($slotLabel !== '' ? $slotLabel : $value);
 
     $displayLabel = is_string($rawLabel) ? $rawLabel : (string) $rawLabel;
 
@@ -38,10 +40,10 @@
     };
 @endphp
 
-<li tabindex="0" x-bind:data-value="@js($value)" x-bind:data-label="@js($displayLabel)"
+<li tabindex="0" x-bind:data-value="keepValue($el, @js($value))" x-bind:data-label="@js($displayLabel)"
     x-show="isItemShown(@js($value))" x-on:mouseleave="handleMouseLeave($el)"
     @if (!$searchable)
-        x-on:mouseover="handleMouseEnter(@js($value), $event) !== false && $focus.focus($el)"
+        x-on:mouseover="handleMouseEnter(@js($value), $event) !== false && open && setTimeout(() => open && $el.focus())"
     @else
         x-on:mouseover="handleMouseEnter(@js($value), $event)"
     @endif
@@ -53,11 +55,11 @@
         'bg-active': isFocused(@js($value)),
     }"
     role="option" data-slot="option"
-    class="
-        rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center
-        focus:bg-active w-full {{ $optionSizeClasses }}
-        self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard
-    ">
+    {{ $attributes->class([
+        'rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center',
+        "focus:bg-active w-full {$optionSizeClasses}",
+        'self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard',
+    ]) }}>
     <div class="flex items-center gap-1.5 min-w-0">
         @if ($multiple)
             <span

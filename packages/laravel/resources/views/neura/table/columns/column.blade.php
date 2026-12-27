@@ -51,7 +51,9 @@
             @if($isCopyable && !$isEmpty)
                 <button
                     type="button"
+                    aria-label="{{ neura_trans('copyToClipboard') }}"
                     x-data="{ copied: false }"
+                    x-bind:aria-label="copied ? @js(neura_trans('copied')) : @js(neura_trans('copyToClipboard'))"
                     x-on:click.stop="
                         await $clipboard('{{ addslashes($displayValue) }}');
                         copied = true;

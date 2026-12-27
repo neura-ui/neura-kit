@@ -10,11 +10,6 @@
     'iconVariant' => 'outline',
 ])
 
-@props([
-    'label' => null,
-    'description' => null,
-])
-
 @php
     use Neura\Kit\Support\PackResolver;
 
@@ -29,7 +24,7 @@
         default => 'px-4 py-3 gap-4',
     };
 
-    $descriptionId = $label ? 'desc-' . crc32($label) : null;
+    $descriptionId = $description ? neura_id('desc', $label, $description) : null;
 @endphp
 
 <div x-bind:data-checked="_checked && !_indeterminate" x-bind:data-indeterminate="_indeterminate"
@@ -37,8 +32,9 @@
     x-bind:aria-invalid="@js($invalid) ? 'true' : null" x-ref="checkboxControl"
     @if($descriptionId) x-bind:aria-describedby="'{{ $descriptionId }}'" @endif
     @if (!$disabled) x-on:click.stop="toggle()"
-        x-on:keydown.space.prevent="toggle()"
-        x-on:keydown.enter.prevent="toggle()" @endif
+        {{-- .self: a key on the card's own box toggles it there. --}}
+        x-on:keydown.space.self.prevent="toggle()"
+        x-on:keydown.enter.self.prevent="toggle()" @endif
     tabindex="{{ $disabled ? '-1' : '0' }}" role="checkbox" @class([
         'isolate grid grid-cols-[auto_1fr_auto] items-center transition-all duration-fast ease-standard cursor-pointer select-none',
         'rounded-xl border',
@@ -77,6 +73,6 @@
     </div>
 
     @if ($indicator)
-        <neura::checkbox.indicator class="z-10 shrink-0" />
+        <neura::checkbox.indicator class="z-10 shrink-0" drawn />
     @endif
 </div>

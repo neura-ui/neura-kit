@@ -1,10 +1,6 @@
 import { onAlpineInit } from '../../runtime/alpine';
-import {
-  NativeChart,
-  isNativeChartType,
-  type NativeChartData,
-} from './native';
-import { resolveNativeOptions } from './options';
+import { NativeChart, isNativeChartType } from './native';
+import { readChartData, resolveNativeOptions, withTypeDefaults } from './options';
 
 if (typeof document !== 'undefined') {
   onAlpineInit(() => {
@@ -12,6 +8,7 @@ if (typeof document !== 'undefined') {
       'chartComponent',
       (_chartId: string, type: string, data: unknown, options: unknown) => {
         let chartInstance: NativeChart | null = null;
+        let theme: MutationObserver | null = null;
 
         return {
           chart(): NativeChart | null {
@@ -35,13 +32,14 @@ if (typeof document !== 'undefined') {
 
             chartInstance = new NativeChart(canvas, {
               type,
-              data: data as NativeChartData,
+              data: readChartData(data),
               options: resolveNativeOptions(type, options as Record<string, any>),
             });
 
-            new MutationObserver(() => {
+            theme = new MutationObserver(() => {
               chartInstance?.setTheme(this.isDark());
-            }).observe(document.documentElement, {
+            });
+            theme.observe(document.documentElement, {
               attributes: true,
               attributeFilter: ['class'],
             });
@@ -50,12 +48,13 @@ if (typeof document !== 'undefined') {
           update(newData: unknown, newOptions?: Record<string, any>): void {
             if (!chartInstance || !isNativeChartType(type)) return;
             chartInstance.update(
-              newData as NativeChartData,
-              newOptions ? resolveNativeOptions(type, newOptions) : undefined
+              readChartData(newData),
+              newOptions ? resolveNativeOptions(type, withTypeDefaults(type, newOptions)) : undefined
             );
           },
 
           destroy(): void {
+            theme?.disconnect();
             chartInstance?.destroy();
             chartInstance = null;
           },

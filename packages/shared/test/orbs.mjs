@@ -76,11 +76,10 @@ export async function checkPreloaderState(state, drive) {
 }
 
 /**
- * Two Blade bugs, reported and not copied (preloader.ts): the boot's last timer (maxWait,
- * 2.5s) hides the preloader again after the page has shown it; and a hide's removal, 350ms
- * on, takes the overlay off the page even when the page has shown it since.
+ * A preloader the page has shown again stays: neither the boot's last timer (maxWait, 2.5s)
+ * nor the removal of the hide before it (350ms on) takes it away.
  */
-export async function checkPreloaderBugsNotCopied(drive) {
+export async function checkPreloaderShownAgain(drive) {
     drive.page.loading(false);
     delete window.NeuraKitPreloader;
     // Shown again by the page once the boot hid it: it stays, maxWait gone.
@@ -91,7 +90,7 @@ export async function checkPreloaderBugsNotCopied(drive) {
     await drive.wait(2600);
     const shown = document.querySelector('[data-slot=preloader]');
     assert.ok(shown, 'still on the page');
-    assert.equal(shown.style.display, '', 'still shown once maxWait is gone (Blade hides it again)');
+    assert.equal(shown.style.display, '', 'still shown once maxWait is gone');
     await drive.unmount();
 
     // Hidden, then shown before its removal: it stays on the page.
@@ -102,7 +101,7 @@ export async function checkPreloaderBugsNotCopied(drive) {
     await drive.call(() => window.NeuraKitPreloader.show());
     await drive.wait(600);
     const kept = document.querySelector('[data-slot=preloader]');
-    assert.ok(kept, 'still on the page (Blade removes it)');
+    assert.ok(kept, 'still on the page');
     assert.equal(kept.style.display, '', 'shown');
     await drive.unmount();
 }
@@ -120,8 +119,7 @@ export async function checkPreloaderUnmount(drive) {
 
 /**
  * Motion reduced: one still frame, painted again a frame after the page's classes change when
- * its ink changed with them (a Blade bug, reported and not copied: Blade's keeps the old ink,
- * so its dots stay dark on a page turned dark); taken off the page, it no longer looks.
+ * its ink changed with them; taken off the page, it no longer looks.
  */
 export async function checkReducedOrbFollowsInk(drive) {
     drive.media.reset({ reduced: true });

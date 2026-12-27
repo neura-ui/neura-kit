@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Neura\Kit\Services\Upload\ChunkAssemblerService;
 use Neura\Kit\Services\Upload\FileNameSanitizerService;
+use Neura\Kit\Support\Dropzone\ChunkedTemporaryFile;
 use Neura\Kit\Support\Security\UploadMimeValidator;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -19,6 +20,8 @@ use Throwable;
  */
 class UploadChunk
 {
+    private const REFUSED = 422;
+
     public function __construct(
         private readonly ChunkAssemblerService $assembler,
         private readonly FileNameSanitizerService $sanitizer,
@@ -31,7 +34,6 @@ class UploadChunk
         try {
             $validated = $this->validate($request);
 
-            $this->mimeValidator->assertAllowed($validated['chunk']);
             $this->assertWithinSizeLimit($validated['fileSize']);
 
             $result = $this->store(
@@ -48,8 +50,12 @@ class UploadChunk
         } catch (RuntimeException $e) {
             $this->logger->error('Chunk upload failed', ['error' => $e->getMessage()]);
 
-            // An over-size upload is a payload problem, not a server fault.
-            $status = str_contains($e->getMessage(), 'exceeds maximum') ? 413 : 500;
+            // An over-size upload, or a file of a type refused, is a payload problem, not a server fault: it is not sent again.
+            $status = match (true) {
+                str_contains($e->getMessage(), 'exceeds maximum') => 413,
+                $e->getCode() === self::REFUSED => self::REFUSED,
+                default => 500,
+            };
 
             return response()->json(['success' => false, 'message' => $e->getMessage()], $status);
         } catch (Throwable $e) {
@@ -69,7 +75,7 @@ class UploadChunk
     {
         return Validator::make($request->all(), [
             'chunk' => ['required', 'file'],
-            'chunkIndex' => ['required', 'integer', 'min:0'],
+            'chunkIndex' => ['required', 'integer', 'min:0', 'lt:totalChunks'],
             'totalChunks' => ['required', 'integer', 'min:1'],
             'uuid' => ['required', 'string', 'uuid'],
             'fileName' => ['required', 'string', 'max:255'],
@@ -88,8 +94,10 @@ class UploadChunk
         string $uuid,
         string $fileName,
     ): array {
-        $disk = config('neura-kit.upload.disk', 'local');
+        $disk = ChunkedTemporaryFile::disk();
         $chunkDir = "livewire-tmp/chunks/{$uuid}";
+
+        $this->assertReceivedWithinSizeLimit($disk, $chunkDir, $chunkIndex, (int) $chunk->getSize());
 
         Storage::disk($disk)->putFileAs($chunkDir, $chunk, "chunk_{$chunkIndex}");
 
@@ -102,9 +110,14 @@ class UploadChunk
 
         $result = $this->assembler->assemble($disk, $chunkDir, $fileName, $totalChunks, $uuid);
 
-        // Re-check the assembled file: individual chunks can each look benign
-        // while the whole is not.
-        $this->mimeValidator->assertAllowed(Storage::disk($disk)->path($result['path']));
+        // Once whole: only the first chunk begins as a file of its type does.
+        try {
+            $this->mimeValidator->assertAllowed(Storage::disk($disk)->path($result['path']));
+        } catch (RuntimeException $e) {
+            Storage::disk($disk)->delete([$result['path'], $result['path'].'.meta']);
+
+            throw new RuntimeException($e->getMessage(), self::REFUSED, $e);
+        }
 
         return [
             'success' => true,
@@ -122,6 +135,30 @@ class UploadChunk
 
         if ($fileSize > $maxMb * 1024 * 1024) {
             throw new RuntimeException("File size exceeds maximum allowed size of {$maxMb}MB");
+        }
+    }
+
+    /**
+     * The size the browser announces is only its word: what came in is counted too. Over the
+     * limit, the chunks go, and the upload with them.
+     *
+     * @throws RuntimeException
+     */
+    private function assertReceivedWithinSizeLimit(string $disk, string $chunkDir, int $chunkIndex, int $size): void
+    {
+        $storage = Storage::disk($disk);
+
+        foreach ($storage->files($chunkDir) as $file) {
+            // Sent again, a chunk takes the place of the one before.
+            $size += basename($file) === "chunk_{$chunkIndex}" ? 0 : $storage->size($file);
+        }
+
+        try {
+            $this->assertWithinSizeLimit($size);
+        } catch (RuntimeException $e) {
+            $this->assembler->cleanupChunks($disk, $chunkDir);
+
+            throw $e;
         }
     }
 }

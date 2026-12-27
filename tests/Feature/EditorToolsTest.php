@@ -97,6 +97,19 @@ class EditorToolsTest extends TestCase
         }
     }
 
+    public function test_ready_made_documents_are_offered_unless_told_otherwise()
+    {
+        $html = html_entity_decode(Blade::render('<x-neura::editor document-title="Brief" />'));
+        $this->assertStringContainsString('x-on:click="openTemplates()"', $html);
+        $this->assertStringContainsString('Insert here', $html);
+
+        $own = html_entity_decode(Blade::render('<x-neura::editor document-title="Brief" :templates="$list" />', ['list' => ['letter', ['name' => 'Ours', 'value' => '<p>Hi</p>']]]));
+        $this->assertStringContainsString('letter', $own);
+        $this->assertStringContainsString('Ours', $own);
+
+        $this->assertStringNotContainsString('openTemplates()', html_entity_decode(Blade::render('<x-neura::editor document-title="Brief" :templates="false" />')));
+    }
+
     public function test_formatting_and_paragraph_suggestions_have_cards()
     {
         $html = html_entity_decode(Blade::render('<x-neura::editor />'));

@@ -6,7 +6,10 @@ use Illuminate\Contracts\Foundation\CachesRoutes;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
+
+use function Livewire\on;
 
 class NeuraKitServiceProvider extends ServiceProvider
 {
@@ -73,7 +76,7 @@ class NeuraKitServiceProvider extends ServiceProvider
         ], 'neura-assets');
 
         $this->publishes([
-            __DIR__.'/../resources/lang' => resource_path('lang'),
+            __DIR__.'/../resources/lang' => lang_path(),
         ], 'neura-lang');
     }
 
@@ -123,12 +126,24 @@ class NeuraKitServiceProvider extends ServiceProvider
         if (class_exists(Livewire::class)) {
             Livewire::component('neura-kit.modal-manager', Components\Atoms\ModalManager::class);
             Livewire::component('neura-kit.sideover-manager', Components\Atoms\SideoverManager::class);
+            Livewire::component('neura-kit.floating-window-manager', Components\Atoms\FloatingWindowManager::class);
             Livewire::component('neura-kit.spotlight-manager', Components\Atoms\SpotlightManager::class);
+
+            // A table may have these public; what they give is for its view. The browser would be told
+            // the columns the table does not show, and what its query asks.
+            on('call', function (object $component, string $method): void {
+                if ($component instanceof Components\Atoms\Table && in_array($method, ['data', 'query', 'columns', 'visibleColumns', 'getFilterableColumns'], true)) {
+                    throw new MethodNotFoundException($method);
+                }
+            });
         }
 
         $this->app['router']->aliasMiddleware('neura-kit.inertia', Middleware\ShareWithInertia::class);
 
         Blade::directive('neuraFonts', fn (): string => '<?php echo app(\\'.Services\FontService::class.'::class)->head(); ?>');
+
+        // @aware, from the component a part is written in and no other. What the part's own tag says comes first.
+        Blade::directive('neuraAware', fn (string $expression): string => '<?php foreach (\\'.Support\ComponentOwner::class."::given({$expression}) as \$__key => \$__value) { if (! array_key_exists(\$__key, get_defined_vars())) { \$\$__key = \$__value; } } unset(\$__key, \$__value); ?>");
 
         Blade::directive('neuraKit', function () {
             return "<?php echo view('neura-kit::components.neura-kit-managers')->render(); ?>";

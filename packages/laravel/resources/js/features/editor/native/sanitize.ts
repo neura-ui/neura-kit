@@ -17,10 +17,14 @@ import {
   TAG_STYLES,
   CONTAINER_TAGS,
   MARKS,
+  PARAGRAPH_ROOM,
   SAFE_SCHEMES,
   TAG_TO_MARK,
   VOID_TAGS,
 } from './schema';
+import { isBlock, isContainer, isElement, standsAlone, unwrap, wrapLoose } from './dom';
+import { isChoice } from './chips';
+import { paintEquation } from './equation';
 import { lift as liftFootnotes } from './footnotes';
 import { parseInsets } from './sizing';
 import { blockAttribute, BLOCK_SUGGESTION_KINDS, parseBlockSuggestion, parseFormat, writeBlockSuggestion } from './suggestions';
@@ -63,6 +67,15 @@ const DROP = new Set([
   'title',
   'head',
 ]);
+
+/** Wrappers that start a line of their own: unwrapped, their text must not run into the next one's. */
+const LINES = new Set([
+  'div', 'section', 'article', 'main', 'header', 'footer', 'address', 'center', 'hgroup',
+  'dl', 'dt', 'dd', 'details', 'summary', 'fieldset', 'legend',
+]);
+
+/** What holds text itself: a line in it is ended by a break, not by a paragraph. */
+const LEAVES = 'p, h1, h2, h3, h4, h5, h6, blockquote, pre, li, td, th, figcaption';
 
 /**
  * An address as a browser reads it: the control characters and spaces before it
@@ -179,13 +192,22 @@ function cleanAttributes(element: HTMLElement): void {
 
   // Chips and footnote markers are atoms: no style of their own, known kinds only.
   if (element.hasAttribute('data-chip')) {
-    if (!['person', 'date'].includes(element.getAttribute('data-chip') ?? '')) {
+    const kind = element.getAttribute('data-chip') ?? '';
+    const known = kind === 'choice' ? isChoice(element.getAttribute('data-choice'), element.getAttribute('data-value')) : ['person', 'date'].includes(kind);
+    if (!known) {
       for (const attr of ['data-chip', 'data-id', 'data-email', 'data-date']) element.removeAttribute(attr);
     } else {
       element.removeAttribute('style');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(element.getAttribute('data-date') ?? '')) element.removeAttribute('data-date');
     }
+    if (!known || kind !== 'choice') for (const attr of ['data-choice', 'data-value']) element.removeAttribute(attr);
   }
+  // Only the room the editor itself gives a block: other pages' margins stay theirs.
+  for (const side of ['margin-top', 'margin-bottom']) {
+    const room = element.style?.getPropertyValue(side);
+    if (room && room !== `${PARAGRAPH_ROOM}pt`) element.style.removeProperty(side);
+  }
+  if (element.getAttribute('style') === '') element.removeAttribute('style');
   if (element.hasAttribute('data-footnote')) element.removeAttribute('style');
   if (element.hasAttribute('data-comment') && !/^c-[a-z0-9-]+$/i.test(element.getAttribute('data-comment') ?? '')) {
     element.removeAttribute('data-comment');
@@ -207,6 +229,7 @@ function cleanAttributes(element: HTMLElement): void {
     else element.removeAttribute(attr);
   }
   if (name === 'aside' && !element.hasAttribute('data-comments')) element.remove();
+  if (element.hasAttribute('data-style') && element.getAttribute('data-style') !== { h1: 'title', h2: 'subtitle' }[name]) element.removeAttribute('data-style');
   if (/^h[1-6]$/.test(name) && !/^h-[a-z0-9][a-z0-9-]*$/.test(element.id)) element.removeAttribute('id');
   if (name === 'ol' && !NUMBERINGS.includes(element.getAttribute('data-numbering') as never)) element.removeAttribute('data-numbering');
   if (name === 'nav') element.setAttribute('data-toc', element.getAttribute('data-toc') === 'links' ? 'links' : 'pages');
@@ -252,6 +275,55 @@ function liftStyleMarks(element: HTMLElement): void {
   }
 }
 
+/** A `<b>` told not to be bold (Google Docs wraps what it copies in one), an `<i>` not to be italic. */
+function isDenied(element: HTMLElement, name: string): boolean {
+  const { fontWeight, fontStyle, textDecoration, textDecorationLine } = element.style;
+  if (name === 'b' || name === 'strong') return fontWeight === 'normal' || Number(fontWeight || 700) < 600;
+  if (name === 'i' || name === 'em') return fontStyle === 'normal';
+  if (name === 'u') return textDecoration === 'none' || textDecorationLine === 'none';
+  return false;
+}
+
+const holdsBlocks = (element: Element): boolean => Array.from(element.querySelectorAll('*')).some((inside) => isBlock(inside) || isContainer(inside) || inside.tagName === 'HR');
+
+/** A mark around whole blocks goes around the text of each one instead. */
+function pushDown(mark: HTMLElement, into: Element): void {
+  let run: Element | null = null;
+  for (const child of Array.from(into.childNodes)) {
+    if (isElement(child) && (isBlock(child) || isContainer(child) || child.tagName === 'HR' || holdsBlocks(child))) {
+      run = null;
+      if (child.tagName !== 'HR') pushDown(mark, child);
+      continue;
+    }
+    if (!run) {
+      if (!child.textContent?.trim()) continue;
+      run = mark.cloneNode(false) as Element;
+      into.insertBefore(run, child);
+    }
+    run.appendChild(child);
+  }
+}
+
+/** Take a line's wrapper off: between blocks its text gets a paragraph, inside one a break before and after. */
+function unwrapLine(element: HTMLElement): void {
+  const doc = element.ownerDocument;
+  if (!element.parentElement?.closest(LEAVES)) {
+    wrapLoose(element, element.getAttribute('style') ?? '');
+    for (const made of Array.from(element.children)) if (made.getAttribute('style')) cleanAttributes(made as HTMLElement);
+  } else if (!Array.from(element.childNodes).some(standsAlone)) {
+    const beside = (step: 'previousSibling' | 'nextSibling'): Node | null => {
+      let node = element[step] as Node | null;
+      while (node && node.nodeType !== Node.ELEMENT_NODE && !node.nodeValue?.trim()) node = node[step] as Node | null;
+      return node;
+    };
+    const needsBreak = (node: Node | null) => Boolean(node && node.nodeName !== 'BR' && !standsAlone(node));
+    if (needsBreak(beside('previousSibling'))) element.before(doc.createElement('br'));
+    const next = beside('nextSibling');
+    if (needsBreak(next) && !LINES.has(next!.nodeName.toLowerCase())) element.after(doc.createElement('br'));
+  }
+  unwrap(element);
+}
+
 /** Recursively clean a subtree in place. */
 function walk(node: Node): void {
   const children = Array.from(node.childNodes);
@@ -272,6 +344,16 @@ function walk(node: Node): void {
       continue;
     }
 
+    // A table's caption is a line above it: the editor's tables have none.
+    if (name === 'caption') {
+      walk(element);
+      const line = element.ownerDocument.createElement('p');
+      line.append(...Array.from(element.childNodes));
+      if (line.textContent?.trim()) element.closest('table')?.before(line);
+      element.remove();
+      continue;
+    }
+
     // A saved page break comes back as the editor's marker.
     if (name === 'div' && element.hasAttribute('data-break')) {
       const kind = element.getAttribute('data-break');
@@ -282,22 +364,30 @@ function walk(node: Node): void {
       continue;
     }
 
-    if (!KEEP.has(name)) {
+    if (!KEEP.has(name) || isDenied(element, name)) {
       // Unknown wrapper (`<div>`, `<section>`, `<font>`): keep the text, lose the tag.
       walk(element);
-      const parent = element.parentNode;
-      if (parent) {
-        while (element.firstChild) parent.insertBefore(element.firstChild, element);
-        parent.removeChild(element);
-      }
+      if (LINES.has(name)) unwrapLine(element);
+      else unwrap(element);
       continue;
     }
 
     cleanAttributes(element);
     if (!element.isConnected) continue;
 
+    // An equation is drawn again from what it says: what came inside it is not read.
+    if (name === 'span' && element.hasAttribute('data-math')) {
+      element.removeAttribute('style');
+      paintEquation(element);
+      continue;
+    }
+
     liftStyleMarks(element);
     walk(element);
+    if ((name in TAG_TO_MARK || name === 'span') && holdsBlocks(element)) {
+      pushDown(element, element);
+      unwrap(element);
+    }
   }
 }
 

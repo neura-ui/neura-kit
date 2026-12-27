@@ -1,9 +1,11 @@
-import { computed, defineComponent, h, onBeforeUnmount, onMounted, onUpdated, ref, toRaw, watch, type PropType, type VNode } from 'vue';
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, onUpdated, ref, toRaw, watch, type PropType, type SlotsType, type StyleValue, type VNode } from 'vue';
 import {
     KANBAN_ARROWS,
     KANBAN_CLASS,
+    KANBAN_KEYS,
     KANBAN_PLUS,
     createKanban,
+    kanbanHeight,
     kanbanSettings,
     writeActionAttributes,
     type KanbanCard,
@@ -12,6 +14,7 @@ import {
     type KanbanColumn,
     type KanbanColumnModel,
     type KanbanColumnMove,
+    type KanbanPerson,
 } from '../../shared/src/kanban';
 import { cx } from '../../shared/src/utils';
 import { useNeuraKit } from './provider';
@@ -48,8 +51,9 @@ const move = (key: string, label: string, path: string, onMove: (button: EventTa
 
 /**
  * <neura::kanban> in Vue, drawn as its Blade view draws it and run as its inline Alpine runs
- * it (shared/src/kanban.ts): columns of cards moved with the pointer (HTML5 drag and drop) or
- * by each card's two buttons, told to a status line. `v-model` gives the columns and hears them
+ * it (shared/src/kanban.ts): columns of cards moved with the pointer (HTML5 drag and drop), by
+ * each card's two buttons or with Alt and the arrows, told to a status line. The slot `card`
+ * ({ card, column, columnIndex, cardIndex }) draws what a card holds in place of its words. `v-model` gives the columns and hears them
  * after each move, which is shown at once. The columns are drawn once mounted, as Alpine draws
  * them.
  */
@@ -63,12 +67,14 @@ export const Kanban = defineComponent({
         defaultValue: { type: Array as PropType<KanbanColumn[] | null>, default: undefined },
         /** Written in a column with no card, and in place of a board with no column ("No cards yet."). */
         emptyState: { type: String as PropType<string | null>, default: null },
-        /** Whether cards are dragged; their buttons stay. */
+        /** Whether cards are dragged, and moved with Alt and the arrows; their buttons stay. */
         draggable: { type: Boolean, default: true },
         /** Whether columns are dragged, by their heading. */
         draggableColumns: { type: Boolean, default: true },
         /** The number of cards beside each column's title. */
         showCount: { type: Boolean, default: true },
+        /** The height a column stops growing at ("32rem", or a number of pixels): its cards scroll. */
+        maxHeight: { type: [String, Number] as PropType<string | number | null>, default: null },
         /** default, compact, flat, outlined or colorful. */
         variant: { type: String, default: 'default' },
         /** A card moved; also sent as `kanban:card-moved`, which bubbles from where it was dropped. */
@@ -84,7 +90,8 @@ export const Kanban = defineComponent({
         /** The columns after each move of a card or a column. */
         'update:modelValue': (columns: KanbanColumn[]) => Array.isArray(columns),
     },
-    setup(props, { attrs, emit }) {
+    slots: Object as SlotsType<{ card?: (place: { card: KanbanCard; column: KanbanColumn; columnIndex: number; cardIndex: number }) => unknown }>,
+    setup(props, { attrs, emit, slots }) {
         const kit = useNeuraKit();
         const version = ref(0);
         const ready = ref(false);
@@ -129,6 +136,46 @@ export const Kanban = defineComponent({
             },
         );
 
+        const icon = (name: string, color?: string | null) => h('span', { class: 'nk-kanban-icon', 'data-icon': name, style: color ? { color } : undefined });
+        /** One of the card's lines: a small icon, then what it says. */
+        const row = (name: string, value: VNode) => h('div', { class: 'nk-kanban-row' }, [icon(name), value]);
+        const values = (list: Array<VNode | null>) => h('div', { class: 'nk-kanban-values' }, list);
+        const picture = (src: string) => h('img', { src, alt: '', draggable: 'false' });
+
+        /** What a card says, unless the app draws it. */
+        const words = (card: KanbanCardModel): Array<VNode | null> => [
+            h('div', { class: 'nk-kanban-card-top' }, [
+                h('span', { class: 'nk-kanban-tile' }, [card.logo !== null ? picture(card.logo) : icon('record', card.color)]),
+                h('div', { class: 'nk-kanban-card-copy' }, [
+                    h('p', { class: 'nk-kanban-card-title' }, card.title),
+                    card.subtitle !== null ? h('p', { class: 'nk-kanban-sub' }, card.subtitle) : null,
+                ]),
+            ]),
+            card.people.length ? row('person', values([...card.people.map(person), others(card)])) : null,
+            card.badge !== null ? row('flag', values([h('span', { class: 'nk-kanban-badge', 'data-tone': card.badgeTone }, card.badge)])) : null,
+            card.meta ? row('tag', values(card.meta.map((chip, index) => h('span', { key: index, class: 'nk-kanban-chip', 'data-tone': chip.tone }, chip.text)))) : null,
+            card.description !== null ? row('text', h('p', { class: 'nk-kanban-body' }, card.description)) : null,
+            card.footer !== null || card.dueDate !== null
+                ? h('div', { class: 'nk-kanban-foot' }, [card.footer !== null ? h('p', { class: 'nk-kanban-footer' }, card.footer) : null, due(card)])
+                : null,
+        ];
+
+        const person = ({ name, initials, src, tone }: KanbanPerson, index: number) =>
+            h('span', { key: index, class: 'nk-kanban-person' }, [
+                h('span', { class: 'nk-kanban-avatar', 'data-tone': tone }, [src ? picture(src) : h('span', { 'aria-hidden': 'true' }, initials)]),
+                h('span', { class: 'nk-kanban-person-name' }, name),
+            ]);
+
+        const others = ({ others }: KanbanCardModel): VNode | null =>
+            others
+                ? h('span', { key: 'others', class: 'nk-kanban-person', title: others.names }, [h('span', { 'aria-hidden': 'true' }, `+${others.count}`), h('span', { class: 'nk-kanban-said' }, others.names)])
+                : null;
+
+        const due = ({ dueDate, overdue }: KanbanCardModel): VNode | null =>
+            dueDate === null
+                ? null
+                : h('span', { class: 'nk-kanban-due', 'data-late': overdue ? 'true' : undefined }, [icon('date'), h('span', dueDate), overdue ? h('span', { class: 'nk-kanban-said' }, settings.value.overdue) : null]);
+
         const drawCard = (card: KanbanCardModel, column: KanbanColumnModel, columnIndex: number, cardIndex: number, several: boolean) =>
             h(
                 'article',
@@ -137,41 +184,20 @@ export const Kanban = defineComponent({
                     'data-kb-card': card.id,
                     class: card.className,
                     draggable: props.draggable ? 'true' : undefined,
-                    tabindex: props.onCardClick ? 0 : undefined,
+                    tabindex: props.draggable || props.onCardClick ? 0 : undefined,
+                    'aria-keyshortcuts': props.draggable ? KANBAN_KEYS : undefined,
                     onDragstart: (event: DragEvent) => engine.dragCard(columnIndex, cardIndex, event),
-                    onDragover: (event: DragEvent) => event.preventDefault(),
-                    onDrop: (event: DragEvent) => engine.dropOnCard(columnIndex, cardIndex, event),
                     onClick: (event: MouseEvent) => {
                         event.stopPropagation();
                         props.onCardClick?.(card.card, columnIndex, cardIndex);
                     },
                     onKeydown: (event: KeyboardEvent) => {
                         if (event.key === 'Enter' && event.target === event.currentTarget) props.onCardClick?.(card.card, columnIndex, cardIndex);
+                        engine.moveWithKeys(columnIndex, cardIndex, event);
                     },
                 },
                 [
-                    h('div', { class: 'nk-kanban-card-top' }, [
-                        h('div', { class: 'nk-kanban-card-copy' }, [
-                            h('p', { class: 'nk-kanban-card-title' }, card.title),
-                            card.subtitle !== null ? h('p', { class: 'nk-kanban-sub' }, card.subtitle) : null,
-                        ]),
-                        card.badge !== null ? h('span', { class: 'nk-kanban-badge', 'data-tone': card.badgeTone }, card.badge) : null,
-                    ]),
-                    card.description !== null ? h('p', { class: 'nk-kanban-body' }, card.description) : null,
-                    card.meta
-                        ? h(
-                              'div',
-                              { class: 'nk-kanban-meta' },
-                              card.meta.map((chip, index) => h('span', { key: index, class: 'nk-kanban-chip' }, chip)),
-                          )
-                        : null,
-                    card.footer !== null ? h('p', { class: 'nk-kanban-footer' }, card.footer) : null,
-                    card.person
-                        ? h('div', { class: 'nk-kanban-person' }, [
-                              h('span', { class: 'nk-kanban-avatar', 'data-tone': card.person.tone }, [card.person.src ? h('img', { src: card.person.src, alt: '' }) : h('span', card.person.initials)]),
-                              h('span', { class: 'nk-kanban-person-name' }, card.person.name),
-                          ])
-                        : null,
+                    ...(slots.card ? [slots.card({ card: card.card, column: column.column, columnIndex, cardIndex }) as VNode[]] : words(card)),
                     h('div', { class: 'nk-kanban-moves', style: several ? undefined : { display: 'none' } }, [
                         column.back !== null ? move('back', column.back, KANBAN_ARROWS.back, (button) => engine.moveCard(columnIndex, cardIndex, columnIndex - 1, button)) : null,
                         column.on !== null ? move('on', column.on, KANBAN_ARROWS.on, (button) => engine.moveCard(columnIndex, cardIndex, columnIndex + 1, button)) : null,
@@ -200,11 +226,12 @@ export const Kanban = defineComponent({
 
         return () => {
             void version.value;
-            const { variant, rounded, colorful, emptyState } = settings.value;
+            const { variant, rounded, emptyState } = settings.value;
             const count = engine.state.columns.length;
             const model = ready.value ? engine.model() : [];
+            const height = kanbanHeight(props.maxHeight);
 
-            return h('div', { ...attrs, ref: root, 'data-variant': variant, class: cx(KANBAN_CLASS, attrs.class as string) }, [
+            return h('div', { ...attrs, ref: root, 'data-variant': variant, 'data-scroll': height.scroll, class: cx(KANBAN_CLASS, attrs.class as string), style: [height.style, attrs.style as StyleValue] }, [
                 h('p', { class: 'nk-kanban-status', role: 'status' }, engine.state.status),
                 count === 0
                     ? h('div', { class: cx('nk-kanban-board-empty', rounded) }, emptyState)
@@ -218,12 +245,12 @@ export const Kanban = defineComponent({
                                       {
                                           key: columnIndex,
                                           class: column.className,
+                                          style: column.color !== null ? { '--kb-tone': column.color } : undefined,
                                           onDragover: (event: DragEvent) => engine.overColumn(columnIndex, event),
                                           onDragleave: (event: DragEvent) => engine.leaveColumn(event),
                                           onDrop: (event: DragEvent) => engine.dropInColumn(columnIndex, event),
                                       },
                                       [
-                                          colorful ? h('div', { class: 'nk-kanban-accent', style: { background: column.color } }) : null,
                                           h(
                                               'div',
                                               {
@@ -236,13 +263,11 @@ export const Kanban = defineComponent({
                                               },
                                               [
                                                   h('div', { class: 'nk-kanban-heading' }, [
-                                                      colorful ? h('span', { class: 'nk-kanban-dot', style: { background: column.color } }) : null,
-                                                      h('div', [
-                                                          h('p', { class: 'nk-kanban-title' }, column.title),
-                                                          column.description !== null ? h('p', { class: 'nk-kanban-desc' }, column.description) : null,
-                                                      ]),
+                                                      h('span', { class: 'nk-kanban-dot' }),
+                                                      h('p', { class: 'nk-kanban-title' }, column.title),
+                                                      props.showCount ? h('span', { class: 'nk-kanban-count', 'data-over': column.overLimit ? 'true' : undefined }, column.count) : null,
                                                   ]),
-                                                  props.showCount ? h('span', { class: 'nk-kanban-count' }, String(column.count)) : null,
+                                                  column.description !== null ? h('p', { class: 'nk-kanban-desc' }, column.description) : null,
                                               ],
                                           ),
                                           h('div', { class: 'nk-kanban-cards' }, [

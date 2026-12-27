@@ -111,7 +111,7 @@ export async function checkFiltersNewProps(drive) {
     await bar.update({ fields: [{ ...FIELDS[0], label: 'State' }], defaultValue: value, disabled: true });
     assert.equal(shown(menu(root)), false, 'disabled: the menu shuts');
     assert.equal($(root, REMOVE(1)).disabled, true);
-    assert.equal($(root, REMOVE(1)).getAttribute('aria-label'), 'Remove State filter');
+    assert.equal($(root, REMOVE(1)).getAttribute('aria-label'), 'Remove the filter State');
     await bar.update({ fields: [], defaultValue: value });
     assert.equal(shown($(root, ':scope > div.relative')), false, 'no field: nothing to add');
 }
@@ -132,7 +132,7 @@ export async function checkFiltersEscape(drive) {
     assert.deepEqual([page, mine], [['Escape'], ['Escape', 'Escape']], 'nothing open: a modal around hears it');
     // The focus outside what is open: the menu shuts, the focus stays.
     await bar.play([{ click: OPERATOR(1) }, REST, { focus: REMOVE(1) }, press('Escape'), REST]);
-    assert.equal(filtersFocus(root), 'button Remove Zip filter');
+    assert.equal(filtersFocus(root), 'button Remove the filter Zip');
     assert.equal(shown($(root, OPERATOR(1)).nextElementSibling), false);
     window.document.removeEventListener('keydown', hear);
 }
@@ -145,7 +145,7 @@ export async function checkFiltersComposing(drive) {
     await bar.play([{ click: VALUE(1) }, REST, { type: 'ni', on: valueSearch(1, 3) }, enter(valueSearch(1, 3))]);
     assert.equal($(bar.current(), valueSearch(1, 3)).value, 'ni', 'still being written');
     await bar.play([{ outside: true }, REST, { focus: FIELD(2) }, enter(FIELD(2))]);
-    assert.equal(filtersFocus(bar.current()), 'input  (chip)');
+    assert.equal(filtersFocus(bar.current()), 'input Title (chip)');
     await bar.play([{ click: ADD }, REST, enter(FIELDS_SEARCH)]);
     assert.deepEqual(heard, []);
     await bar.play([press('Enter', FIELDS_SEARCH), REST]);
@@ -199,7 +199,7 @@ export async function checkFiltersFrench(drive, fr) {
     assert.deepEqual([text(ADD), text(CLEAR), text(OPERATOR(1)), text(VALUE(1)), text(OPERATOR(2)), text(VALUE(2)), text(OPERATOR(3))], ['Filtrer', 'Tout effacer', 'est', 'Sélectionner', 'est parmi', '2 sélectionné(s)', "n'est pas vide"]);
     assert.deepEqual([FIELDS_SEARCH, optionSearch(1), valueSearch(3, 3)].map((selector) => $(root, selector).placeholder), ['Filtrer...', 'Rechercher...', 'Ajouter une valeur...']);
     assert.equal(menu(root).querySelector('div.px-2').textContent.trim(), 'aucun résultat trouvé');
-    assert.equal($(root, REMOVE(1)).getAttribute('aria-label'), 'Remove Status filter', 'in English, as in the view');
+    assert.equal($(root, REMOVE(1)).getAttribute('aria-label'), 'Retirer le filtre Status');
 }
 
 /** Taken away with a menu open: its ears on the page go, and nothing comes after. */

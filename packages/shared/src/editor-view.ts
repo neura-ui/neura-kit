@@ -1,5 +1,5 @@
 import type { LiveNode } from './alpine-host';
-import type { EditorListName, EditorMachine, EditorMode, EditorWord } from './editor';
+import type { EditorListName, EditorMachine, EditorMode, EditorTemplates, EditorWord } from './editor';
 import type { CommentField } from './editor-factory.js';
 import { cx } from './utils';
 
@@ -108,12 +108,16 @@ interface MenuEntry {
     hint?: string;
     /** Shown with the app's function only. */
     needs?: 'import' | 'export';
+    when?: boolean;
+    checked?: boolean;
     children?: Array<{ label: string; run: () => void; when?: boolean; checked?: boolean }>;
 }
 
+const offers = (templates: EditorTemplates) => (Array.isArray(templates) ? templates.length > 0 : templates);
+
 function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
     const { s, alpine } = m;
-    const { w, exportFormats } = m.settings();
+    const { w, exportFormats, templates } = m.settings();
 
     return [
         [
@@ -121,6 +125,7 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
             [
                 { label: w('Open'), run: () => s.importDocument(), needs: 'import' },
                 { label: w('Download'), needs: 'export', children: exportFormats.map((format) => ({ label: format.toUpperCase(), run: () => void s.exportAs(format) })) },
+                ...(offers(templates) ? [{ label: w('Templates'), run: () => void s.openTemplates(), when: s.hasTemplates }] : []),
                 {
                     label: w('Rename'),
                     run: () => {
@@ -145,6 +150,11 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
             [
                 { label: w('Undo'), run: () => s.undo(), hint: 'Ctrl+Z' },
                 { label: w('Redo'), run: () => s.redo(), hint: 'Ctrl+Y' },
+                { label: w('Cut'), run: () => s.clip('cut'), hint: 'Ctrl+X' },
+                { label: w('Copy'), run: () => s.clip('copy'), hint: 'Ctrl+C' },
+                { label: w('Paste'), run: () => void s.pasteFromMenu(), hint: 'Ctrl+V' },
+                { label: w('PastePlain'), run: () => void s.pasteFromMenu(true), hint: 'Ctrl+Shift+V' },
+                { label: w('SelectAll'), run: () => s.selectAll(), hint: 'Ctrl+A' },
                 { label: w('FindReplace'), run: () => s.openFind(true), hint: 'Ctrl+H' },
                 { label: w('ClearFormatting'), run: () => s.clearFormatting(), hint: 'Ctrl+\\' },
             ],
@@ -152,11 +162,17 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
         [
             w('MenuView'),
             [
-                { label: w('ShowOutline'), run: () => (s.showOutline = !s.showOutline) },
+                {
+                    label: w('Mode'),
+                    children: (['editing', 'suggesting', 'viewing'] as const).map((mode) => ({ label: w(modeWord(mode)), run: () => s.setEditMode(mode), ...(mode === 'viewing' ? {} : { when: s.canReview }), checked: s.editMode === mode })),
+                },
+                { label: w('ShowOutline'), run: () => (s.showOutline = !s.showOutline), checked: s.showOutline },
+                { label: w('ShowRuler'), run: () => s.toggleRuler(), when: s.hasRuler, checked: s.rulerShown },
                 { label: w('ReviewPanel'), run: () => s.toggleReview() },
                 { label: w('TogglePagination'), run: () => s.togglePagination() },
                 { label: w('FitWidth'), run: () => s.setZoom('fit') },
                 { label: w('Zoom100'), run: () => s.setZoom(100) },
+                { label: w('FullScreen'), run: () => void s.toggleFullscreen() },
             ],
         ],
         [
@@ -178,6 +194,22 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
                     ],
                 },
                 { label: w('Mention'), run: () => s.startMention(), hint: '@' },
+                {
+                    label: w('Choice'),
+                    children: [
+                        { label: w('ChoiceProject'), run: () => s.insertChoice('project') },
+                        { label: w('ChoiceReview'), run: () => s.insertChoice('review') },
+                    ],
+                },
+                {
+                    label: w('Blocks'),
+                    children: [
+                        { label: w('BlockMeeting'), run: () => s.insertTemplate('meeting') },
+                        { label: w('BlockTracker'), run: () => s.insertTemplate('tracker') },
+                        { label: w('BlockEmail'), run: () => s.insertTemplate('email') },
+                    ],
+                },
+                { label: w('Equation'), run: () => s.openEquation() },
                 { label: w('SpecialCharactersMenu'), run: () => s.openCharacters() },
                 { label: w('AddComment'), run: () => s.startComment(), hint: 'Ctrl+Alt+M' },
                 { label: w('Footnote'), run: () => s.insertFootnote(), hint: 'Ctrl+Alt+F' },
@@ -215,6 +247,42 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
                     children: (['lower', 'upper', 'title', 'sentence'] as const).map((mode) => ({ label: w(`Case${mode[0].toUpperCase()}${mode.slice(1)}`), run: () => s.setCase(mode) })),
                 },
                 {
+                    label: w('ParagraphStyles'),
+                    children: (
+                        [
+                            ['StyleParagraph', 'paragraph'],
+                            ['StyleTitle', 'title'],
+                            ['StyleSubtitle', 'subtitle'],
+                            ['StyleHeading1', 'heading1'],
+                            ['StyleHeading2', 'heading2'],
+                            ['StyleHeading3', 'heading3'],
+                        ] as const
+                    ).map(([key, style]) => ({ label: w(key), run: () => s.setStyle(style), checked: s.currentStyle() === style })),
+                },
+                {
+                    label: w('AlignIndent'),
+                    children: [
+                        ...(
+                            [
+                                ['AlignLeft', 'left'],
+                                ['AlignCenter', 'center'],
+                                ['AlignRight', 'right'],
+                                ['Justify', 'justify'],
+                            ] as const
+                        ).map(([key, align]) => ({ label: w(key), run: () => s.setAlign(align), checked: s.currentAlign() === align })),
+                        { label: w('Indent'), run: () => s.indent() },
+                        { label: w('Outdent'), run: () => s.outdent() },
+                    ],
+                },
+                {
+                    label: w('ParagraphSpacing'),
+                    children: [
+                        ...([[w('Single'), 1], ['1.15', 1.15], ['1.5', 1.5], [w('Double'), 2]] as Array<[string, number]>).map(([label, spacing]) => ({ label, run: () => s.setSpacing(spacing), checked: s.currentSpacing() === spacing })),
+                        { label: w('SpaceBefore'), run: () => s.toggleRoom('before'), checked: s.hasRoom('before') },
+                        { label: w('SpaceAfter'), run: () => s.toggleRoom('after'), checked: s.hasRoom('after') },
+                    ],
+                },
+                {
                     label: w('NumberingStyle'),
                     children: (
                         [
@@ -243,6 +311,7 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
                 { label: w('WordCount'), run: () => s.openWordCount(), hint: 'Ctrl+Shift+C' },
                 { label: w('FindReplace'), run: () => s.openFind(true), hint: 'Ctrl+H' },
                 { label: w('ModeSuggesting'), run: () => s.setEditMode(s.editMode === 'suggesting' ? 'editing' : 'suggesting'), hint: 'Ctrl+Alt+Shift+X' },
+                { label: w('Autotext'), run: () => s.toggleAutotext(), checked: s.autotextOn },
                 { label: w('VoiceTyping'), run: () => s.toggleVoice(), hint: 'Ctrl+Shift+S' },
                 {
                     label: w('KeyboardShortcuts'),
@@ -261,10 +330,13 @@ function menusOf(m: EditorMachine): Array<[string, MenuEntry[]]> {
 
 const MENU_ITEM = 'nk-editor-menu-item disabled:opacity-40';
 const LINE = { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+/** An item offered only sometimes, or that says whether it is on. */
+const offered = (item: { when?: boolean; checked?: boolean }): NodeProps => ({ ...(item.when === undefined ? {} : { show: item.when }), ...(item.checked === undefined ? {} : { 'aria-checked': item.checked, role: 'menuitemcheckbox' }) });
+const ticked = (item: { checked?: boolean }) => item.checked !== undefined && icon(TICK, { show: item.checked, class: 'size-3.5 shrink-0', ...LINE, 'stroke-width': '2.2', ...HIDDEN });
 
 function menubar(m: EditorMachine): EditorNode {
     const { s, menu } = m;
-    const { w, title } = m.settings();
+    const { w, title, templates } = m.settings();
     const menus = menusOf(m);
     const shown = (needs: MenuEntry['needs']) => (needs ? { show: needs === 'import' ? s.importAvailable : s.exportAvailable } : {});
     const then = (run: () => void) => () => {
@@ -274,27 +346,28 @@ function menubar(m: EditorMachine): EditorNode {
 
     return n(
         'div',
-        { class: 'nk-native-menubar' },
+        { class: 'nk-native-menubar nk-doc-bar' },
+        n('span', { class: 'nk-doc-mark', ...HIDDEN }, icon('<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>')),
         n('input', {
             type: 'text',
             ref: 'titleInput',
             model: { value: s.documentTitle, set: (value: string) => (s.documentTitle = value) },
             on: { change: () => s.$dispatch('title-change', s.documentTitle), keydown: enter((event) => event.target.blur()) },
             size: Math.max(8, Math.min(40, (s.documentTitle || '').length + 1)),
-            class: 'min-w-0 shrink truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold tracking-tight text-fg outline-none hover:border-edge hover:bg-surface/60 focus:border-primary focus:bg-surface',
+            class: 'nk-doc-name',
             'aria-label': w('DocumentName'),
             placeholder: title,
         }),
         n(
             'nav',
-            { ref: 'menubar', class: 'relative flex items-center gap-0.5 text-xs', 'aria-label': w('Menu'), outside: () => menu.menuClose(), on: { keydown: (event) => menu.menuKey(event) } },
+            { ref: 'menubar', class: 'nk-doc-menus', 'aria-label': w('Menu'), outside: () => menu.menuClose(), on: { keydown: (event) => menu.menuKey(event) } },
             menus.map(([label], index) =>
                 n(
                     'button',
                     {
                         type: 'button',
                         'data-menubar-trigger': '',
-                        class: cx('rounded-md px-2.5 py-1 text-fg-muted transition-colors hover:bg-hover hover:text-fg', menu.menuAt === index && 'bg-hover text-fg'),
+                        class: 'nk-doc-menu',
                         on: { click: () => menu.menuToggle(index), mouseenter: () => menu.menuHover(index) },
                         'aria-expanded': menu.menuAt === index,
                     },
@@ -312,9 +385,10 @@ function menubar(m: EditorMachine): EditorNode {
                             if (!item.children) {
                                 return n(
                                     'button',
-                                    { type: 'button', class: MENU_ITEM, click: then(item.run!), ...shown(item.needs), disabled: Boolean(item.needs) && s.busy },
+                                    { type: 'button', class: MENU_ITEM, click: then(item.run!), ...shown(item.needs), ...offered(item), disabled: Boolean(item.needs) && s.busy },
                                     n('span', null, item.label),
                                     item.hint && n('span', { class: 'text-mini text-fg-muted' }, item.hint),
+                                    ticked(item),
                                 );
                             }
                             const open = menu.menuAt === at && menu.menuSub === index;
@@ -337,7 +411,7 @@ function menubar(m: EditorMachine): EditorNode {
                                 ),
                                 n(
                                     'div',
-                                    menuPanel(open, 'right', 'start', 'nk-editor-menu absolute left-full top-0 z-50 -mt-1 ml-1 w-40'),
+                                    menuPanel(open, 'right', 'start', 'nk-editor-menu nk-menubar-sub absolute left-full top-0 z-50 -mt-1 ml-1'),
                                     item.children.map((child) =>
                                         n(
                                             'button',
@@ -346,11 +420,10 @@ function menubar(m: EditorMachine): EditorNode {
                                                 class: MENU_ITEM,
                                                 click: then(child.run),
                                                 disabled: s.busy,
-                                                ...(child.when === undefined ? {} : { show: child.when }),
-                                                ...(child.checked === undefined ? {} : { 'aria-checked': child.checked, role: 'menuitemcheckbox' }),
+                                                ...offered(child),
                                             },
                                             n('span', null, child.label),
-                                            child.checked !== undefined && icon(TICK, { show: child.checked, class: 'size-3.5 shrink-0', ...LINE, 'stroke-width': '2.2', ...HIDDEN }),
+                                            ticked(child),
                                         ),
                                     ),
                                 ),
@@ -362,15 +435,33 @@ function menubar(m: EditorMachine): EditorNode {
         ),
         // While editing a header or footer: whether the first page has its own, and the way out.
         n(
-            'label',
-            { show: Boolean(s.hfMode), class: 'ml-auto flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-fg-muted' },
-            n('input', { type: 'checkbox', class: 'size-3.5 accent-primary', checked: s.differentFirstPage, on: { mousedown: prevent(), click: prevent(() => s.toggleFirstPage()) } }),
-            w('DifferentFirstPage'),
+            'div',
+            { class: 'nk-doc-task', show: Boolean(s.hfMode) },
+            n(
+                'label',
+                { class: 'flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-fg-muted' },
+                n('input', { type: 'checkbox', class: 'size-3.5 accent-primary', checked: s.differentFirstPage, on: { mousedown: prevent(), click: prevent(() => s.toggleFirstPage()) } }),
+                w('DifferentFirstPage'),
+            ),
+            n('button', { type: 'button', class: 'nk-editor-btn nk-editor-btn-primary', click: () => s.exitHeaderFooter() }, s.hfMode === 'header' ? w('CloseHeader') : w('CloseFooter')),
         ),
-        n('button', { type: 'button', show: Boolean(s.hfMode), class: 'shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white shadow-sm', click: () => s.exitHeaderFooter() }, s.hfMode === 'header' ? w('CloseHeader') : w('CloseFooter')),
+        // What is always at hand: any command by its name, and the whole screen.
         n(
             'div',
-            { show: s.showOutline, class: 'nk-editor-menu absolute left-2 top-24 z-30 max-h-80 w-56 overflow-y-auto p-2' },
+            { class: 'nk-doc-side' },
+            n(
+                'button',
+                { type: 'button', class: 'nk-doc-search', title: `${w('SearchMenus')} (Alt+/)`, 'aria-label': w('SearchMenus'), click: () => s.openMenuSearch() },
+                icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>', HIDDEN),
+                n('span', null, w('SearchMenus')),
+                n('kbd', null, 'Alt+/'),
+            ),
+            offers(templates) && tool(w('Templates'), '<path d="M4 5h7v6H4zM4 14h7v5H4zM14 5h6v5h-6zM14 13h6v6h-6z"/>', () => void s.openTemplates(), { show: s.hasTemplates }),
+            tool(w('FullScreen'), '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', () => void s.toggleFullscreen()),
+        ),
+        n(
+            'div',
+            { show: s.showOutline, class: 'nk-editor-menu absolute left-2 top-28 z-30 max-h-80 w-56 overflow-y-auto p-2' },
             n(
                 'div',
                 { class: 'mb-1.5 flex items-center justify-between px-1' },
@@ -417,12 +508,17 @@ function toolbar(m: EditorMachine): EditorNode {
 
     return n(
         'div',
-        { class: 'nk-native-toolbar', role: 'toolbar', 'aria-label': w('Formatting'), on: { mousedown: prevent() } },
+        { class: 'nk-native-toolbar', role: 'toolbar', 'aria-label': w('Formatting'), 'data-open': s.toolsOpen ? 'true' : undefined, on: { mousedown: prevent() } },
         n(
             'div',
             { class: 'nk-tool-group' },
             tool(w('Undo'), '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>', () => s.undo(), { disabled: !s.canUndo() }, 'Ctrl+Z'),
             tool(w('Redo'), '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/>', () => s.redo(), { disabled: !s.canRedo() }, 'Ctrl+Y'),
+        ),
+        divider(),
+        n(
+            'div',
+            { class: 'nk-tool-group', 'data-nk-fold': '' },
             tool(w('Print'), '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 15h12v6H6z"/>', () => s.print(), {}, 'Ctrl+P'),
             // A click picks up the formatting for the next selection; a double click keeps it until Escape.
             tool(w('PaintFormat'), '<rect x="4" y="3" width="13" height="5" rx="1"/><path d="M17 5.5h2.5V11H11v3"/><rect x="9.5" y="14" width="3" height="7" rx="1"/>', () => s.togglePainter(false), { 'aria-pressed': s.painterOn, on: { dblclick: () => s.togglePainter(true) } }),
@@ -431,7 +527,7 @@ function toolbar(m: EditorMachine): EditorNode {
         divider(),
         list(
             'style',
-            n('button', { type: 'button', class: 'nk-tool w-32 justify-between px-2 text-xs', click: toggle('style'), 'aria-expanded': lists.style }, n('span', { class: 'truncate' }, text(s.currentStyleLabel())), icon(DOWN, CHEVRON)),
+            n('button', { type: 'button', class: 'nk-tool nk-tool-list', click: toggle('style'), 'aria-expanded': lists.style }, n('span', { class: 'truncate' }, text(s.currentStyleLabel())), icon(DOWN, CHEVRON)),
             n(
                 'div',
                 menuPanel(lists.style, 'bottom', 'start', 'nk-editor-menu absolute left-0 top-full z-30 mt-1.5 w-48'),
@@ -441,7 +537,7 @@ function toolbar(m: EditorMachine): EditorNode {
         divider(),
         list(
             'font',
-            n('button', { type: 'button', class: 'nk-tool w-28 justify-between px-2 text-xs', click: toggle('font'), title: w('Font') }, n('span', { class: 'truncate' }, s.fontFamilies.find((font) => font.value === s.currentFont())?.label ?? 'Arial'), icon(DOWN, CHEVRON)),
+            n('button', { type: 'button', class: 'nk-tool nk-tool-list', click: toggle('font'), title: w('Font') }, n('span', { class: 'truncate' }, s.fontFamilies.find((font) => font.value === s.currentFont())?.label ?? 'Arial'), icon(DOWN, CHEVRON)),
             n(
                 'div',
                 { show: lists.font, class: 'nk-editor-menu absolute left-0 top-full z-30 mt-1.5 w-48' },
@@ -450,11 +546,11 @@ function toolbar(m: EditorMachine): EditorNode {
         ),
         n(
             'div',
-            { class: 'ml-1 flex items-center gap-0.5' },
+            { class: 'nk-tool-size' },
             n('button', { type: 'button', class: 'nk-tool', title: w('FontSmaller'), click: () => s.bumpFontSize(-1) }, icon('<path d="M5 12h14"/>')),
             list(
                 'size',
-                n('button', { type: 'button', class: 'nk-tool w-10 justify-center rounded border border-edge text-xs', click: toggle('size'), title: w('FontSize') }, text(s.currentFontSize())),
+                n('button', { type: 'button', class: 'nk-tool nk-tool-value', click: toggle('size'), title: w('FontSize') }, text(s.currentFontSize())),
                 n(
                     'div',
                     { show: lists.size, class: 'absolute left-0 top-full z-30 mt-1 max-h-64 w-20 overflow-y-auto rounded-md border border-edge bg-surface py-1 shadow-lg' },
@@ -470,6 +566,10 @@ function toolbar(m: EditorMachine): EditorNode {
             mark(w('Bold'), 'bold', '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/>', 'Ctrl+B'),
             mark(w('Italic'), 'italic', '<path d="M15 5h-5"/><path d="M14 19H9"/><path d="m14 5-4 14"/>', 'Ctrl+I'),
             mark(w('Underline'), 'underline', '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M5 20h14"/>', 'Ctrl+U'),
+        ),
+        n(
+            'div',
+            { class: 'nk-tool-group' },
             mark(w('Strike'), 'strike', '<path d="M4 12h16"/><path d="M17 7a4 4 0 0 0-4-2h-2a3 3 0 0 0-1 5.8"/><path d="M7 17a4 4 0 0 0 4 2h2a3 3 0 0 0 1-5.8"/>'),
             mark(w('InlineCode'), 'code', '<path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/>'),
             list(
@@ -531,12 +631,19 @@ function toolbar(m: EditorMachine): EditorNode {
                     ),
                 ),
             ),
+        ),
+        divider(),
+        n(
+            'div',
+            { class: 'nk-tool-group' },
             tool(w('BulletList'), '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/>', () => s.toggleBulletList(), { 'aria-pressed': s.isList('ul') }, 'Ctrl+Shift+8'),
             tool(w('NumberedList'), '<path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5h1v4M3 15h2.5L3 18h2.5"/>', () => s.toggleOrderedList(), { 'aria-pressed': s.isList('ol') }, 'Ctrl+Shift+7'),
             tool(w('Checklist'), '<rect x="3.5" y="4.5" width="5" height="5" rx="1"/><path d="m4.5 16.5 1.5 1.5 2.5-3"/><path d="M12 7h9M12 17h9"/>', () => s.toggleChecklist(), { 'aria-pressed': s.isChecklist() }, 'Ctrl+Shift+9'),
             tool(w('Outdent'), '<path d="M4 6h16M10 12h10M4 18h16"/><path d="m7 9-3 3 3 3"/>', () => s.outdent(), {}, 'Shift+Tab'),
             tool(w('Indent'), '<path d="M4 6h16M10 12h10M4 18h16"/><path d="m4 9 3 3-3 3"/>', () => s.indent(), {}, 'Tab'),
         ),
+        // The tools the first line has no room for show under it.
+        tool(w('MoreTools'), '<circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/>', () => (s.toolsOpen = !s.toolsOpen), { class: 'nk-tool nk-tools-more', show: s.toolsFolded, 'aria-expanded': s.toolsOpen }),
         n(
             'div',
             { class: 'nk-tool-group nk-review-group' },
@@ -641,6 +748,8 @@ function tableActions(m: EditorMachine, fold: 'toolbarSection' | 'menuSection', 
         item('UnmergeCells', () => s.unmergeCells(), { disabled: !s.canUnmerge() }),
         item('HeaderRow', () => s.toggleHeaderRow()),
         item('DistributeColumns', () => s.distributeColumns(), { disabled: !table?.sized }),
+        item('SortAscending', () => s.sortTable(true), { disabled: !s.canSortTable() }),
+        item('SortDescending', () => s.sortTable(false), { disabled: !s.canSortTable() }),
         rule(),
         unfold('CellColor', 'fill'),
         n(
@@ -910,7 +1019,21 @@ function chip(m: EditorMachine, id: string): EditorNode {
         ),
         n(
             'div',
+            { class: 'nk-chip-choices', role: 'group', show: card.kind === 'choice' },
+            s.choicesOf(card.list).map((choice) =>
+                n(
+                    'button',
+                    { key: choice.value, type: 'button', class: 'nk-chip-choice', disabled: !s.editable, 'aria-pressed': card.value === choice.value, click: () => s.setChipChoice(choice.value) },
+                    n('span', { 'data-chip': 'choice', 'data-value': choice.value }, choice.label),
+                ),
+            ),
+        ),
+        n('a', { class: 'nk-chip-link', show: card.kind === 'link', href: card.href || undefined, target: '_blank', rel: 'noopener noreferrer' }, text(card.href)),
+        n(
+            'div',
             { class: 'nk-chip-actions' },
+            button(w('Copy'), 'ghost', () => void s.copyLink(), { show: card.kind === 'link' }),
+            button(w('LinkEdit'), 'ghost', () => s.editPickedLink(), { show: card.kind === 'link' && s.editable }),
             n('a', { class: 'nk-editor-btn nk-editor-btn-ghost', show: card.kind === 'person' && Boolean(card.email), href: `mailto:${text(card.email)}` }, w('ChipEmail')),
             button(w('ChipRemove'), 'ghost', () => s.removeChip(), { show: s.editable }),
         ),
@@ -1532,6 +1655,7 @@ const SHORTCUTS: Array<[string, Array<[string[], string]>]> = [
             [['Ctrl', 'Shift', 'S'], 'VoiceTyping'],
             [['Ctrl', 'Alt', 'Shift', 'H'], 'VersionHistory'],
             [['Ctrl', 'P'], 'Print'],
+            [['Alt', '/'], 'SearchMenus'],
             [['Ctrl', '/'], 'KeyboardShortcuts'],
         ],
     ],
@@ -1568,6 +1692,94 @@ function shortcuts(m: EditorMachine): EditorNode {
         ),
     );
 }
+
+/** The menus, searched. */
+function menuSearch(m: EditorMachine): EditorNode {
+    const { s } = m;
+    const { w } = m.settings();
+    const entries = s.menuSearchItems();
+    const close = () => (s.menuSearchOpen = false);
+
+    return n(
+        'div',
+        {
+            class: 'nk-menu-search nk-editor-menu',
+            show: s.menuSearchOpen,
+            role: 'dialog',
+            'aria-label': w('SearchMenus'),
+            outside: close,
+            on: {
+                keydown: (event) => {
+                    s.menuSearchKey(event);
+                    escape(() => {
+                        close();
+                        s.focus();
+                    })(event);
+                },
+            },
+        },
+        n('input', {
+            type: 'search',
+            class: 'nk-editor-field',
+            model: { value: s.menuSearchQuery, set: (value: string) => (s.menuSearchQuery = value) },
+            on: { input: () => (s.menuSearchIndex = 0) },
+            focus: s.menuSearchOpen,
+            placeholder: w('SearchMenus'),
+            'aria-label': w('SearchMenus'),
+            autocomplete: 'off',
+        }),
+        n(
+            'div',
+            { class: 'nk-menu-search-list', role: 'listbox', 'aria-label': w('SearchMenus') },
+            entries.map((entry, index) =>
+                n(
+                    'button',
+                    { key: entry.id, type: 'button', role: 'option', class: 'nk-slash-item', 'aria-selected': index === s.menuSearchIndex, on: { mouseenter: () => (s.menuSearchIndex = index), click: () => s.runMenuEntry(entry) } },
+                    n('span', { class: 'nk-slash-text' }, n('span', null, entry.label), n('small', null, entry.path)),
+                    n('span', { class: 'text-mini text-fg-muted' }, entry.hint),
+                ),
+            ),
+            n('p', { class: 'nk-slash-empty', show: !entries.length }, w('SearchMenusNone')),
+        ),
+    );
+}
+
+/** An equation, as it is written and as it will show; its signs and its preview are drawn by the script. */
+function equation(m: EditorMachine): EditorNode {
+    const { s } = m;
+    const { w } = m.settings();
+    const close = () => s.closeEquation();
+
+    return backdrop(
+        s.equationOpen,
+        close,
+        n(
+            'div',
+            { class: 'nk-editor-dialog nk-equation', role: 'dialog', 'aria-label': w('EquationShort'), on: { keydown: escape(close) } },
+            n('h3', null, w('EquationShort')),
+            n('div', { class: 'nk-equation-preview', ref: 'equationPreview', 'aria-live': 'polite' }),
+            n('textarea', {
+                class: 'nk-editor-field nk-equation-source',
+                rows: 2,
+                spellcheck: 'false',
+                ref: 'equationSource',
+                model: { value: s.equationSource, set: (value: string) => (s.equationSource = value) },
+                on: { input: () => void s.$nextTick(() => s.drawEquation()), keydown: (event) => event.ctrlKey && enter(() => s.applyEquation())(event) },
+                placeholder: '\\frac{a}{b} + \\sqrt{x^2}',
+                'aria-label': w('EquationSource'),
+            }),
+            n(
+                'div',
+                { class: 'nk-equation-parts', role: 'group', 'aria-label': w('EquationParts') },
+                s.equationParts.map((part) => n('button', { key: part.id, type: 'button', class: 'nk-equation-part', 'data-equation-part': part.id, 'data-group': part.group, title: part.show, 'aria-label': part.show, click: () => s.insertEquationPart(part.insert) })),
+            ),
+            n('label', { class: 'nk-equation-block' }, n('input', { type: 'checkbox', class: 'size-3.5 accent-primary', model: { value: s.equationBlock, set: (value: boolean) => (s.equationBlock = value) } }), ` ${w('EquationBlock')}`),
+            n('div', { class: 'flex justify-end gap-2' }, button(w('Cancel'), 'ghost', close), button(w('Apply'), 'primary', () => s.applyEquation())),
+        ),
+    );
+}
+
+const notice = (m: EditorMachine): EditorNode => n('p', { class: 'nk-editor-notice', role: 'status', show: Boolean(m.s.notice) }, text(m.s.notice));
 
 function wordCount(m: EditorMachine): EditorNode {
     const { s } = m;
@@ -1646,12 +1858,15 @@ function root(m: EditorMachine): EditorNode {
         panel('link'),
         panel('pageSetup'),
         panel('shortcuts'),
+        panel('menuSearch'),
+        panel('equation'),
+        panel('notice'),
         panel('wordCount'),
         c.name !== null && panel('field'),
     );
 }
 
-const PANELS = { root, menubar, toolbar, find, ruler, pages, image, chip, fab, review, characters, voice, contents, history, slash, statusbar, tableDialog, tableAnchor, tableMenu, link, pageSetup, shortcuts, wordCount, field };
+const PANELS = { root, menubar, toolbar, find, ruler, pages, image, chip, fab, review, characters, voice, contents, history, slash, statusbar, tableDialog, tableAnchor, tableMenu, link, pageSetup, shortcuts, menuSearch, equation, notice, wordCount, field };
 export type EditorPanelName = keyof typeof PANELS;
 
 /** A part of the editor, as it is now. `id` starts the ids of its fields. */

@@ -181,6 +181,8 @@ interface CommandSpotlightInstance {
 interface CommandSpotlightManager {
     register(instance: CommandSpotlightInstance): void;
 
+    unregister(instance: CommandSpotlightInstance): void;
+
     open(instance: CommandSpotlightInstance): boolean;
 
     close(instance: CommandSpotlightInstance): void;
@@ -283,6 +285,7 @@ declare global {
         neuraEmojiPicker?: (...args: any[]) => any;
         neuraDropzone?: (...args: any[]) => any;
         neuraFileManager?: (...args: any[]) => any;
+        neuraEventCalendar?: (...args: any[]) => any;
         neuraPhoneInput?: (...args: any[]) => any;
         neuraPreloader?: (...args: any[]) => any;
 

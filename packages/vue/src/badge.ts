@@ -27,8 +27,8 @@ export const Badge = defineComponent({
         icon: { type: [Object, Function, String] as PropType<Icon>, default: undefined },
         iconAfter: { type: [Object, Function, String] as PropType<Icon>, default: undefined },
         iconVariant: { type: String, default: undefined },
-        /** The element: a button by default, a link with `href`. */
-        as: { type: String as PropType<'button' | 'a' | 'div' | 'form'>, default: undefined },
+        /** The element: a button by default, a link with `href`; a `span` inside a link or a button of yours. */
+        as: { type: String as PropType<'button' | 'a' | 'div' | 'span' | 'form'>, default: undefined },
         href: { type: String, default: undefined },
         type: { type: String as PropType<'button' | 'submit' | 'reset'>, default: undefined },
     },
@@ -52,6 +52,7 @@ export const Badge = defineComponent({
             // The element <neura::button.abstract> picks.
             if (props.as === 'form') return h('form', shared, inner);
             if (props.as === 'div' && !props.href) return h('div', shared, inner);
+            if (props.as === 'span' && !props.href) return h('span', shared, inner);
             if (props.as === 'a' || props.href) return h('a', { ...shared, href: props.href }, inner);
 
             return h('button', { ...shared, type: props.type ?? 'button' }, inner);

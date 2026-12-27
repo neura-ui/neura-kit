@@ -9,13 +9,23 @@
 @php
     $rowId = $row->{$this->getRowKey()};
     $isSelected = $this->hasBulkActions() && in_array((string) $rowId, array_map('strval', $this->selected), true);
+
+    // What its box is named by: its first text, else its key.
+    $rowName = $rowId;
+    foreach ($this->hasBulkActions() ? $columns : [] as $column) {
+        $text = $row->{$column->key ?? ''} ?? data_get($row, $column->key ?? '');
+        if (is_scalar($text) && filled($text)) {
+            $rowName = $text;
+            break;
+        }
+    }
 @endphp
 
-<tr class="{{ $rowClass }} {{ $isSelected ? 'is-selected' : '' }}">
+<tr wire:key="{{ $rowId }}" class="{{ $rowClass }} {{ $isSelected ? 'is-selected' : '' }}">
     @if ($this->hasBulkActions())
         <td class="pl-3 pr-1 py-1.5">
             <neura::checkbox.group wire:model.live="selected">
-                <neura::checkbox value="{{ $rowId }}" size="sm" />
+                <neura::checkbox value="{{ $rowId }}" size="sm" :control-label="neura_trans('select').' '.$rowName" />
             </neura::checkbox.group>
         </td>
     @endif
@@ -30,6 +40,7 @@
             :column="$column"
             :row="$row"
             :cellValue="$cellValue"
+            :lead="$loop->first"
             :rowId="$rowId"
             :tdPadding="$tdPadding"
             :tdWidth="$tdWidth"

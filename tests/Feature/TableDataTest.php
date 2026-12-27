@@ -261,8 +261,23 @@ class TableDataTest extends TestCase
         $html = Blade::render('<x-dynamic-component :component="$c->component" :value="\'active\'" :row="$row" :column="$c" :extraAttributes="$c->extraAttributes" />', ['c' => $status, 'row' => $row]);
 
         $this->assertSame('success', TableCell::make($status, $row)['color']);
-        $this->assertStringContainsString('bg-emerald-500', $html, 'the view draws success as emerald');
+        $this->assertStringContainsString('text-emerald-500', $html, 'the view draws success as emerald');
         $this->assertSame('neutral', TableCell::make($status, (object) ['status' => 'other'])['color']);
+    }
+
+    /** By the value first, then by what format() writes of it: the view and the JSON alike. */
+    public function test_a_status_finds_its_colour_by_its_value_then_by_its_label(): void
+    {
+        $colours = ['active' => 'success', 'Pending' => 'warning', 'Late' => 'info', 'late' => 'danger', 1 => 'purple'];
+        $column = Column::status('status', 'Status', null, $colours)->format(fn ($value) => ucfirst((string) $value));
+
+        foreach (['active' => ['success', 'emerald'], 'pending' => ['warning', 'amber'], 'late' => ['danger', 'red'], 1 => ['purple', 'violet'], 'other' => ['neutral', 'neutral']] as $value => [$colour, $tone]) {
+            $row = (object) ['status' => $value];
+            $html = Blade::render('<x-dynamic-component :component="$c->component" :value="$row->status" :row="$row" :column="$c" :extraAttributes="$c->extraAttributes" />', ['c' => $column, 'row' => $row]);
+
+            $this->assertSame($colour, TableCell::make($column, $row)['color'], "$value");
+            $this->assertStringContainsString("nk-table-dot text-$tone-", $html, "$value");
+        }
     }
 
     public function test_cells_left_empty_have_no_text(): void

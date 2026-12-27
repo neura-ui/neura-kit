@@ -1,7 +1,7 @@
 # Neura Kit
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.0.0--beta.2-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0-green.svg)](CHANGELOG.md)
 
 Open-source UI component library for **Laravel** (Blade, Livewire, Inertia), **Alpine.js**, **React** and **Vue**: forms, tables, modals, toasts, dark mode, and over 100 Blade components with a consistent design system.
 
@@ -47,14 +47,14 @@ The README covers a quick start. For installation steps, component props, layout
 | Target | What works | Read |
 |--------|-----------|------|
 | **Blade** (Laravel, no Livewire) | Every `<neura::…>` component, interactive once the app starts Alpine ([step 3](#3-without-livewire-start-alpine)), toasts and confirm dialogs from JavaScript (`window.NeuraKit`), and toasts from a controller (`NeuraToast::success()`) | [Quick start](#quick-start) |
-| **Livewire** | All of the above, plus the `Table` component, `ModalComponent` and `SideoverComponent` with their managers, the spotlight, chunked uploads (`WithDropzone`), `$this->toast()` and `$this->dialog()`, and the props that bind to a property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`) | [Modals (Livewire)](#modals-livewire) |
+| **Livewire** | All of the above, plus the `Table` component, `ModalComponent`, `SideoverComponent` and `FloatingWindowComponent` with their managers, the spotlight, chunked uploads (`WithDropzone`), `$this->toast()` and `$this->dialog()`, and the props that bind to a property (`wire:model`, `entangle`, a modal's `name`, a wizard's `step-property`) | [Modals (Livewire)](#modals-livewire) |
 | **Inertia** (React or Vue on Laravel) | Toasts from a controller shown by React or Vue (`neura-kit.inertia` middleware), tables as JSON (`TableData`), and the React and Vue components below | [packages/README.md](packages/README.md#from-a-laravel-server-toasts-and-tables) |
-| **React** or **Vue**, without Laravel | Every component of the kit, from `Button` to the `Table`, the `Editor` and the `FileManager`, with Blade's markup, classes and motion, held to them by tests. Toasts, dialogs, modals, sideovers and the spotlight open from code. What a Livewire component does on the server (validate, upload, search, save) is a function your app gives. The theme and the kit's strings (English, French) need no PHP | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
+| **React** or **Vue**, without Laravel | Every component of the kit, from `Button` to the `Table`, the `Editor` and the `FileManager`, with Blade's markup, classes and motion, held to them by tests. Toasts, dialogs, modals, sideovers, floating windows and the spotlight open from code. What a Livewire component does on the server (validate, upload, search, save) is a function your app gives. The theme and the kit's strings (English, French) need no PHP | [React](packages/README.md#react-without-laravel-neura-kitreact), [Vue](packages/README.md#vue-without-laravel-neura-kitvue) |
 | **Plain HTML** | `@neura-kit/html`: one script (Alpine, the kit's runtime and strings) and the markup Blade renders, to copy. With the compiled stylesheet of `@neura-kit/theme`. Tried with button, spinner, tabs, dropdown, accordion, select, slider, checkbox group, textarea, toasts and dialogs; not what needs Livewire or a server endpoint | [@neura-kit/html](packages/html/README.md) |
 
 The kit's icons (`<neura::icon>`) stay in Blade: the React and Vue components take icons from any set. An icon-only React or Vue `Button` needs an `aria-label` from the app: Blade names it after its Heroicon, but the packages take any icon.
 
-The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version. They are on npm as a beta, under the `next` tag: `npm install @neura-kit/react@next @neura-kit/theme@next`, or `yarn add`.
+The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) carry the kit's version: `npm install @neura-kit/react @neura-kit/theme`, or `yarn add`.
 
 ---
 
@@ -64,7 +64,9 @@ The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) 
 - **Using Livewire with the kit?** Require it yourself: `composer require livewire/livewire`. 4.0 no longer installs it.
 - **Using the kit without Livewire?** Start Alpine in `resources/js/app.js`, with five plugins: see [step 3](#3-without-livewire-start-alpine).
 - **Reading the kit's toasts from `session('notify')`?** They are a list under `neura-kit.toasts` now: read `app(\Neura\Kit\Services\ToastService::class)->pending()`.
-- Nothing else changes for a Blade or Livewire app: `<neura::…>` renders the same markup. The [upgrade guide](https://docs.neuraui.dev/getting-started/upgrade) goes step by step, and the [changelog](CHANGELOG.md) lists every change.
+- **Published some of the kit's views?** Publish them again: views and scripts changed together, and several components have a new look (kanban, event calendar, table, flow, file manager, preloader).
+- **A plain `wire:model` waits for the next request**, as Livewire says, on the fields that sent one at each change: write `wire:model.live` where you rely on it.
+- Your `<neura::…>` tags stay as they are. The [upgrade guide](https://docs.neuraui.dev/getting-started/upgrade) goes step by step, and the [changelog](CHANGELOG.md) lists every change.
 
 ---
 
@@ -73,7 +75,7 @@ The npm packages (`@neura-kit/core`, `tokens`, `theme`, `react`, `vue`, `html`) 
 ### 1. Install the package
 
 ```bash
-composer require neura-ui/neura-kit:^4.0@beta
+composer require neura-ui/neura-kit:^4.0
 composer require livewire/livewire   # only for the Livewire parts
 ```
 
@@ -120,7 +122,7 @@ The Vite plugin chooses by looking for `vendor/livewire/livewire`. To choose you
 
 ### 4. Enable managers in your layout
 
-Add `@neuraKit` before `</body>` so modals, sideovers, and spotlight work globally:
+Add `@neuraKit` before `</body>` so modals, sideovers, floating windows and the spotlight work globally:
 
 ```blade
 <body>
@@ -153,9 +155,10 @@ Run `npm run dev` (or `npm run build`) after changing Vite or CSS.
 |------|------------|
 | **Forms** | Input, Select, Checkbox, Radio, Switch, OTP, DatePicker, Dropzone, Editor.js, TagsInput, … |
 | **Layout** | Container, Grid, Stack, Card, Sidebar patterns |
-| **Feedback** | Toast, Dialog, Modal, Sideover, Alert, Callout |
-| **Data** | Table (Livewire), Chart, Kanban, Tree, Flow |
-| **UX** | Command palette, Spotlight, dark mode, theme switcher |
+| **Feedback** | Toast, Dialog, Modal, Sideover, Floating window, Alert, Callout |
+| **Data** | Table (Livewire), Chart, Kanban, Event calendar, Map, Tree, Flow |
+| **Office** | Rich text editor, Sheets (a spreadsheet), Slides (presentations) |
+| **UX** | Command palette, Spotlight, Float button, dark mode, theme switcher |
 
 Browse the full list with interactive examples on **[docs.neuraui.dev](https://docs.neuraui.dev/)**.
 
@@ -204,7 +207,7 @@ Open from another component:
 $this->openModal(UserEdit::class, ['user' => $user]);
 
 // or fluent API
-$this->modal(UserEdit::class)->with(['user' => $user])->maxWidth('xl')->open();
+$this->modal(UserEdit::class)->with('user', $user)->maxWidth('xl')->open();
 ```
 
 From JavaScript:
@@ -373,7 +376,7 @@ return [
 php artisan vendor:publish --tag=neura-config   # config
 php artisan vendor:publish --tag=neura-views    # Blade overrides
 php artisan vendor:publish --tag=neura-assets   # JS/CSS into resources/
-php artisan vendor:publish --tag=neura-lang     # translations
+php artisan vendor:publish --tag=neura-lang     # translations, into lang/
 ```
 
 ---
@@ -385,8 +388,13 @@ Use the `InteractsWithNeuraKit` trait on Livewire components for `toast()`, `mod
 | PHP | JavaScript |
 |-----|------------|
 | `$this->toast('…')->success()` | `NeuraKit.toast('…').success()` |
-| `$this->modal(Class::class)->with([…])->open()` | `NeuraKit.modal('name').with({…}).open()` |
+| `$this->modal(Class::class)->with('key', $value)->open()` | `NeuraKit.modal('name').with({…}).open()` |
 | `$this->dialog('Title')->danger()->show()` | `NeuraKit.dialog('Title').danger().show()` |
+
+In your own Blade components:
+
+- `neura_id('my-field', $name)`: an `id` that stays the same at each render of a Livewire component. With a random one, Livewire replaces the element at each answer, with what is being typed in it.
+- `neura_list($items)`: a list without gaps in its keys, to hand to a script. After `unset()` or `filter()`, `@js($items)` writes an object.
 
 ---
 

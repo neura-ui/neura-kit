@@ -4,8 +4,8 @@ Neura Kit components for React 18 and 19, without Laravel: the markup and classe
 kit's Blade views, held to them by tests.
 
 ```bash
-npm install @neura-kit/react@next @neura-kit/theme@next
-# or: yarn add @neura-kit/react@next @neura-kit/theme@next
+npm install @neura-kit/react @neura-kit/theme
+# or: yarn add @neura-kit/react @neura-kit/theme
 ```
 
 ```jsx
@@ -25,7 +25,7 @@ function App() {
 ```
 
 An app takes only the components it imports. Built with Vite and gzipped, without React
-itself: 57 KB for `Button` alone, 98 KB for `Table`, 137 KB for `Editor`.
+itself: 57 KB for `Button` alone, 98 KB for `Table`, 138 KB for `Editor`.
 
 - **Components:** `Button`, `Spinner`, `Slider`, `Modal` (with `ModalHeader`, `ModalBody` and
   `ModalFooter`) and `Dialog`.
@@ -150,10 +150,14 @@ itself: 57 KB for `Button` alone, 98 KB for `Table`, 137 KB for `Editor`.
 - **Modals, sideovers and the spotlight from code:** `ModalManagerProvider` with
   `useModalManager()`, `SideoverManagerProvider` with `useSideoverManager()`, and
   `SpotlightProvider` with `useSpotlight()`.
+- **Floating windows:** `FloatingWindow` (`open` and `onClose`), moved by its bar and resized by its
+  edges over a page that stays usable. `FloatingWindowManagerProvider` with
+  `useFloatingWindowManager()` opens any component in one, several at once.
 - `Editor`: the word processor, with pages, menus, comments, suggestions and versions. `value` / `defaultValue` / `onChange` in HTML, or a tree with `mode="json"`; a `ref` gives its commands (`EditorHandle`).
 - **Chart, map:** `Chart`, seven kinds of chart on a canvas from `{ labels, datasets }`; `Map`, a
   world, a country or its regions from open data, coloured by `values`, with `markers` and
-  `onMapFeatureClick` (`import { Map as WorldMap }` keeps JavaScript's own `Map`).
+  `onMapFeatureClick` (`import { Map as WorldMap }` keeps JavaScript's own `Map`). `territories`
+  brings a country's distant islands beside it.
 - **Network map:** `NetworkMap`, who knows whom: the `team` in the middle, the `groups` around it
   with their people, a line for each of their `links`, a ring for the `strength`. Pressing a
   group shows it alone; `onNetworkSelect` says what was pressed.
@@ -164,12 +168,16 @@ itself: 57 KB for `Button` alone, 98 KB for `Table`, 137 KB for `Editor`.
 - **Table:** `Table`, drawn from the JSON of Laravel's `TableData`: search, filters, sort,
   pages, ticked rows with bulk actions, row actions, cells edited in place, columns hidden and
   resized; `load` asks for the rows, or `data` and `onRequest` when the app does.
+- **Simple table:** `SimpleTable` (with `SimpleTableHead`, `SimpleTableBody`, `SimpleTableRow`,
+  `SimpleTableHeading` and `SimpleTableCell`), rows written by hand: `density`, `hover`, a
+  `caption` for screen readers, a sideways scroll on a narrow screen.
 - **Event calendar:** `EventCalendar`, the app's events by month, week, day or as a list;
   `onEventClick`, `onDaySelect` and `onSlotSelect` say what was clicked, `onRangeChange` which
-  days to load.
+  days to load. With `editable`, events are dragged, stretched, copied and drawn: `onEventMove`,
+  `onEventResize`, `onEventCopy` and `onEventDrop` tell; `details` opens a card about one.
 - **Time grid:** `TimeGrid`, a week of time cells to fill by dragging, with the keys or a
   finger; `value` and `onChange` hold `[{ day, start, end }]`.
-- **Kanban and wizard:** `Kanban`, a board of cards to drag; `Wizard`, `WizardSteps`,
+- **Kanban and wizard:** `Kanban`, a board of cards to drag or to move with Alt and the arrows, drawn by your app with `renderCard`; `Wizard`, `WizardSteps`,
   `WizardStep` and `WizardNavigation`, a form in steps, each checked by your own async
   function.
 - **Filters:** `Filters`, a bar of filters by `fields`: each a field, an operator and its values;

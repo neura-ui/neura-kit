@@ -30,18 +30,16 @@ class Color extends BasePack
 
             'dropping' => 'data-[dropping]:ring-4 data-[dropping]:ring-[var(--nk-fm-accent-soft)] data-[dropping]:border-[var(--nk-fm-accent-edge)]',
 
-            // Sortable drag affordances on rows / tiles (`data-drop`, `data-dragging`).
+            // Dragged over and dragged away, on a row; the line between two of them is the theme's.
             'drop' => [
-                'before' => 'data-[drop=before]:shadow-[inset_0_2px_0_0_var(--nk-fm-accent)]',
-                'after' => 'data-[drop=after]:shadow-[inset_0_-2px_0_0_var(--nk-fm-accent)]',
-                'inside' => 'data-[drop=inside]:bg-[var(--nk-fm-accent-soft)] data-[drop=inside]:ring-2 data-[drop=inside]:ring-inset data-[drop=inside]:ring-[var(--nk-fm-accent-edge)]',
+                'inside' => 'data-[drop=inside]:bg-[var(--nk-fm-accent-soft)] data-[drop=inside]:ring-2 data-[drop=inside]:ring-inset data-[drop=inside]:ring-[var(--nk-fm-accent)]',
                 'dragging' => 'data-[dragging]:opacity-40 data-[dragging]:cursor-grabbing',
             ],
 
             'entry' => [
                 'base' => 'text-fg-secondary hover:bg-hover',
-                'selected' => 'data-[selected]:bg-[var(--nk-fm-accent-soft)] data-[selected]:text-[var(--nk-fm-accent-ink)] data-[selected]:shadow-[inset_0_0_0_1px_var(--nk-fm-accent-edge)]',
-                'focused' => 'data-[focused]:ring-2 data-[focused]:ring-inset data-[focused]:ring-[var(--nk-fm-accent)]/60',
+                'selected' => 'data-[selected]:bg-[var(--nk-fm-accent-soft)] data-[selected]:text-[var(--nk-fm-accent-ink)]',
+                'focused' => 'data-[focused]:ring-2 data-[focused]:data-[selected]:ring-1 data-[focused]:ring-inset data-[focused]:ring-[var(--nk-fm-accent)]/60',
             ],
 
             'tile' => [

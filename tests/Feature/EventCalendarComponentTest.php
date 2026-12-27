@@ -3,34 +3,83 @@
 namespace Neura\Kit\Tests\Feature;
 
 use Illuminate\Support\Facades\Blade;
+use Livewire\Component;
+use Livewire\Livewire;
+use Neura\Kit\Packs\EventCalendar\Size;
 use Neura\Kit\Tests\TestCase;
 
-/**
- * Three faults of <neura::event-calendar> that show before any script runs, and that the React and
- * Vue packages do not copy. Held as the view has them: a view put right says so here.
- */
+/** What <neura::event-calendar> draws before any script runs. */
 class EventCalendarComponentTest extends TestCase
 {
-    public function test_a_style_of_the_app_s_own_takes_the_height_away(): void
+    public function test_a_style_of_the_app_s_own_adds_to_the_height(): void
     {
-        $html = Blade::render('<x-neura::event-calendar date="2026-05-13" style="color: red" />');
+        $html = Blade::render('<x-neura::event-calendar date="2026-05-13" height="80vh" style="color: red" />');
 
-        // A page keeps the first of two style attributes: the calendar has no height.
-        $this->assertSame(1, preg_match('/style="color: red;?"\s+style="height: 40rem;"/', $html));
+        $this->assertSame(1, preg_match('/ style="(?<style>[^"]*)" class="nk-event-calendar /', $html, $root));
+        $this->assertStringStartsWith('height: 80vh; ', $root['style']);
+        $this->assertStringEndsWith('color: red;', $root['style']);
     }
 
-    public function test_show_outside_days_changes_nothing_but_its_own_line_in_the_script(): void
+    /** A prop without an effect: the month always shows the days around it, as the packages do, which have no such prop. */
+    public function test_show_outside_days_changes_nothing(): void
     {
         $draw = fn (string $shown) => Blade::render('<x-neura::event-calendar date="2026-05-13" :show-outside-days="'.$shown.'" />');
 
-        $this->assertSame($draw('true'), str_replace('showOutsideDays: false', 'showOutsideDays: true', $draw('false')));
+        $this->assertSame($draw('true'), $draw('false'));
     }
 
-    public function test_a_long_title_widens_its_day_in_the_all_day_row(): void
+    public function test_the_events_of_a_later_livewire_render_reach_the_script(): void
     {
-        $html = Blade::render('<x-neura::event-calendar date="2026-05-13" view="week" />');
+        $this->assertStringNotContainsString('data-events=', Blade::render('<x-neura::event-calendar date="2026-05-13" />'));
 
-        // Without min-w-0 a day of the row is as wide as its longest title, and the next days slide.
-        $this->assertSame(1, substr_count($html, '<div class="flex flex-1 flex-col gap-1 p-1">'));
+        // The root keeps its attributes (wire:ignore.self): the script reads the events from a child.
+        Livewire::test(Schedule::class)
+            ->assertSeeHtml('<template x-ref="events" data-events="[]">')
+            ->call('loadRange')
+            ->assertSeeHtml('data-events="[{&quot;id&quot;:1,&quot;title&quot;:&quot;Stand-up&quot;');
+    }
+
+    /** Without `editable` nothing is to be taken; without `details` a click opens no card. */
+    public function test_events_are_worked_with_only_when_asked(): void
+    {
+        $still = Blade::render('<x-neura::event-calendar date="2026-05-13" view="week" />');
+        $worked = Blade::render('<x-neura::event-calendar date="2026-05-13" view="week" editable details :snap="30" />');
+
+        foreach (['takeEvent(', 'takeEmpty(', 'nk-ec-grip', 'onEventKey(', "ask('event-delete'"] as $gesture) {
+            $this->assertStringNotContainsString($gesture, $still);
+            $this->assertStringContainsString($gesture, $worked);
+        }
+        $this->assertStringContainsString('\u0022snap\u0022:30', $worked);
+    }
+
+    /** A size of the app's own, written before the lines of the month had a height. */
+    public function test_a_size_without_the_new_heights_still_draws(): void
+    {
+        config(['neura-kit.event-calendar.packs.sizes' => SizesOfBefore::class]);
+
+        $this->assertStringContainsString('--nk-ec-bar: 24px; --nk-ec-head: 32px;', Blade::render('<x-neura::event-calendar date="2026-05-13" />'));
+    }
+}
+
+class SizesOfBefore extends Size
+{
+    public static function default(): array
+    {
+        return array_map(fn (array $size) => array_diff_key($size, ['barHeight' => 1, 'dayHead' => 1]), parent::default());
+    }
+}
+
+class Schedule extends Component
+{
+    public array $events = [];
+
+    public function loadRange(): void
+    {
+        $this->events = [['id' => 1, 'title' => 'Stand-up', 'start' => '2026-05-13 09:00']];
+    }
+
+    public function render(): string
+    {
+        return '<div><x-neura::event-calendar date="2026-05-13" :events="$events" /></div>';
     }
 }

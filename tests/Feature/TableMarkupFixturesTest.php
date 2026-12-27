@@ -184,7 +184,7 @@ class TableMarkupFixturesTest extends TestCase
                 Column::humanDiff('ago', 'Seen'),
                 Column::boolean('done', 'Done'),
                 Column::badgeColumn('state', 'Badge', ['colors' => ['active' => 'success', 'pending' => 'warning'], 'icons' => ['active' => 'check'], 'uppercase' => false]),
-                Column::status('mood', 'Status', null, ['active' => 'success', 'pending' => 'warning'])->format(fn ($value) => $value === 'unknown' ? '' : $value),
+                Column::status('mood', 'Status', null, ['active' => 'success', 'Pending' => 'warning'])->format(fn ($value) => $value === 'unknown' ? '' : ucfirst($value)),
                 Column::relation('owner', 'Relation'),
                 Column::link('site', 'Link', $row('site'))->extraAttributes(['label' => $row('label'), 'target' => '_blank']),
                 Column::email('mail', 'Mail'),
@@ -194,6 +194,13 @@ class TableMarkupFixturesTest extends TestCase
                 Column::color('tint', 'Colour'),
                 Column::array('tags', 'Tags'),
             ]],
+            // More to do than the bar of the ticked rows shows: the rest is in its menu.
+            'bar' => self::small(['perPage' => 3, 'bulkActions' => [
+                Action::make('Export')->icon('arrow-down-tray'),
+                Action::make('Tag'),
+                Action::make('Archive')->icon('trash'),
+                Action::make('Delete')->icon('trash')->variant('danger-soft'),
+            ]]),
             'colours' => ['table' => 'numbers', 'columns' => fn () => [
                 Column::badgeColumn('name', 'Badge', ['colors' => $colours]),
                 Column::status('hue', 'Status', null, $colours),
@@ -270,6 +277,7 @@ class TableMarkupFixturesTest extends TestCase
             'people: filtered twice' => ['people', [['set', 'filters.city', 'Lyon'], ['set', 'filters.is_active', '0']]],
             'people: page 2' => ['people', [['call', 'gotoPage', 2]]],
             'people: page 3' => ['people', [['call', 'gotoPage', 3]]],
+            'people: past the last page' => ['people', [['call', 'gotoPage', 9]]],
             'people: page 2, sorted' => ['people', [['call', 'gotoPage', 2], ['call', 'sort', 'name']]],
             'people: two rows ticked' => ['people', [['set', 'selected', ['2', '4']]]],
             'people: one row ticked' => ['people', [['set', 'selected', ['2']]]],
@@ -288,6 +296,7 @@ class TableMarkupFixturesTest extends TestCase
             'pages: in the middle' => ['pages', [['call', 'gotoPage', 12]]],
             'pages: the last' => ['pages', [['call', 'gotoPage', 23]]],
             'cells' => ['cells'],
+            'bar' => ['bar', [['set', 'selected', ['2']]]],
             'colours' => ['colours'],
             'edit' => ['edit'],
             'resize' => ['resize'],
@@ -315,6 +324,12 @@ class TableMarkupFixturesTest extends TestCase
     private static function plain(string $html): string
     {
         $html = preg_replace('/\s(?:wire:id|wire:snapshot|wire:effects|wire:key|wire:name)="[^"]*"/', '', $html);
+
+        // A box takes its id from Livewire's: they are counted instead.
+        $ids = [];
+        $html = preg_replace_callback('/(?<=nk-checkbox-)[0-9a-f]{8}(?:-\d+)?/', function (array $id) use (&$ids): string {
+            return (string) ($ids[$id[0]] ??= count($ids) + 1);
+        }, $html);
 
         // The id the ticked rows are read by is Livewire's own, another at each render. The lines
         // stay: Alpine's code has comments that end with theirs.

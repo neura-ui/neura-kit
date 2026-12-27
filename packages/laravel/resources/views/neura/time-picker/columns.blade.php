@@ -25,6 +25,19 @@
 
     $columnClasses = 'relative flex flex-col gap-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden '.$sizes['column'];
     $optionClasses = 'inline-flex w-full shrink-0 cursor-pointer items-center justify-center rounded-md tabular-nums transition-colors duration-fast ease-standard focus-visible:ring-2 focus-visible:ring-edge-focus focus-visible:outline-none disabled:pointer-events-none '.$sizes['option'];
+
+    // An x-model named like something of our own x-data would bind to it: that one is read around us (`.parent`).
+    $own = str_replace(' ', '|', 'time bounds disabled cycle step locale periods settled init pad toMinutes hour minute shown '
+        .'reachable anchor hourOptions minuteOptions periodOptions optionsFor pick onKey reveal');
+    $attributes->setAttributes(
+        collect($attributes->getAttributes())
+            ->mapWithKeys(fn ($expression, $name) => [
+                preg_match('/^x-model(\.|$)/', $name) && ! str_contains($name, '.parent') && preg_match('/^\s*(?:'.$own.')(?![\w$])/', (string) $expression)
+                    ? 'x-model.parent'.substr($name, 7)
+                    : $name => $expression,
+            ])
+            ->all()
+    );
 @endphp
 
 {{--

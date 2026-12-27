@@ -107,7 +107,9 @@ test("the app's value turns the reels, at mount and each time it changes, and is
 });
 
 test('a value the reels cannot hold is drawn as near as they hold it, and not sent back', async () => {
-    const { app, reel: root } = await bound('date reel: sprung', '2026-12-24T18:32');
+    const { app, reel: root } = await bound('date reel: sprung', '2026-12-24T18:32', (config) => {
+        config.min = { y: 2026, m: 10, d: 20, h: 0, min: 0 };
+    });
     await still();
     assert.equal(summary(root), 'In 4 days at 6:30 PM');
     assert.equal(hidden(root), '2026-12-24T18:30', 'the form holds what the reels show');
@@ -124,6 +126,26 @@ test('a value the reels cannot hold is drawn as near as they hold it, and not se
     await still();
     assert.deepEqual(events, ['date-reel-change: 2026-11-20T10:05'], 'the next gesture is sent');
     assert.equal(data(app).when, '2026-11-20T10:05');
+});
+
+test('a date from long ago, or far ahead, is kept where the app sets no limit', async () => {
+    const { app, reel: root } = await bound('date reel: sprung', '2026-09-03T10:00');
+    await still();
+    assert.equal(hidden(root), '2026-09-03T10:00', 'at mount');
+    data(app).when = '2025-02-28T08:15';
+    await settle();
+    await still();
+    assert.equal(hidden(root), '2025-02-28T08:15');
+    assert.equal(reel(root, 'day').getAttribute('aria-valuenow'), '0', 'the first of its days');
+    data(app).when = '2028-02-29T08:15';
+    await settle();
+    await still();
+    assert.equal(hidden(root), '2028-02-29T08:15');
+    assert.equal(reel(root, 'day').getAttribute('aria-valuenow'), reel(root, 'day').getAttribute('aria-valuemax'), 'the last');
+    await key(reel(root, 'day'), 'ArrowUp');
+    await still();
+    assert.equal(data(app).when, '2028-02-28T08:15');
+    assert.deepEqual(events, ['date-reel-change: 2028-02-28T08:15'], 'only the gesture is sent');
 });
 
 test('a value of the view off the step is not sent at the end of the entrance', async () => {

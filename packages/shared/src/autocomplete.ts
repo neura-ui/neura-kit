@@ -7,20 +7,6 @@ import { cx, phpTruthy } from './utils';
  * filtered by label or value after a debounce, walked with the arrows, picked with Enter or the
  * mouse; what it holds is the value picked.
  *
- * Departures from Blade, each a fault of its script:
- * - the options are followed as they change (Blade reads them once, a tick after it loads);
- * - the app's value is followed as it changes (Blade reads its x-model once);
- * - only a pick or a clear reaches the app (Blade's x-model hears the field's input events, so
- *   the app's value holds what was typed until a pick), and nothing at load (Blade sends the
- *   value it read back to $wire);
- * - the focus back in the field within 250 ms of a blur keeps its text and its list (Blade's
- *   blur timer runs on: the text goes and the list shuts while the field has the focus);
- * - a blur drops the debounce (Blade's runs on and opens the list once the field has left);
- * - Escape shuts the list when it found nothing (Blade's returns before it reads the key);
- * - the highlight is scrolled into view as the arrows walk the list (Blade's search for it
- *   starts from the field, `this.$el` in a handler the field runs, and never finds it);
- * - its timers go with it.
- *
  * Kept as Blade: `label` is not drawn; its own clear button is drawn without `clearable` too
  * (the view tests it with filled(), which false passes), and with `clearable` beside the
  * field's own, which empties the text but keeps the value; the field is named "search" (its

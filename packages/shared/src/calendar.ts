@@ -13,7 +13,6 @@ import { cx, phpInt, phpOn, phpTruthy } from './utils';
  * Departures from Blade:
  * - the app does not hear its own value back, written as days (Blade sends 2026-03-04 back for
  *   2026-03-04T10:00, and '' for null);
- * - the arrows say they are disabled when they are (the button view's aria-disabled stays false);
  * - the discs follow a first day of the week, or a number of months, that changes.
  */
 
@@ -89,7 +88,7 @@ export interface CalendarGrid {
 
 export const CALENDAR_ROOT_CLASS = 'select-none w-fit';
 export const CALENDAR_SKELETON_PRESETS_CLASS = 'mb-3 flex gap-1.5 overflow-hidden border-b border-separator pb-3 sm:mb-0 sm:me-3 sm:min-w-28 sm:flex-col sm:border-b-0 sm:border-e sm:pb-0 sm:pe-3';
-export const CALENDAR_PRESETS_CLASS = 'mb-3 flex gap-1 overflow-x-auto border-b border-separator pb-3 sm:mb-0 sm:me-3 sm:min-w-28 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-e sm:pb-0 sm:pe-3';
+export const CALENDAR_PRESETS_CLASS = 'mb-3 flex flex-wrap gap-1 border-b border-separator pb-3 sm:mb-0 sm:me-3 sm:min-w-28 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-e sm:pb-0 sm:pe-3';
 export const CALENDAR_PRESET_CLASS = 'cursor-pointer rounded-md px-2.5 py-1.5 text-start text-sm whitespace-nowrap transition-colors duration-fast ease-standard disabled:pointer-events-none disabled:opacity-50';
 export const CALENDAR_BODY_CLASS = 'flex flex-col sm:flex-row';
 export const CALENDAR_MONTHS_CLASS = 'relative flex flex-col gap-4 md:flex-row';
@@ -771,6 +770,8 @@ export function createCalendar(host: CalendarHost, settings: () => CalendarSetti
             const next = calendarValue(given, settings());
             if (!hold(next) || !alive) return;
             if (json(next) !== lastEmitted) showDay(anchorDate(next));
+            // Told once: the same day given again later is the app's.
+            lastEmitted = null;
         },
         grids,
         focusable,

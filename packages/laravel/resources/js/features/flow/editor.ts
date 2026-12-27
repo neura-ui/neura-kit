@@ -144,6 +144,19 @@ type PanState = {
     origin: FlowPoint;
 };
 
+type EdgeLabel = { group: SVGGElement; rect: SVGRectElement; text: SVGTextElement };
+
+type DrawnEdge = {
+    id: string;
+    a: FlowPoint;
+    b: FlowPoint;
+    /** Chosen: its ends can be held. */
+    held: boolean;
+    path: SVGPathElement;
+    label: EdgeLabel | null;
+    tools: SVGGElement | null;
+};
+
 type PinchState = {
     active: boolean;
     startDistance: number;
@@ -153,6 +166,12 @@ type PinchState = {
 const DEFAULT_NODE_W = 208;
 const DEFAULT_NODE_H = 64;
 const SVG_NS = 'http://www.w3.org/2000/svg';
+/** What a tile's name takes below it. */
+const CAPTION_H = 52;
+/** The map's width over its height (.flow-map). */
+const MAP_RATIO = 1.6;
+/** What the map takes of its corner, and the air around it. */
+const MAP_ROOM = { x: 148, y: 100 };
 
 function uid(prefix = 'e'): string {
     return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
@@ -164,6 +183,12 @@ function escapeHtml(text: string): string {
 
 function clamp(n: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, n));
+}
+
+/** A place, a size or a view of a saved diagram, which may be anything: it ends in a style attribute. */
+function measure(value: unknown, otherwise: number): number {
+    const number = value === null || value === '' ? NaN : Number(value);
+    return Number.isFinite(number) ? number : otherwise;
 }
 
 function snap(value: number, size: number): number {
@@ -178,18 +203,14 @@ function normalizeNode(
     const size = defaults.size?.(raw) ?? null;
     const col = index % 3;
     const row = Math.floor(index / 3);
-    const position = raw.position ?? {
-        x: 80 + col * defaults.colGap,
-        y: 80 + row * defaults.rowGap,
-    };
 
     return {
         id: String(raw.id),
         type: raw.type ?? 'step',
-        position: { x: position.x, y: position.y },
+        position: { x: measure(raw.position?.x, 80 + col * defaults.colGap), y: measure(raw.position?.y, 80 + row * defaults.rowGap) },
         data: { ...(raw.data ?? {}) },
-        width: raw.width ?? size?.width ?? defaults.w,
-        height: raw.height ?? size?.height ?? defaults.h,
+        width: measure(raw.width, size?.width ?? defaults.w),
+        height: measure(raw.height, size?.height ?? defaults.h),
         selected: !!raw.selected,
         draggable: raw.draggable,
         selectable: raw.selectable,
@@ -214,20 +235,6 @@ function normalizeEdge(
         selected: !!raw.selected,
         label: raw.label,
         status: raw.status,
-    };
-}
-
-function offsetPoint(
-    from: { x: number; y: number },
-    to: { x: number; y: number },
-    amount: number,
-): { x: number; y: number } {
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const len = Math.hypot(dx, dy) || 1;
-    return {
-        x: from.x + (dx / len) * amount,
-        y: from.y + (dy / len) * amount,
     };
 }
 
@@ -293,6 +300,21 @@ function smoothstepPath(sx: number, sy: number, tx: number, ty: number): string 
         `Q ${mid} ${ty} ${mid + r} ${ty}`,
         `L ${tx} ${ty}`,
     ].join(' ');
+}
+
+/**
+ * Where a connection's hover tools (44 × 20) go: off its middle, square to the way it runs there
+ * and over it (right of a vertical one), clear of the line and of its label. A press on the line
+ * never falls on them.
+ */
+function besideLine({ middle, before, after }: Record<'middle' | 'before' | 'after', FlowPoint>, labelHalf: number): FlowPoint {
+    const run = Math.hypot(after.x - before.x, after.y - before.y) || 1;
+    let nx = (after.y - before.y) / run;
+    let ny = -(after.x - before.x) / run;
+    if (ny > 0.05 || (Math.abs(ny) <= 0.05 && nx < 0)) [nx, ny] = [-nx, -ny];
+    const reach = (halfWidth: number, halfHeight: number) => Math.abs(nx) * halfWidth + Math.abs(ny) * halfHeight;
+    const off = reach(22, 10) + (labelHalf ? reach(labelHalf, 9) + 4 : 8);
+    return { x: middle.x + nx * off, y: middle.y + ny * off };
 }
 
 /** One flow per page keeps its zoom across wire:navigate remounts. */
@@ -384,6 +406,12 @@ function createNeuraFlow(config: FlowConfig = {}) {
         fitViewOnInit: fitOnInit,
         _viewportReady: false,
         _resize: null as ResizeObserver | null,
+        /** The canvas's size, last seen: the map's view hangs on it. */
+        _size: '',
+        // The flow's own element, held from init(): in a handler Alpine's `$el` is what was pressed.
+        // On the flow, as all it holds: the packages lend it the functions of another when its settings change.
+        _root: null as HTMLElement | null,
+        _watch: null as ResizeObserver | null,
         _onNavigated: () => {},
         markerId: config.markerId || `flow-arrow-${Math.random().toString(36).slice(2, 9)}`,
         nodeActions: config.nodeActions !== false,
@@ -428,7 +456,9 @@ function createNeuraFlow(config: FlowConfig = {}) {
 
         get backgroundStyle(): string {
             const { x, y, zoom } = this.viewport;
-            const size = (this.background === 'grid' ? 24 : 18) * zoom;
+            let size = (this.background === 'grid' ? 24 : 18) * zoom;
+            // Seen from afar, every other dot: the canvas never turns to a grey mesh.
+            while (size > 0 && size < 12) size *= 2;
 
             if (this.background === 'dots') {
                 // Layer 1 = edge fade (fixed), layer 2 = dots (parallax)
@@ -515,8 +545,8 @@ function createNeuraFlow(config: FlowConfig = {}) {
             let maxY = -Infinity;
             for (const n of this.nodes) {
                 const w = n.width ?? this.defaultNodeWidth;
-                // Card + label stack under the tile
-                const h = (n.height ?? this.defaultNodeHeight) + 48;
+                // A tile, and its name below
+                const h = (n.height ?? this.defaultNodeHeight) + (this.labelBelow(n) ? CAPTION_H : 0);
                 minX = Math.min(minX, n.position.x);
                 minY = Math.min(minY, n.position.y);
                 maxX = Math.max(maxX, n.position.x + w);
@@ -525,34 +555,50 @@ function createNeuraFlow(config: FlowConfig = {}) {
             return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
         },
 
-        get minimapNodes() {
+        /** The canvas's own size, without asking the page to lay itself out again. */
+        get canvasSize(): { width: number; height: number } {
+            const [width, height] = this._size.split(' ').map(Number);
+            if (width > 0 && height > 0) return { width, height };
+            const el = (this as any).$refs?.canvas as HTMLElement | undefined;
+            return { width: el?.clientWidth ?? 0, height: el?.clientHeight ?? 0 };
+        },
+
+        /** What the map shows: every step and what is in view, in the map's own proportions. */
+        get mapArea(): { x: number; y: number; w: number; h: number } {
             const b = this.bounds;
-            const pad = 40;
-            const bw = Math.max(b.width + pad * 2, 1);
-            const bh = Math.max(b.height + pad * 2, 1);
+            const { zoom, x, y } = this.viewport;
+            const { width, height } = this.canvasSize;
+            const left = Math.min(b.minX, -x / zoom);
+            const top = Math.min(b.minY, -y / zoom);
+            const right = Math.max(b.maxX, (width - x) / zoom);
+            const bottom = Math.max(b.maxY, (height - y) / zoom);
+            const w = Math.max((right - left) * 1.08, (bottom - top) * 1.08 * MAP_RATIO, 1);
+            const h = w / MAP_RATIO;
+            return { x: (left + right - w) / 2, y: (top + bottom - h) / 2, w, h };
+        },
+
+        get minimapNodes() {
+            const area = this.mapArea;
             return this.nodes.map((n) => ({
                 id: n.id,
-                x: ((n.position.x - b.minX + pad) / bw) * 100,
-                y: ((n.position.y - b.minY + pad) / bh) * 100,
-                w: Math.max(((n.width ?? this.defaultNodeWidth) / bw) * 100, 4),
-                h: Math.max(((n.height ?? this.defaultNodeHeight) / bh) * 100, 3),
+                x: ((n.position.x - area.x) / area.w) * 100,
+                y: ((n.position.y - area.y) / area.h) * 100,
+                w: Math.max(((n.width ?? this.defaultNodeWidth) / area.w) * 100, 3),
+                h: Math.max(((n.height ?? this.defaultNodeHeight) / area.h) * 100, 3),
+                accent: this.nodeAccent(n),
                 selected: this.selectedNodeIds.includes(n.id),
             }));
         },
 
         get minimapViewport() {
-            const el = (this as any).$refs?.canvas as HTMLElement | undefined;
-            if (!el) return { x: 0, y: 0, w: 100, h: 100 };
-            const b = this.bounds;
-            const pad = 40;
-            const bw = Math.max(b.width + pad * 2, 1);
-            const bh = Math.max(b.height + pad * 2, 1);
+            const area = this.mapArea;
             const { zoom, x, y } = this.viewport;
+            const { width, height } = this.canvasSize;
             return {
-                x: ((-x / zoom - b.minX + pad) / bw) * 100,
-                y: ((-y / zoom - b.minY + pad) / bh) * 100,
-                w: (el.clientWidth / zoom / bw) * 100,
-                h: (el.clientHeight / zoom / bh) * 100,
+                x: ((-x / zoom - area.x) / area.w) * 100,
+                y: ((-y / zoom - area.y) / area.h) * 100,
+                w: (width / zoom / area.w) * 100,
+                h: (height / zoom / area.h) * 100,
             };
         },
 
@@ -572,24 +618,12 @@ function createNeuraFlow(config: FlowConfig = {}) {
             window.addEventListener('keydown', this._onKeyDown);
             window.addEventListener('keyup', this._onKeyUp);
 
-            const root = (this as any).$el as HTMLElement;
+            this._root = (this as any).$el as HTMLElement;
 
             // Icons the nodes name, rendered once by the kit in a hidden container.
-            root?.querySelectorAll<HTMLElement>('[data-flow-icon]').forEach((el) => {
+            this._root?.querySelectorAll<HTMLElement>('[data-flow-icon]').forEach((el) => {
                 if (el.dataset.flowIcon) this._icons[el.dataset.flowIcon] = el.innerHTML.trim();
             });
-
-            root?.addEventListener(
-                'alpine:destroying',
-                () => {
-                    window.removeEventListener('keydown', this._onKeyDown);
-                    window.removeEventListener('keyup', this._onKeyUp);
-                    document.removeEventListener('livewire:navigated', this._onNavigated);
-                    this._resize?.disconnect();
-                    this._resize = null;
-                },
-                { once: true },
-            );
 
             // wire:navigate mounts the page before it is painted. A requestAnimationFrame
             // queued here is held until the first click, and that click then runs fitView
@@ -598,7 +632,30 @@ function createNeuraFlow(config: FlowConfig = {}) {
                 if (this._viewportReady) this.refreshEdges();
             };
             document.addEventListener('livewire:navigated', this._onNavigated);
+
+            const canvas = (this as any).$refs?.canvas as HTMLElement | undefined;
+            if (canvas) {
+                const measure = () => {
+                    this._size = `${canvas.clientWidth} ${canvas.clientHeight}`;
+                };
+                measure();
+                this._watch = new ResizeObserver(measure);
+                this._watch.observe(canvas);
+            }
             (this as any).$nextTick(() => this.bootViewport());
+        },
+
+        /** Off the page: it no longer hears the page's keys, nor measures anything. */
+        destroy() {
+            window.removeEventListener('keydown', this._onKeyDown);
+            window.removeEventListener('keyup', this._onKeyUp);
+            document.removeEventListener('livewire:navigated', this._onNavigated);
+            this._resize?.disconnect();
+            this._resize = null;
+            this._watch?.disconnect();
+            this._watch = null;
+            cancelAnimationFrame(this._raf);
+            this._raf = 0;
         },
 
         bootViewport() {
@@ -623,12 +680,11 @@ function createNeuraFlow(config: FlowConfig = {}) {
             }
 
             this._viewportReady = true;
-            const root = (this as any).$el as HTMLElement | undefined;
-            const saved = root ? readViewport(flowMemoryKey(root)) : null;
+            const saved = this._root ? readViewport(flowMemoryKey(this._root)) : null;
             if (saved) {
                 this.setViewport(saved, { emit: false, persist: false });
             } else if (this.fitViewOnInit) {
-                this.fitView({ padding: 0.18 });
+                this.fitView();
             }
 
             (this as any).$nextTick(() => {
@@ -642,15 +698,18 @@ function createNeuraFlow(config: FlowConfig = {}) {
             });
         },
 
-        /** SVG namespace paths — innerHTML on <g> creates non-rendering HTML nodes. */
+        /**
+         * SVG namespace paths — innerHTML on <g> creates non-rendering HTML nodes.
+         * Everything is measured before the first line is drawn, and what hangs on the drawn
+         * lines (their middle, their labels' width) once after the last: a held step follows.
+         */
         refreshEdges() {
             const layer = (this as any).$refs?.edgeLayer as SVGGElement | undefined;
             if (!layer) return;
 
             this.syncNodeSizes();
 
-            while (layer.firstChild) layer.removeChild(layer.firstChild);
-
+            const lines: Array<{ edge: FlowEdge; a: FlowPoint; b: FlowPoint }> = [];
             for (const edge of this.edges) {
                 // Hide only while reconnecting to another node (not while sliding)
                 if (
@@ -665,27 +724,26 @@ function createNeuraFlow(config: FlowConfig = {}) {
                 const tgt = this.getNode(edge.target);
                 if (!src || !tgt) continue;
 
+                lines.push({
+                    edge,
+                    a: this.edgePortPoint(src, edge.sourceHandle ?? 'out', 'source', edge.sourceOffset ?? 0),
+                    b: this.edgePortPoint(tgt, edge.targetHandle ?? 'in', 'target', edge.targetOffset ?? 0),
+                });
+            }
+
+            const drawing = document.createDocumentFragment();
+            const drawn: DrawnEdge[] = [];
+            const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+            for (const { edge, a, b } of lines) {
                 const sub = this.edgeChannel(edge) === 'ai';
-                const a = this.edgePortPoint(
-                    src,
-                    edge.sourceHandle ?? 'out',
-                    'source',
-                    edge.sourceOffset ?? 0,
-                );
-                const b = this.edgePortPoint(
-                    tgt,
-                    edge.targetHandle ?? 'in',
-                    'target',
-                    edge.targetOffset ?? 0,
-                );
                 const isSelf = edge.source === edge.target;
                 let d: string;
                 if (sub) {
                     d = verticalPath(a.x, a.y, b.x, b.y);
                 } else {
-                    const start = isSelf ? a : offsetPoint(a, b, 4);
-                    const end = isSelf ? offsetPoint(b, { x: b.x - 1, y: b.y }, 8) : offsetPoint(b, a, 8);
-                    d = edgePath(edge.type ?? this.edgeType, start.x, start.y, end.x, end.y, {
+                    // Out of the connector's ring, and up to the step: level with both.
+                    d = edgePath(edge.type ?? this.edgeType, a.x + (isSelf ? 0 : 4), a.y, b.x - 2, b.y, {
                         self: isSelf,
                     });
                 }
@@ -699,7 +757,7 @@ function createNeuraFlow(config: FlowConfig = {}) {
                 const group = document.createElementNS(SVG_NS, 'g');
                 group.setAttribute('class', 'flow-edge-group');
                 group.setAttribute('data-edge-id', edge.id);
-                layer.appendChild(group);
+                drawing.appendChild(group);
 
                 const hit = document.createElementNS(SVG_NS, 'path');
                 hit.setAttribute('class', 'flow-edge-hit');
@@ -725,49 +783,88 @@ function createNeuraFlow(config: FlowConfig = {}) {
                 }
                 group.appendChild(path);
 
-                // Midpoint of the drawn path, for the label and the hover tools.
-                let mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-                try {
-                    const point = path.getPointAtLength(path.getTotalLength() / 2);
-                    mid = { x: point.x, y: point.y };
-                } catch {
-                    // Not laid out yet: the straight midpoint will do.
-                }
-
                 // Signal: data dots travelling along a connection that is running.
-                const dots = particleCount(theme, edge);
-                if (dots && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-                    for (let i = 0; i < dots; i++) {
-                        const dot = document.createElementNS(SVG_NS, 'circle');
-                        dot.setAttribute('class', 'flow-particle');
-                        dot.setAttribute('r', '3');
-                        const motion = document.createElementNS(SVG_NS, 'animateMotion');
-                        motion.setAttribute('dur', '1.3s');
-                        motion.setAttribute('repeatCount', 'indefinite');
-                        motion.setAttribute('path', d);
-                        motion.setAttribute('begin', `${(-1.3 * i) / dots}s`);
-                        dot.appendChild(motion);
-                        group.appendChild(dot);
-                    }
+                const dots = still ? 0 : particleCount(theme, edge);
+                for (let i = 0; i < dots; i++) {
+                    const dot = document.createElementNS(SVG_NS, 'circle');
+                    dot.setAttribute('class', 'flow-particle');
+                    dot.setAttribute('r', '3');
+                    const motion = document.createElementNS(SVG_NS, 'animateMotion');
+                    motion.setAttribute('dur', '1.3s');
+                    motion.setAttribute('repeatCount', 'indefinite');
+                    motion.setAttribute('path', d);
+                    motion.setAttribute('begin', `${(-1.3 * i) / dots}s`);
+                    dot.appendChild(motion);
+                    group.appendChild(dot);
                 }
 
-                if (edge.label) this.appendEdgeLabel(group, edge.label, mid.x, mid.y, status);
-                if (this.nodesConnectable) this.appendEdgeTools(group, edge.id, mid.x, mid.y);
-
-                if ((selected || dragging) && this.nodesConnectable && !sub) {
-                    this.appendEdgeEndpoint(layer, edge.id, 'source', a.x, a.y);
-                    this.appendEdgeEndpoint(layer, edge.id, 'target', b.x, b.y);
-                }
+                drawn.push({
+                    id: edge.id,
+                    a,
+                    b,
+                    held: (selected || dragging) && this.nodesConnectable && !sub,
+                    path,
+                    label: edge.label ? this.appendEdgeLabel(group, edge.id, edge.label, status) : null,
+                    tools: this.nodesConnectable ? this.appendEdgeTools(group, edge.id) : null,
+                });
             }
+
+            layer.replaceChildren(drawing);
+
+            // The middle of each drawn path, for its label and its hover tools, and where a chosen
+            // one is held: on the line, clear of the connectors its ends are under.
+            const placed = drawn.map(({ path, a, b, label }) => {
+                // Not laid out yet: the straight line and a rough width will do.
+                let width = (label?.text.textContent ?? '').length * 6.2;
+                let points = { middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, before: a, after: b, source: a, target: b };
+                try {
+                    const length = path.getTotalLength();
+                    const at = (along: number) => {
+                        const { x, y } = path.getPointAtLength(along);
+                        return { x, y };
+                    };
+                    points = {
+                        middle: at(length / 2),
+                        before: at(length / 2 - 2),
+                        after: at(length / 2 + 2),
+                        source: at(Math.min(18, length / 4)),
+                        target: at(length - Math.min(12, length / 4)),
+                    };
+                    if (label) width = label.text.getComputedTextLength() || width;
+                } catch {
+                    // As above.
+                }
+                return { ...points, width };
+            });
+
+            drawn.forEach(({ id, held, label, tools }, index) => {
+                const { middle, source, target, width } = placed[index];
+                if (label) {
+                    label.group.setAttribute('transform', `translate(${middle.x}, ${middle.y})`);
+                    label.rect.setAttribute('x', String(-(width / 2) - 6));
+                    label.rect.setAttribute('width', String(width + 12));
+                }
+                if (tools) {
+                    const { x, y } = besideLine(placed[index], label ? width / 2 + 6 : 0);
+                    tools.setAttribute('transform', `translate(${x}, ${y})`);
+                }
+                if (held) {
+                    this.appendEdgeEndpoint(layer, id, 'source', source.x, source.y);
+                    this.appendEdgeEndpoint(layer, id, 'target', target.x, target.y);
+                }
+            });
         },
 
-        /** n8n's "1 item" pill, just above the middle of the connection. */
-        appendEdgeLabel(group: SVGGElement, label: string, x: number, y: number, status: string | null) {
+        /** n8n's "1 item". It is put on the connection's middle, and its frame fitted, once both are measured. */
+        appendEdgeLabel(group: SVGGElement, edgeId: string, label: string, status: string | null): EdgeLabel {
             const g = document.createElementNS(SVG_NS, 'g');
             g.setAttribute('class', `flow-edge-label${status ? ` is-${status}` : ''}`);
-            g.setAttribute('transform', `translate(${x}, ${y - 14})`);
 
             const rect = document.createElementNS(SVG_NS, 'rect');
+            rect.setAttribute('data-edge-id', edgeId);
+            rect.setAttribute('y', '-9');
+            rect.setAttribute('height', '18');
+            rect.setAttribute('rx', '5');
             const text = document.createElementNS(SVG_NS, 'text');
             text.textContent = label;
             text.setAttribute('text-anchor', 'middle');
@@ -776,24 +873,23 @@ function createNeuraFlow(config: FlowConfig = {}) {
             g.appendChild(text);
             group.appendChild(g);
 
-            let width = label.length * 6.2;
-            try {
-                width = text.getComputedTextLength() || width;
-            } catch {
-                // Not laid out yet.
-            }
-            rect.setAttribute('x', String(-(width / 2) - 7));
-            rect.setAttribute('y', '-9');
-            rect.setAttribute('width', String(width + 14));
-            rect.setAttribute('height', '18');
-            rect.setAttribute('rx', '9');
+            return { group: g, rect, text };
         },
 
-        /** Hover tools on a connection: insert a step, or delete it. */
-        appendEdgeTools(group: SVGGElement, edgeId: string, x: number, y: number) {
+        /** Hover tools on a connection: insert a step, or delete it. Put in place once the line is drawn. */
+        appendEdgeTools(group: SVGGElement, edgeId: string): SVGGElement {
             const tools = document.createElementNS(SVG_NS, 'g');
             tools.setAttribute('class', 'flow-edge-tools');
-            tools.setAttribute('transform', `translate(${x}, ${y})`);
+
+            // The way from the line to its tools: leaving it does not put them away.
+            const way = document.createElementNS(SVG_NS, 'rect');
+            way.setAttribute('class', 'flow-edge-tools-way');
+            way.setAttribute('data-edge-id', edgeId);
+            way.setAttribute('x', '-26');
+            way.setAttribute('y', '-14');
+            way.setAttribute('width', '52');
+            way.setAttribute('height', '28');
+            tools.appendChild(way);
 
             const button = (action: 'insert' | 'delete', dx: number, icon: string) => {
                 const g = document.createElementNS(SVG_NS, 'g');
@@ -814,9 +910,11 @@ function createNeuraFlow(config: FlowConfig = {}) {
                 tools.appendChild(g);
             };
 
-            button('insert', -12, 'M 0 -4.5 V 4.5 M -4.5 0 H 4.5');
-            button('delete', 12, 'M -4 -3.5 H 4 M -2 -3.5 V -5 H 2 V -3.5 M -3 -3.5 L -2.5 4.5 H 2.5 L 3 -3.5');
+            button('insert', -11, 'M 0 -4.5 V 4.5 M -4.5 0 H 4.5');
+            button('delete', 11, 'M -4 -3.5 H 4 M -2 -3.5 V -5 H 2 V -3.5 M -3 -3.5 L -2.5 4.5 H 2.5 L 3 -3.5');
             group.appendChild(tools);
+
+            return tools;
         },
 
         /** The page decides what to insert (n8n opens its node picker): it gets the edge and the spot. */
@@ -883,10 +981,9 @@ function createNeuraFlow(config: FlowConfig = {}) {
 
         /** Keep card size in sync (labels sit outside the connection box). */
         syncNodeSizes() {
-            const root = (this as any).$el as HTMLElement | undefined;
-            if (!root) return;
+            if (!this._root) return;
             for (const node of this.nodes) {
-                const el = root.querySelector(
+                const el = this._root.querySelector(
                     `.flow-node[data-node-id="${CSS.escape(node.id)}"] .flow-card`,
                 ) as HTMLElement | null;
                 if (!el) continue;
@@ -901,8 +998,7 @@ function createNeuraFlow(config: FlowConfig = {}) {
          * floated above nodes until the first drag refreshed them.
          */
         portPoint(node: FlowNode, handleId: string, kind: 'source' | 'target'): FlowPoint {
-            const root = (this as any).$el as HTMLElement | undefined;
-            const nodeEl = root?.querySelector(
+            const nodeEl = this._root?.querySelector(
                 `.flow-node[data-node-id="${CSS.escape(node.id)}"]`,
             ) as HTMLElement | null;
 
@@ -944,9 +1040,7 @@ function createNeuraFlow(config: FlowConfig = {}) {
         },
 
         emit(name: string, detail: unknown = {}) {
-            ((this as any).$el as HTMLElement | undefined)?.dispatchEvent(
-                new CustomEvent(name, { detail, bubbles: true }),
-            );
+            this._root?.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
         },
 
         emitChange() {
@@ -975,7 +1069,8 @@ function createNeuraFlow(config: FlowConfig = {}) {
             const idx = Math.max(0, outputs.findIndex((o) => o.id === handleId));
             const cardH = node.height || this.defaultNodeHeight;
             const top = (cardH / (outputs.length + 1)) * (idx + 1);
-            return `top: ${top}px; transform: translateY(-50%);`;
+            // Alpine writes the whole attribute, over what x-show hides.
+            return `top: ${top}px; transform: translateY(-50%);${this.nodesConnectable ? '' : ' display: none;'}`;
         },
 
         nodeStyle(node: FlowNode): string {
@@ -1031,6 +1126,7 @@ function createNeuraFlow(config: FlowConfig = {}) {
             if (this.isNodeSelected(node.id)) classes.push('is-on');
             if (this.isSourceActive(node.id)) classes.push('is-from');
             if (this.isDropTarget(node.id)) classes.push('is-drop');
+            if (this._drag.moved && this._drag.ids.includes(node.id)) classes.push('is-held');
             if (this.isDisabled(node)) classes.push('is-disabled');
             if (this.tracing && !this.tracing.nodes.includes(node.id)) classes.push('is-dim');
             if (this.isTrigger(node)) classes.push('is-trigger');
@@ -1213,15 +1309,14 @@ function createNeuraFlow(config: FlowConfig = {}) {
             options: { emit?: boolean; persist?: boolean } = {},
         ) {
             this.viewport = {
-                x: viewport.x ?? this.viewport.x,
-                y: viewport.y ?? this.viewport.y,
-                zoom: clamp(viewport.zoom ?? this.viewport.zoom, this.minZoom, this.maxZoom),
+                x: measure(viewport.x, this.viewport.x),
+                y: measure(viewport.y, this.viewport.y),
+                zoom: clamp(measure(viewport.zoom, this.viewport.zoom), this.minZoom, this.maxZoom),
             };
             if (options.persist !== false) {
-                const root = (this as any).$el as HTMLElement | undefined;
-                if (root) {
+                if (this._root) {
                     try {
-                        sessionStorage.setItem(flowMemoryKey(root), JSON.stringify(this.viewport));
+                        sessionStorage.setItem(flowMemoryKey(this._root), JSON.stringify(this.viewport));
                     } catch {
                         // Private mode or a full store: the zoom simply is not remembered.
                     }
@@ -1260,24 +1355,49 @@ function createNeuraFlow(config: FlowConfig = {}) {
             });
         },
 
+        /** Every step in view: clear of the controls, and never larger than life. A `padding` (a share of each side) is taken as given. */
         fitView(options: { padding?: number } = {}) {
             const el = (this as any).$refs?.canvas as HTMLElement | undefined;
             if (!el) return;
-            const padding = options.padding ?? 0.15;
+            const width = el.clientWidth;
+            const height = el.clientHeight;
             const b = this.bounds;
-            const zoom = clamp(
-                Math.min(
-                    (el.clientWidth * (1 - padding * 2)) / Math.max(b.width, 1),
-                    (el.clientHeight * (1 - padding * 2)) / Math.max(b.height, 1),
-                ),
-                this.minZoom,
-                this.maxZoom,
-            );
-            this.setViewport({
-                zoom,
-                x: el.clientWidth / 2 - (b.minX + b.width / 2) * zoom,
-                y: el.clientHeight / 2 - (b.minY + b.height / 2) * zoom,
-            });
+            const room = { x: 0, top: 0, bottom: 0 };
+            let largest = this.maxZoom;
+            if (options.padding === undefined) {
+                const bar = this.showToolbar ? 24 : 0;
+                const above = this.toolbarPosition.includes('top');
+                room.x = clamp(width * 0.05, 16, 48);
+                room.top = 32 + (above ? bar : 0);
+                room.bottom = 32 + (above ? 0 : bar);
+                largest = Math.min(1, this.maxZoom);
+            } else {
+                room.x = width * options.padding;
+                room.top = room.bottom = height * options.padding;
+            }
+            const fit = (bottom: number) => {
+                const zoom = clamp(
+                    Math.min(
+                        (width - room.x * 2) / Math.max(b.width, 1),
+                        (height - room.top - bottom) / Math.max(b.height, 1),
+                    ),
+                    this.minZoom,
+                    largest,
+                );
+                return {
+                    zoom,
+                    x: width / 2 - (b.minX + b.width / 2) * zoom,
+                    y: (height + room.top - bottom) / 2 - (b.minY + b.height / 2) * zoom,
+                };
+            };
+            let view = fit(room.bottom);
+            // No step behind the map, in its corner: they all go above it.
+            if (options.padding === undefined && this.showMinimap && this.nodes.some((n) =>
+                (n.position.x + (n.width ?? this.defaultNodeWidth)) * view.zoom + view.x > width - MAP_ROOM.x
+                && (n.position.y + (n.height ?? this.defaultNodeHeight) + (this.labelBelow(n) ? CAPTION_H : 0)) * view.zoom + view.y > height - MAP_ROOM.y)) {
+                view = fit(MAP_ROOM.y);
+            }
+            this.setViewport(view);
         },
 
         addNode(input: Partial<FlowNode> & { id?: string; data?: FlowNodeData }) {
@@ -1471,8 +1591,7 @@ function createNeuraFlow(config: FlowConfig = {}) {
             if (
                 target.closest('.flow-node') ||
                 target.closest('.flow-port') ||
-                target.closest('.flow-edge-hit') ||
-                target.closest('.flow-edge') ||
+                target.closest('.flow-edge-group') ||
                 target.closest('.flow-edge-end')
             ) {
                 return;

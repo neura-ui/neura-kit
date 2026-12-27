@@ -1,6 +1,6 @@
 import { defineComponent, h, type PropType } from 'vue';
 import { linkClasses } from '@neura-kit/tokens';
-import { headingClass, headingTag, kbdClass, textClass } from '../../shared/src/classes';
+import { elementTag, headingClass, headingTag, kbdClass, textClass } from '../../shared/src/classes';
 import { useNeuraKit } from './provider';
 
 /**
@@ -23,8 +23,14 @@ export const Heading = defineComponent({
     },
 });
 
+/**
+ * A paragraph has a size and a colour of its own. With `as`, any other element (a span, a dt, a li)
+ * is a part of the text around it, and looks like it until `size` or `color` say otherwise.
+ */
 const textProps = {
+    as: { type: String, default: undefined },
     size: { type: String, default: undefined },
+    color: { type: String as PropType<'default' | 'fg' | 'secondary' | 'muted' | 'inherit'>, default: undefined },
     align: { type: String as PropType<'left' | 'center' | 'right' | 'justify'>, default: undefined },
 };
 
@@ -32,7 +38,7 @@ export const Text = defineComponent({
     name: 'NeuraText',
     props: textProps,
     setup(props, { slots }) {
-        return () => h('div', { class: textClass('text', props.size, props.align), 'data-slot': 'text' }, slots.default?.());
+        return () => h(elementTag(props.as), { class: textClass('text', props), 'data-slot': 'text' }, slots.default?.());
     },
 });
 
@@ -40,7 +46,7 @@ export const Description = defineComponent({
     name: 'NeuraDescription',
     props: textProps,
     setup(props, { slots }) {
-        return () => h('div', { class: textClass('description', props.size, props.align), 'data-slot': 'description' }, slots.default?.());
+        return () => h(elementTag(props.as), { class: textClass('description', props), 'data-slot': 'description' }, slots.default?.());
     },
 });
 

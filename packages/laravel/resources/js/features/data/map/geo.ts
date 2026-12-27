@@ -106,6 +106,36 @@ export function featureBounds(features: GeoFeature[]): Bounds | null {
   return bounds;
 }
 
+/**
+ * Datasets cut what lies across the antimeridian in two, there: a straight side along it, on each
+ * half, that is no coast. The lines of a ring without those sides, in order; null when it has
+ * none. Filled, each closes along the cut; stroked, it stays open. Antarctica, which reaches both
+ * ends of the world, is left whole: it closes along the pole.
+ */
+export function openedAtAntimeridian(ring: Ring): Ring[] | null {
+  const last = ring.length - 1;
+  const closed = last > 0 && ring[0][0] === ring[last][0] && ring[0][1] === ring[last][1];
+  const points = closed ? ring.slice(0, last) : ring;
+  const side = ([lng]: [number, number]): number => (Math.abs(Math.abs(lng) - 180) < 0.01 ? Math.sign(lng) : 0);
+  const cuts = points.flatMap((point, index) => {
+    const here = side(point);
+
+    return here !== 0 && here === side(points[(index + 1) % points.length]) ? [index] : [];
+  });
+
+  if (cuts.length === 0 || cuts.some((cut) => side(points[cut]) !== side(points[cuts[0]]))) {
+    return null;
+  }
+
+  return cuts
+    .map((cut, index) => {
+      const next = cuts[(index + 1) % cuts.length];
+
+      return next > cut ? points.slice(cut + 1, next + 1) : [...points.slice(cut + 1), ...points.slice(0, next + 1)];
+    })
+    .filter((line) => line.length > 1);
+}
+
 function emptyFeature(properties: Record<string, unknown>): GeoFeature {
   return { properties, polygons: [], lines: [], points: [] };
 }

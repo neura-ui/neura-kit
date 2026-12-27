@@ -21,7 +21,7 @@ export const TEXTS = { '/files/notes.txt': 'Milk\nBread <b>and</b> butter', '/fi
 
 // Where things are, on both sides.
 const row = (id) => `[data-fm-list] > [data-entry="${id}"]`;
-const card = (id) => `.nk-fm-grid > [data-entry="${id}"]`;
+const card = (id) => `.nk-fm-cards > [data-entry="${id}"]`;
 const more = (at) => `${at} [data-more]`;
 const labelled = (label, within = '') => `${within} [aria-label="${label}"]`.trim();
 const LIST = '[role=listbox]';
@@ -39,10 +39,11 @@ const nth = (at, n, tag = '*') => `${at} > ${tag}:nth-of-type(${n})`;
 const item = (n, tag = 'button') => `${MENU} > div button:nth-of-type(${n})`;
 const branch = (n) => `${SIDE} [role=treeitem]:nth-of-type(${n})`;
 const sortItem = (n) => `[data-side=bottom][data-align=end] > button:nth-of-type(${n})`;
-const head = (n) => `.sticky > button:nth-of-type(${n})`;
+const head = (n) => `.nk-fm-head button:nth-of-type(${n})`;
 const chip = (n) => `[data-fm-filters] > button:nth-of-type(${n})`;
 const upload = (n) => `${UPLOADS} li:nth-of-type(${n})`;
 const upBtn = labelled('Go up one level');
+const crumb = (n) => `nav li:nth-of-type(${n}) button`;
 
 const A = 'file manager: default';
 const GRID = 'file manager: a grid';
@@ -53,6 +54,10 @@ const SIDED = 'file manager: a side panel';
 const CUTS = 'file manager: a side panel, shortcuts';
 const REMOTE = 'file manager: a search the app answers';
 
+/** `id` dragged from where it is, to over `on` (`more`: where in it). */
+const carry = (id, on, more = {}) => [{ dragItem: 'dragstart', on: row(id) }, { dragItem: 'dragover', on, ...more }];
+/** Something dragged is held where it is until the folder under it opens. */
+const REST = { wait: 850 };
 /** A long press, then what follows it. */
 const hold = (at) => [{ press: at, pointer: 'touch' }, { wait: 560 }, { pointerup: at, pointer: 'touch' }, { click: at }];
 const tap = (at) => [{ press: at, pointer: 'touch' }, { pointerup: at, pointer: 'touch' }, { click: at }];
@@ -61,8 +66,7 @@ const key = (name, more = {}) => ({ key: name, on: LIST, ...more });
 /**
  * Each state: the case it is drawn from (tests/fixtures/markup.json) and what is done to it, in
  * play()'s words (live.mjs), playFiles()' (file-gestures.mjs) and those of playManager() below.
- * `uploads`: replayed a second time with `upload` in the place of the window's events. `own`:
- * where the packages do otherwise, Blade at fault (the focus).
+ * `uploads`: replayed a second time with `upload` in the place of the window's events.
  */
 export const FILE_MANAGERS = [
     // As the script draws them.
@@ -124,7 +128,7 @@ export const FILE_MANAGERS = [
     { name: 'renaming: Escape', case: A, steps: [{ click: row('report') }, key('F2'), { on: FIELD('report'), type: 'x.pdf' }, { key: 'Escape', on: FIELD('report') }] },
     { name: 'renaming: the focus gone', case: A, steps: [{ click: row('report') }, key('F2'), { on: FIELD('report'), type: 'x.pdf' }, { blur: FIELD('report') }] },
     { name: 'renamed to the same name', case: A, steps: [{ click: row('report') }, key('F2'), { key: 'Enter', on: FIELD('report') }] },
-    { name: 'renamed from the bar', case: A, steps: [{ click: row('pics') }, { click: nth(BAR, 2, 'button') }, { on: FIELD('pics'), type: 'Photos <i>' }, { key: 'Enter', on: FIELD('pics') }] },
+    { name: 'renamed from the bar', case: A, steps: [{ click: row('pics') }, { click: labelled('Rename', BAR) }, { on: FIELD('pics'), type: 'Photos <i>' }, { key: 'Enter', on: FIELD('pics') }] },
     { name: 'a card being renamed', case: GRID, steps: [{ click: card('report') }, key('F2')] },
     { name: 'a new folder being named', case: A, steps: [{ click: '[title="New folder"]' }] },
     { name: 'a new folder named: waiting for the app', case: A, steps: [{ click: '[title="New folder"]' }, { on: FIELD('__new__'), type: 'Invoices' }, { key: 'Enter', on: FIELD('__new__') }] },
@@ -168,7 +172,7 @@ export const FILE_MANAGERS = [
     { name: 'moved to the top', case: A, steps: [{ dblclick: row('docs') }, { click: row('notes') }, { click: `${BAR} [aria-expanded]` }, { click: `${PICKER} li:nth-of-type(1) button` }] },
     { name: 'the folders to move to, shut with Escape', case: A, steps: [{ click: row('report') }, { click: `${BAR} [aria-expanded]` }, { key: 'Escape', on: PICKER }] },
     { name: 'the folders to move to, shut with a click', case: A, steps: [{ click: row('report') }, { click: `${BAR} [aria-expanded]` }, { outside: true }] },
-    { name: 'the bar: download', case: A, steps: [{ click: row('report') }, { click: row('sunset'), ctrl: true }, { click: nth(BAR, 1, 'button') }] },
+    { name: 'the bar: download', case: A, steps: [{ click: row('report') }, { click: row('sunset'), ctrl: true }, { click: labelled('Download', BAR) }] },
     { name: 'the bar: shut', case: A, steps: [{ click: row('report') }, { click: labelled('Clear selection', BAR) }] },
 
     // Dragged.
@@ -184,6 +188,25 @@ export const FILE_MANAGERS = [
     { name: 'nothing to sort: no drag', case: 'file manager: nothing to choose or sort', steps: [{ dragItem: 'dragstart', on: row('report') }, { dragItem: 'dragover', on: row('docs'), y: 20 }] },
     { name: 'dragged over a folder of the panel', case: SIDED, steps: [{ dragItem: 'dragstart', on: row('report') }, { dragItem: 'dragover', on: branch(1) }] },
     { name: 'dropped on a folder of the panel', case: SIDED, steps: [{ dragItem: 'dragstart', on: row('report') }, { dragItem: 'dragover', on: branch(2) }, { dragItem: 'drop', on: branch(2) }] },
+
+    { name: 'two carried', case: A, steps: [{ click: row('report') }, { click: row('sunset'), ctrl: true }, { dragItem: 'dragstart', on: row('sunset') }] },
+    { name: 'a folder dragged onto a file', case: A, steps: carry('docs', row('report'), { y: 20 }) },
+    { name: 'a folder dragged after a folder', case: A, steps: carry('docs', row('pics'), { y: 38 }) },
+    { name: 'a card put before another', case: GRID, steps: [{ dragItem: 'dragstart', on: card('sunset') }, { dragItem: 'dragover', on: card('report'), x: 20 }, { dragItem: 'drop', on: card('report'), x: 20 }] },
+    { name: 'dragged over the path', case: A, steps: [{ dblclick: row('docs') }, ...carry('notes', crumb(1))] },
+    { name: 'dragged over the path, then away', case: A, steps: [{ dblclick: row('docs') }, ...carry('notes', crumb(1)), { dragItem: 'dragleave', on: crumb(1) }] },
+    { name: 'dragged over the open folder in the path', case: A, steps: [{ dblclick: row('docs') }, ...carry('notes', crumb(2))] },
+    { name: 'dropped on the path', case: A, steps: [{ dblclick: row('docs') }, ...carry('notes', crumb(1)), { dragItem: 'drop', on: crumb(1) }] },
+    { name: 'dragged over the button that goes up', case: A, steps: [{ dblclick: row('docs') }, { dblclick: row('work') }, ...carry('plan', upBtn)] },
+    { name: 'dropped on the button that goes up', case: A, steps: [{ dblclick: row('docs') }, { dblclick: row('work') }, ...carry('plan', upBtn), { dragItem: 'drop', on: upBtn }] },
+    { name: 'held on a folder: it opens', case: A, steps: [...carry('report', row('docs'), { y: 20 }), REST] },
+    { name: 'held on a folder, then away: it stays shut', case: A, steps: [...carry('report', row('docs'), { y: 20 }), { dragItem: 'dragleave', on: row('docs') }, REST] },
+    { name: 'held on a folder, then over its files', case: A, steps: [...carry('report', row('docs'), { y: 20 }), REST, { dragItem: 'dragover', on: LIST }] },
+    { name: 'held on a folder, dropped among its files', case: A, steps: [...carry('report', row('docs'), { y: 20 }), REST, { dragItem: 'dragover', on: LIST }, { dragItem: 'drop', on: LIST }] },
+    { name: 'held on a folder, dropped before one of its files', case: A, steps: [...carry('report', row('docs'), { y: 20 }), REST, { dragItem: 'dragover', on: row('notes'), y: 3 }, { dragItem: 'drop', on: row('notes'), y: 3 }] },
+    { name: 'held on a folder, given up: back where it was', case: A, steps: [...carry('report', row('docs'), { y: 20 }), REST, { dragItem: 'dragend', on: LIST }] },
+    { name: 'held on the path: the folder opens', case: A, steps: [{ dblclick: row('docs') }, ...carry('notes', crumb(1)), REST, { dragItem: 'dragover', on: LIST }] },
+    { name: 'held on a folder card: it opens', case: GRID, steps: [{ dragItem: 'dragstart', on: card('report') }, { dragItem: 'dragover', on: card('docs'), x: 100 }, REST, { dragItem: 'dragover', on: LIST }] },
 
     // Sorted, filtered, searched.
     { name: 'sorted by size', case: A, steps: [{ click: head(3) }] },
@@ -219,6 +242,8 @@ export const FILE_MANAGERS = [
     { name: 'details shut by their own button', case: A, steps: [{ click: 'aside [aria-label=Close]' }] },
     { name: 'details of a picture', case: KINDS, steps: [{ click: row('2') }] },
     { name: 'details of a file with markup in its name', case: KINDS, steps: [{ click: row('8') }] },
+    { name: 'details of a folder', case: KINDS, steps: [{ click: row('1') }] },
+    { name: 'details of a video without a picture', case: KINDS, steps: [{ click: row('3') }] },
     { name: 'details: a folder opened', case: A, steps: [{ click: row('docs') }, { click: 'aside dl + div button:nth-of-type(1)' }] },
     { name: 'details: a file downloaded', case: A, steps: [{ click: row('report') }, { click: 'aside dl + div button:nth-of-type(2)' }] },
 
@@ -226,6 +251,11 @@ export const FILE_MANAGERS = [
     { name: 'panel: a folder unfolded', case: SIDED, steps: [{ click: `${branch(1)} button:nth-of-type(1)` }] },
     { name: 'panel: a folder in a folder opened', case: SIDED, steps: [{ click: `${branch(1)} button:nth-of-type(1)` }, { click: `${branch(2)} button:nth-of-type(2)` }] },
     { name: 'panel: home', case: SIDED, steps: [{ click: `${branch(1)} button:nth-of-type(2)` }, { click: `${SIDE} > button` }] },
+    { name: 'panel: over home', case: SIDED, steps: [{ dblclick: row('docs') }, ...carry('notes', `${SIDE} > button`)] },
+    { name: 'panel: dropped on home', case: SIDED, steps: [{ dblclick: row('docs') }, ...carry('notes', `${SIDE} > button`), { dragItem: 'drop', on: `${SIDE} > button` }] },
+    { name: 'panel: over home, at the top already', case: SIDED, steps: carry('report', `${SIDE} > button`) },
+    { name: 'panel: dropped on the first shortcut', case: CUTS, steps: [{ click: `${branch(1)} button:nth-of-type(2)` }, ...carry('notes', `${SIDE} > button:nth-of-type(1)`), { dragItem: 'drop', on: `${SIDE} > button:nth-of-type(1)` }] },
+    { name: 'panel: the first shortcut, in a view that is not the folders', case: CUTS, steps: [{ click: `${SIDE} > button:nth-of-type(2)` }, ...carry('report', `${SIDE} > button:nth-of-type(1)`)] },
     { name: 'panel: another shortcut', case: CUTS, steps: [{ click: `${SIDE} > button:nth-of-type(2)` }] },
     { name: 'panel: another shortcut, then a folder', case: CUTS, steps: [{ click: `${SIDE} > button:nth-of-type(2)` }, { click: `${branch(1)} button:nth-of-type(2)` }] },
     { name: 'panel: drawn out', case: SIDED, steps: [{ click: labelled('Show folders') }] },
@@ -242,7 +272,7 @@ export const FILE_MANAGERS = [
     { name: 'touch: delete', case: A, steps: [...hold(row('report')), { click: labelled('Delete', TOUCH) }] },
     { name: 'touch: what can be added', case: A, steps: [{ click: `${FAB} > button` }] },
     { name: 'touch: what can be added, shut', case: A, steps: [{ click: `${FAB} > button` }, { outside: true }] },
-    { name: 'touch: a new folder', case: A, steps: [{ click: `${FAB} > button` }, { click: `${FAB} [role=menuitem]:nth-of-type(1)` }], own: { focus: 'input Rename 0-10' } },
+    { name: 'touch: a new folder', case: A, steps: [{ click: `${FAB} > button` }, { click: `${FAB} [role=menuitem]:nth-of-type(1)` }] },
 
     // The viewer.
     { name: 'viewer: a picture', case: A, steps: [{ dblclick: row('sunset') }] },
@@ -278,6 +308,11 @@ export const FILE_MANAGERS = [
     { name: 'uploads: files held over, across a child, gone', case: A, steps: [{ dragenter: LIST }, { dragenter: row('docs') }, { dragleave: LIST }, { dragleave: row('docs') }, { wait: 200 }] },
     { name: 'uploads: a text held over is nothing', case: A, steps: [{ dragenter: LIST, text: 'hello' }] },
     { name: 'uploads: dropped in a folder', case: A, steps: [{ dblclick: row('docs') }, { dragenter: LIST }, { drop: ['photo.png', 'notes.txt'], on: LIST }, { wait: 200 }], uploads: true },
+    { name: 'uploads: files held over a folder', case: A, steps: [{ dragenter: LIST }, { dragover: row('docs') }, { wait: 200 }] },
+    { name: 'uploads: files held over a folder, then beside it', case: A, steps: [{ dragenter: LIST }, { dragover: row('docs') }, { dragleave: row('docs') }, { dragenter: LIST }, { wait: 200 }] },
+    { name: 'uploads: files held over a folder card', case: GRID, steps: [{ dragenter: LIST }, { dragover: card('pics') }, { wait: 200 }] },
+    { name: 'uploads: dropped on a folder', case: A, steps: [{ dragenter: LIST }, { dragover: row('docs') }, { drop: ['photo.png', 'notes.txt'], on: row('docs') }, { wait: 200 }], uploads: true },
+    { name: 'uploads: dropped on a file, in the open folder', case: A, steps: [{ dragenter: LIST }, { dragover: row('report') }, { drop: ['photo.png'], on: row('report') }, { wait: 200 }], uploads: true },
     { name: 'uploads: asked of the app', case: 'file manager: the app adds and uploads', steps: [{ click: '[data-fm-toolbar-add]:last-of-type' }] },
 ];
 
@@ -370,7 +405,7 @@ export async function playManager(root, steps, options) {
                 el.dispatchEvent(event);
                 drags.push(`${step.dragItem} ${event.defaultPrevented ? 'taken' : 'left'} ${dataTransfer.dropEffect} ${dataTransfer.effectAllowed} ${Object.values(held).join(' ')}`.trim());
             } else if (step.lay) layList(root);
-            else if (step.columns) for (const grid of root.querySelectorAll('.nk-fm-grid')) grid.style.gridTemplateColumns = Array(step.columns).fill('100px').join(' ');
+            else if (step.columns) for (const grid of root.querySelectorAll('.nk-fm-cards')) grid.style.gridTemplateColumns = Array(step.columns).fill('100px').join(' ');
             else if (step.slide) {
                 const input = find(step.slide);
                 Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, String(step.to));
@@ -439,34 +474,15 @@ export function fileManagerStates() {
     return states.map((state) => ({ ...state, html: state.html.split(' ').map((at) => pieces[at]).join('') }));
 }
 
-/**
- * Blade's side and the package's, but for what the packages do on purpose where Blade is at
- * fault (each pinned in tests/js/parity/file-manager-states.test.ts): how many are chosen is
- * said with its number, and the cards of the grid have their star.
- */
-function asMeant(blade, mine) {
-    const said = blade.querySelector(':scope > .sr-only[aria-live]');
-    if (said.textContent === 'items selected') said.textContent = `${blade.querySelector(BAR).firstElementChild.firstElementChild.textContent} items selected`;
-    const starred = '.nk-fm-grid [aria-pressed]';
-    if (!blade.querySelector(starred) && mine.querySelector('[data-fm-list] [aria-pressed]')) {
-        const stars = [...mine.querySelectorAll(starred)];
-        assert.equal(stars.length, mine.querySelectorAll('.nk-fm-grid > [data-entry]').length, 'a star on each card');
-        for (const star of stars) star.remove();
-    }
-}
-
 /** One state against Blade's: the markup in live mode, what the app heard, the drags, the focus. */
 export function checkManagerState(state, mine, caught, told) {
-    const own = state.own ?? {};
     const blade = bladeRoot(state.html);
     const copy = bladeRoot(told(freezeManager(mine).outerHTML));
-    asMeant(blade, copy);
-    // Blade writes the half ticked state as an attribute, which does nothing: the property is checked in file-manager-behaviour.mjs.
-    compare(blade, copy, { live: true, svg: 'exact', bladeOnly: { any: ['indeterminate'] } });
+    compare(blade, copy, { live: true, svg: 'exact' });
     const mineToo = JSON.parse(JSON.stringify(caught));
     assert.deepEqual(mineToo.events, state.events, 'events');
     assert.deepEqual(mineToo.drags, state.drags, 'drags');
-    assert.equal(mineToo.focus, own.focus ?? state.focus, 'the focus');
+    assert.equal(mineToo.focus, state.focus, 'the focus');
 }
 
 export { LIST, LOOK, MENU, BAR, TOUCH, PICKER, SIDE, UPLOADS, FAB, SEARCH, FIELD, row, card, more, labelled, branch, hold, tap, key, makeFile };

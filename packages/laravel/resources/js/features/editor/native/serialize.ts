@@ -8,12 +8,15 @@
  * inline styles so the HTML renders correctly outside the editor.
  */
 
+import { CHOICES, isChoice } from './chips';
 import { isElement, normalizeInline, tag } from './dom';
+import { makeEquation } from './equation';
 import { stripHolders } from './marks';
 import { isSafeImageSrc, isSafeUrl, sanitizeHtml } from './sanitize';
-import { MARKS, type MarkName } from './schema';
-import { ID_ATTR, PART_ATTR } from './selection';
-import { BORDER_WIDTHS, columnWidths, joinTableParts, setColumnWidths, type BorderWeight } from './tables';
+import { INDENT_STEP_REM, MARKS, PARAGRAPH_ROOM, type MarkName } from './schema';
+import { joinParts } from './parts';
+import { ID_ATTR } from './selection';
+import { BORDER_WIDTHS, columnWidths, setColumnWidths, type BorderWeight } from './tables';
 import { makeMarker, renumber as renumberFootnotes, write as writeFootnotes } from './footnotes';
 import { DEFAULT_IMAGE_BORDER_COLOR, IMAGE_BORDERS, type ImageBorder } from './images';
 import { parseInsets } from './sizing';
@@ -46,9 +49,6 @@ export const emptyDoc = (): JsonDoc => ({
   content: [{ type: 'paragraph' }],
 });
 
-/** Indent steps are rendered as this much left margin in exported HTML. */
-const INDENT_STEP_REM = 2.5;
-
 /**
  * Collect the logical document out of the paginated DOM.
  *
@@ -69,7 +69,9 @@ export function readDocument(root: HTMLElement, portable = true): HTMLElement {
     }
   }
 
-  mergeParts(output);
+  joinParts(output);
+  // The header a page repeated on a table's next part is the page's, not the document's.
+  output.querySelectorAll('[data-nk-repeat]').forEach((row) => row.remove());
   stripHolders(output);
   materializeAttributes(output);
   normalizeInline(output);
@@ -79,37 +81,6 @@ export function readDocument(root: HTMLElement, portable = true): HTMLElement {
   return output;
 }
 
-/**
- * Re-join blocks the flow engine split across a page boundary.
- *
- * Parts share an id and carry an ascending `data-nk-part`; the first part
- * absorbs the rest.
- */
-function mergeParts(container: HTMLElement): void {
-  const seen = new Map<string, HTMLElement>();
-
-  for (const element of Array.from(container.querySelectorAll<HTMLElement>(`[${PART_ATTR}]`))) {
-    const id = element.getAttribute(ID_ATTR);
-    if (!id) continue;
-
-    const first = seen.get(id);
-    if (!first) {
-      seen.set(id, element);
-      continue;
-    }
-
-    if (tag(first) === 'table') joinTableParts(first, element);
-    else {
-      while (element.firstChild) first.appendChild(element.firstChild);
-      element.remove();
-    }
-  }
-
-  for (const element of seen.values()) element.removeAttribute(PART_ATTR);
-  // The header a page repeated on a table's next part is the page's, not the document's.
-  container.querySelectorAll('[data-nk-repeat]').forEach((row) => row.remove());
-}
-
 /** Translate `data-nk-*` bookkeeping into portable inline styles. */
 function materializeAttributes(container: HTMLElement): void {
   for (const element of Array.from(container.querySelectorAll<HTMLElement>('*'))) {
@@ -117,9 +88,13 @@ function materializeAttributes(container: HTMLElement): void {
     const indent = element.getAttribute('data-nk-indent');
     const spacing = element.getAttribute('data-nk-spacing');
 
+    const look = element.getAttribute('data-nk-style');
+    if (look) element.setAttribute('data-style', look);
     if (align) element.style.textAlign = align;
     if (indent) element.style.marginLeft = `${Number(indent) * INDENT_STEP_REM}rem`;
     if (spacing) element.style.lineHeight = spacing;
+    if (element.hasAttribute('data-nk-before')) element.style.marginTop = `${PARAGRAPH_ROOM}pt`;
+    if (element.hasAttribute('data-nk-after')) element.style.marginBottom = `${PARAGRAPH_ROOM}pt`;
 
     // A page break is kept, the way print styles read it: before the next page,
     // the next right (odd) or left (even) one, or the next column.
@@ -221,12 +196,12 @@ function materializeNumbering(list: HTMLElement): void {
   paint(list, 0);
 }
 
-/** Drop the trailing empty paragraphs pagination leaves behind. */
+/** Drop the trailing empty paragraphs pagination leaves behind; a list started at the end stays. */
 function dropEmptyTrailing(container: HTMLElement): void {
   let last = container.lastElementChild;
   while (last && container.children.length > 1) {
     const isBlank =
-      !last.matches('table, hr, figure, nav') &&
+      !last.matches('table, hr, figure, nav, ul, ol') &&
       !last.querySelector('img, hr, table') &&
       (last.textContent ?? '').trim().length === 0;
     if (!isBlank) break;
@@ -291,9 +266,15 @@ function nodeToJson(node: Node): JsonNode | null {
   if (name === 'span' && node.hasAttribute('data-chip')) {
     const kind = node.getAttribute('data-chip') === 'date' ? 'date' : 'person';
     const label = (node.textContent ?? '').replace(/^@/, '');
+    if (node.getAttribute('data-chip') === 'choice') {
+      return { type: 'mention', attrs: { kind: 'choice', list: node.getAttribute('data-choice') ?? '', value: node.getAttribute('data-value') ?? '', label } };
+    }
     return kind === 'date'
       ? { type: 'mention', attrs: { kind, date: node.getAttribute('data-date') ?? '', label } }
       : { type: 'mention', attrs: { kind, id: node.getAttribute('data-id') ?? '', label, email: node.getAttribute('data-email') ?? '' } };
+  }
+  if (name === 'span' && node.hasAttribute('data-math')) {
+    return { type: 'equation', attrs: { source: node.getAttribute('data-math') ?? '', ...(node.hasAttribute('data-math-block') ? { block: true } : {}) } };
   }
   if (name === 'span' && node.hasAttribute('data-footnote')) {
     return { type: 'footnote', attrs: { id: node.getAttribute('data-footnote') ?? '', note: node.getAttribute('data-note') ?? '' } };
@@ -325,7 +306,9 @@ function nodeToJson(node: Node): JsonNode | null {
   if (type === 'taskItem') attrs.checked = node.getAttribute('data-checked') === 'true';
   if (type === 'heading') attrs.level = Number(name.slice(1));
   if (type === 'heading' && node.id) attrs.id = node.id;
+  if (type === 'heading' && node.getAttribute('data-style')) attrs.style = node.getAttribute('data-style')!;
   if (name === 'ol' && node.getAttribute('data-numbering')) attrs.numbering = node.getAttribute('data-numbering')!;
+  if (name === 'ol' && Number(node.getAttribute('start')) > 1) attrs.start = Number(node.getAttribute('start'));
   // Suggestions made to the block itself: suggestSplit, suggestJoin, suggestStyle.
   for (const kind of BLOCK_SUGGESTION_KINDS) {
     const value = node.getAttribute(blockAttribute(kind));
@@ -337,6 +320,8 @@ function nodeToJson(node: Node): JsonNode | null {
   const indent = name === 'figure' ? 0 : Math.round(parseFloat(style.marginLeft) / INDENT_STEP_REM);
   if (indent > 0) attrs.indent = indent;
   if (style.lineHeight) attrs.spacing = style.lineHeight;
+  if (style.marginTop === `${PARAGRAPH_ROOM}pt`) attrs.spaceBefore = true;
+  if (style.marginBottom === `${PARAGRAPH_ROOM}pt`) attrs.spaceAfter = true;
 
   if (name === 'img') {
     attrs.src = node.getAttribute('src') ?? '';
@@ -430,13 +415,12 @@ function marksOf(node: Node): JsonMark[] | undefined {
         },
       });
     }
-    const name = markNameOf(current);
-    if (name) {
+    for (const name of markNamesOf(current)) {
       const mark: JsonMark = { type: name };
-      const spec = MARKS[name];
+      const property = MARKS[name].style ?? MARKS[name].value;
 
-      if (spec.style) {
-        const value = current.style.getPropertyValue(spec.style);
+      if (property) {
+        const value = current.style.getPropertyValue(property);
         if (value) mark.attrs = { value };
       } else if (name === 'link') {
         mark.attrs = { href: current.getAttribute('href') ?? '' };
@@ -450,19 +434,18 @@ function marksOf(node: Node): JsonMark[] | undefined {
   return marks.length ? marks : undefined;
 }
 
-function markNameOf(element: HTMLElement): MarkName | null {
+/** The marks an element carries: one by its tag, or as many as a span has styles. */
+function markNamesOf(element: HTMLElement): MarkName[] {
   const name = tag(element);
-  if (element.hasAttribute('data-suggest')) return null;
+  if (element.hasAttribute('data-suggest')) return [];
 
-  for (const [markName, spec] of Object.entries(MARKS) as [MarkName, (typeof MARKS)[MarkName]][]) {
-    if (spec.style) {
-      if (name === spec.tag && element.style.getPropertyValue(spec.style)) return markName;
-      continue;
-    }
-    if (name === spec.tag || (spec.aliases ?? []).includes(name)) return markName;
-  }
-
-  return null;
+  return (Object.entries(MARKS) as [MarkName, (typeof MARKS)[MarkName]][])
+    .filter(([, spec]) =>
+      spec.style
+        ? name === spec.tag && element.style.getPropertyValue(spec.style)
+        : name === spec.tag || (spec.aliases ?? []).includes(name)
+    )
+    .map(([markName]) => markName);
 }
 
 /** JSON back into DOM blocks. */
@@ -498,7 +481,8 @@ function jsonToNode(node: JsonNode): Node | null {
       const spec = MARKS[mark.type as MarkName];
       if (!spec) continue;
       const wrapper = document.createElement(spec.tag);
-      if (spec.style && mark.attrs?.value) wrapper.style.setProperty(spec.style, mark.attrs.value);
+      const property = spec.style ?? spec.value;
+      if (property && mark.attrs?.value) wrapper.style.setProperty(property, mark.attrs.value);
       if (mark.type === 'link' && mark.attrs?.href && isSafeUrl(String(mark.attrs.href))) {
         wrapper.setAttribute('href', String(mark.attrs.href));
         wrapper.setAttribute('rel', 'noopener noreferrer nofollow');
@@ -518,6 +502,13 @@ function jsonToNode(node: JsonNode): Node | null {
       chip.setAttribute('data-chip', 'date');
       chip.setAttribute('data-date', String(attrs.date));
       chip.textContent = String(attrs.label ?? attrs.date);
+    } else if (attrs.kind === 'choice') {
+      const known = isChoice(attrs.list, attrs.value);
+      const list = known ? String(attrs.list) : 'project';
+      chip.setAttribute('data-chip', 'choice');
+      chip.setAttribute('data-choice', list);
+      chip.setAttribute('data-value', known ? String(attrs.value) : CHOICES.project[0]);
+      chip.textContent = String(attrs.label ?? attrs.value ?? '');
     } else {
       chip.setAttribute('data-chip', 'person');
       chip.setAttribute('data-id', String(attrs.id ?? ''));
@@ -526,6 +517,7 @@ function jsonToNode(node: JsonNode): Node | null {
     }
     return chip;
   }
+  if (node.type === 'equation') return String(node.attrs?.source ?? '').trim() ? makeEquation(document, String(node.attrs!.source), node.attrs!.block === true) : null;
   if (node.type === 'footnote') {
     return makeMarker(document, String(node.attrs?.id ?? ''), String(node.attrs?.note ?? ''));
   }
@@ -565,9 +557,14 @@ function jsonToNode(node: JsonNode): Node | null {
   if (node.type === 'orderedList' && ['paren', 'outline', 'upper-alpha', 'lower-alpha', 'upper-roman', 'lower-roman'].includes(String(node.attrs?.numbering))) {
     element.setAttribute('data-numbering', String(node.attrs!.numbering));
   }
+  const start = Math.floor(Number(node.attrs?.start ?? 1));
+  if (node.type === 'orderedList' && start > 1 && start < 1e6) element.setAttribute('start', String(start));
+  if (node.type === 'heading' && node.attrs?.style) element.setAttribute('data-style', String(node.attrs.style));
   if (node.attrs?.align) element.setAttribute('data-nk-align', String(node.attrs.align));
   if (node.attrs?.indent) element.setAttribute('data-nk-indent', String(node.attrs.indent));
   if (node.attrs?.spacing) element.setAttribute('data-nk-spacing', String(node.attrs.spacing));
+  if (node.attrs?.spaceBefore === true) element.setAttribute('data-nk-before', '');
+  if (node.attrs?.spaceAfter === true) element.setAttribute('data-nk-after', '');
   if (node.type === 'image') {
     const src = String(node.attrs?.src ?? '');
     if (!src || isSafeImageSrc(src)) element.setAttribute('src', src);

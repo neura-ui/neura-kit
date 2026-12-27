@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { RADIO, checkboxOptions, otpOptions, ratingOptions } from './described.mjs';
+import { OTP, RADIO, checkboxOptions, ratingOptions } from './described.mjs';
 import { selectOptions } from './selects.mjs';
 import { COMMAND_OPTIONS } from './commands.mjs';
 
@@ -76,13 +76,13 @@ const ELEMENTS = {
     'tabs: props over defaults': ['Tabs', { variant: 'line', defaultTab: 'a' }, null, [['TabsList', {}, [['TabsTrigger', { value: 'a' }, 'A'], ['TabsTrigger', { value: 'b' }, 'B']]], ['TabsContent', { value: 'a' }, 'Body']]],
     'rating: component defaults': ['Rating', { defaultValue: 2 }, null, [], ratingOptions({ name: '' })],
     'rating: props over defaults': ['Rating', { defaultValue: 2, size: 'sm', color: 'teal', icon: 'circle' }, null, [], ratingOptions({ name: '' })],
-    'otp: component defaults': ['Otp', {}, null, [], otpOptions({ props: {} })],
-    'otp: global radius': ['Otp', {}, null, [['OtpInput', {}], ['OtpInput', {}], ['OtpSeparator', {}], ['OtpInput', {}]], otpOptions({ props: {}, slot: [['otp.input'], ['otp.input'], ['otp.separator'], ['otp.input']] })],
-    'navlist: component defaults': ['Navlist', {}, null, NAVLIST_ITEMS, navlistConfigOptions('navlist: component defaults')],
+    'otp: component defaults': ['Otp', {}, null, [], OTP],
+    'otp: global radius': ['Otp', {}, null, [['OtpInput', {}], ['OtpInput', {}], ['OtpSeparator', {}], ['OtpInput', {}]], OTP],
+    'navlist: component defaults': ['Navlist', {}, null, NAVLIST_ITEMS],
     'navlist: the defaults as props': ['Navlist', { size: 'lg', variant: 'rail' }, null, NAVLIST_ITEMS],
     'navlist: props over defaults': ['Navlist', { size: 'sm', variant: 'ghost' }, null, NAVLIST_ITEMS],
     'navlist: a colour in config': ['Navlist', {}, null, NAVLIST_ITEMS],
-    'navlist: an empty colour in config': ['Navlist', {}, null, NAVLIST_ITEMS, navlistConfigOptions('navlist: an empty colour in config')],
+    'navlist: an empty colour in config': ['Navlist', {}, null, NAVLIST_ITEMS],
     'navlist: global radius': ['Navlist', {}, null, NAVLIST_ITEMS],
     'tabs: global radius': ['Tabs', { variant: 'pills', defaultTab: 'a' }, null, [['TabsList', {}, [['TabsTrigger', { value: 'a' }, 'A'], ['TabsTrigger', { value: 'b' }, 'B']]], ['TabsContent', { value: 'a' }, 'Body']]],
     'breadcrumbs: global radius': ['Breadcrumbs', { variant: 'contained' }, null, [['BreadcrumbsItem', { href: '/' }, 'Home'], ['BreadcrumbsItem', { href: '/a' }, 'Docs'], ['BreadcrumbsItem', { href: '/b' }, 'Guides'], ['BreadcrumbsItem', { href: '/c' }, 'Setup'], ['BreadcrumbsItem', {}, 'Page']]],
@@ -90,30 +90,6 @@ const ELEMENTS = {
     'select: global style': ['Select', SELECT_PROPS, null, SELECT_OPTIONS, selectOptions(SELECT_PROPS, [])],
     'command: component defaults': ['Command', { commands: [{ id: 'a', name: 'A' }] }, null, [], COMMAND_OPTIONS],
 };
-
-
-/**
- * Where the packages read the config the view does not reach: the items under navlist.size
- * are drawn as the view draws them given it as a prop; under an empty navlist.color, as the
- * view draws them under none.
- */
-function navlistConfigOptions(name) {
-    const like = name === 'navlist: component defaults' ? 'navlist: the defaults as props' : 'navlist: global radius';
-    const html = (case_) => fixture.find((entry) => entry.name === case_).html;
-    const pick = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1].replaceAll('&amp;', '&'));
-    const theirs = html(like).replace(/rounded-none/g, 'rounded-lg');
-    const links = pick(theirs, /<a[^>]*?class="([^"]*)"/g);
-    const texts = pick(theirs, /<span aria-hidden="true" class="([^"]*)"/g);
-    // The walker names an element after its first class in Blade's markup, this case's.
-    const named = pick(html(name), /<span aria-hidden="true" class="([^"]*)"/g);
-    const expect = {};
-    links.forEach((value, index) => {
-        const item = `root > ul.flex[0] > li[${index}] > a.cursor-pointer[0]`;
-        expect[item] = { class: value };
-        expect[`${item} > span.${named[index].split(' ')[0]}[0]`] = { class: texts[index] };
-    });
-    return { expect };
-}
 
 export const configCases = fixture.map((entry) => {
     const element = ELEMENTS[entry.name];

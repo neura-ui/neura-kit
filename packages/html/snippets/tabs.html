@@ -21,7 +21,7 @@
         init() {
             this.$nextTick(() => {
                 this.tabs = Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).map(el => el.dataset.tabTrigger);
-                if (!this.activeTab && this.tabs.length > 0) {
+                if (!this.activeTab && this.activeTab !== 0 && this.tabs.length > 0) {
                     this.activeTab = this.tabs[0];
                 }
             });
@@ -133,8 +133,8 @@
     x-on:click="activeTab = 'account'"
     data-state="inactive"
     aria-selected="false"
-    :data-state="activeTab === 'account' ? 'active' : 'inactive'"
-    :aria-selected="activeTab === 'account'"
+    :data-state="String(activeTab ?? '') === 'account' ? 'active' : 'inactive'"
+    :aria-selected="String(activeTab ?? '') === 'account'"
     data-tab-trigger="account"
     class="relative inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50  px-3 py-1.5 data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-50 text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
 >
@@ -146,8 +146,8 @@
     x-on:click="activeTab = 'billing'"
     data-state="inactive"
     aria-selected="false"
-    :data-state="activeTab === 'billing' ? 'active' : 'inactive'"
-    :aria-selected="activeTab === 'billing'"
+    :data-state="String(activeTab ?? '') === 'billing' ? 'active' : 'inactive'"
+    :aria-selected="String(activeTab ?? '') === 'billing'"
     data-tab-trigger="billing"
     class="relative inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50  px-3 py-1.5 data-[state=active]:text-neutral-900 dark:data-[state=active]:text-neutral-50 text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50"
 >
@@ -155,24 +155,24 @@
 </button>
 </div>
     <div
-    x-show="activeTab === 'account'"
+    x-show="String(activeTab ?? '') === 'account'"
     x-transition:enter="transition-[opacity,translate] duration-standard ease-enter motion-reduce:transition-none"
     x-transition:enter-start="opacity-0 translate-x-[calc(var(--nk-tab-dir,1)*0.5rem)]"
     x-transition:enter-end="opacity-100 translate-x-0"
     role="tabpanel"
-    :aria-hidden="activeTab !== 'account'"
+    :aria-hidden="String(activeTab ?? '') !== 'account'"
     class="mt-6"
     data-slot="tab-content"
 >
     Account settings
 </div>
     <div
-    x-show="activeTab === 'billing'"
+    x-show="String(activeTab ?? '') === 'billing'"
     x-transition:enter="transition-[opacity,translate] duration-standard ease-enter motion-reduce:transition-none"
     x-transition:enter-start="opacity-0 translate-x-[calc(var(--nk-tab-dir,1)*0.5rem)]"
     x-transition:enter-end="opacity-100 translate-x-0"
     role="tabpanel"
-    :aria-hidden="activeTab !== 'billing'"
+    :aria-hidden="String(activeTab ?? '') !== 'billing'"
     class="mt-6"
     data-slot="tab-content"
 >

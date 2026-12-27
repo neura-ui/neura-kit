@@ -114,7 +114,7 @@ export const TagsInput = forwardRef<HTMLDivElement, TagsInputProps>(function Tag
                             </span>
                         ) : null}
                         {settings.showClearAll ? (
-                            <button type="button" className={TAGS_CLEAR_CLASS} disabled={count === 0} onClick={() => engine.clearAll()}>
+                            <button type="button" className={TAGS_CLEAR_CLASS} disabled={count === 0} aria-label={t('clearAll', {}, 'Clear all')} onClick={() => engine.clearAll()}>
                                 <OutlineIcon name="trash" className={TAGS_CLEAR_ICON_CLASS} data-slot="icon" />
                             </button>
                         ) : null}

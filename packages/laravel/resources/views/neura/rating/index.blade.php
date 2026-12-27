@@ -44,7 +44,7 @@
     // Words for each note: true gives the built-in five, a list gives your own.
     $labelList = $labels === true || $labels === 'true'
         ? array_map(fn ($n) => neura_trans('ratingLabel'.$n, null, ['Terrible', 'Bad', 'Okay', 'Good', 'Excellent'][$n - 1]), range(1, 5))
-        : (is_array($labels) ? array_values(array_map('strval', $labels)) : []);
+        : (is_array($labels = neura_plain($labels)) ? array_values(array_map('strval', $labels)) : []);
 
     $number = is_numeric($value) ? (float) $value : 0.0;
     $number = max(0, min($max, $number));

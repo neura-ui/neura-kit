@@ -90,9 +90,9 @@ class HtmlSnippetsTest extends TestCase
         $rendered = [];
 
         foreach ($this->snippets() as $name => $blade) {
-            $html = trim(Blade::render($blade));
+            $html = $this->draw($blade);
 
-            $this->assertSame($html, trim(Blade::render($blade)), "{$name}: the view renders differently each time, so a snippet cannot be frozen.");
+            $this->assertSame($html, $this->draw($blade), "{$name}: the view renders differently each time, so a snippet cannot be frozen.");
 
             $rendered[$name] = $this->file($blade, $html);
         }
@@ -123,6 +123,16 @@ class HtmlSnippetsTest extends TestCase
         }
 
         $this->assertSame($demo, file_get_contents(self::DEMO), 'demo.html is stale: rewrite the snippets.');
+    }
+
+    /** The id of a box is random outside Livewire: a snippet counts its boxes instead. */
+    private function draw(string $blade): string
+    {
+        $ids = [];
+
+        return preg_replace_callback('/(?<=nk-checkbox-)[0-9a-f]{8}/', function (array $id) use (&$ids): string {
+            return (string) ($ids[$id[0]] ??= count($ids) + 1);
+        }, trim(Blade::render($blade)));
     }
 
     private function file(string $blade, string $html): string

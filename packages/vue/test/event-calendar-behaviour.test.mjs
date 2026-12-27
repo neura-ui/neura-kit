@@ -1,9 +1,9 @@
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vue, cleanup, errors, h, kit, render, settle, teardown } from './support/dom.mjs';
-import { noTransforms, stubMotion } from '../../shared/test/live.mjs';
+import { noTransforms, play, stubMotion } from '../../shared/test/live.mjs';
 import { layDays, reduceMotion } from '../../shared/test/calendars.mjs';
-import { EVENTS, THE_13TH, holdClock, layMonth } from '../../shared/test/event-calendars.mjs';
+import { EVENTS, holdClock, layMonth } from '../../shared/test/event-calendars.mjs';
 import { CHECKS, FRENCH, checkFrench } from '../../shared/test/event-calendar-behaviour.mjs';
 
 /** What the event calendar does beside the Blade states: shared/test/event-calendar-behaviour.mjs. */
@@ -38,6 +38,7 @@ const drive = {
                 host.querySelector(selector).click();
                 await settle();
             },
+            play: (steps) => play(host.firstElementChild, steps, { wait: pause }),
             unmount: async () => app.unmount(),
         };
     },
@@ -58,7 +59,7 @@ test("event calendar: in the app's language", async () => {
 test('event calendar: an event pushed to a reactive list is drawn, one moved in it follows', async () => {
     const events = Vue.reactive(EVENTS.slice(0, 1).map((event) => ({ ...event })));
     const { host } = await render(() => h(kit.EventCalendar, { events, defaultDate: '2026-05-13' }));
-    const drawn = () => [...host.querySelectorAll(`${THE_13TH} button`)].length;
+    const drawn = () => [...host.querySelectorAll('.nk-ec-bar')].filter((el) => el.style.getPropertyValue('--at') === '3').length;
     assert.equal(drawn(), 1);
     events.push({ id: 'pushed', title: 'Pushed', start: '2026-05-13 15:00' });
     await settle();

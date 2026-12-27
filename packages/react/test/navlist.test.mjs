@@ -125,10 +125,10 @@ test('navlist group: `collapsable` given after mount folds from then on; taken a
     assert.equal(host.querySelector('button').getAttribute('aria-expanded'), 'true', 'open again');
 });
 
-test('navlist: the badge is out of the tab order (Blade\'s is a tab stop, in an aria-hidden span)', async () => {
+test('navlist: the badge is out of the tab order', async () => {
     const { host } = await render(h(Navlist, null, h(NavlistItem, { href: '/inbox', label: 'Inbox', badge: 12 })));
     const badge = host.querySelector('[data-slot=badge]');
-    assert.equal(badge.getAttribute('tabindex'), '-1');
+    assert.equal(badge.tagName, 'SPAN');
     assert.equal(badge.closest('[aria-hidden=true]') !== null, true);
     assert.equal(host.querySelector('a').getAttribute('aria-label'), 'Inbox (12)');
 });

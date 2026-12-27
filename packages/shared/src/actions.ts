@@ -432,8 +432,8 @@ interface SplitElements {
 /**
  * neuraSplitButton, outside Alpine: the main half runs its action, its label (and icon)
  * morphing in place while its width springs; the chevron opens the menu, from the keyboard
- * too, and a choice swaps its label in and runs its own action. One departure: after a swap,
- * the main half runs the action it shows (the view's runs its first method still).
+ * too, and a choice swaps its label in and runs its own action. After a swap, the main half
+ * runs the action it shows.
  */
 export function splitButtonMachine(options: () => SplitButtonOptions, host: SplitHost, icon: string | null = null) {
     const base = () => {
@@ -627,7 +627,7 @@ export function splitButtonMachine(options: () => SplitButtonOptions, host: Spli
             event.stopPropagation();
             move();
         },
-        /** Escape in the split button shuts its menu (the view's stops every Escape there, open or not). */
+        /** Escape in the split button shuts its menu; with none open, it is the page's. */
         rootKey(event: KeyboardEvent) {
             if (event.key !== 'Escape' || !open) return;
             event.preventDefault();

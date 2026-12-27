@@ -287,7 +287,7 @@ export const WizardSteps = defineComponent({
                     return h('div', { key: step, class: look.cell(step) }, [
                         h('button', { ...tab(step), class: WIZARD_MARKER_CLASS }, [
                             h('span', { class: look.circleClass(state) }, [
-                                h('span', { class: 'sr-only' }, look.position(step)),
+                                h('span', { class: 'sr-only' }, look.named(step, item.label)),
                                 h('span', { style: state.done ? undefined : HIDDEN, 'aria-hidden': 'true' }, [h(OutlineIcon, { name: 'check', class: look.icon, 'data-slot': 'icon' })]),
                                 // The number and the icon go when the step is done, as the view hides them.
                                 state.done ? null : h('span', { class: WIZARD_NUMBER_CLASS, 'aria-hidden': 'true' }, item.icon ? '' : String(step)),

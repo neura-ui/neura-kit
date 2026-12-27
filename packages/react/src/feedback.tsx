@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, type AnchorHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useId, type AnchorHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import {
     CALLOUT_HEADING_ICON,
     CALLOUT_HEADING_ICON_DEFAULT,
@@ -56,9 +56,11 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     return (
         <div {...rest} ref={ref} className={cx(styles.class, className)}>
             <div className="flex items-center gap-x-1" data-slot="alert-heading">
-                <div className="shrink-0 size-7 grid place-items-center">
-                    {present(icon) ? withIcon(icon, iconClasses, 'icon') : <OutlineIcon name={styles.iconName} className={iconClasses} data-slot="icon" />}
-                </div>
+                {icon === false ? null : (
+                    <div className="shrink-0 size-7 grid place-items-center">
+                        {present(icon) ? withIcon(icon, iconClasses, 'icon') : <OutlineIcon name={styles.iconName} className={iconClasses} data-slot="icon" />}
+                    </div>
+                )}
                 <div className="flex-1 text-start">{present(heading) ? heading : children}</div>
             </div>
             {filled(content) ? (
@@ -263,24 +265,27 @@ export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'col
 }
 
 export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progress(
-    { value, max, size, variant, color, showValue = false, valuePosition = 'right', label, rounded, animated = false, striped = false, indeterminate = false, className, ...rest },
+    { value, max, size, variant, color, showValue = false, valuePosition = 'right', label, rounded, animated = false, striped = false, indeterminate = false, className, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, ...rest },
     ref,
 ) {
     const { config } = useNeuraKit();
     const styles = progressStyles({ value, max, size, variant, color, rounded, animated, striped, indeterminate }, config);
     const shown = (extra?: string) => <span className={cx(styles.valueClass, extra)}>{styles.shown}</span>;
     const top = showValue && valuePosition === 'top';
+    // Its name for screen readers is the bar's, which has the role; the label it shows names it otherwise.
+    const id = useId();
+    const labelId = filled(label) && !ariaLabel && !labelledBy ? `progress-${id}-label` : undefined;
 
     return (
         <div {...rest} ref={ref} className={cx('w-full', className)}>
             {filled(label) || top ? (
                 <div className="flex justify-between items-center mb-1.5">
-                    {filled(label) ? <span className={styles.label}>{label}</span> : null}
+                    {filled(label) ? <span id={labelId} className={styles.label}>{label}</span> : null}
                     {top ? shown() : null}
                 </div>
             ) : null}
             <div className="flex items-center gap-3">
-                <div className={styles.track} role="progressbar" aria-valuenow={phpNumber(styles.value) as unknown as number} aria-valuemin={0} aria-valuemax={phpNumber(styles.max) as unknown as number}>
+                <div className={styles.track} role="progressbar" aria-label={ariaLabel || undefined} aria-labelledby={labelledBy || labelId} aria-valuenow={phpNumber(styles.value) as unknown as number} aria-valuemin={0} aria-valuemax={phpNumber(styles.max) as unknown as number}>
                     {indeterminate ? <div className={styles.bar} /> : <div className={styles.bar} style={{ width: styles.width }} />}
                 </div>
                 {showValue && valuePosition === 'right' ? shown('min-w-[3ch] text-right') : null}

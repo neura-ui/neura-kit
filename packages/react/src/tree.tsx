@@ -41,7 +41,7 @@ export const Tree = forwardRef<HTMLDivElement, TreeProps>(function Tree(
     { items = [], variant = 'default', size = 'md', selectable = false, multiSelect = false, showIcons = true, expandAll = false, onlyFolders = false, onSelect, onMove, className, ...rest },
     ref,
 ) {
-    const { config } = useNeuraKit();
+    const { config, t } = useNeuraKit();
     const redraw = useReducer((n: number) => n + 1, 0)[1];
     const live = useRef(false);
     const handlers = useRef({ onSelect, onMove });
@@ -82,7 +82,7 @@ export const Tree = forwardRef<HTMLDivElement, TreeProps>(function Tree(
     const drag = machine.drag;
 
     return (
-        <div data-nk-tree="" id={id} {...rest} ref={ref} className={cx('w-full select-none', className)} role="tree" aria-label="File tree">
+        <div data-nk-tree="" id={id} {...rest} ref={ref} className={cx('w-full select-none', className)} role="tree" aria-label={t('fileTree', undefined, 'File tree')}>
             {machine.rows().map((item) => {
                 const folder = item.type === 'folder';
                 const open = machine.isExpanded(item.id);

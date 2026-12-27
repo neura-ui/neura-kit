@@ -26,14 +26,16 @@ const heard = listenColors(window);
 // $wire as Livewire gives it to the script: get, set, and a value Alpine can watch.
 const wire = Alpine.reactive({ tint: null as unknown });
 const told: unknown[] = [];
+// Whether each $wire.set asked for a request at once.
+const sent: unknown[] = [];
 let withWire = false;
 Alpine.magic('wire', () =>
     withWire
         ? {
               get: (name: string) => (wire as any)[name],
-              set: (name: string, value: unknown) => {
+              set: (name: string, value: unknown, live: unknown = true) => {
                   told.push(value);
-                  heard.push(`$wire.set`);
+                  sent.push(live);
                   (wire as any)[name] = value;
               },
           }
@@ -80,7 +82,7 @@ async function colorStates() {
             html: freeze(root).outerHTML,
             hex: (Alpine as any).$data(root).hex,
             focus: colorFocus(root),
-            heard: heard.filter((item) => item !== '$wire.set'),
+            heard: [...heard],
             ...(withWire ? { changes: [...told] } : {}),
         });
         if (state.manual) motion.manual(false);
@@ -106,77 +108,93 @@ test('the Blade color picker, as Alpine runs it, is frozen in color-states.json'
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-async function blade1(name: string, gestures: unknown[], model?: unknown) {
+async function played(html: string, gestures: unknown[], model?: unknown) {
     withWire = model !== undefined;
     wire.tint = model ?? null;
     heard.length = 0;
     told.length = 0;
-    const root = await mount(blade(name));
+    sent.length = 0;
+    const root = await mount(html);
     await wait(20);
     await play(root, gestures as any[], steps);
-    return { root, data: (Alpine as any).$data(root), field: root.querySelector(COLOR_FIELD) as HTMLInputElement, hidden: root.querySelector('input[type=hidden]') as HTMLInputElement | null };
+    return { root, data: (Alpine as any).$data(root), field: root.querySelector(COLOR_FIELD) as HTMLInputElement, hidden: root.querySelector('input[type=hidden]') as HTMLInputElement };
+}
+/** Typed as a person does: each key after what the field shows. */
+async function typed(root: HTMLElement, text: string) {
+    const field = root.querySelector(COLOR_FIELD) as HTMLInputElement;
+    await play(root, [{ type: '', on: COLOR_FIELD }], steps);
+    for (const key of text) await play(root, [{ type: field.value + key, on: COLOR_FIELD }], steps);
 }
 
-test("Blade's field writes a short hex out as it is typed, so a long one cannot be typed (the components keep it short)", async () => {
-    const { field, data } = await blade1('color picker: default', [
-        { type: '#e', on: COLOR_FIELD },
-        { type: '#ef', on: COLOR_FIELD },
-        { type: '#ef4', on: COLOR_FIELD },
-    ]);
-    assert.equal(field.value, '#EEFF44', 'written out');
-    await play(field.closest('[data-nk-color-picker]') as HTMLElement, [{ type: `${field.value}4`, on: COLOR_FIELD }], steps);
-    assert.equal(field.value, '#EEFF444', 'the next digit makes it unreadable');
-    assert.equal(data.hex, null);
+test('a hex typed key by key over a color the app holds stays as typed', async () => {
+    const { root, field } = await played(blade('color picker: wire:model'), [], '#ef4444');
+    await typed(root, '#1a2b3c');
+    assert.equal(field.value, '#1A2B3C');
+    assert.equal(wire.tint, '#1a2b3c');
     await cleanup();
 });
 
-test("Blade's disabled picker shows nothing of its value (the components show it)", async () => {
-    const { field, data } = await blade1('color picker: disabled with a value', []);
-    assert.equal(field.value, '');
-    assert.equal(data.hex, null);
+test('a plain wire:model waits for the next request, only .live sends at once; nothing is sent at load', async () => {
+    const view = blade('color picker: wire:model');
+    for (const [html, live] of [[view, false], [view.replace('wire:model="tint"', 'wire:model.live="tint"'), true]] as const) {
+        const { root } = await played(html, [], 'red-500');
+        assert.deepEqual(told, [], 'the app keeps its own words');
+        await play(root, [{ type: 'blue-500', on: COLOR_FIELD }, { click: COLOR_TOGGLE }, { wait: 300 }, { click: swatch('green-500 #22c55e') }], steps);
+        assert.deepEqual(told, ['#3b82f6', '#22c55e']);
+        assert.deepEqual(sent, [live, live]);
+        await cleanup();
+    }
+});
+
+test('wire:model.blur hears the field left, and a color picked, on its hidden input', async () => {
+    const { root, hidden } = await played(blade('color picker: wire:model'), [], '');
+    let left = 0;
+    hidden.addEventListener('blur', () => left++);
+    await play(root, [{ focus: COLOR_FIELD }, { type: 'red-500', on: COLOR_FIELD }], steps);
+    assert.equal(left, 0);
+    await play(root, [{ blur: COLOR_FIELD }], steps);
+    assert.equal(left, 1);
+    await play(root, [{ click: swatch('green-500 #22c55e') }], steps);
+    assert.equal(left, 2);
     await cleanup();
 });
 
-test("Blade's hidden input is empty until a change (the components' holds the value from the start)", async () => {
-    const { hidden, data } = await blade1('color picker: a token, a name', []);
-    assert.equal(data.hex, '#ef4444');
-    assert.equal(hidden!.value, '');
-    await cleanup();
-});
-
-test("Blade's palette colors with no token cannot be picked (the components pick their hex)", async () => {
-    const { field, data, root } = await blade1('color picker: own colors', [{ click: COLOR_TOGGLE }, { wait: 300 }, { click: swatch('undefined #00ff88') }, { wait: 300 }]);
-    assert.equal(field.value, 'brand-500', 'still the color it had');
-    assert.equal(data.hex, '#ff6600');
-    assert.equal(data.open, false, 'yet the palette shuts');
-    void root;
-    await cleanup();
-});
-
-test("Blade's x-model is never read: the hidden input holds the app's color, the field the view's (the components read the app's)", async () => {
+test("x-model gives the picker the app's color, and its changes", async () => {
     const host = await mount(`<div x-data="{ tint: 'red-500' }">${blade('color picker: x-model')}</div>`);
     await wait(20);
     const root = host.querySelector('[data-nk-color-picker]') as HTMLElement;
-    assert.equal((root.querySelector(COLOR_FIELD) as HTMLInputElement).value, 'blue-500');
-    assert.equal((root.querySelector('input[type=hidden]') as HTMLInputElement).value, 'red-500');
-    (Alpine as any).$data(host).tint = 'green-500';
+    const [field, hidden] = [root.querySelector(COLOR_FIELD) as HTMLInputElement, root.querySelector('input[type=hidden]') as HTMLInputElement];
+    const app = (Alpine as any).$data(host);
+    assert.deepEqual([field.value, hidden.value, app.tint], ['red-500', '#ef4444', 'red-500'], 'read, not written');
+    app.tint = 'green-500';
     await settle();
-    assert.equal((root.querySelector(COLOR_FIELD) as HTMLInputElement).value, 'blue-500', 'nor its changes');
+    assert.deepEqual([field.value, hidden.value], ['green-500', '#22c55e']);
+    app.tint = null;
+    await settle();
+    assert.deepEqual([field.value, hidden.value], ['', '']);
+    await typed(root, '#1a2b3c');
+    assert.deepEqual([field.value, hidden.value, app.tint], ['#1A2B3C', '#1a2b3c', '#1a2b3c']);
     await cleanup();
 });
 
-test("Blade sends a change twice: its hidden input's input and change, and $wire.set (the components once)", async () => {
-    const { hidden } = await blade1('color picker: wire:model', [{ type: 'red-500', on: COLOR_FIELD }], '');
-    assert.ok(hidden);
-    assert.deepEqual(told, ['#ef4444', '#ef4444']);
-    assert.deepEqual(
-        heard.filter((item) => item !== '$wire.set'),
-        ['|', 'input@hidden', 'change@hidden', 'input@hidden', 'change@hidden', 'input@field'],
-    );
+test("x-model with no color yet: the view's value shows, and a form sends it", async () => {
+    const host = await mount(`<div x-data="{ tint: '' }">${blade('color picker: x-model')}</div>`);
+    await wait(20);
+    assert.equal((host.querySelector(COLOR_FIELD) as HTMLInputElement).value, 'blue-500');
+    assert.equal((host.querySelector('input[type=hidden]') as HTMLInputElement).value, '#3b82f6');
     await cleanup();
 });
 
-test("Blade's listener on the page stays once the picker is gone (the components' goes)", async () => {
+test('a disabled picker follows the app', async () => {
+    const { root, field } = await played(blade('color picker: wire:model').replace('disabled: false', 'disabled: true'), [], 'red-500');
+    assert.equal(field.value, 'red-500');
+    await play(root, [{ sync: { value: '#0000ff' } }, { click: COLOR_TOGGLE }], steps);
+    assert.equal(field.value, '#0000FF');
+    assert.equal((Alpine as any).$data(root).open, false);
+    await cleanup();
+});
+
+test('its listener on the page goes with it', async () => {
     const added: unknown[] = [];
     const removed: unknown[] = [];
     const add = document.addEventListener;
@@ -190,14 +208,14 @@ test("Blade's listener on the page stays once the picker is gone (the components
         return remove.call(this, type, fn, options);
     } as typeof document.removeEventListener;
     try {
-        await blade1('color picker: default', []);
+        await played(blade('color picker: default'), []);
         await cleanup();
     } finally {
         document.addEventListener = add;
         document.removeEventListener = remove;
     }
     assert.equal(added.length, 1);
-    assert.equal(removed.length, 0);
+    assert.deepEqual(removed, added);
     assert.deepEqual(errors, []);
 });
 

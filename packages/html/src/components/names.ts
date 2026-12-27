@@ -17,6 +17,11 @@ export const NAMES: Record<string, string> = {
     'expanding-button-group': '',
     'expanding-button-group-item': '',
     'confirm-morph': '',
+    'float-button': '',
+    'float-button-menu': '',
+    'float-button-item': '',
+    'float-button-group': '',
+    'float-button-back-to-top': '',
     dropdown: '',
     'dropdown-item': '',
     'dropdown-group': '',
@@ -82,6 +87,10 @@ export const NAMES: Record<string, string> = {
     'sideover-header': '',
     'sideover-body': '',
     'sideover-footer': '',
+    'floating-window': '',
+    'floating-window-header': '',
+    'floating-window-body': '',
+    'floating-window-footer': '',
     spotlight: '',
     popover: '',
     'popover-trigger': '',
@@ -121,7 +130,7 @@ export const NAMES: Record<string, string> = {
     'sidebar-toggle': '',
 
     // Data
-    kanban: '',
+    kanban: 'compact flat outlined colorful',
     'data-table': '',
     'event-calendar': '',
     'file-manager': '',
@@ -136,6 +145,8 @@ export const NAMES: Record<string, string> = {
     sparkline: '',
     'contribution-graph': '',
     'activity-rings': '',
+    sheets: '',
+    slides: '',
     editor: '',
 
     // AI and the rest

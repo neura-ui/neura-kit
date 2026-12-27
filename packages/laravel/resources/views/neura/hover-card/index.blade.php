@@ -71,7 +71,7 @@
             data-align="{{ $align === 'center' ? 'center' : $align }}"
             data-slot="hover-card-content"
             @class([
-                'nk-menu-motion nk-hover-card absolute z-50 flex flex-col',
+                'nk-menu-motion nk-hover-card absolute z-[9999] flex flex-col',
                 $sizes['width'], $sizes['padding'], $sizes['gap'],
                 $roundedClass, $shadowClass,
             ])

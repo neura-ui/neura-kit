@@ -16,6 +16,8 @@ export interface Entry {
     data?: string;
     /** The function props that only tell what happened: always listened to, each sends an event. */
     tells?: string[];
+    /** The events its element sends of itself, under the name the page listens to: not sent twice. */
+    sends?: string[];
     /** The slot of the first element that is no part of the component: what opens it. */
     trigger?: string;
     /** Props a class or the element itself gives. */
@@ -44,11 +46,14 @@ const charts = () => import('../../../vue/src/charts');
 const choice = () => import('../../../vue/src/choice');
 const command = () => import('../../../vue/src/command');
 const disclosure = () => import('../../../vue/src/disclosure');
+const floatingWindow = () => import('../../../vue/src/floating-window');
 const floating = () => import('../../../vue/src/floating');
+const floatButton = () => import('../../../vue/src/float-button');
 const groups = () => import('../../../vue/src/groups');
 const input = () => import('../../../vue/src/input');
 const menus = () => import('../../../vue/src/menus');
 const modal = () => import('../../../vue/src/modal');
+const office = () => import('../../../vue/src/office');
 const otp = () => import('../../../vue/src/otp');
 const spinner = () => import('../../../vue/src/spinner');
 const select = () => import('../../../vue/src/select');
@@ -67,6 +72,11 @@ export const REGISTRY: Record<string, Entry> = {
     'button-group-action': { load: groups, name: 'ButtonGroupAction', says: 'label', tells: ['onSelect'] },
     'expanding-button-group': { load: groups, name: 'ExpandingButtonGroup', data: 'items' },
     'expanding-button-group-item': { load: groups, name: 'ExpandingButtonGroupItem', says: 'label', tells: ['onSelect'] },
+    'float-button': { load: floatButton, name: 'FloatButton' },
+    'float-button-menu': { load: floatButton, name: 'FloatButtonMenu', data: 'items', mini: true },
+    'float-button-item': { load: floatButton, name: 'FloatButtonItem', says: 'label', mini: true },
+    'float-button-group': { load: floatButton, name: 'FloatButtonGroup' },
+    'float-button-back-to-top': { load: floatButton, name: 'FloatButtonBackToTop' },
     dropdown: { load: menus, name: 'Dropdown', trigger: 'button' },
     'dropdown-item': { load: menus, name: 'DropdownItem', mini: true },
     'dropdown-group': { load: menus, name: 'DropdownGroup' },
@@ -129,6 +139,10 @@ export const REGISTRY: Record<string, Entry> = {
     'sideover-header': { load: managers, name: 'SideoverHeader' },
     'sideover-body': { load: managers, name: 'SideoverBody' },
     'sideover-footer': { load: managers, name: 'SideoverFooter' },
+    'floating-window': { load: floatingWindow, name: 'FloatingWindow' },
+    'floating-window-header': { load: floatingWindow, name: 'FloatingWindowHeader' },
+    'floating-window-body': { load: floatingWindow, name: 'FloatingWindowBody' },
+    'floating-window-footer': { load: floatingWindow, name: 'FloatingWindowFooter' },
     spotlight: { load: overlays, name: 'Spotlight', data: 'commands', names: true },
     popover: { load: floating, name: 'Popover' },
     'popover-trigger': { load: floating, name: 'PopoverTrigger' },
@@ -167,19 +181,21 @@ export const REGISTRY: Record<string, Entry> = {
 
     kanban: { load: () => import('../../../vue/src/kanban'), name: 'Kanban', tells: ['onCardMove', 'onColumnMove'] },
     'data-table': { load: () => import('./table'), name: 'DataTable', data: 'data' },
-    'event-calendar': { load: () => import('../../../vue/src/event-calendar'), name: 'EventCalendar', data: 'events' },
+    'event-calendar': { load: () => import('../../../vue/src/event-calendar'), name: 'EventCalendar', data: 'events', sends: ['event-edit', 'event-delete'] },
     'file-manager': { load: () => import('../../../vue/src/file-manager'), name: 'FileManager', data: 'items' },
     'image-gallery': { load: () => import('../../../vue/src/image-gallery'), name: 'ImageGallery', data: 'images' },
     'json-viewer': { load: () => import('../../../vue/src/data'), name: 'JsonViewer', data: 'data' },
     'file-diff': { load: charts, name: 'FileDiff', data: 'rows' },
     flow: { load: () => import('../../../vue/src/flow'), name: 'Flow', names: true },
     chart: { load: () => import('../../../vue/src/chart'), name: 'Chart', data: 'data' },
-    map: { load: () => import('../../../vue/src/map'), name: 'NeuraMap', data: 'markers' },
-    'network-map': { load: () => import('../../../vue/src/network-map'), name: 'NetworkMap', data: 'groups' },
+    map: { load: () => import('../../../vue/src/map'), name: 'NeuraMap', data: 'markers', sends: ['map-busy', 'map-error', 'map-move', 'map-click', 'map-marker-click', 'map-city-click', 'map-feature-click', 'map-division-click', 'map-drill', 'map-undrill', 'map-style', 'map-territories'] },
+    'network-map': { load: () => import('../../../vue/src/network-map'), name: 'NetworkMap', data: 'groups', sends: ['network-select', 'network-focus', 'network-unfocus'] },
     bars: { load: charts, name: 'Bars', data: 'data' },
     sparkline: { load: charts, name: 'Sparkline', data: 'data' },
     'contribution-graph': { load: charts, name: 'ContributionGraph', data: 'data' },
     'activity-rings': { load: () => import('../../../vue/src/rings'), name: 'ActivityRings', data: 'metrics', tells: ['onDayChange', 'onFocusChange'] },
+    sheets: { load: office, name: 'Sheets' },
+    slides: { load: office, name: 'Slides' },
     editor: { load: () => import('../../../vue/src/editor'), name: 'Editor' },
 
     'spinner-dots': { load: spinner, name: 'Spinner', base: 'spinner', props: { variant: 'dots' } },

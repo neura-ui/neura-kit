@@ -93,7 +93,7 @@ export const Sparkline = forwardRef<SVGSVGElement, SparklineProps>(function Spar
             aria-label={model.count ? say('Sparkline with :count values from :min to :max', { count: model.count, min: model.low, max: model.high }) : say('Empty sparkline')}
             {...rest}
             ref={ref}
-            className={cx('inline-block overflow-visible', model.tone, className)}
+            className={cx('[:where(&)]:inline-block overflow-visible', model.tone, className)}
         >
             {model.count > 0 && fill && model.area !== '' ? (
                 <>

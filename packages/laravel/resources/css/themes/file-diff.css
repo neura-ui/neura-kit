@@ -56,5 +56,7 @@
 
 .nk-diff-row-del .nk-diff-code{color:var(--nk-fg)}
 
-.nk-diff-add{color:var(--color-green-500, #22c55e)}
-.nk-diff-del{color:var(--color-red-500, #ef4444)}
+.nk-diff-add{color:var(--color-green-700, #15803d)}
+.nk-diff-del{color:var(--color-red-600, #dc2626)}
+.dark .nk-diff-add{color:var(--color-green-500, #22c55e)}
+.dark .nk-diff-del{color:var(--color-red-500, #ef4444)}

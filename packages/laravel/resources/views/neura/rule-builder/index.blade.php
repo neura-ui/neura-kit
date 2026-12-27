@@ -60,7 +60,7 @@
         'date' => 'is',
     ];
 
-    $normalizedFields = collect($fields)->map(function ($field) use ($operatorSets, $defaultOperators) {
+    $normalizedFields = collect(neura_list($fields))->map(function ($field) use ($operatorSets, $defaultOperators) {
         $type = $field['type'] ?? 'select';
 
         return [
@@ -123,6 +123,7 @@
         'removeAction' => __('removeAction'),
         'toggleCombinator' => __('toggleCombinator'),
         'addValue' => __('addValue'),
+        'removeValue' => __('removeValue'),
     ];
 
     $sizeConfig = PackResolver::ruleBuilderSize($size);

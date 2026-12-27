@@ -2,6 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
+import { stubWire, wired } from '../support/wire.ts';
 import { SIGNATURES, freeze, likeABrowser, listenSignatures, play, signatureFilm, signatureFocus, stubMedia, stubMotion, stubSignaturePage } from '../../../packages/shared/test/live.mjs';
 import { signatureWrap } from '../../../packages/shared/test/signatures.mjs';
 
@@ -24,6 +25,7 @@ const motion = stubMotion(window);
 const files = stubSignaturePage(window);
 const heard = listenSignatures(window);
 await import('../../../packages/laravel/resources/js/features/forms/signature-pad.ts');
+const wire = stubWire();
 start();
 after(teardown);
 
@@ -92,25 +94,61 @@ test('the Blade signature pad, as Alpine runs it, is frozen in signature-states.
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade views or their Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-test("Blade's pad taken away mid-wipe still clears and sends its event (the components let it go)", async () => {
+const PAD = '.nk-sign-pad';
+const DOT = [{ rect: PAD, width: 600, height: 260 }, { press: PAD, x: 100, y: 100, t: 100 }, { pointerup: PAD, x: 100, y: 100, t: 120 }];
+const drive = (root: HTMLElement, steps: unknown[]) => play(root, steps, {
+    wait: async (ms: number) => {
+        await wait(ms);
+        await settle();
+    },
+});
+
+test('a pad taken away while its signature is wiped, or played again, sends nothing more', async () => {
+    for (const reduced of [false, true]) {
+        for (const tool of ['Clear', 'Replay']) {
+            media.reset({ reduced });
+            motion.reset();
+            heard.length = 0;
+            wire.give({ held: '' });
+            const root = await mount(wired(blade('signature pad: default'), true));
+            await wait(20);
+            await drive(root, [...DOT, { click: `.nk-sign-tool[aria-label="${tool}"]` }]);
+            assert.equal(heard.length, 1);
+            let late = 0;
+            root.addEventListener('signature-change', () => late++);
+            await cleanup();
+            motion.finish('motion');
+            await wait(20);
+            await settle();
+            assert.equal(late, 0, `${tool}: no event`);
+            assert.equal(wire.sent.length, 1, `${tool}: the stroke only, the app keeps it`);
+            assert.match(String(wire.value('held')), /<path/);
+        }
+    }
+    wire.give(null);
     media.reset();
     motion.reset();
-    heard.length = 0;
-    const root = await mount(blade('signature pad: default'));
-    await wait(20);
-    await play(root, [{ rect: '.nk-sign-pad', width: 600, height: 260 }, { press: '.nk-sign-pad', x: 100, y: 100, t: 100 }, { pointerup: '.nk-sign-pad', x: 100, y: 100, t: 120 }, { click: '.nk-sign-tool[aria-label="Clear"]' }], {
-        wait: async (ms: number) => {
-            await wait(ms);
-            await settle();
-        },
-    });
-    assert.equal(heard.length, 1);
-    let late = 0;
-    root.addEventListener('signature-change', () => late++);
-    await cleanup();
-    motion.finish('motion');
-    await wait(20);
-    await settle();
-    assert.equal(late, 1, 'the wipe ends on a pad no longer on the page, and clears it');
+    assert.deepEqual(errors, []);
+});
+
+test('a plain wire:model waits for the next request, .live sends each stroke, .blur once the pad is left', async () => {
+    const lives = async (html: string) => {
+        wire.give({ held: '' });
+        const root = await mount(html);
+        await wait(20);
+        assert.deepEqual(wire.sent, [], 'nothing sent at load');
+        await drive(root, DOT);
+        (document.activeElement as HTMLElement).blur();
+        await wait(20);
+        await settle();
+        await cleanup();
+        return wire.sent.map(([, live]) => live);
+    };
+    const view = blade('signature pad: default');
+    assert.deepEqual(await lives(wired(view, false)), [false]);
+    assert.deepEqual(await lives(wired(view, true)), [true]);
+    assert.deepEqual(await lives(wired(view, false, true)), [false, true]);
+    assert.deepEqual(await lives(wired(view)), [true], 'a view published before wireLive: as it did');
+    wire.give(null);
     assert.deepEqual(errors, []);
 });

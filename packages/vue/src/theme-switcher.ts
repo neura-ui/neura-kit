@@ -95,6 +95,7 @@ export const ThemeSwitcher = defineComponent({
     setup(props) {
         // The page's theme drawn on <html> once a switcher is on it, whatever it draws: Blade's
         // `$theme` draws it on every page.
+        const kit = useNeuraKit();
         onMounted(() => themeStore().install());
 
         return () => {
@@ -102,11 +103,11 @@ export const ThemeSwitcher = defineComponent({
             if (drawn === 'pullcord') {
                 const { ariaLabel, noEntrance, gravity, damping, iterations, stretchMax } = props;
 
-                return h(PullCordSwitcher, { embedded: props.embedded, settings: pullCordSettings({ ariaLabel, noEntrance, gravity, damping, iterations, stretchMax }) });
+                return h(PullCordSwitcher, { embedded: props.embedded, settings: pullCordSettings({ ariaLabel, noEntrance, gravity, damping, iterations, stretchMax }, kit.value.t) });
             }
 
             return h('div', { class: THEME_SWITCHER, 'data-nk-theme-animation': themeAnimationAttribute(props.animation) }, [
-                h('label', { class: 'sr-only' }, 'Theme'),
+                h('span', { class: 'sr-only' }, kit.value.t('theme', {}, 'Theme')),
                 h('div', null, drawn === null ? [] : [h(Variant, { variant: drawn, darkIcon: props.darkIcon, lightIcon: props.lightIcon, systemIcon: props.systemIcon, iconVariant: props.iconVariant })]),
             ]);
         };
@@ -183,7 +184,7 @@ const Variant = defineComponent({
 
             return h(
                 Dropdown,
-                { buttonProps: { class: THEME_TRIGGER, role: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'theme-menu' } },
+                { buttonProps: { class: THEME_TRIGGER, role: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': t('theme', {}, 'Theme') } },
                 {
                     button: () => [iconNode(dark, undefined, THEME_TRIGGER_DARK, 'icon'), iconNode(light, undefined, THEME_TRIGGER_LIGHT, 'icon')],
                     // Each item chooses, then closes the menu (the view's `close()`).

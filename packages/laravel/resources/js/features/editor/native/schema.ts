@@ -78,6 +78,8 @@ export interface MarkSpec {
    * nesting, so `color` applied twice leaves one span, not two.
    */
   style?: string;
+  /** A CSS property the tag may carry a value in; without one it has the look the stylesheet gives it. */
+  value?: string;
   /** Tags that mean the same mark when pasted from elsewhere. */
   aliases?: string[];
   /** A mark that cannot coexist with these on the same text. */
@@ -93,7 +95,7 @@ export const MARKS: Record<MarkName, MarkSpec> = {
   superscript: { tag: 'sup', excludes: ['subscript'] },
   subscript: { tag: 'sub', excludes: ['superscript'] },
   link: { tag: 'a' },
-  highlight: { tag: 'mark' },
+  highlight: { tag: 'mark', value: 'background-color' },
   color: { tag: 'span', style: 'color' },
   fontFamily: { tag: 'span', style: 'font-family' },
   fontSize: { tag: 'span', style: 'font-size' },
@@ -134,7 +136,15 @@ export const BLOCK_TAGS = new Set([
 /** Blocks that hold no text and are selected rather than edited. */
 export const VOID_TAGS = new Set(['hr', 'img', 'br', 'col']);
 
-export type Alignment = 'left' | 'center' | 'right' | 'justify';
+export const ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
+export type Alignment = (typeof ALIGNMENTS)[number];
+
+/** Indent steps are rendered as this much left margin in exported HTML. */
+export const INDENT_STEP_REM = 2.5;
+export const MAX_INDENT = 8;
+
+/** Line spacings the menus offer besides the usual 1.15, as a style writes them. */
+export const SPACINGS = ['1', '1.5', '2', '2.5'];
 
 export const FONT_FAMILIES = [
   { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
@@ -156,17 +166,18 @@ export const ALLOWED_ATTRS: Record<string, string[]> = {
   a: ['href', 'target', 'rel', 'title', 'data-level'],
   // A cropped or turned image keeps its original and what was done to it.
   img: ['src', 'alt', 'width', 'height', 'data-original', 'data-crop', 'data-rotate'],
-  // A smart chip (a person or a date) and a footnote marker with its note.
-  span: ['style', 'data-chip', 'data-id', 'data-email', 'data-date', 'data-footnote', 'data-note', 'data-comment', 'data-suggest', 'data-author', 'data-time', 'data-format'],
+  // A smart chip (a person, a date, a choice), an equation, and a footnote marker with its note.
+  span: ['style', 'data-chip', 'data-id', 'data-email', 'data-date', 'data-choice', 'data-value', 'data-math', 'data-math-block', 'data-footnote', 'data-note', 'data-comment', 'data-suggest', 'data-author', 'data-time', 'data-format'],
   // Suggested changes, with who made them and when; the comment threads' store.
   ins: ['data-suggest', 'data-author', 'data-time'],
   del: ['data-suggest', 'data-author', 'data-time'],
   aside: ['data-comments', 'hidden'],
   sup: ['data-footnote'],
-  // Headings keep the anchor a table of contents links to; text blocks, the
+  // Headings keep the anchor a table of contents links to, and `data-style` says
+  // which are the Title and the Subtitle; text blocks, the
   // suggestions made to the block itself (a new paragraph, a join, its look).
-  h1: ['id', ...BLOCK_SUGGEST_ATTRS],
-  h2: ['id', ...BLOCK_SUGGEST_ATTRS],
+  h1: ['id', 'data-style', ...BLOCK_SUGGEST_ATTRS],
+  h2: ['id', 'data-style', ...BLOCK_SUGGEST_ATTRS],
   h3: ['id', ...BLOCK_SUGGEST_ATTRS],
   h4: ['id', ...BLOCK_SUGGEST_ATTRS],
   h5: ['id', ...BLOCK_SUGGEST_ATTRS],
@@ -200,6 +211,8 @@ export const ALLOWED_STYLES = new Set([
   'text-indent',
   'margin-left',
   'line-height',
+  'margin-top',
+  'margin-bottom',
 ]);
 
 /**
@@ -210,6 +223,9 @@ export const TAG_STYLES: Record<string, string[]> = {
   figure: ['width'],
   col: ['width'],
 };
+
+/** The room a block may ask for above and below it, in points; its style as saved. */
+export const PARAGRAPH_ROOM = 10;
 
 /** URL schemes a link or image may point at. */
 export const SAFE_SCHEMES = ['http:', 'https:', 'mailto:', 'tel:'];

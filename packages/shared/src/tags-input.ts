@@ -7,21 +7,6 @@ import { cx, own, phpTruthy } from './utils';
  * that makes a tag of what is typed (Enter, a split key, the blur, a paste), checks it against
  * its rules, suggests from a list, and draws the tags to remove, clear and drag about.
  *
- * Departures from Blade, each a fault of its script:
- * - sorted tags reach the app (with wire:model, Blade's sort skips its own change as if it were
- *   a sync, so a tag added out of order is never sent), and nothing is sent back at load;
- * - a suggestion taken with the mouse adds itself alone (in Blade the press blurs the field
- *   first, which adds what was typed, and hides the list: a click held past its 75 ms leave
- *   adds only that);
- * - the suggestions are looked up again once a tag is sent with Enter or a split key, and the
- *   keys walk them only while they show (Blade's stay open for the old text, and a hidden list
- *   can still be walked and taken);
- * - a paste makes a tag of each part between split keys, and none with `createOnPaste` off
- *   (Blade's paste ending in a split key makes one tag of it all, split keys and all);
- * - a tag dropped on itself or outside the list is let go (Blade's stays faded);
- * - each message is shown its 3 s (Blade's first timer clears a second message early);
- * - its timers go with it.
- *
  * Kept as Blade: a pasted part it refuses is lost (the field is emptied before the parts are
  * checked); only predefined tags are matched by case, twins are not; a form gets `name[]` for
  * each tag; `emptyMessage`, `persist`, `persistKey` and `ariaDescription` are not used.

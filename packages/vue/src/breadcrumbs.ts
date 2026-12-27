@@ -426,7 +426,7 @@ export const BreadcrumbsItem = defineComponent({
                     phpTruthy(props.dot) ? h('span', { class: 'nk-bc-dot', style: { background: dotColor(props.dot) }, 'aria-hidden': 'true' }) : null,
                     iconNode(props.icon, slots.icon?.(), 'nk-bc-icon', 'icon'),
                     nodes && !isBlank(nodes) ? h('span', { class: 'nk-bc-label' }, nodes) : null,
-                    props.badge !== undefined && String(props.badge).trim() !== '' ? h(Badge, { size: 'xs', variant: 'soft', color: props.badgeColor ?? 'neutral', pill: true }, () => String(props.badge)) : null,
+                    props.badge != null && String(props.badge).trim() !== '' ? h(Badge, { as: 'span', size: 'xs', variant: 'soft', color: props.badgeColor ?? 'neutral', pill: true }, () => String(props.badge)) : null,
                 ],
             );
             const searchText = t('breadcrumbsSearch', undefined, 'Search…');

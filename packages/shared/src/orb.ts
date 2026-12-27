@@ -127,8 +127,7 @@ export interface OrbCanvasOptions {
  * The Alpine component's init(), step for step: the canvas sized for an 80px stage at the
  * screen's pixel ratio (2 at most), the state's geometry painted at once, then each frame,
  * its dots in the canvas's CSS colour read anew every frame; under reduced motion one still
- * frame (t = 0.6), painted again when its ink changes (Blade's is not). Returns what
- * destroy() does.
+ * frame (t = 0.6), painted again when its ink changes. Returns what destroy() does.
  */
 export function startOrbCanvas(canvas: HTMLCanvasElement, config: OrbCanvasOptions): () => void {
     let raf = 0;
@@ -168,13 +167,10 @@ export function startOrbCanvas(canvas: HTMLCanvasElement, config: OrbCanvasOptio
         };
     }
 
-    // Motion reduced: one still frame. Blade's script never paints it again, so a theme turned
-    // after it (or turned as it starts: the kit's CSS gives every change 0.01 ms of transition
-    // then, so the ink read in that frame is the old one) leaves the dots in the old ink, dark
-    // on a dark page (reported). Here the frame is painted again after the page's classes or
-    // the orb's own change, when its ink is no longer the one it was painted in: read two
-    // frames on, once the browser has drawn the change (the first look at it starts its
-    // 0.01 ms of transition, and so still reads the old ink).
+    // Motion reduced: one still frame, painted again after the page's classes or the orb's own
+    // change, when its ink is no longer the one it was painted in: read two frames on, once the
+    // browser has drawn the change (the kit's CSS gives every change 0.01 ms of transition then,
+    // which the first look at it starts, and so still reads the old ink).
     paint(0.6);
     const check = () => {
         raf ||= requestAnimationFrame(() => {

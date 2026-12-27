@@ -357,10 +357,10 @@ export function createDateReel(config: DateReelConfig, host: DateReelHost) {
     const speed = Math.max(0.35, Number(config.speed) || 1);
     const phrases = { ...DEFAULT_PHRASES, ...config.phrases };
     const today: DateReelParts = config.today || fromStamp(Date.UTC(2026, 9, 5), 0, 0);
-    const min = config.min || (mode === 'date' ? shiftDays({ ...today, y: today.y - 100 }, 0) : shiftDays(today, -30));
-    const max = config.max || (mode === 'date' ? shiftDays({ ...today, y: today.y + 10 }, 0) : shiftDays(today, 365));
-    const minYear = min.y;
-    const maxYear = max.y;
+    let min = config.min || (mode === 'date' ? shiftDays({ ...today, y: today.y - 100 }, 0) : shiftDays(today, -30));
+    let max = config.max || (mode === 'date' ? shiftDays({ ...today, y: today.y + 10 }, 0) : shiftDays(today, 365));
+    let minYear = min.y;
+    let maxYear = max.y;
 
     const state = dateReelRest(config);
     const api = new Proxy(state, {
@@ -470,6 +470,21 @@ export function createDateReel(config: DateReelConfig, host: DateReelHost) {
         if (id === 'hour') return [0, hourCycle === 24 ? 23 : 11];
         if (id === 'minute') return [0, Math.floor(59 / step)];
         return [0, 1];
+    }
+
+    /** A value from the app past the reels' ends, which are not the app's own limits: they go as far as it. */
+    function reach(parts: DateReelParts) {
+        if (mode === 'time') return;
+        if (!config.min && dayNumber(parts) < dayNumber(min)) min = { ...parts };
+        else if (!config.max && dayNumber(parts) > dayNumber(max)) max = { ...parts };
+        else return;
+        minYear = min.y;
+        maxYear = max.y;
+        for (const reel of reels) {
+            [reel.min, reel.max] = limits(reel.id);
+            reel.el.setAttribute('aria-valuemin', String(reel.min));
+            reel.el.setAttribute('aria-valuemax', String(reel.max));
+        }
     }
 
     function entryLabel(id: ReelId, index: number): string {
@@ -987,6 +1002,7 @@ export function createDateReel(config: DateReelConfig, host: DateReelHost) {
             quiet = true;
             const root = host.stage();
             if (!root) return;
+            reach(parts);
             reels = columns().map((id) => mountReel(id, parts));
             const lens = document.createElement('div');
             lens.className = 'nk-reel-lens';
@@ -1071,6 +1087,7 @@ export function createDateReel(config: DateReelConfig, host: DateReelHost) {
             if (input) input.value = committed;
             if (!reels.length) return;
             quiet = true;
+            reach(parts);
             reels.forEach((reel) => {
                 const index = clamp(indexFor(reel.id, parts), reel.min, reel.max);
                 reel.target = index;

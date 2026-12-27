@@ -170,11 +170,12 @@ export function createDatePicker(host: DatePickerHost, settings: () => DatePicke
         /** With `time`, what the calendar and the columns hold: the value's day and its time. */
         date: '',
         time: '',
-        cycle: 24 as 12 | 24,
     };
     let stopOutside: (() => void) | null = null;
     let sent = json(value);
     let queued = false;
+    /** In the page, where the language's clock is known. */
+    let live = false;
 
     const split = (next: unknown) => void ({ date: state.date, time: state.time } = dateTimeParts(next));
 
@@ -243,7 +244,7 @@ export function createDatePicker(host: DatePickerHost, settings: () => DatePicke
     const api = {
         state,
         attach() {
-            state.cycle = resolveHourCycle(settings().locale, settings().cycle);
+            live = true;
             stopOutside = listenOutside(host.root, () => api.close());
             host.render();
         },
@@ -325,7 +326,7 @@ export function createDatePicker(host: DatePickerHost, settings: () => DatePicke
                 return start && end ? start + ' - ' + end : start;
             }
             if (multiple) return Array.isArray(held) ? held.map((date) => dateLabel(date, locale)).join(', ') : '';
-            if (time) return state.date ? dateTimeLabel(state.date, state.time, locale, state.cycle) : '';
+            if (time) return state.date ? dateTimeLabel(state.date, state.time, locale, live ? resolveHourCycle(locale, settings().cycle) : 24) : '';
 
             return dateLabel(held, locale);
         },

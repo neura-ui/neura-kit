@@ -1,6 +1,4 @@
-/* <neura::progress>: the striped bar and the indeterminate animation. The view writes the
-   same rules in its own <style>; this copy serves the React and Vue packages, which render
-   no <style> (packages/theme/test/theme.test.mjs keeps the two the same). */
+/* <neura::progress>: the striped bar and the indeterminate animation. */
 .bg-stripes {
     background-image: linear-gradient(
         45deg,

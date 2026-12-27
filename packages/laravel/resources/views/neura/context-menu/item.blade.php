@@ -3,7 +3,8 @@
     'label' => '',
     'shortcut' => null,
     'variant' => 'default', // default, danger, primary
-    'disabled' => false
+    'disabled' => false,
+    'href' => null,
 ])
 
 @php
@@ -18,9 +19,13 @@
     if ($disabled) {
         $variantClasses = 'text-fg-disabled cursor-not-allowed opacity-40';
     }
+
+    // A disabled entry leads nowhere: it stays a button, which can be disabled.
+    $isLink = filled($href) && ! $disabled;
+    $tag = $isLink ? 'a' : 'button';
 @endphp
 
-<button type="button" role="menuitem"
+<{{ $tag }} @if($isLink) href="{{ $href }}" @else type="button" @endif role="menuitem"
     @if($disabled) disabled @else @click="close" @endif
     {{ $attributes->merge(['class' => "$baseClasses $variantClasses"]) }}>
     
@@ -41,6 +46,6 @@
             {{ $shortcut }}
         </span>
     @endif
-</button>
+</{{ $tag }}>
 
 

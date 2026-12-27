@@ -73,7 +73,7 @@ test('a panel slides open as x-collapse moves it; clicks in the middle of a slid
     assert.deepEqual([panel(a).style.height, panel(a).style.overflow, panel(a).style.display, panel(a).style.transitionProperty], ['0px', 'hidden', 'none', '']);
 });
 
-test('a disabled item neither opens nor shuts the open one (Blade\'s shuts it)', async () => {
+test('a disabled item neither opens nor shuts the open one', async () => {
     const { host } = await render(accordion({}, { expanded: true }, { disabled: true }));
     const [a, b] = items(host);
     assert.deepEqual([open(a), open(b)], [true, false]);
@@ -102,7 +102,7 @@ test('items alone keep their own state: two of them open together', async () => 
     assert.deepEqual([open(a), open(b)], [true, true]);
 });
 
-test('the trigger is type="button": in a form, it opens its item and sends nothing (Blade\'s submits the form)', async () => {
+test('the trigger is type="button": in a form, it opens its item and sends nothing', async () => {
     let sent = 0;
     const { host } = await render(h('form', { onSubmit: (event) => (event.preventDefault(), sent++) }, accordion()));
     const [a] = items(host);
@@ -202,7 +202,7 @@ test('controlled: value picks the tab, a refused change keeps it, the parent mov
     assert.deepEqual(states(host), ['active/true', 'inactive/false', 'inactive/false']);
 });
 
-test('1 and "1" are one tab (Blade picks no tab for numbers without a default)', async () => {
+test('1 and "1" are one tab', async () => {
     const { host } = await render(
         h(Tabs, null, h(TabsList, null, h(TabsTrigger, { value: 1 }, 'One'), h(TabsTrigger, { value: 2 }, 'Two')), h(TabsContent, { value: '1' }, 'First'), h(TabsContent, { value: 2 }, 'Second')),
     );

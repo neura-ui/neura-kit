@@ -12,7 +12,7 @@
 <button
     {{ $attributes->merge(['class' => $toggleClasses]) }}
     type="button"
-    aria-label="Toggle sidebar"
+    aria-label="{{ neura_trans('toggleSidebar', null, 'Toggle sidebar') }}"
     x-effect="if (typeof collapsedSidebar !== 'undefined' && typeof sidebarOpen !== 'undefined') $el.setAttribute('aria-expanded', String(isMobile ? sidebarOpen : !collapsedSidebar))"
     x-on:click="
         const layout = $el.closest('[data-slot=layout]');

@@ -15,24 +15,9 @@ import { cx } from './utils';
  * are not: the palette prints no slot for them, and what they read (`showItems`, `visibleCount`,
  * `search`) is in no script; alone in a page Alpine stops on them.
  *
- * Departures from Blade, each a fault of the view or its script (pinned in
- * tests/js/parity/command-states.test.ts and tests/Feature/CommandViewTest.php):
- * - `href`, `synonyms` and what a command runs reach it (the view keeps only its id, name,
- *   description, icon, shortcut and action);
- * - the highlight is brought into view as the arrows walk the list, and as it opens again (the
- *   script looks for a `data-visible-index` no view writes);
- * - a command's shortcut runs it even when the search finds nothing, and leaves the palette shut
- *   when it holds the palette's own key (Ctrl+Shift+S, with "s": Blade opens it again);
- * - Escape shuts the palette only, not the modal under it;
- * - the field takes the focus as the palette opens, and gives it back as it shuts (Blade's never
- *   does: <neura::input> has an x-data of its own, whose $refs the script does not see);
- * - the listeners go with the palette, and are set once (Alpine calls init(), and x-init again);
- * - `window.__nkCmdHandled`, by which the spotlight leaves the key to the palette, lasts the
- *   press (Blade never takes it off: the spotlight's own keys are dead from then on);
- * - an action is a function, never a string of code.
+ * An action is a function, never a string of code (Blade runs one).
  *
- * Kept as Blade: "No results found" is in English in every language; the filter keeps the order
- * given; no command, no palette.
+ * Kept as Blade: the filter keeps the order given; no command, no palette.
  */
 
 export const COMMAND_ROOT_CLASS = 'fixed inset-0 z-9999 flex items-start justify-center px-4 pt-20 sm:pt-28';
@@ -52,7 +37,7 @@ export const COMMAND_DESCRIPTION_CLASS = 'truncate';
 export const COMMAND_KEYS_CLASS = 'flex gap-1 ml-auto';
 export const COMMAND_EMPTY_CLASS = 'px-4 py-12 text-center';
 export const COMMAND_EMPTY_TEXT_CLASS = 'text-sm text-fg-muted';
-/** The view's own words, which no file of the kit translates. */
+/** The view's own words, asked of the app's translations under this English text. */
 export const COMMAND_EMPTY = 'No results found';
 
 /** The panel's class and a row's, from the config's radius and shadow. */

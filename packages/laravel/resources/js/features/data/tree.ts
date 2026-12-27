@@ -1,4 +1,5 @@
 import { onAlpineInit } from '../../runtime/alpine';
+import { watchLive, withLive } from '../ai/live';
 /**
  * NeuraKit Tree Component
  * 
@@ -26,6 +27,8 @@ interface TreeConfig {
     onlyFolders: boolean;
     indent: number;
     wireModel: string | null;
+    /** wire:model.live: each move sends a request. Not said (a view published before it): it does too. */
+    wireLive?: boolean;
 }
 
 interface DragState {
@@ -44,7 +47,12 @@ if (typeof window !== 'undefined') {
         NK_TREE_BOOT.booted = true;
 
         onAlpineInit(() => {
-            (window as any).Alpine.data('neuraTree', (config: TreeConfig) => ({
+            (window as any).Alpine.data('neuraTree', function (this: unknown, given: TreeConfig) {
+            // The view's items come in the root's data-live, which a new render rewrites.
+            const config = withLive(given, this);
+            let unwatch = () => {};
+
+            return {
             items: config.items || [],
             selectable: config.selectable || false,
             multiSelect: config.multiSelect || false,
@@ -52,6 +60,7 @@ if (typeof window !== 'undefined') {
             onlyFolders: config.onlyFolders || false,
             indent: config.indent || 16,
             wireModel: config.wireModel || null,
+            wireLive: config.wireLive ?? true,
             
             expanded: new Set<string>(),
             selected: new Set<string>(),
@@ -68,13 +77,16 @@ if (typeof window !== 'undefined') {
                 if (this.expandAll) {
                     this.expandAllFolders(this.items);
                 }
-                
-                // Listen for Livewire updates
-                if (this.wireModel) {
-                    (this as any).$watch('items', () => {
-                        this.syncToLivewire();
-                    });
-                }
+
+                // New items keep the folders open and the rows selected, by id.
+                unwatch();
+                unwatch = watchLive((this as any).$el, { list: 'items', with: () => ({}) }, (next) => {
+                    this.items = (next.items as TreeItem[]) || [];
+                });
+            },
+
+            destroy() {
+                unwatch();
             },
 
             get visibleItems(): TreeItem[] {
@@ -126,6 +138,12 @@ if (typeof window !== 'undefined') {
                 this.expanded = new Set(this.expanded);
             },
 
+            /** A file's icon; none for a folder or another type. */
+            fileIcon(item: TreeItem): 'image' | 'code' | 'file' | null {
+                if (item.type !== 'file' && item.type !== 'document') return null;
+                return item.icon === 'image' || item.icon === 'code' ? item.icon : 'file';
+            },
+
             hasChildren(item: TreeItem): boolean {
                 return item.children !== undefined && item.children.length > 0;
             },
@@ -153,6 +171,12 @@ if (typeof window !== 'undefined') {
                 });
             },
 
+            /** The item dragged holds `id` in one of its branches. */
+            draggedHolds(id: string): boolean {
+                const dragged = this.dragState.draggedId === null ? null : this.findItemInTree(this.items, this.dragState.draggedId);
+                return Boolean(dragged?.children && this.findItemInTree(dragged.children, id));
+            },
+
             // Drag and Drop with visual feedback
             handleDragStart(event: DragEvent, item: TreeItem) {
                 this.dragState.dragging = true;
@@ -174,7 +198,7 @@ if (typeof window !== 'undefined') {
             },
 
             handleDragOver(event: DragEvent, item: TreeItem) {
-                if (!this.dragState.dragging || this.dragState.draggedId === item.id) return;
+                if (!this.dragState.dragging || this.dragState.draggedId === item.id || this.draggedHolds(item.id)) return;
                 
                 event.preventDefault();
                 if (event.dataTransfer) {
@@ -214,11 +238,13 @@ if (typeof window !== 'undefined') {
             handleDrop(event: DragEvent, targetItem: TreeItem) {
                 event.preventDefault();
                 
-                if (!this.dragState.draggedItem || this.dragState.draggedId === targetItem.id) {
+                const shown = this.dragState.draggedItem;
+                if (!shown || this.dragState.draggedId === targetItem.id || this.draggedHolds(targetItem.id)) {
                     return;
                 }
 
-                const draggedItem = {...this.dragState.draggedItem};
+                // The item itself, with its files where only its folders are shown.
+                const draggedItem: TreeItem = { ...(this.findItemInTree(this.items, shown.id) ?? shown), level: shown.level };
                 const position = this.dragState.dropPosition;
 
                 // Remove from old position
@@ -293,10 +319,11 @@ if (typeof window !== 'undefined') {
 
             syncToLivewire() {
                 if (this.wireModel && (this as any).$wire) {
-                    (this as any).$wire.set(this.wireModel, this.items);
+                    (this as any).$wire.set(this.wireModel, JSON.parse(JSON.stringify(this.items)), this.wireLive);
                 }
             },
-            }));
+            };
+            });
         });
     }
 }

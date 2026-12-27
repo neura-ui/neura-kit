@@ -389,6 +389,66 @@ export function toggleTableHeaderRow(root: HTMLElement, range: Range): void {
   }
 }
 
+/** The rows a sort moves: all but the header, whose cells are `th`. */
+const sortedRows = (table: HTMLElement): HTMLElement[] => tableRows(table).filter((row) => row.parentElement?.tagName !== 'THEAD' && rowCells(row).some((cell) => tag(cell) !== 'th'));
+
+/** Whether the rows can be put in order: two or more, and no cell that spans several. */
+export function canSortTable(table: HTMLElement): boolean {
+  const rows = sortedRows(table);
+  return rows.length > 1 && !rows.some((row) => rowCells(row).some((cell) => (cell as HTMLTableCellElement).rowSpan > 1));
+}
+
+/** What a cell is put in order by: the day of its date chip, its number, or its text. */
+function sortValue(cell: HTMLElement | undefined): number | string | null {
+  const day = cell?.querySelector('[data-chip="date"]')?.getAttribute('data-date');
+  if (day) return Date.parse(day);
+  const text = (cell?.textContent ?? '').trim();
+  if (!text) return null;
+  // 1 234,50 €, -12.5 %, $1,200: the last sign of the two is the decimal one.
+  const digits = text.replace(/[\s\u00a0\u202f\u20ac$\u00a3%]/g, '');
+  if (/^[-+]?\d[\d.,]*$/.test(digits)) {
+    const decimal = Math.max(digits.lastIndexOf('.'), digits.lastIndexOf(','));
+    const alone = decimal >= 0 && !(digits.length - decimal === 4 && digits.replace(/[^.,]/g, '').length === 1 && digits[decimal] === ',');
+    const number = alone ? Number(`${digits.slice(0, decimal).replace(/[.,]/g, '')}.${digits.slice(decimal + 1)}`) : Number(digits.replace(/[.,]/g, ''));
+    if (Number.isFinite(number)) return number;
+  }
+  return text;
+}
+
+/** Put a table's rows in order by the caret's column; empty cells stay last. */
+export function sortTable(root: HTMLElement, range: Range, ascending: boolean, locale?: string): boolean {
+  const context = contextForEdit(root, range);
+  if (!context || !canSortTable(context.table)) return false;
+
+  const grid = read(context.table);
+  const { origins } = layout(grid.model);
+  const compare = new Intl.Collator(locale || undefined, { numeric: true, sensitivity: 'base' }).compare;
+  const rows = sortedRows(context.table);
+  const keyed = rows.map((row, index) => ({
+    row,
+    index,
+    value: sortValue(rowCells(row).find((cell) => {
+      const origin = origins.get(grid.ids.get(cell) ?? '');
+      return origin && origin.col <= context.column && context.column < origin.col + origin.colspan;
+    })),
+  }));
+  keyed.sort((a, b) => {
+    if (a.value === null || b.value === null) return Number(a.value === null) - Number(b.value === null) || a.index - b.index;
+    const order = typeof a.value === 'number' && typeof b.value === 'number' ? a.value - b.value : typeof a.value === typeof b.value ? compare(String(a.value), String(b.value)) : typeof a.value === 'number' ? -1 : 1;
+    return (ascending ? order : -order) || a.index - b.index;
+  });
+
+  // Each place takes the row that comes to it: a header between two groups stays where it is.
+  const places = rows.map((row) => {
+    const place = row.ownerDocument.createComment('');
+    row.replaceWith(place);
+    return place;
+  });
+  places.forEach((place, index) => place.replaceWith(keyed[index].row));
+  setCaret(root, context.cell, 0);
+  return true;
+}
+
 /**
  * Move the caret to the next or previous cell, adding a row when Tab is pressed
  * in the last cell — the behaviour every word processor has.
@@ -529,6 +589,26 @@ export function paintTable(table: HTMLElement): void {
 
 export function paintTables(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>('table').forEach(paintTable);
+}
+
+/** Whether black reads better than white on a colour (`rgb()` or `#rrggbb`); seen through, it is the paper's. */
+export function isLightFill(color: string): boolean {
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color)?.slice(1).map((part) => parseInt(part, 16));
+  const [red, green, blue, alpha = 1] = hex ?? (color.match(/[\d.]+/g) ?? []).map(Number);
+
+  return alpha >= 0.5 && red * 0.299 + green * 0.587 + blue * 0.114 >= 150;
+}
+
+/**
+ * Mark what has a light fill of its own, a cell or a few words. On the dark paper their ink is the
+ * light paper's: the white it would inherit cannot be read there. View only, as `data-nk-*` is.
+ */
+export function paintFills(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>('[data-nk-content] [data-nk-fill], [data-nk-content] [style*="background"]').forEach((element) => {
+    const light = element.style.backgroundColor !== '' && isLightFill(getComputedStyle(element).backgroundColor);
+    if (light) element.setAttribute('data-nk-fill', 'light');
+    else element.removeAttribute('data-nk-fill');
+  });
 }
 
 /* ------------------------------------------------------ column widths -- */

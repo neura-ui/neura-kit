@@ -15,7 +15,7 @@
 
     $payload = $data;
     if (is_string($payload)) {
-        $decoded = json_decode($payload, true);
+        $decoded = json_decode($payload);
         $payload = json_last_error() === JSON_ERROR_NONE ? $decoded : $payload;
     }
 
@@ -78,7 +78,7 @@
     >
         <div class="nk-json-highlight" aria-hidden="true" x-bind:style="highlight"></div>
 
-        <template x-for="row in visible" :key="row.path">
+        <template x-for="row in visible" :key="row.id">
             <div
                 class="nk-json-row"
                 role="treeitem"
@@ -86,8 +86,8 @@
                 x-bind:aria-posinset="row.pos || 1"
                 x-bind:aria-setsize="row.size || 1"
                 x-bind:aria-expanded="row.branch ? (row.open ? 'true' : 'false') : undefined"
-                x-bind:aria-selected="selected === row.path"
-                x-bind:class="selected === row.path && 'is-current'"
+                x-bind:aria-selected="selected === row.id"
+                x-bind:class="selected === row.id && 'is-current'"
                 x-bind:style="{ paddingInlineStart: 'calc(0.4rem + ' + (row.level - 1) + ' * var(--nk-json-indent))' }"
                 x-on:click="select(row)"
             >
@@ -109,22 +109,22 @@
                 <span class="nk-json-key" x-show="!row.more" x-text="row.key"></span>
                 <span class="nk-json-preview" x-show="!row.more" x-bind:data-type="row.type" x-text="row.preview" x-bind:title="row.title"></span>
                 <span class="nk-json-meta" x-show="row.branch && !row.more" x-text="row.meta"></span>
-                <span class="nk-json-actions" x-show="copyable && !row.more" x-bind:aria-hidden="selected !== row.path">
+                <span class="nk-json-actions" x-show="copyable && !row.more" x-bind:aria-hidden="selected !== row.id">
                     <button type="button" tabindex="-1" x-bind:aria-label="phrases.copyValue" x-on:click.stop="copy(row, 'value')">
-                        <svg x-show="copied !== row.path + ':value'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                        <svg x-show="copied !== row.id + ':value'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
                             <rect x="5" y="5" width="8" height="8" rx="1.5" />
                             <path d="M4 11H3.5A1.5 1.5 0 0 1 2 9.5v-6A1.5 1.5 0 0 1 3.5 2h6A1.5 1.5 0 0 1 11 3.5V4" />
                         </svg>
-                        <svg x-show="copied === row.path + ':value'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <svg x-show="copied === row.id + ':value'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
                             <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </button>
                     <button type="button" tabindex="-1" x-bind:aria-label="phrases.copyPath" x-on:click.stop="copy(row, 'path')">
-                        <svg x-show="copied !== row.path + ':path'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                        <svg x-show="copied !== row.id + ':path'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
                             <path d="M6 3.5h6.5v9H6z" />
                             <path d="M4 5.5H3.5v8h7V12" />
                         </svg>
-                        <svg x-show="copied === row.path + ':path'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <svg x-show="copied === row.id + ':path'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
                             <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </button>
@@ -136,7 +136,7 @@
     </div>
 
     <div class="nk-json-path" x-show="showPath && selectedNode" x-cloak>
-        <span class="nk-json-path-text" x-text="selected"></span>
+        <span class="nk-json-path-text" x-text="selectedNode?.path"></span>
         <span class="nk-json-path-type" x-text="selectedType"></span>
         <button type="button" x-on:click="copySelected('path')" x-text="copied.endsWith(':path') ? phrases.copied : phrases.copyPath"></button>
     </div>

@@ -101,6 +101,7 @@ onAlpineInit(() => {
                 this.build();
                 this.animateTo(this.valuesFor(this.dayId));
             });
+            this.$watch('hoverId', () => this.applyDim());
         },
 
         colorOf(metric: Metric, index: number): string {

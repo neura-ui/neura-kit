@@ -3,8 +3,7 @@ import { COMPOSER_LINE } from './composers.mjs';
 
 /**
  * What the composer's states (composer-states.json) cannot show, checked the same way in React
- * and Vue: the text set by the app (fitted, its hint and Enter in step: Blade's x-model leaves
- * them as they were), new props, what the app hears (onComposerSubmit), the focus asked for, and
+ * and Vue: the text set by the app (fitted, its hint and Enter in step), new props, what the app hears (onComposerSubmit), the focus asked for, and
  * the composer taken away, its `defaultValue`, and a key the app refuses (its text kept).
  * `drive` is each package's: mount(props), play(el, steps), pause(ms), model(value, heard),
  * fixed(value) (the app's text, which it keeps whatever is typed) and hooks(sent); `send: true` in the props gives it a Send button (its

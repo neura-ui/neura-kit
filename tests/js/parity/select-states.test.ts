@@ -11,9 +11,8 @@ import { SELECTS, SELECT_ACTION, SELECT_CONTROL, SELECT_SEARCH, plain, selectFoc
  * picked with the mouse or Enter, searched, its panels opened, set by the app). Recorded with
  * the field as drawn, the focus, what moved (the label's roll, the chips) and the app's value.
  * Frozen in tests/fixtures/select-states.json (rewritten with NEURA_KIT_UPDATE_FIXTURES=1);
- * packages/{react,vue}/test/select.test.mjs replay each state.
- *
- * Below, what the components do otherwise: each a fault of the views, pinned.
+ * packages/{react,vue}/test/select.test.mjs replay each state. Below, what no state holds; what
+ * the views do in PHP: tests/Feature/SelectViewTest.php.
  */
 
 const FIXTURE = new URL('../../fixtures/select-states.json', import.meta.url);
@@ -25,9 +24,9 @@ likeABrowser(window);
 noTransforms(window);
 widePage(window);
 const motion = stubMotion(window);
-const scrolled: Element[] = [];
-(window as any).Element.prototype.scrollIntoView = function () {
-    scrolled.push(this);
+const scrolled: unknown[] = [];
+(window as any).Element.prototype.scrollIntoView = function (this: HTMLElement, how?: ScrollIntoViewOptions) {
+    scrolled.push([this.dataset.value, how?.block]);
 };
 (window as any).t = (key: string) => en[key] ?? key;
 
@@ -71,7 +70,7 @@ async function selectStates() {
             ...state,
             // Without what Alpine has done with: its bindings and listeners.
             html: freeze(root).outerHTML.replace(/ (?:x-data|x-(?:on|bind|transition):[^=\s]*)="[^"]*"/g, ''),
-            bladeFocus: selectFocus(root),
+            focus: selectFocus(root),
             motion: plain(motion.record()),
             ...('model' in state ? { value: plain((Alpine as any).$data(host).member) } : {}),
         });
@@ -95,55 +94,83 @@ test('the Blade select, as Alpine runs it, is frozen in select-states.json', asy
     states.forEach((state, i) => assert.deepEqual(plain(state), known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-// What the components do otherwise, each a fault of the views, pinned here (the focus the views
-// lose is in the states: `bladeFocus` beside `focus`). The PHP ones: tests/Feature/SelectViewTest.php.
-
 const OPEN = [{ focus: SELECT_CONTROL }, { click: SELECT_CONTROL }, { wait: 120 }];
 const steps = { wait } as any;
 const alive = (root: Element) => (Alpine as any).$data(root);
 const down = (on: string) => ({ key: 'ArrowDown', on });
 
-test('Blade puts every option back under the keys after a pick with a search: Enter picks one the list hides (the components keep the search)', async () => {
+test('several: after a pick the search still filters what the keys walk', async () => {
     const { root } = await draw('select: several, searchable');
     await play(root, [...OPEN, { type: 'an', on: SELECT_SEARCH }, { wait: 60 }] as any[], steps);
     const visible = () => [...root.querySelectorAll<HTMLElement>('[data-slot=option]')].filter((el) => el.style.display !== 'none').map((el) => el.dataset.value);
     assert.deepEqual(visible(), ['fr', 'de']);
-    await play(root, [down(SELECT_SEARCH), { key: 'Enter', on: SELECT_SEARCH }, { key: 'Enter', on: SELECT_SEARCH }, { wait: 60 }] as any[], steps);
+    const enter = { key: 'Enter', on: SELECT_SEARCH };
+    await play(root, [down(SELECT_SEARCH), enter, { wait: 60 }, down(SELECT_SEARCH), enter, { wait: 60 }] as any[], steps);
     assert.deepEqual(visible(), ['fr', 'de'], 'the list still searched');
-    assert.equal(alive(root).filteredOptions.length, 6, 'the keys walk all of them');
-    assert.deepEqual([...alive(root).state], ['uk', 'fr', 'us'], 'the second Enter picks the United States, hidden');
+    assert.deepEqual([...alive(root).state], ['uk', 'fr', 'de'], 'only what it shows');
     await leave();
 });
 
-test('Blade scrolls neither the chosen option as it opens nor the highlight: its search starts from the button, `this.$el` there (the components scroll both)', async () => {
+test('the chosen option is scrolled into view as the list opens, and the highlight as the arrows walk it', async () => {
     const { root } = await draw('select: numbers');
     scrolled.length = 0;
-    await play(root, [...OPEN, down(SELECT_CONTROL), down(SELECT_CONTROL)] as any[], steps);
-    assert.deepEqual(scrolled, []);
-    assert.equal(alive(root).activeIndex, 11);
+    await play(root, OPEN as any[], steps);
+    assert.deepEqual(scrolled, [['10', 'nearest']]);
+    await play(root, [down(SELECT_CONTROL), down(SELECT_CONTROL)] as any[], steps);
+    assert.deepEqual(scrolled.slice(1), [['11', 'nearest'], ['12', 'nearest']]);
     await leave();
 });
 
-test('Blade’s chevrons lie over the button and take its click: the list does not open (the components open it)', async () => {
+test('what the keys scroll under a pointer that did not move is not hovered', async () => {
+    const { root } = await draw('select: numbers');
+    const over = (n: number, x: number) => {
+        const event = new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: 5 });
+        // Only the browser's own events say where the pointer is.
+        Object.defineProperty(event, 'isTrusted', { value: true });
+        root.querySelector(selectOption(n))!.dispatchEvent(event);
+    };
+    await play(root, OPEN as any[], steps);
+    over(4, 50);
+    await play(root, [down(SELECT_CONTROL)] as any[], steps);
+    assert.equal(alive(root).activeIndex, 4);
+    over(9, 50);
+    assert.equal(alive(root).activeIndex, 4, 'the list moved, not the pointer');
+    over(9, 51);
+    assert.equal(alive(root).activeIndex, 8);
+    await leave();
+});
+
+test('a press on the icons over the button opens the list, and shuts it', async () => {
     const { root } = await draw('select: default');
-    await play(root, [{ click: `${SELECT_CONTROL} + [data-slot=icon]`, detail: 1 }, { wait: 60 }] as any[], steps);
+    const chevrons = { click: `${SELECT_CONTROL} + [data-slot=icon]`, detail: 1 };
+    await play(root, [chevrons, { wait: 120 }] as any[], steps);
+    assert.deepEqual([alive(root).open, selectFocus(root)], [true, 'control']);
+    await play(root, [chevrons, { wait: 120 }] as any[], steps);
     assert.equal(alive(root).open, false);
     await leave();
-});
 
-test('Blade’s trash empties a disabled select (a click a script sends: a browser gives the mouse’s to the button over it; the components never do)', async () => {
-    const { root } = await draw('select: disabled, an icon, clearable');
-    await play(root, [{ click: '[data-slot=select-clear]', detail: 1 }] as any[], steps);
-    assert.equal(alive(root).state, null);
+    const locked = (await draw('select: disabled, an icon, clearable')).root;
+    await play(locked, [{ click: '[data-slot=trigger] > [data-slot=icon]', detail: 1 }, { wait: 60 }] as any[], steps);
+    assert.equal(alive(locked).open, false, 'a disabled one stays shut');
     await leave();
 });
 
-test('Blade lets Escape on the button through to the page: a modal around it shuts with the list (the components stop it)', async () => {
+test('the trash of a disabled select does nothing', async () => {
+    const { root } = await draw('select: disabled, an icon, clearable');
+    await play(root, [{ click: '[data-slot=select-clear]', detail: 1 }] as any[], steps);
+    assert.equal(alive(root).state, 'uk');
+    await leave();
+});
+
+test('Escape shuts the list and goes no further; with nothing open it is the page’s', async () => {
     const { root } = await draw('select: default');
     const heard: string[] = [];
     const listen = (event: KeyboardEvent) => heard.push(event.key);
     window.addEventListener('keydown', listen);
-    await play(root, [...OPEN, { key: 'Escape', on: SELECT_CONTROL }] as any[], steps);
+    const escape = { key: 'Escape', on: SELECT_CONTROL };
+    await play(root, [...OPEN, escape, { wait: 60 }] as any[], steps);
+    assert.deepEqual([alive(root).open, heard], [false, []]);
+    await play(root, [escape] as any[], steps);
     assert.deepEqual(heard, ['Escape']);
     window.removeEventListener('keydown', listen);
     await leave();
@@ -170,39 +197,44 @@ test('Each select’s options have ids of their own, an option a search hides no
     await leave();
 });
 
-test('Blade’s keys send the text of data-value, its click the value itself (the components always the value)', async () => {
+test('an option’s value reaches the app as it was given, whatever picked it', async () => {
     const { root } = await draw('select: numbers');
-    await play(root, [...OPEN, { key: 'Enter', on: SELECT_CONTROL }, { wait: 60 }] as any[], steps);
-    assert.equal(alive(root).state, '10');
+    await play(root, [...OPEN, down(SELECT_CONTROL), { key: 'Enter', on: SELECT_CONTROL }, { wait: 60 }] as any[], steps);
+    assert.equal(alive(root).state, 11, 'the keys');
     await play(root, [...OPEN, { mouseenter: selectOption(3) }, { click: selectOption(3) }, { wait: 60 }] as any[], steps);
-    assert.equal(alive(root).state, 3);
+    assert.equal(alive(root).state, 3, 'the mouse');
+    await play(root, [...OPEN, { mouseenter: selectOption(5) }, { wait: 40 }, { key: 'Enter', on: 'focused' }, { wait: 60 }] as any[], steps);
+    assert.equal(alive(root).state, 5, 'Enter in the list');
     await leave();
 });
 
-test('Blade counts the options of a select in one of its panels as its own (the components keep them apart)', async () => {
+test('a select in one of its panels keeps its options to itself', async () => {
     const outer = blade('select: actions and panels').replace('<p>Bare</p>', blade('select: numbers'));
     const host = await mount(`<div>${outer}</div>`);
     await wait(90);
     const root = host.firstElementChild as HTMLElement;
-    assert.equal(alive(root).options.length, 15, 'three of its own, twelve in its panel');
+    assert.deepEqual(alive(root).options.map((option: any) => option.value), ['ada', 'bob', 'cyd']);
+    const inner = root.querySelector('[data-panel=bare] [x-data]') as HTMLElement;
+    assert.equal(alive(inner).options.length, 12);
     await leave();
 });
 
-test('Blade takes off an action’s own `disabled`: its binding follows the select (the components keep it)', async () => {
-    const { root } = await draw('select: actions and panels');
-    await cleanup();
-    const host = await mount(`<div>${blade('select: actions and panels').replace('data-test="remove"', 'data-test="remove" disabled')}</div>`);
+test('an action keeps its own `disabled`', async () => {
+    const html = blade('select: actions and panels');
+    const own = html.replace(/x-bind:disabled="isDisabled \|\| false"([^>]*data-test="remove")/, 'x-bind:disabled="isDisabled || true"$1');
+    assert.notEqual(own, html);
+    const host = await mount(`<div>${own}</div>`);
     await wait(90);
-    assert.ok(root);
-    assert.equal(host.querySelector<HTMLButtonElement>(`${SELECT_ACTION}[data-test=remove]`)!.disabled, false);
+    const actions = [...host.querySelectorAll<HTMLButtonElement>(SELECT_ACTION)];
+    assert.deepEqual(actions.map((action) => action.disabled), [false, true]);
     await leave();
 });
 
-test('Blade drops the focus when the pointer leaves the option it clicked, with a search field (the components give it back to the field)', async () => {
+test('with a search field, the pointer leaving the option it clicked gives it the focus back', async () => {
     const { root } = await draw('select: several, searchable');
     await play(root, [...OPEN, { mouseenter: selectOption(3) }, { down: selectOption(3) }, { up: selectOption(3) }, { wait: 60 }] as any[], steps);
     assert.equal(selectFocus(root), 'option fr');
     await play(root, [{ mouseleave: selectOption(3) }] as any[], steps);
-    assert.equal(document.activeElement, document.body);
+    assert.equal(selectFocus(root), 'search');
     await leave();
 });

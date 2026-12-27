@@ -5,7 +5,7 @@ import {
     COPIED_FOR,
     DASH,
     DATE_DELAY,
-    PAGE_GAP_STYLE,
+    LOADING_DELAY,
     SEARCH_DELAY,
     TABLE_CLASSES,
     actionKey,
@@ -13,26 +13,31 @@ import {
     alignClass,
     askBrowser,
     badgeCell,
-    bulkItemVariant,
+    bulkTone,
     colorOf,
     columnWidth,
     confirmation,
     dragColumn,
     editedCellClass,
     editorDraft,
+    filterChips,
+    filterChoices,
     forRow,
     hasPages,
     holds,
     imageCell,
+    isNarrowed,
     linkOf,
     onEnterOrSpace,
     pageWindow,
     relationText,
+    rowActionTone,
     rowName,
     safeUrl,
     sameList,
     sortIconClass,
-    statusCell,
+    splitBulk,
+    statusDot,
     switchedCellClass,
     tableLook,
     tableModel,
@@ -68,7 +73,6 @@ import { Input } from './input';
 import { Dropdown, DropdownItem } from './menus';
 import { useNeuraKit } from './provider';
 import { Select, SelectOption } from './select';
-import { Spinner } from './spinner';
 import { filled } from './utils';
 
 /**
@@ -216,24 +220,7 @@ export const Table = forwardRef<HTMLDivElement, TableProps>(function Table(props
 
     return (
         <div {...rest} ref={ref} className={[look.wrapper, className].filter(Boolean).join(' ')}>
-            <Toolbar model={model} all={all} look={look} bulk={bulk} hasBulk={hasBulk} count={count} actions={toolbarActions} extra={toolbar} />
-
-            {ticking && count > 0 && (
-                <div className="nk-table-selection">
-                    <div className="flex items-center gap-3">
-                        <span className="font-medium">{`${count} ${count === 1 ? t('rowSelected') : t('rowsSelected')}`}</span>
-                        {!model.all && count < total && model.pageTicked && (
-                            <button type="button" onClick={model.tickAll}>
-                                {t('selectAllRows', { count: total })}
-                            </button>
-                        )}
-                        {model.all && <span className="nk-table-muted">{t('allRowsSelected', { count: total })}</span>}
-                    </div>
-                    <button type="button" onClick={model.untickAll}>
-                        {t('deselectAll')}
-                    </button>
-                </div>
-            )}
+            <Toolbar model={model} all={all} look={look} actions={toolbarActions} extra={toolbar} />
 
             <div className={look.scroll}>
                 <table className={look.table} aria-busy={model.loading || undefined}>
@@ -259,9 +246,14 @@ export const Table = forwardRef<HTMLDivElement, TableProps>(function Table(props
                                 <td colSpan={columns.length + (ticking ? 1 : 0)}>
                                     <div className="nk-table-empty">
                                         <div className="nk-table-empty-mark">
-                                            <OutlineIcon name="inbox" className="size-5" data-slot="icon" />
+                                            <OutlineIcon name={isNarrowed(model.state) ? 'magnifying-glass' : 'inbox'} className="size-5" data-slot="icon" />
                                         </div>
-                                        <div className="text-sm">{isEmptyState(empty) ? <EmptyState {...empty} /> : (empty ?? t('noResultsFound'))}</div>
+                                        <div className="nk-table-empty-text">{isEmptyState(empty) ? <EmptyState {...empty} /> : (empty ?? t('noResultsFound'))}</div>
+                                        {model.asks && isNarrowed(model.state) && (
+                                            <Button variant="outline" size="sm" className={TABLE_CLASSES.emptyClear} loading={model.runs('clear')} onClick={model.clear}>
+                                                {t('clearFilters')}
+                                            </Button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>
@@ -270,11 +262,13 @@ export const Table = forwardRef<HTMLDivElement, TableProps>(function Table(props
                 </table>
             </div>
 
-            {data && model.asks && hasPages(data.pagination) && (
+            {total > 0 && (
                 <div className={look.footer}>
-                    <Pages model={model} {...data.pagination} />
+                    <Foot model={model} {...data!.pagination} />
                 </div>
             )}
+
+            {ticking && count > 0 && (bulk.length > 0 || !hasBulk) && <BulkBar model={model} actions={bulk} count={count} total={total} />}
         </div>
     );
 });
@@ -296,78 +290,49 @@ interface ToolbarProps {
     model: TableModel;
     all: TableViewColumn[];
     look: TableLookClasses;
-    bulk: TableBulkAction[];
-    hasBulk: boolean;
-    count: number;
     actions?: TableToolbarAction[];
     extra?: ReactNode;
 }
 
-function Toolbar({ model, all, look, bulk, hasBulk, count, actions = [], extra }: ToolbarProps) {
+function Toolbar({ model, all, look, actions = [], extra }: ToolbarProps) {
     const { t } = useNeuraKit();
     const ask = useConfirm();
     const field = useRef<HTMLInputElement>(null);
     const searched = model.asks && all.some((column) => column.searchable);
     const filtered = model.asks ? all.filter((column) => column.filter) : [];
-    const active = activeFilters(model.state);
+    const active = model.asks ? activeFilters(model.state) : 0;
 
     return (
         <div className={look.toolbar}>
-            <div className={TABLE_CLASSES.tools}>
-                {searched && (
-                    <div className="nk-table-search">
-                        <OutlineIcon name="magnifying-glass" className={TABLE_CLASSES.searchIcon} data-slot="icon" />
-                        <input ref={field} type="text" placeholder={`${t('search')}...`} aria-label={t('search')} value={model.search} onChange={(event) => model.type(event.target.value)} />
-                        {model.search !== '' && (
-                            <button
-                                type="button"
-                                className={TABLE_CLASSES.searchClear}
-                                aria-label={t('clearSearch')}
-                                onClick={() => {
-                                    model.clearSearch();
-                                    field.current?.focus();
-                                }}
-                            >
-                                <OutlineIcon name="x-mark" className="size-3.5" data-slot="icon" />
-                            </button>
-                        )}
-                    </div>
-                )}
-                <div className="shrink-0" style={{ display: model.loading ? 'inline-block' : 'none' }}>
-                    <Spinner variant="ring" size="sm" color="current" />
-                </div>
-            </div>
+            {searched && (
+                <label className="nk-table-search">
+                    <OutlineIcon name="magnifying-glass" className={TABLE_CLASSES.searchIcon} data-slot="icon" />
+                    <input ref={field} type="text" placeholder={`${t('search')}...`} aria-label={t('search')} value={model.search} onChange={(event) => model.type(event.target.value)} />
+                    {model.search !== '' && (
+                        <button
+                            type="button"
+                            className={TABLE_CLASSES.searchClear}
+                            aria-label={t('clearSearch')}
+                            onClick={() => {
+                                model.clearSearch();
+                                field.current?.focus();
+                            }}
+                        >
+                            <OutlineIcon name="x-mark" className="size-3.5" data-slot="icon" />
+                        </button>
+                    )}
+                </label>
+            )}
 
-            <div className={TABLE_CLASSES.buttons}>
-                {hasBulk && (
-                    <Dropdown
-                        position="bottom-end"
-                        disabled={count === 0}
-                        button={
-                            <button type="button" className={TABLE_CLASSES.bulkButton} disabled={count === 0} aria-label={t('bulkActions')}>
-                                <OutlineIcon name="squares-plus" className="size-4" data-slot="icon" />
-                            </button>
-                        }
-                    >
-                        {bulk.map((action) => {
-                            const key = actionKey(action);
-
-                            return (
-                                <DropdownItem key={key} variant={bulkItemVariant(action.variant)} icon={action.icon} onClick={() => void ask(action).then((yes) => (yes ? model.bulk(key) : undefined))}>
-                                    {action.label}
-                                </DropdownItem>
-                            );
-                        })}
-                    </Dropdown>
-                )}
-
+            <div className="nk-table-tools">
                 {filtered.length > 0 && (
                     <Dropdown
                         position="bottom-end"
                         menuProps={{ className: TABLE_CLASSES.filterMenu }}
                         button={
-                            <button type="button" className={TABLE_CLASSES.filterButton} aria-label={t('filters')}>
+                            <button type="button" className="nk-table-tool" aria-label={t('filters')}>
                                 <OutlineIcon name="funnel" className="size-4" data-slot="icon" />
+                                <span className="nk-table-tool-word">{t('filters')}</span>
                                 {active > 0 && <span className="nk-table-filtercount">{active}</span>}
                             </button>
                         }
@@ -392,13 +357,14 @@ function Toolbar({ model, all, look, bulk, hasBulk, count, actions = [], extra }
                     <Dropdown
                         position="bottom-end"
                         button={
-                            <button type="button" className={TABLE_CLASSES.action} aria-label="Columns">
-                                <OutlineIcon name="adjustments-horizontal" className="size-4" data-slot="icon" />
+                            <button type="button" className="nk-table-tool" aria-label={t('columns')}>
+                                <OutlineIcon name="view-columns" className="size-4" data-slot="icon" />
+                                <span className="nk-table-tool-word">{t('columns')}</span>
                             </button>
                         }
                     >
                         {all.map((column) => (
-                            <DropdownItem key={column.key} className={TABLE_CLASSES.columnItem}>
+                            <DropdownItem key={column.key} className={TABLE_CLASSES.columnItem} role="none" tabIndex={undefined}>
                                 <Checkbox size="sm" label={column.label} checked={model.isShown(column)} onChange={(on) => model.showColumn(column.key, on)} />
                             </DropdownItem>
                         ))}
@@ -408,6 +374,99 @@ function Toolbar({ model, all, look, bulk, hasBulk, count, actions = [], extra }
                 {actions.map((action) => (holds(action.visible) ? <ToolbarButton key={actionKey(action)} action={action} model={model} ask={ask} /> : null))}
                 {extra}
             </div>
+
+            {/* What is filtered, each with its own way out. */}
+            {active > 0 && (
+                <div className="nk-table-chips">
+                    {filterChips(filtered, model.state, t).map((chip) => (
+                        <span key={chip.key} className="nk-table-filterchip">
+                            <span className="nk-table-filterchip-name">{chip.label}</span>
+                            <span className="truncate">{chip.text}</span>
+                            <button type="button" aria-label={t('removeFilter', { name: chip.label })} onClick={() => model.setFilter(chip.key, null)}>
+                                <MicroIcon name="x-mark" className="size-3" data-slot="icon" />
+                            </button>
+                        </span>
+                    ))}
+                    <button type="button" className="nk-table-clear" onClick={model.clear}>
+                        {t('clearFilters')}
+                    </button>
+                </div>
+            )}
+
+            <Progress on={model.loading} />
+        </div>
+    );
+}
+
+/** The line that runs along the head of the table while an answer takes its time. */
+function Progress({ on }: { on: boolean }) {
+    const [late, setLate] = useState(false);
+    useEffect(() => {
+        if (!on) return undefined;
+        const timer = setTimeout(() => setLate(true), LOADING_DELAY);
+
+        return () => {
+            clearTimeout(timer);
+            setLate(false);
+        };
+    }, [on]);
+
+    return <span className="nk-table-progress" style={{ display: late ? 'inline-block' : 'none' }} aria-hidden="true" />;
+}
+
+/**
+ * parts/bulk-banner.blade.php: the rows ticked, and what can be done with them, over the foot of
+ * the table, and of the window while the table goes on under it.
+ */
+function BulkBar({ model, actions, count, total }: { model: TableModel; actions: TableBulkAction[]; count: number; total: number }) {
+    const { t } = useNeuraKit();
+    const ask = useConfirm();
+    const { shown, menu } = splitBulk(actions);
+    const run = (action: TableBulkAction) => void ask(action).then((yes) => (yes ? model.bulk(actionKey(action)) : undefined));
+
+    return (
+        <div className="nk-table-bar-place">
+            <div className="nk-table-bar" role="toolbar" aria-label={t('bulkActions')}>
+                <span className="nk-table-bar-count" role="status">
+                    {model.all ? t('allRowsSelected', { count: total }) : `${count} ${count === 1 ? t('rowSelected') : t('rowsSelected')}`}
+                </span>
+
+                {!model.all && count < total && model.pageTicked && (
+                    <button type="button" className="nk-table-clear" onClick={model.tickAll}>
+                        {t('selectAllRows', { count: total })}
+                    </button>
+                )}
+
+                {actions.length > 0 && <span className="nk-table-bar-rule" />}
+
+                {shown.map((action) => (
+                    <button key={actionKey(action)} type="button" className="nk-table-bar-action" data-tone={bulkTone(action.variant)} disabled={model.runs('bulk')} onClick={() => run(action)}>
+                        {withIcon(action.icon, 'size-4', 'icon')}
+                        <span>{action.label}</span>
+                    </button>
+                ))}
+
+                {menu.length > 0 && (
+                    <Dropdown
+                        position="top-end"
+                        button={
+                            <button type="button" className="nk-table-iconbtn" aria-label={t('bulkActions')}>
+                                <OutlineIcon name="ellipsis-horizontal" className="size-4" data-slot="icon" />
+                            </button>
+                        }
+                    >
+                        {menu.map((action) => (
+                            <DropdownItem key={actionKey(action)} variant={bulkTone(action.variant) === 'danger' ? 'danger' : 'soft'} icon={action.icon} onClick={() => run(action)}>
+                                {action.label}
+                            </DropdownItem>
+                        ))}
+                    </Dropdown>
+                )}
+
+                <button type="button" className="nk-table-iconbtn" aria-label={t('deselectAll')} onClick={model.untickAll}>
+                    <OutlineIcon name="x-mark" className="size-4" data-slot="icon" />
+                </button>
+            </div>
         </div>
     );
 }
@@ -415,12 +474,12 @@ function Toolbar({ model, all, look, bulk, hasBulk, count, actions = [], extra }
 /** One filter's field (parts/filter-input.blade.php). */
 function FilterField({ model, column }: { model: TableModel; column: TableViewColumn }) {
     const { t } = useNeuraKit();
-    const { type, options } = column.filter!;
+    const { type } = column.filter!;
     const name = `filters.${column.key}`;
     const value = model.filter(column.key);
 
     if (type === 'select' || type === 'boolean') {
-        const choices = options ?? (type === 'boolean' ? [{ value: '1', label: t('yes') }, { value: '0', label: t('no') }] : []);
+        const choices = filterChoices(column.filter!, t);
         if (choices.length === 0) return null;
 
         return (
@@ -528,7 +587,7 @@ function Head({ model, columns, look, box }: { model: TableModel; columns: Table
                             {...(sortable ? { onClick: sort, onKeyDown: (event) => onEnterOrSpace(event, sort), tabIndex: 0, 'aria-sort': on ? (down ? 'descending' : 'ascending') : 'none' } : {})}
                         >
                             <div className="flex items-center gap-1">
-                                <span>{column.label}</span>
+                                <span className={column.type === 'actions' ? 'sr-only' : undefined}>{column.label}</span>
                                 {sortable && <OutlineIcon name="chevron-up" className={sortIconClass(on, down)} data-slot="icon" />}
                             </div>
                             {column.resizable && index < columns.length - 1 && <div className="nk-table-resize" onPointerDown={(event) => grab(event, column)} />}
@@ -568,14 +627,14 @@ const Row = memo(function Row({ row, columns, widths, look, model, box, ticked, 
                     </CheckboxGroup>
                 </td>
             )}
-            {columns.map((column) => {
+            {columns.map((column, index) => {
                 const own = renderCell && Object.prototype.hasOwnProperty.call(renderCell, column.key) ? renderCell[column.key] : undefined;
                 const cell = row.cells[column.key];
                 const content =
                     column.type === 'actions' ? <RowActions row={row} actions={actions ?? []} model={model} /> : own ? own(cell, row, column as TableColumn) : cell ? <Cell cell={cell} column={column} icons={icons} /> : null;
 
                 return (
-                    <td key={column.key} className={tdClass(look, column.editor !== null)} style={widthStyle(columnWidth(column, widths))}>
+                    <td key={column.key} className={tdClass(look, column.editor !== null)} data-lead={index === 0 ? '' : undefined} style={widthStyle(columnWidth(column, widths))}>
                         {column.editor ? <EditedCell row={row} column={column} look={look} model={model}>{content}</EditedCell> : content}
                     </td>
                 );
@@ -702,16 +761,13 @@ function Cell({ cell, column, icons }: { cell: TableCell; column: TableViewColum
                 </div>
             );
         }
-        case 'status': {
-            const look = statusCell(cell.color);
-
+        case 'status':
             return (
-                <div className="flex items-center gap-2">
-                    <span className={look.dot} />
-                    <span className={look.text}>{cell.text}</span>
+                <div className="nk-table-status">
+                    <span className={statusDot(cell.color)} />
+                    <span>{cell.text}</span>
                 </div>
             );
-        }
         case 'relation':
             return <div className={CELL_CLASSES.relation}>{relationText(cell) ?? <span className={CELL_CLASSES.noRelation}>{DASH}</span>}</div>;
         case 'link':
@@ -838,7 +894,7 @@ function RowActions({ row, actions, model }: { row: TableRow; actions: TableActi
     const ask = useConfirm();
 
     return (
-        <div className="flex items-center gap-0.5">
+        <div className="nk-table-actions">
             {actions.map((action) => {
                 if (!holds(action.visible, row) || (action.href === undefined && !action.onClick)) return null;
                 const key = actionKey(action);
@@ -872,67 +928,67 @@ function RowAction({ row, action, model, ask }: { row: TableRow; action: TableAc
         );
     }
 
-    return <Button variant={action.variant ?? 'ghost'} size={action.size ?? 'sm'} icon={action.icon} aria-label={action.label} disabled={!enabled} loading={busy} onClick={press} />;
+    return <Button variant={action.variant ?? 'ghost'} size={action.size ?? 'sm'} icon={action.icon} className="nk-table-action" data-tone={rowActionTone(action.variant)} aria-label={action.label} disabled={!enabled} loading={busy} onClick={press} />;
 }
 
 // ---- The pages (parts/pagination.blade.php) -------------------------------------------------
 
-function Pages({ model, page, lastPage, total, from, to }: { model: TableModel } & TableResponse['pagination']) {
+function Foot({ model, page, lastPage, total, from, to }: { model: TableModel } & TableResponse['pagination']) {
     const { t } = useNeuraKit();
-    const first = page <= 1;
-    const last = page >= lastPage;
-    // Livewire holds a button while its own move is asked for, and the pages' numbers together.
-    const back = first || model.runs('previous');
-    const on = last || model.runs('next');
+    const pages = hasPages({ page, lastPage });
     const previous = () => model.goTo(page - 1, 'previous');
     const next = () => model.goTo(page + 1, 'next');
 
     return (
-        <nav role="navigation" aria-label={t('paginationNavigation')} className={TABLE_CLASSES.pages}>
-            <div className={TABLE_CLASSES.pagesNarrow}>
-                <Button variant="outline" size="sm" className={TABLE_CLASSES.wide} disabled={back} loading={model.runs('previous')} onClick={previous}>
-                    {`« ${t('previous')}`}
-                </Button>
-                <Button variant="outline" size="sm" className={TABLE_CLASSES.wide} disabled={on} loading={model.runs('next')} onClick={next}>
-                    {`${t('next')} »`}
-                </Button>
-            </div>
-            <div className={TABLE_CLASSES.pagesWide}>
-                <p className="nk-table-meta">
-                    {from ? (
-                        <>
-                            <strong>{`${from}–${to}`}</strong>
-                            {` ${t('of')} `}
-                            <strong>{total}</strong>
-                        </>
-                    ) : (
-                        `0 ${t('results')}`
-                    )}
-                </p>
-                <div className="flex items-center gap-0.5">
-                    <button type="button" disabled={back} className={TABLE_CLASSES.action} aria-label="Previous page" onClick={previous}>
-                        <ChevronMiniIcon to="left" className="size-3.5" data-slot="icon" />
+        <nav role="navigation" aria-label={t('paginationNavigation')} className="nk-table-foot">
+            <p className="nk-table-meta">
+                {pages ? (
+                    <>
+                        <strong>{from ? `${from}–${to}` : 0}</strong>
+                        {` ${t('of')} `}
+                        <strong>{total}</strong>
+                    </>
+                ) : (
+                    <>
+                        <strong>{total}</strong>
+                        {` ${t(total === 1 ? 'result' : 'results')}`}
+                    </>
+                )}
+            </p>
+
+            {/* Livewire holds a button while its own move is asked for, and the pages' numbers together. */}
+            {pages && model.asks && (
+                <div className={TABLE_CLASSES.pages}>
+                    <button type="button" disabled={page <= 1 || model.runs('previous')} className="nk-table-iconbtn" aria-label={t('previousPage')} onClick={previous}>
+                        <ChevronMiniIcon to="left" className={TABLE_CLASSES.pageIcon} data-slot="icon" />
                     </button>
-                    {pageWindow(lastPage, page).map((item, index) =>
-                        item === '...' ? (
-                            <span key={`gap-${index}`} className="nk-table-page" style={PAGE_GAP_STYLE}>
-                                ...
-                            </span>
-                        ) : item === page ? (
-                            <button key={item} type="button" disabled className="nk-table-page is-current" aria-current="page">
-                                {item}
-                            </button>
-                        ) : (
-                            <button key={item} type="button" disabled={model.runs('page')} className="nk-table-page" onClick={() => model.goTo(item, 'page')}>
-                                {item}
-                            </button>
-                        ),
-                    )}
-                    <button type="button" disabled={on} className={TABLE_CLASSES.action} aria-label="Next page" onClick={next}>
-                        <ChevronMiniIcon to="right" className="size-3.5" data-slot="icon" />
+
+                    {/* Narrow: where one is, without every page. */}
+                    <span className={TABLE_CLASSES.pageNarrow}>{`${page} / ${lastPage}`}</span>
+
+                    <span className={TABLE_CLASSES.pageNumbers}>
+                        {pageWindow(lastPage, page).map((item, index) =>
+                            item === '...' ? (
+                                <span key={`gap-${index}`} className="nk-table-page is-gap">
+                                    ...
+                                </span>
+                            ) : item === page ? (
+                                <button key={item} type="button" disabled className="nk-table-page is-current" aria-current="page">
+                                    {item}
+                                </button>
+                            ) : (
+                                <button key={item} type="button" disabled={model.runs('page')} className="nk-table-page" onClick={() => model.goTo(item, 'page')}>
+                                    {item}
+                                </button>
+                            ),
+                        )}
+                    </span>
+
+                    <button type="button" disabled={page >= lastPage || model.runs('next')} className="nk-table-iconbtn" aria-label={t('nextPage')} onClick={next}>
+                        <ChevronMiniIcon to="right" className={TABLE_CLASSES.pageIcon} data-slot="icon" />
                     </button>
                 </div>
-            </div>
+            )}
         </nav>
     );
 }

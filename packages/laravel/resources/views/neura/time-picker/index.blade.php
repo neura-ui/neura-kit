@@ -40,11 +40,26 @@
     $toLabel = neura_trans('timePickerTo', null, 'To');
     $removeLabel = neura_trans('timePickerRemove', null, 'Remove');
 
+    [$value, $min, $max] = [neura_date($value, 'H:i'), neura_date($min, 'H:i'), neura_date($max, 'H:i')];
     $initialValue = $value ?? ($multiple ? [] : ($range ? ['start' => null, 'end' => null] : ''));
     $invalid = $name && $errors->has($name);
 
     $roundedClass = PackResolver::rounded($rounded);
     $shadowClass = PackResolver::shadow($shadow);
+
+    // An x-model named like something of our own x-data would bind to it: that one is read around us (`.parent`).
+    $own = str_replace(' ', '|', 'value range multiple locked locale hourCycle earliest latest rows editing fresh nextId '
+        .'init clock toMinutes fromMinutes makeRow sameRows toRows pending posted fromRows commit format describe '
+        .'boundsFor pickStart pickEnd open close escape add remove');
+    $attributes->setAttributes(
+        collect($attributes->getAttributes())
+            ->mapWithKeys(fn ($expression, $name) => [
+                preg_match('/^x-model(\.|$)/', $name) && ! str_contains($name, '.parent') && preg_match('/^\s*(?:'.$own.')(?![\w$])/', (string) $expression)
+                    ? 'x-model.parent'.substr($name, 7)
+                    : $name => $expression,
+            ])
+            ->all()
+    );
 @endphp
 
 {{--
@@ -87,8 +102,21 @@
             {{-- Our own writes come back through x-model unchanged; only a value changed from outside rebuilds the rows --}}
             this.$watch('value', (value) => {
                 if (JSON.stringify(value) === JSON.stringify(this.fromRows())) return;
-                this.rows = this.toRows(value);
+                this.rows = this.sameRows(this.toRows(value));
             });
+        },
+
+        {{-- The same time stays the same row, in an order of the app's or a little changed: its panel stays open --}}
+        sameRows(rows) {
+            const left = [...this.rows];
+            const keep = (row, same) => {
+                const at = left.findIndex(same);
+                if (at >= 0) row.id = left.splice(at, 1)[0].id;
+                return at >= 0;
+            };
+            const others = rows.filter((row) => ! keep(row, (old) => old.start === row.start && old.end === row.end));
+            if (rows.length === this.rows.length) others.forEach((row) => keep(row, () => true));
+            return rows;
         },
 
         {{-- HH:mm out of 9:00, 09:00 or 09:00:00 --}}
@@ -119,9 +147,18 @@
             return [this.makeRow(value)];
         },
 
+        {{-- A slot just added is neither sent nor posted until it has a time --}}
+        pending(row) {
+            return row.id === this.fresh && ! row.start && ! row.end;
+        },
+
+        posted() {
+            return this.rows.filter((row) => ! this.pending(row));
+        },
+
         fromRows() {
             const slot = (row) => ({ ...row.data, start: row.start || null, end: row.end || null });
-            if (this.multiple) return this.rows.map((row) => this.range ? slot(row) : row.start);
+            if (this.multiple) return this.posted().map((row) => this.range ? slot(row) : row.start);
             return this.range ? slot(this.rows[0]) : (this.rows[0]?.start ?? '');
         },
 
@@ -147,12 +184,11 @@
             return (this.format(row.start) || '--:--') + ' – ' + (this.format(row.end) || '--:--');
         },
 
-        {{-- An end never comes before its own start --}}
+        {{-- An end never comes before its own start, nor a start after its end while it has none --}}
         boundsFor(row, part) {
-            return {
-                min: part === 'end' && row.start ? row.start : this.earliest,
-                max: this.latest,
-            };
+            if (part === 'end') return { min: row.start || this.earliest, max: this.latest };
+            const held = ! row.start && row.end && (! this.latest || row.end < this.latest);
+            return { min: this.earliest, max: held ? row.end : this.latest };
         },
 
         {{-- Moving the start of a full range keeps its length, like a calendar event --}}
@@ -188,12 +224,27 @@
 
             {{-- A slot added and closed without a time goes away again --}}
             const row = this.rows.find((item) => item.id === this.editing);
-            if (row && row.id === this.fresh && ! row.start && ! row.end) {
+            if (row && this.pending(row)) {
                 this.rows = this.rows.filter((item) => item.id !== row.id);
             }
 
             this.fresh = null;
             this.editing = null;
+        },
+
+        {{-- The focus goes back to the row's field, or to Add when the row goes, not down with the panel --}}
+        escape() {
+            const active = document.activeElement;
+            const row = this.$root.contains(active) ? active.closest('[data-slot=time-picker-row]') : null;
+            const index = [...this.$root.querySelectorAll('[data-slot=time-picker-row]')].indexOf(row);
+            const editing = this.rows.find((item) => item.id === this.editing);
+            const dropped = editing && this.pending(editing) && this.rows[index] === editing;
+            const inPanel = active?.closest('[data-side]');
+
+            this.close();
+            if (! row) return;
+            if (dropped) this.$refs.add.querySelector('button').focus();
+            else if (inPanel) row.querySelector('input').focus();
         },
 
         add() {
@@ -217,14 +268,14 @@
         },
     }"
     x-modelable="value"
-    {{ $attributes->whereDoesntStartWith(['class'])->merge(['class' => 'w-full']) }}
+    {{ $attributes->class('w-full') }}
     x-on:click.outside="close()"
-    x-on:keydown.escape="close()"
+    x-on:keydown.escape="escape()"
     data-slot="time-picker"
 >
     @if ($name)
         @if ($multiple)
-            <template x-for="(row, index) in rows" :key="row.id">
+            <template x-for="(row, index) in posted()" :key="row.id">
                 <div hidden>
                     @if ($range)
                         <input type="hidden" x-bind:name="@js($name) + '[' + index + '][start]'" x-bind:value="row.start" />
@@ -327,7 +378,7 @@
         </template>
 
         @if ($multiple)
-            <div>
+            <div x-ref="add">
                 <neura::button
                     type="button"
                     variant="ghost"

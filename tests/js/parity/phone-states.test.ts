@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Alpine, cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
 import { freeze, likeABrowser, play, stubMotion } from '../../../packages/shared/test/live.mjs';
-import { PHONES, PHONE_FIELD, PHONE_SEARCH, PHONE_TRIGGER, phoneFocus } from '../../../packages/shared/test/phones.mjs';
+import { PHONES, PHONE_FIELD, PHONE_TRIGGER, phoneFocus, preferredCountry } from '../../../packages/shared/test/phones.mjs';
+import { checkTyped, PASTED, SAVED } from '../../../packages/shared/test/phone-behaviour.mjs';
 import '../../../packages/laravel/resources/js/features/forms/phone-input.ts';
 
 /**
@@ -25,13 +26,16 @@ const motion = stubMotion(window);
 // $wire as Livewire gives it to the script: get, set, and a value Alpine can watch.
 const wire = Alpine.reactive({ phone: null as unknown });
 const told: unknown[] = [];
+// Whether each $wire.set asked for a request at once.
+const sent: unknown[] = [];
 let withWire = false;
 Alpine.magic('wire', () =>
     withWire
         ? {
               get: (name: string) => (wire as any)[name],
-              set: (name: string, value: unknown) => {
+              set: (name: string, value: unknown, live: unknown = true) => {
                   told.push(value);
+                  sent.push(live);
                   (wire as any)[name] = value;
               },
           }
@@ -92,77 +96,113 @@ test('the Blade phone input, as Alpine runs it, is frozen in phone-states.json',
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-async function blade1(name: string, gestures: unknown[], model?: unknown) {
+async function played(html: string, gestures: unknown[], model?: unknown) {
     withWire = model !== undefined;
     wire.phone = model ?? null;
     told.length = 0;
-    const root = await mount(blade(name));
+    sent.length = 0;
+    const root = await mount(html);
     await wait(20);
     await play(root, gestures as any[], steps);
     return { root, data: (Alpine as any).$data(root), field: root.querySelector(PHONE_FIELD) as HTMLInputElement };
 }
+const country = (root: HTMLElement) => root.querySelector(`${PHONE_TRIGGER} span`)!.textContent;
 
-test("Blade's field shows each key unformatted until a task later (the components format it at once)", async () => {
-    const { field } = await blade1('phone input: a name, France', [{ type: '6 12', on: PHONE_FIELD }, { wait: 20 }]);
-    assert.equal(field.value, '6 12');
+test('each key is formatted as it comes: no frame shows it unformatted', async () => {
+    const { field } = await played(blade('phone input: a name, France'), [{ type: '6 12', on: PHONE_FIELD }]);
     field.value = '6 123';
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    // Alpine's effects done (microtasks), its $nextTick not yet (a timer): what the next frame shows.
+    // Alpine's effects done (microtasks), no timer yet: what the next frame shows.
     for (let i = 0; i < 10; i++) await Promise.resolve();
-    assert.equal(field.value, '6 123', 'as typed, for a frame');
-    await wait(10);
-    assert.equal(field.value, '6 12 3', 'formatted by its $nextTick');
+    assert.equal(field.value, '6 12 3');
     await cleanup();
 });
 
-test("Blade's placeholder is always replaced by the country's example (the components show it)", async () => {
-    const { field } = await blade1('phone input: placeholders, its attributes', []);
-    assert.equal(field.getAttribute('placeholder'), '(201) 555-0123');
+test('a plain wire:model waits for the next request, only .live sends at once; nothing is sent at load', async () => {
+    const plain = blade('phone input: wire:model');
+    const live = plain.replace('wireModelLive: false', 'wireModelLive: true');
+    assert.notEqual(live, plain);
+    for (const [html, expected] of [[plain, false], [live, true]] as const) {
+        const { root } = await played(html, [], '+33 6 12 34 56 78');
+        assert.deepEqual(told, [], 'the app keeps its own words');
+        await play(root, [{ focus: PHONE_FIELD }, { type: '61', on: PHONE_FIELD }, { type: '612', on: PHONE_FIELD }, { blur: PHONE_FIELD }], steps);
+        assert.deepEqual(told, ['+3361', '+33612']);
+        assert.deepEqual(sent, [expected, expected]);
+        await cleanup();
+    }
+});
+
+test('wire:model.blur sends once the field is left, or a country picked; not twice', async () => {
+    const html = blade('phone input: wire:model').replace('wireModelLazy: false', 'wireModelLazy: true');
+    const { root } = await played(html, [{ focus: PHONE_FIELD }, { type: '2', on: PHONE_FIELD }, { type: '20', on: PHONE_FIELD }], '');
+    assert.deepEqual([told, sent], [['+12', '+120'], [false, false]]);
+    await play(root, [{ blur: PHONE_FIELD }, { focus: PHONE_FIELD }, { blur: PHONE_FIELD }], steps);
+    assert.deepEqual([told, sent], [['+12', '+120', '+120'], [false, false, true]]);
+    await play(root, [{ click: PHONE_TRIGGER }, { wait: 300 }, { click: preferredCountry(3) }, { wait: 300 }], steps);
+    assert.deepEqual([told.at(-1), sent.at(-1), told.length], ['+3320', true, 4]);
     await cleanup();
 });
 
-test("Blade's field keeps its number when the app empties it (the components' empties)", async () => {
-    const { field, data } = await blade1('phone input: wire:model', [{ sync: { value: '' } }, { wait: 50 }], '+33612345678');
-    assert.equal(field.value, '6 12 34 56 78');
-    assert.equal(data.fullNumber, '+33612345678');
+test("x-model gives the field the app's number, and its changes; what is typed goes back to it", async () => {
+    const host = await mount(`<div x-data="{ phone: '+447911123456' }">${blade('phone input: x-model')}</div>`);
+    await wait(20);
+    const root = host.querySelector('[data-nk-phone-input]') as HTMLElement;
+    const field = root.querySelector(PHONE_FIELD) as HTMLInputElement;
+    const hidden = root.querySelector('input[type=hidden]') as HTMLInputElement;
+    const app = (Alpine as any).$data(host);
+    assert.deepEqual([field.value, hidden.value, country(root)], ['7911 123456', '+447911123456', '🇬🇧']);
+    app.phone = '+33612345678';
+    await settle();
+    assert.deepEqual([field.value, hidden.value, country(root)], ['6 12 34 56 78', '+33612345678', '🇫🇷']);
+    app.phone = null;
+    await settle();
+    assert.deepEqual([field.value, hidden.value, country(root)], ['', '', '🇫🇷']);
+    await play(root, [{ type: '0612345678', on: PHONE_FIELD }], steps);
+    assert.deepEqual([field.value, hidden.value, app.phone], ['6 12 34 56 78', '+33612345678', '+33612345678']);
     await cleanup();
+    assert.deepEqual(errors, []);
 });
 
-test("Blade reads +1 as Canada, whatever the country picked (the components keep the one picked)", async () => {
-    const { root } = await blade1('phone input: wire:model', [{ sync: { value: '+12015550123' } }, { wait: 50 }], '');
-    assert.equal((root.querySelector(PHONE_TRIGGER) as HTMLElement).textContent!.replace(/\s+/g, ' ').trim(), '🇨🇦 +1');
-    await cleanup();
+test('what is typed goes where the caret is, and + or 00 names a country', async () => {
+    const html = (code: string) => blade('phone input: wire:model').replace(/defaultCountry: '\w+'/, `defaultCountry: '${code}'`);
+    let root: HTMLElement;
+    const sent = () => (root.querySelector('input[type=hidden]') as HTMLInputElement).value;
+    await checkTyped({
+        async open(code: string, value: string) {
+            const shown = await played(html(code), value ? [{ type: value, on: PHONE_FIELD }] : [], '');
+            root = shown.root;
+            return shown.field;
+        },
+        does: async (fn: () => void) => {
+            fn();
+            await settle();
+        },
+        sent,
+        close: cleanup,
+    });
+    for (const [code, text, number, flag] of PASTED as string[][]) {
+        ({ root } = await played(html(code), [{ type: text, on: PHONE_FIELD }], ''));
+        assert.deepEqual([sent(), country(root)], [number, flag], `${code} ${text}`);
+        await cleanup();
+    }
+    assert.deepEqual(errors, []);
 });
 
-test("Blade's search of spaces hides the preferred countries (the components show them all)", async () => {
-    const { root } = await blade1('phone input: default', [{ click: PHONE_TRIGGER }, { wait: 300 }, { type: ' ', on: PHONE_SEARCH }]);
-    const names = [...root.querySelectorAll('.overflow-y-auto button')].map((button) => button.children[1].textContent);
-    assert.equal(names.includes('France'), false, 'no France');
-    assert.equal(names.includes('Algeria'), true);
-    await cleanup();
-});
-
-test("Blade's highlight stays past a shorter list, and the arrows make it NaN over no country (the components start it at the top)", async () => {
-    const { data } = await blade1('phone input: default', [
-        { click: PHONE_TRIGGER },
-        { wait: 300 },
-        ...Array.from({ length: 7 }, () => ({ key: 'ArrowDown', on: PHONE_SEARCH })),
-        { type: 'germ', on: PHONE_SEARCH },
-        { key: 'Enter', on: PHONE_SEARCH },
-    ]);
-    assert.equal(data.focusedIndex, 7);
-    assert.equal(data.selectedCountry.code, 'US', 'Enter picks nothing');
-    assert.equal(data.open, true);
-    await play(data.$el, [{ type: 'zzz', on: PHONE_SEARCH }, { key: 'ArrowDown', on: PHONE_SEARCH }, { type: '', on: PHONE_SEARCH }, { key: 'ArrowDown', on: PHONE_SEARCH }], steps);
-    assert.ok(Number.isNaN(data.focusedIndex), 'NaN, and the arrows no longer move it');
-    await cleanup();
+test("the app's number is not changed by being shown; one as dialled inside its country is sent as from abroad", async () => {
+    for (const [code, value, full, shown] of SAVED as string[][]) {
+        const html = blade('phone input: wire:model').replace(/defaultCountry: '\w+'/, `defaultCountry: '${code}'`);
+        const { root } = await played(html, [{ focus: PHONE_FIELD }, { blur: PHONE_FIELD }], value);
+        const hidden = root.querySelector('input[type=hidden]') as HTMLInputElement;
+        assert.deepEqual([hidden.value, country(root), told], [full, shown, []], `${value}, ${code}`);
+        await cleanup();
+    }
     assert.deepEqual(errors, []);
 });
 
 test("the components' countries are the script's", async () => {
     const { PHONE_COUNTRIES } = await import('../../../packages/shared/src/phone-input.ts');
     const { COUNTRIES } = await import('../../../packages/laravel/resources/js/features/forms/phone-input.ts');
-    const plain = (list: any[]) => list.map((country) => ({ ...country, pattern: country.pattern?.source }));
+    const plain = (list: any[]) => list.map((country) => ({ ...country, pattern: country.pattern?.source, areas: country.areas?.source }));
     assert.equal(PHONE_COUNTRIES.length, COUNTRIES.length);
     assert.deepEqual(plain(PHONE_COUNTRIES), plain(COUNTRIES));
 });

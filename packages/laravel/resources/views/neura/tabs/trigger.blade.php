@@ -1,4 +1,4 @@
-@aware(['variant' => null, 'defaultTab' => null])
+@neuraAware(['tabs.list', 'tabs'], ['variant' => null, 'defaultTab' => null])
 
 @props([
     'value' => null,
@@ -24,8 +24,8 @@
     x-on:click="activeTab = @js($value)"
     data-state="{{ $selected ? 'active' : 'inactive' }}"
     aria-selected="{{ $selected ? 'true' : 'false' }}"
-    :data-state="activeTab === @js($value) ? 'active' : 'inactive'"
-    :aria-selected="activeTab === @js($value)"
+    :data-state="String(activeTab ?? '') === @js((string) $value) ? 'active' : 'inactive'"
+    :aria-selected="String(activeTab ?? '') === @js((string) $value)"
     data-tab-trigger="{{ $value }}"
     {{ $attributes->merge(['class' => trim($baseClasses . ' ' . $roundedClass . ' ' . $variantClasses)]) }}
 >

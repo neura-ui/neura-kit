@@ -34,8 +34,8 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $nodes = is_array($nodes) ? $nodes : [];
-    $edges = is_array($edges) ? $edges : [];
+    $nodes = is_iterable($nodes) ? neura_list($nodes) : [];
+    $edges = is_iterable($edges) ? neura_list($edges) : [];
     $fitViewOnInit = $fitViewOnInit ?? $autoCenter;
     $nodesConnectable = $nodesConnectable ?? $connectable;
     $flowRoundedClass = PackResolver::rounded(neura_config('flow', 'rounded'));
@@ -46,14 +46,14 @@
     $themeSpec = PackResolver::flowThemes()[$themeName] ?? [];
     $edgeType = $edgeType ?? ($themeSpec['edgeType'] ?? 'bezier');
     $themeClass = $themeSpec['class'] ?? 'flow-t-'.$themeName;
-    $markerId = 'flow-arrow-'.str_replace('.', '', uniqid('', true));
+    $markerId = neura_id('flow-arrow');
 
     // Every icon a node names (plus `icons`, for nodes added later) is rendered once by the kit
     // and copied into the nodes by the script; glyphs such as ▶ are drawn as text.
     $iconMarkup = [];
     $iconNames = collect($nodes)
         ->map(fn ($node) => is_array($node) ? data_get($node, 'data.icon') : null)
-        ->merge(is_array($icons) ? $icons : [])
+        ->merge(is_array($icons = neura_plain($icons)) ? $icons : [])
         ->filter(fn ($name) => is_string($name) && strlen($name) > 1 && preg_match('/^(?:(?:ps|phosphor):)?[a-z0-9]+(?:-[a-z0-9]+)*$/', $name))
         ->unique();
     foreach ($iconNames as $iconName) {
@@ -104,8 +104,7 @@
 
 <div
     data-nk-flow
-    {{ $attributes->class(['flow', $themeClass, $flowRoundedClass]) }}
-    style="height: {{ $height }}; min-height: 200px;"
+    {{ $attributes->class(['flow', $themeClass, $flowRoundedClass])->style(["height: {$height}", 'min-height: 200px']) }}
     x-data="neuraFlow({{ \Illuminate\Support\Js::from($config) }})"
     :class="{ 'is-connecting': isConnecting, 'is-panning': _pan.active || _spaceDown, 'is-tracing': tracing }"
 >
@@ -178,13 +177,14 @@
                         </marker>
                     @endforeach
                 </defs>
-                <g x-ref="edgeLayer"></g>
+                <g x-ref="edgeLayer" wire:ignore></g>
                 <path
                     class="flow-preview"
                     x-show="isConnecting"
                     x-cloak
                     :d="connectionPreviewPath"
                     fill="none"
+                    marker-end="url(#{{ $markerId }}-on)"
                 ></path>
             </svg>
 
@@ -403,32 +403,35 @@
     </div>
 
     <div class="flow-empty" x-show="!nodes.length" x-cloak>
+        <span class="flow-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="6" rx="1.75"/><rect x="14" y="14" width="7" height="6" rx="1.75"/><path d="M10 7h3.5a2 2 0 0 1 2 2v5"/></svg>
+        </span>
         <strong>{{ __('Empty flow') }}</strong>
         <span>{{ __('Add nodes to start building your workflow.') }}</span>
     </div>
 
     <div class="flow-tools" :class="toolbarClass" x-show="showToolbar" x-cloak>
         <div class="flow-bar" role="toolbar" aria-label="{{ __('Flow controls') }}">
-            <button type="button" class="flow-btn" @click="zoomIn()" title="{{ __('Zoom in') }}">
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
-            </button>
             <button type="button" class="flow-btn" @click="zoomOut()" title="{{ __('Zoom out') }}">
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             </button>
-            <button type="button" class="flow-btn" @click="fitView()" title="{{ __('Fit view') }}">
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <button type="button" class="flow-zoom" @click="zoomAtCenter(1)" title="{{ __('Actual size') }}" x-text="Math.round(viewport.zoom * 100) + '%'"></button>
+            <button type="button" class="flow-btn" @click="zoomIn()" title="{{ __('Zoom in') }}">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             </button>
             <span class="flow-sep" aria-hidden="true"></span>
+            <button type="button" class="flow-btn" @click="fitView()" title="{{ __('Fit view') }}">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7.5V5.3A1.3 1.3 0 0 1 5.3 4h2.2M12.5 4h2.2A1.3 1.3 0 0 1 16 5.3v2.2M16 12.5v2.2a1.3 1.3 0 0 1-1.3 1.3h-2.2M7.5 16H5.3A1.3 1.3 0 0 1 4 14.7v-2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
             <button
                 type="button"
-                class="flow-btn"
+                class="flow-btn is-delete"
                 @click="deleteSelection()"
                 title="{{ __('Delete selection') }}"
                 :disabled="!selectedNodeIds.length && !selectedEdgeIds.length"
             >
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 6h10M8 6V4h4v2M7 6v9a1 1 0 001 1h4a1 1 0 001-1V6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6.2h11M8 6.2V4.4h4v1.8M6.2 6.2l.6 8.7a1.1 1.1 0 0 0 1.1 1h4.2a1.1 1.1 0 0 0 1.1-1l.6-8.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <span class="flow-zoom" x-text="Math.round(viewport.zoom * 100) + '%'"></span>
         </div>
     </div>
 
@@ -438,7 +441,7 @@
                 <div
                     class="flow-map-node"
                     :class="{ 'is-on': mn.selected }"
-                    :style="`left:${mn.x}%;top:${mn.y}%;width:${mn.w}%;height:${mn.h}%;`"
+                    :style="`left:${mn.x}%;top:${mn.y}%;width:${mn.w}%;height:${mn.h}%;--flow-accent:${mn.accent};`"
                 ></div>
             </template>
             <div

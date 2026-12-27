@@ -254,7 +254,9 @@ export function dropSlot(root: HTMLElement, figure: HTMLElement, x: number, y: n
   if (before === figure || after === figure) return null;
 
   const area = body.getBoundingClientRect();
-  const top = before && after ? (after.bottom + before.top) / 2 : before ? before.getBoundingClientRect().top : after ? after.getBoundingClientRect().bottom : area.top;
+  const above = spans[gap - 1];
+  const below = spans[gap];
+  const top = above && below ? (above.bottom + below.top) / 2 : below ? below.top : above ? above.bottom : area.top;
   return { body, before, line: { left: area.left, top, width: area.width } };
 }
 

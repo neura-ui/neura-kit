@@ -68,6 +68,9 @@ export function buttonDefaults(config: NeuraKitStyleConfig = {}): ButtonDefaults
     };
 }
 
+/** Whether a variant is a style (`outline`), which takes a colour, and not a colour itself (`danger`). */
+export const isButtonStyle = (variant: Value): boolean => (styles.styles as readonly Value[]).includes(variant);
+
 /** ButtonStyles::colorAndStyle(). */
 export function buttonColorAndStyle(variant: Value, color: Value, defaultColor: Value): [Value, string] {
     const text = variant === null || variant === undefined ? '' : String(variant);
@@ -96,6 +99,14 @@ export function buttonColorAndStyle(variant: Value, color: Value, defaultColor: 
 /** ButtonStyles::stripShadow(). */
 function stripShadow(classes: string | null | undefined): string {
     return (classes ?? '').replace(/\s*shadow-[^\s]+/g, '').trim();
+}
+
+/** Packs\Button\IconSize: how large a button of this size draws its icon, and in which drawing. */
+export function buttonIcon(size: Value): { iconClass: string; iconVariant: string } {
+    return {
+        iconClass: lookup(button.iconSize as Record<string, string>, size) ?? 'size-5',
+        iconVariant: lookup(button.iconSizeVariant as Record<string, string>, size) ?? 'mini',
+    };
 }
 
 /** ButtonStyles::resolve(). */

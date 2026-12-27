@@ -59,7 +59,7 @@
         ['token' => 'pink-50', 'hex' => '#fdf2f8'], ['token' => 'pink-100', 'hex' => '#fce7f3'], ['token' => 'pink-200', 'hex' => '#fbcfe8'], ['token' => 'pink-300', 'hex' => '#f9a8d4'], ['token' => 'pink-400', 'hex' => '#f472b6'], ['token' => 'pink-500', 'hex' => '#ec4899'], ['token' => 'pink-600', 'hex' => '#db2777'], ['token' => 'pink-700', 'hex' => '#be185d'], ['token' => 'pink-800', 'hex' => '#9d174d'], ['token' => 'pink-900', 'hex' => '#831843'],
     ];
 
-    $palette = count($colors) ? $colors : $tailwind;
+    $palette = count($colors) ? neura_list($colors) : $tailwind;
 
     $sizeClasses = PackResolver::inputSize($size ?? 'md');
     $roundedClass = PackResolver::rounded($rounded ?? neura_config('input', 'rounded'));
@@ -67,7 +67,7 @@
     $inputColors = PackResolver::inputColor('base');
 
     // Placeholder dynamique
-    $defaultPlaceholder = 'tailwind (ex: red-500), hex (ex: #ef4444) ou rgb(239, 68, 68)';
+    $defaultPlaceholder = neura_trans('colorExample');
     $inputPlaceholder = $placeholder ?? $defaultPlaceholder;
 
     // Popup classes (reprend le style neura::popup)
@@ -120,6 +120,7 @@
                 {{ $wireModelAttrs }}
                 {{ $xModelAttrs }}
                 x-ref="hidden" 
+                x-bind:value="hex || ''"
             />
         @endif
 
@@ -177,6 +178,7 @@
                     x-on:input="applyInput($event.target.value)"
                     x-on:focus="if (!isDisabled) open = true"
                     x-on:click="if (!isDisabled) open = true"
+                    x-on:blur="leave()"
                     x-on:keydown.escape="open = false"
                     @class([
                         'z-10',
@@ -202,6 +204,8 @@
                     ></div>
                     <button
                         type="button"
+                        aria-label="{{ neura_trans('chooseColor') }}"
+                        x-bind:aria-expanded="open"
                         @click.stop="if (!isDisabled) open = !open"
                         class="text-fg-muted hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
                         :disabled="isDisabled"
@@ -246,7 +250,7 @@
                     <input
                         type="text"
                         x-model="query"
-                        placeholder="Rechercher (token ou hex)…"
+                        placeholder="{{ neura_trans('colorSearch') }}"
                         @keydown.escape="open = false"
                         @click.stop=""
                         autocomplete="off"
@@ -292,8 +296,8 @@
                     </div>
                     <button type="button"
                         class="text-xs text-fg-muted hover:text-neutral-700 dark:hover:text-neutral-200"
-                        x-on:click="display=''; applyInput(''); open=false;">
-                        Effacer
+                        x-on:click="display=''; applyInput(''); leave(); open=false;">
+                        {{ neura_trans('clear') }}
                     </button>
                 </div>
             </div>

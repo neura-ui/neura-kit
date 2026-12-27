@@ -16,12 +16,14 @@ import {
     isInk,
     isNib,
     safeName,
+    signatureSay,
     signatureToPng,
     signatureToSvg,
     strokePath,
     type Ink,
     type Nib,
     type Point,
+    type SignatureSay,
     type Stroke,
 } from '../../laravel/resources/js/features/forms/signature-geometry';
 
@@ -35,8 +37,8 @@ import {
  * frameworks draw the rest from `state`, as Alpine binds it.
  */
 
-export type { Ink, Nib, Point, Stroke };
-export { INKS, NIBS, signatureToPng, signatureToSvg, strokePath };
+export type { Ink, Nib, Point, SignatureSay, Stroke };
+export { INKS, NIBS, signatureSay, signatureToPng, signatureToSvg, strokePath };
 
 const text = (value: unknown): string => (value === null || value === undefined || value === false ? '' : value === true ? '1' : String(value));
 
@@ -83,15 +85,15 @@ export interface SignaturePadConfig {
  * none (signaturePadId). A prop left out (undefined or null) is the view's default, as Blade's
  * @props takes a null.
  */
-export function signaturePadSettings(props: SignaturePadProps, generated: string, config: NeuraKitStyleConfig = {}) {
+export function signaturePadSettings(props: SignaturePadProps, generated: string, config: NeuraKitStyleConfig = {}, word: SignatureSay = signatureSay()) {
     const given = (value: unknown, fallback: unknown) => (value === undefined || value === null ? fallback : value);
     const look = toneLook('signature-pad', props, config);
     const rounded = props.rounded ?? componentDefault('signature-pad', 'rounded', config);
     const style: Record<string, string> = { ...(look.toneStyle ?? {}), '--nk-sign-radius': radiusValue(rounded as never, config) };
     const signer = text(given(props.signer, ''));
-    const hintText = text(given(props.hint, 'Sign here'));
-    const hint = hintText !== '' ? hintText : 'Sign here';
-    const labelText = text(given(props.label, 'Signature pad'));
+    const hintText = text(given(props.hint, word('hint')));
+    const hint = hintText !== '' ? hintText : word('hint');
+    const labelText = text(given(props.label, word('label')));
     const ink = isInk(props.ink as string) ? (props.ink as Ink) : 'black';
     const nib = isNib(props.nib as string) ? (props.nib as Nib) : 'medium';
     const disabled = phpTruthy(given(props.disabled, false));
@@ -117,7 +119,7 @@ export function signaturePadSettings(props: SignaturePadProps, generated: string
             ink,
             nib,
             fileName: text(given(props.fileName, 'signature')),
-            label: labelText !== '' ? labelText : 'Signature pad',
+            label: labelText !== '' ? labelText : word('label'),
             disabled,
         } satisfies SignaturePadConfig,
     };
@@ -160,44 +162,32 @@ export function signaturePadRest(config: SignaturePadConfig): SignaturePadState 
 export const signaturePadSigned = (state: SignaturePadState) => state.drawing || state.strokes.length > 0;
 
 /** The view's `padLabel`. */
-export function signaturePadLabel(state: SignaturePadState): string {
+export function signaturePadLabel(state: SignaturePadState, word: SignatureSay): string {
     const count = state.strokes.length;
-    return `${state.label}, ${count} ${count === 1 ? 'stroke' : 'strokes'}`;
+    return `${state.label}, ${word(count === 1 ? 'stroke' : 'strokes', { count: String(count) })}`;
 }
 
-/** The view's swatches and nibs, in its order. */
-export const SIGNATURE_INKS: Array<{ value: Ink; label: string }> = [
-    { value: 'black', label: 'Black' },
-    { value: 'blue', label: 'Blue' },
-    { value: 'violet', label: 'Violet' },
-];
-export const SIGNATURE_NIBS: Array<{ value: Nib; label: string }> = [
-    { value: 'fine', label: 'Fine' },
-    { value: 'medium', label: 'Medium' },
-    { value: 'bold', label: 'Bold' },
-];
-
-/** The tools' icons, as the view inlines them: [label, path]. */
+/** The tools' icons, as the view inlines them: [word, path]. */
 export const SIGNATURE_TOOLS = [
-    ['Undo', 'M6.2 4.2 3.4 7l2.8 2.8M4 7h5.1a3.1 3.1 0 1 1 0 6.2H7.2'],
-    ['Redo', 'M9.8 4.2 12.6 7 9.8 9.8M12 7H6.9a3.1 3.1 0 1 0 0 6.2H8.8'],
-    ['Clear', 'M3.5 4.5h9M6.2 4.5V3.2h3.6v1.3M4.6 4.5l.5 8.2h5.8l.5-8.2'],
-    ['Replay', 'M13 8.2a5 5 0 1 1-1.4-3.5M13 3.2v3.1H9.9'],
+    ['undo', 'M6.2 4.2 3.4 7l2.8 2.8M4 7h5.1a3.1 3.1 0 1 1 0 6.2H7.2'],
+    ['redo', 'M9.8 4.2 12.6 7 9.8 9.8M12 7H6.9a3.1 3.1 0 1 0 0 6.2H8.8'],
+    ['clear', 'M3.5 4.5h9M6.2 4.5V3.2h3.6v1.3M4.6 4.5l.5 8.2h5.8l.5-8.2'],
+    ['replay', 'M13 8.2a5 5 0 1 1-1.4-3.5M13 3.2v3.1H9.9'],
 ] as const;
-export type SignatureTool = 'Undo' | 'Redo' | 'Clear' | 'Replay';
+export type SignatureTool = 'undo' | 'redo' | 'clear' | 'replay';
 
 /** Whether a tool is off, as the view binds its `disabled`. */
-export function signatureToolOff(state: SignaturePadState, tool: SignatureTool | 'Export'): boolean {
-    if (tool === 'Undo') return state.step === 0;
-    if (tool === 'Redo') return state.step >= state.history.length - 1;
-    if (tool === 'Replay') return state.strokes.length === 0 || state.replaying;
+export function signatureToolOff(state: SignaturePadState, tool: SignatureTool | 'export'): boolean {
+    if (tool === 'undo') return state.step === 0;
+    if (tool === 'redo') return state.step >= state.history.length - 1;
+    if (tool === 'replay') return state.strokes.length === 0 || state.replaying;
     return state.strokes.length === 0;
 }
 
-export const SIGNATURE_NOTE = 'Press Control or Command Z to undo, add Shift to redo, and Delete to clear.';
-
 /** Where the engine draws and whom it tells. */
 export interface SignaturePadHost {
+    /** The app's words. */
+    word: SignatureSay;
     pad(): HTMLElement | null;
     stage(): HTMLElement | null;
     wipe(): HTMLElement | null;
@@ -220,6 +210,7 @@ export interface SignaturePadHost {
 /** The view's Alpine component, its data in `state`, told to the host as it changes. */
 export function createSignaturePad(initial: SignaturePadConfig, host: SignaturePadHost) {
     const state = signaturePadRest(initial);
+    const { word } = host;
     let fileName = safeName(initial.fileName || 'signature');
     let alive = false;
     let pointer = -1;
@@ -359,7 +350,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
         cancelStroke();
         if (!points.length) return;
         const stroke: Stroke = { color: state.ink, width: state.nib, points };
-        commit(state.strokes.concat([stroke]), 'Stroke added');
+        commit(state.strokes.concat([stroke]), word('added'));
     }
 
     function stopReplay(announce: boolean) {
@@ -369,7 +360,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
         const nib = host.nib();
         if (nib) nib.style.opacity = '0';
         if (host.ink()) paint();
-        if (announce) say('Replay stopped');
+        if (announce) say(word('replayStopped'));
         notify();
     }
 
@@ -430,7 +421,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
         setInk(color: Ink) {
             if (state.ink === color) return;
             state.ink = color;
-            say(`${color} ink`);
+            say(word('inkPicked', { color: word(color).toLowerCase() }));
             nextTick(() => placeColors(true));
             notify();
         },
@@ -438,7 +429,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
         setNib(nib: Nib) {
             if (state.nib === nib) return;
             state.nib = nib;
-            say(`${nib} nib`);
+            say(word('nibPicked', { width: word(nib).toLowerCase() }));
             nextTick(() => placeWidths(true));
             notify();
         },
@@ -480,7 +471,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
             if (state.wiping || state.step <= 0) return;
             state.step -= 1;
             state.strokes = clone(state.history[state.step]);
-            syncOutput('Undone');
+            syncOutput(word('undone'));
         },
 
         redo() {
@@ -489,7 +480,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
             if (state.wiping || state.step >= state.history.length - 1) return;
             state.step += 1;
             state.strokes = clone(state.history[state.step]);
-            syncOutput('Redone');
+            syncOutput(word('redone'));
         },
 
         clear() {
@@ -507,7 +498,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
                         stage.getAnimations().forEach((animation) => animation.cancel());
                         stage.style.opacity = '';
                         state.wiping = false;
-                        commit([], 'Signature cleared');
+                        commit([], word('cleared'));
                     }),
                 );
                 return;
@@ -527,7 +518,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
                     wipe.getAnimations().forEach((animation) => animation.cancel());
                     stage.style.clipPath = '';
                     state.wiping = false;
-                    commit([], 'Signature cleared');
+                    commit([], word('cleared'));
                 }),
             );
         },
@@ -537,7 +528,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
             if (state.drawing) cancelStroke();
             const strokes = clone(state.strokes);
             state.replaying = true;
-            say('Replaying');
+            say(word('replaying'));
             const ink = host.ink() as SVGGElement;
             const nib = host.nib() as SVGCircleElement;
             if (prefersReducedMotion()) {
@@ -546,7 +537,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
                     later(() => {
                         ink.style.opacity = '';
                         state.replaying = false;
-                        say('Replay finished');
+                        say(word('replayFinished'));
                         notify();
                     }),
                 );
@@ -579,7 +570,7 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
                     frameId = 0;
                     nib.style.opacity = '0';
                     paint();
-                    say('Replay finished');
+                    say(word('replayFinished'));
                     notify();
                     return;
                 }
@@ -620,17 +611,17 @@ export function createSignaturePad(initial: SignaturePadConfig, host: SignatureP
             if (state.replaying) stopReplay(false);
             const strokes = clone(state.strokes);
             if (!strokes.length) {
-                say('Nothing to export');
+                say(word('nothing'));
                 return;
             }
             if (kind === 'svg') {
                 engine.download(new Blob([signatureToSvg(strokes)], { type: 'image/svg+xml' }), `${fileName}.svg`);
-                say('SVG saved');
+                say(word('svgSaved'));
                 return;
             }
             // The file asked for is saved even if the pad is taken away meanwhile; only its words are not said.
-            const saved = later(() => say('PNG saved'));
-            const failed = later(() => say('Could not save PNG'));
+            const saved = later(() => say(word('pngSaved')));
+            const failed = later(() => say(word('pngFailed')));
             signatureToPng(strokes)
                 .then((blob) => {
                     engine.download(blob, `${fileName}.png`);

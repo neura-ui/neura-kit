@@ -24,6 +24,7 @@
 @if(class_exists(Livewire::class))
     @livewire('neura-kit.modal-manager')
     @livewire('neura-kit.sideover-manager')
+    @livewire('neura-kit.floating-window-manager')
     @once
         @livewire('neura-kit.spotlight-manager')
     @endonce

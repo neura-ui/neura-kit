@@ -2,12 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanup, mount, settle } from '../support/alpine-dom.ts';
 import { blade, wait } from '../support/calendar-states.ts';
-import { CALENDAR_PREVIOUS } from '../../../packages/shared/test/calendars.mjs';
+import { CALENDAR_NEXT, CALENDAR_PREVIOUS } from '../../../packages/shared/test/calendars.mjs';
 
 /**
  * What the Blade calendar's states (calendar-states.ts) don't hold: what it leaves behind once
- * gone, and one fault the packages leave out, held here as the view has it, so that a view put
- * right says so.
+ * gone, and what its arrows say of themselves.
  */
 
 async function draw(html: string) {
@@ -54,9 +53,10 @@ test('its ResizeObserver and what it listens to on the window go with the calend
     }
 });
 
-test("Blade's arrows say they are enabled when they are not (the packages say so)", async () => {
+test('an arrow says when it is disabled, and when it is not', async () => {
     const calendar = await draw(blade('calendar: bounds'));
     const previous = calendar.querySelector(CALENDAR_PREVIOUS) as HTMLButtonElement;
-    assert.deepEqual([previous.disabled, previous.getAttribute('aria-disabled')], [true, 'false']);
+    const next = calendar.querySelector(CALENDAR_NEXT) as HTMLButtonElement;
+    assert.deepEqual([previous, next].map((arrow) => [arrow.disabled, arrow.getAttribute('aria-disabled')]), [[true, 'true'], [false, 'false']]);
     await cleanup();
 });

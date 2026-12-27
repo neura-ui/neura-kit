@@ -8,14 +8,25 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Reflector;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Neura\Kit\Support\Modal\Contracts\ModalComponent as ModalComponentContract;
+use Neura\Kit\Support\Modal\ModalComponent;
+use Neura\Kit\Support\Overlays\KeepsKeysOnly;
+use Neura\Kit\Support\Overlays\KeepsOpenOrder;
 use ReflectionClass;
 
 class ModalManager extends Component
 {
+    use KeepsKeysOnly;
+    use KeepsOpenOrder;
+
     public ?string $activeComponent = null;
 
+    /**
+     * What is mounted, and with what: only openModal() writes it, which refuses a component that is not a modal.
+     */
+    #[Locked]
     public array $components = [];
 
     protected static array $classCache = [];
@@ -27,6 +38,7 @@ class ModalManager extends Component
     public function resetState(): void
     {
         $this->components = [];
+        $this->opened = [];
         $this->activeComponent = null;
     }
 
@@ -48,7 +60,7 @@ class ModalManager extends Component
         $id = $this->generateComponentId($component, $arguments);
 
         if (isset($this->components[$id])) {
-            $this->activeComponent = $id;
+            $this->bringToFront($id);
             $this->dispatch('activeModalComponentChanged', id: $id, modalAttributes: $this->components[$id]['modalAttributes']);
             $this->dispatch('openModal');
 
@@ -60,6 +72,11 @@ class ModalManager extends Component
         $mergedArgs = $arguments;
         foreach ($resolvedArgs as $key => $resolvedValue) {
             $mergedArgs[$key] = $resolvedValue;
+        }
+
+        // A width given alone takes the place of the component's class: its own, or none for a CSS length.
+        if (isset($modalAttributes['maxWidth']) && ! isset($modalAttributes['maxWidthClass'])) {
+            $modalAttributes['maxWidthClass'] = ModalComponent::getMaxWidthClass((string) $modalAttributes['maxWidth']);
         }
 
         $this->components[$id] = [
@@ -76,7 +93,7 @@ class ModalManager extends Component
             ], $modalAttributes),
         ];
 
-        $this->activeComponent = $id;
+        $this->bringToFront($id);
         $this->dispatch('activeModalComponentChanged', id: $id, modalAttributes: $this->components[$id]['modalAttributes']);
         $this->dispatch('openModal');
     }
@@ -111,7 +128,7 @@ class ModalManager extends Component
         return $fullClassName;
     }
 
-    public function resolveComponentProps(array $attributes, string $componentClass, ReflectionClass $reflect): Collection
+    protected function resolveComponentProps(array $attributes, string $componentClass, ReflectionClass $reflect): Collection
     {
         return $this->getPublicPropertyTypes($componentClass, $reflect)
             ->intersectByKeys($attributes)
@@ -187,7 +204,7 @@ class ModalManager extends Component
         }, $arguments);
     }
 
-    public function getPublicPropertyTypes(string $componentClass, ReflectionClass $reflect): Collection
+    protected function getPublicPropertyTypes(string $componentClass, ReflectionClass $reflect): Collection
     {
         if (isset(static::$propertyTypesCache[$componentClass])) {
             return static::$propertyTypesCache[$componentClass];
@@ -205,6 +222,7 @@ class ModalManager extends Component
     public function destroyComponent($id): void
     {
         unset($this->components[$id]);
+        $this->opened = array_values(array_diff($this->opened, [$id]));
     }
 
     public function getListeners(): array
@@ -223,54 +241,16 @@ class ModalManager extends Component
             return;
         }
 
-        $keys = array_keys($this->components);
-        $currentId = $this->activeComponent;
+        $skipped = max(0, (int) $skipPreviousModals);
 
-        if ($skipPreviousModals > 0) {
-            $currentIndex = array_search($currentId, $keys);
-
-            if ($currentIndex !== false) {
-                $startIndex = max(0, $currentIndex - $skipPreviousModals);
-                $toRemove = array_slice($keys, $startIndex, $skipPreviousModals + 1);
-
-                // Always remove skipped modals when going back
-                foreach ($toRemove as $id) {
-                    $this->destroyComponent($id);
-                }
-
-                $remaining = array_keys($this->components);
-                $this->activeComponent = $remaining ? end($remaining) : null;
-            }
-        } else {
-            // Always destroy the current modal when closing
-            // This ensures we go back to the previous modal properly
-            $attrs = $this->components[$currentId]['modalAttributes'] ?? [];
-            $shouldDestroy = $force || ($attrs['destroyOnClose'] ?? true);
-
-            if ($shouldDestroy) {
-                $this->destroyComponent($currentId);
-            }
-
-            // Get remaining components AFTER destroying
-            $remaining = array_keys($this->components);
-            
-            // Find the previous modal (exclude current if not destroyed)
-            if (!$shouldDestroy) {
-                // If not destroyed, find the modal before the current one
-                $currentIndex = array_search($currentId, $remaining);
-                if ($currentIndex !== false && $currentIndex > 0) {
-                    $this->activeComponent = $remaining[$currentIndex - 1];
-                } else {
-                    // No previous modal, close everything
-                    $this->activeComponent = null;
-                }
-            } else {
-                // If destroyed, just take the last remaining
-                $this->activeComponent = $remaining ? end($remaining) : null;
+        // Those skipped always go; the one in front is kept when it was opened with destroyOnClose: false.
+        foreach ($this->takeFromFront($skipped) as $id) {
+            if ($skipped > 0 || $force || ($this->components[$id]['modalAttributes']['destroyOnClose'] ?? true)) {
+                $this->destroyComponent($id);
             }
         }
 
-        if (empty($this->components) || $this->activeComponent === null) {
+        if ($this->activeComponent === null) {
             $this->resetState();
             $this->dispatch('closeModal');
         } else {

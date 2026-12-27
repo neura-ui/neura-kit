@@ -869,6 +869,9 @@ export async function checkHydratedRecurrence(host, { call, heard }) {
     assert.equal(at('input[type=hidden]').value, heard[1]);
 }
 
+/** A select by its id, which is its button's: a <label for> reaches it. */
+const selectNamed = (root, id) => root.querySelector(`button#${id}`).closest('[class*="--popup-round"]');
+
 /**
  * The select as a server draws it: the value in its hidden input and on its option, the
  * placeholder on the button until the page runs, as Blade's; several: the values joined, the
@@ -877,19 +880,19 @@ export async function checkHydratedRecurrence(host, { call, heard }) {
 export function checkServerSelect(html) {
     const host = document.createElement('template');
     host.innerHTML = html;
-    const one = host.content.querySelector('#country');
+    const one = selectNamed(host.content, 'country');
     assert.equal(one.querySelector('input[type=hidden]').getAttribute('value'), 'fr');
     assert.equal(one.querySelector('[data-slot=select-control]').textContent.replace(/\s+/g, ''), 'PickPick', 'the placeholder, spoken and drawn');
     assert.deepEqual([...one.querySelectorAll('[data-slot=option]')].map((li) => [li.getAttribute('data-label'), li.getAttribute('aria-selected')]), [['United Kingdom', 'false'], ['France', 'true'], ['Germany', 'false']]);
     assert.match(one.querySelector('.nk-menu-motion').getAttribute('style'), /display:\s*none/);
-    const several = host.content.querySelector('#countries');
+    const several = selectNamed(host.content, 'countries');
     assert.equal(several.querySelector('input[type=hidden]').getAttribute('value'), 'uk,de');
     assert.equal(several.querySelectorAll('.nk-multi-slot').length, 0, 'the chips are the script\u2019s');
 }
 
 /** Hydrated: the value's label on the button, another picked with the pointer; several: their chips, one searched for and taken off with the keys. */
 export async function checkHydratedSelect(host, { call, until }) {
-    const one = host.querySelector('#country');
+    const one = selectNamed(host, 'country');
     const spoken = one.querySelector('.nk-select-value > .sr-only');
     const shown = (root) => root.querySelector('.nk-menu-motion').style.display !== 'none';
     assert.equal(spoken.textContent, 'France', "its value's label");
@@ -905,7 +908,7 @@ export async function checkHydratedSelect(host, { call, until }) {
     assert.equal(spoken.textContent, 'Germany');
     assert.equal(one.querySelector('input[type=hidden]').value, 'de');
     assert.ok(await until(() => document.activeElement === button, 1000), 'the button has the focus back');
-    const several = host.querySelector('#countries');
+    const several = selectNamed(host, 'countries');
     const chips = () => [...several.querySelectorAll('.nk-multi-slot')].filter((slot) => !slot.classList.contains('is-leaving')).map((slot) => slot.textContent);
     assert.ok(await until(() => chips().length === 2, 1000));
     await call(() => several.querySelector('[data-slot=select-control]').click());
@@ -1207,7 +1210,7 @@ export async function checkHydratedTable(host, { call, until, heard, asked }) {
     await click(given.querySelector('th[aria-sort=ascending]'));
     assert.deepEqual(heard.map(({ sort, direction }) => [sort, direction]), [['name', 'desc']]);
     await click(given.querySelector('tbody > tr:nth-child(1) [role=checkbox]'));
-    assert.match(given.querySelector('.nk-table-selection').textContent, /3 lignes sélectionnées/);
+    assert.match(given.querySelector('.nk-table-bar').textContent, /3 lignes sélectionnées/);
     await click(given.querySelector('tbody .cursor-text'));
     assert.ok(await until(() => document.activeElement?.matches('.nk-table-editor'), 1000), 'a cell opens, its field focused');
     assert.equal(document.activeElement.value, 'Ada');
@@ -1225,9 +1228,9 @@ export function checkServerEventCalendar(html) {
         assert.match(root.getAttribute('style'), /height:\s?40rem/);
         assert.equal(root.querySelector('h2').textContent, '');
         assert.equal(root.querySelector('[role=tab][aria-selected=true]').textContent, tab);
-        assert.equal(root.querySelectorAll('[data-cell], [data-event], [data-date], button.flex-col, .cursor-pointer.hover\\:bg-hover:not([data-slot])').length, 0, 'nothing of a day');
+        assert.equal(root.querySelectorAll('[data-cell], [data-event], [data-date], .nk-ec-heading, .nk-ec-slot, .nk-ec-hour').length, 0, 'nothing of a day');
         assert.ok(!root.textContent.includes('No events this month'), 'not yet said to be empty');
-        const frames = [...root.querySelectorAll('.min-w-0.flex-1.flex-col > div')].map((frame) => !/display:\s?none/.test(frame.getAttribute('style') ?? ''));
+        const frames = [...root.querySelectorAll('.nk-ec-stage > [data-view]')].map((frame) => !/display:\s?none/.test(frame.getAttribute('style') ?? ''));
         assert.deepEqual(frames, shown);
     }
 }
@@ -1237,7 +1240,7 @@ export async function checkHydratedEventCalendar(host, { call, heard }) {
     const team = host.querySelector('#team');
     assert.equal(team.querySelector('h2').textContent, 'May 2026');
     assert.equal(team.querySelectorAll('[data-cell]').length, 42);
-    assert.equal(team.querySelector('[data-cell] [data-event]').textContent, '9 AMStandup');
+    assert.equal(team.querySelector('.nk-ec-week > [data-event]').textContent, 'Standup9 AM');
     assert.deepEqual(heard.splice(0), [{ view: 'month', start: '2026-05-01', end: '2026-05-31' }], 'the range told once');
     await call(() => team.querySelector('[aria-label="Next"]').click());
     assert.equal(team.querySelector('h2').textContent, 'June 2026');

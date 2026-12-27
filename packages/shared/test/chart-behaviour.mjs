@@ -91,7 +91,7 @@ export const checkChartUnmount = (drive) => on(drive, async () => {
     await chart.unmount();
     assert.equal(drive.frames.asked(), 0, 'no frame asked for');
     assert.equal(drive.resize.left(), 0, 'no box watched');
-    assert.equal(drive.watchers(), 0, 'the theme no longer watched (Blade goes on)');
+    assert.equal(drive.watchers(), 0, 'the theme no longer watched');
     document.documentElement.classList.add('dark');
     canvas.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 300, clientY: 200 }));
     drive.resize.report();
@@ -100,7 +100,7 @@ export const checkChartUnmount = (drive) => on(drive, async () => {
     assert.equal(canvasFilm(canvas).paints.length, before);
 });
 
-/** The view's own default, `[]`, stops Blade's script: here, and with nothing readable, an empty chart. */
+/** The view's own default, `[]`, and nothing readable: an empty chart. */
 export const checkNoData = (drive) => on(drive, async () => {
     for (const data of [undefined, null, [], {}, 'no JSON', '', { labels: ['A'] }, { datasets: [{ label: 'Empty' }] }]) {
         const chart = await drive.mount({ data });
@@ -115,7 +115,7 @@ export const checkNoData = (drive) => on(drive, async () => {
     assert.match(last(chart), /fillText\(Sales,/);
 });
 
-/** Figures as text, what a decimal column gives: Blade's script stops at the first one it writes. */
+/** Figures as text, what a decimal column gives. */
 export const checkFiguresAsText = (drive) => on(drive, async () => {
     const draw = async (values) => {
         const chart = await drive.mount({ type: 'donut', data: { labels: ['A', 'B'], datasets: [{ data: values }] } });
@@ -138,7 +138,7 @@ export const checkChartHandle = (drive) => on(drive, async () => {
     await drive.run(() => handle.update({ datasets: [{ label: 'Post', data: [5, 9] }] }, { startLabel: 'Then' }));
     assert.match(last(chart), /fillText\(Then,/);
     assert.match(last(chart), /fillText\(Post  5,/);
-    assert.doesNotMatch(last(chart), /fillText\(Post,/, 'no legend: a slope has none unless asked (Blade draws one here)');
+    assert.doesNotMatch(last(chart), /fillText\(Post,/, 'no legend: a slope has none unless asked');
     await drive.run(() => handle.chart().setTheme(true, { text: 'rgb(1, 2, 3)' }));
     assert.match(last(chart), /fillStyle=rgb\(1, 2, 3\)/);
     await chart.unmount();

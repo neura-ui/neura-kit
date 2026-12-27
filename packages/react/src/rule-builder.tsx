@@ -384,12 +384,12 @@ function Rule({ item, ...draw }: DrawProps & { item: RuleBuilderRule }) {
                     </Menu>
                 ) : null}
                 {needs && !many && config && type === 'text' ? (
-                    <input type="text" className={`${s.size.control} min-w-28 ${FIELD}`} placeholder={attr(config?.placeholder || m.label('selectValue'))} value={first} onChange={typed} disabled={m.isDisabled} />
+                    <input type="text" className={`${s.size.control} min-w-28 ${FIELD}`} aria-label={attr(config.label)} placeholder={attr(config?.placeholder || m.label('selectValue'))} value={first} onChange={typed} disabled={m.isDisabled} />
                 ) : null}
                 {needs && !many && config && type === 'number' ? (
-                    <input type="number" step="any" inputMode="decimal" className={`${s.size.control} min-w-24 ${FIELD}`} placeholder={attr(config?.placeholder || m.label('selectValue'))} value={first} onChange={typed} disabled={m.isDisabled} />
+                    <input type="number" step="any" inputMode="decimal" className={`${s.size.control} min-w-24 ${FIELD}`} aria-label={attr(config.label)} placeholder={attr(config?.placeholder || m.label('selectValue'))} value={first} onChange={typed} disabled={m.isDisabled} />
                 ) : null}
-                {needs && config && type === 'date' ? <input type="date" className={`${s.size.control} min-w-36 ${FIELD}`} value={first} onChange={typed} disabled={m.isDisabled} /> : null}
+                {needs && config && type === 'date' ? <input type="date" className={`${s.size.control} min-w-36 ${FIELD}`} aria-label={attr(config.label)} value={first} onChange={typed} disabled={m.isDisabled} /> : null}
                 {many && (type === 'text' || type === 'number') ? <FreeList {...draw} item={item} number={type === 'number'} placeholder={attr(config?.placeholder || m.label('addValue'))} /> : null}
                 {needs && type === 'select' && options.length < 2 ? <span className={s.classes.staticValue}>{chosen}</span> : null}
                 {needs && type === 'select' && options.length > 1 ? (
@@ -425,6 +425,8 @@ function Rule({ item, ...draw }: DrawProps & { item: RuleBuilderRule }) {
                                 type="button"
                                 className={`${s.size.chip} inline-flex items-center justify-center rounded-md border border-dashed border-edge text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-40`}
                                 onClick={() => m.toggleOpen(`multi-${item.id}`)}
+                                aria-label={m.label('selectValue')}
+                                aria-expanded={m.open === `multi-${item.id}`}
                                 disabled={m.isDisabled}
                             >
                                 <Icon name="plus" className="size-3" />
@@ -453,12 +455,12 @@ function Rule({ item, ...draw }: DrawProps & { item: RuleBuilderRule }) {
     );
 }
 
-function Chip({ item, value, children, ...draw }: DrawProps & { item: RuleBuilderRule; value: unknown; children: ReactNode }) {
+function Chip({ item, value, children, ...draw }: DrawProps & { item: RuleBuilderRule; value: unknown; children: string }) {
     const { m, s } = draw;
     return (
         <span className={`${s.size.chip} inline-flex items-center rounded-md border border-edge/80 bg-surface text-fg`}>
             <span>{children}</span>
-            <button type="button" className="ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40" onClick={() => m.removeMultiValue(item.id, value)} disabled={m.isDisabled}>
+            <button type="button" className="ms-0.5 text-fg-muted hover:text-fg disabled:opacity-40" onClick={() => m.removeMultiValue(item.id, value)} disabled={m.isDisabled} aria-label={m.label('removeValue', { value: children })}>
                 <Icon name="x-mark" className="size-3" />
             </button>
         </span>

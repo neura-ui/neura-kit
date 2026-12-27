@@ -4,7 +4,7 @@
 ])
 
 <div class="flex items-center justify-between gap-4 px-6 py-2 border-b border-edge">
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 min-w-0" data-dialog-title x-bind:id="$id('nk-dialog-title')">
         {{ $slot }}
     </div>
 

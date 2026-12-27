@@ -38,7 +38,7 @@ export function hoverCardModel(props: HoverCardOptions, config: NeuraKitStyleCon
         closeDelay: Math.max(0, phpInt(props.closeDelay ?? read('closeDelay') ?? 150)),
         disabled: phpOn(props.disabled),
         cardClass: cx(
-            'nk-menu-motion nk-hover-card absolute z-50 flex flex-col',
+            'nk-menu-motion nk-hover-card absolute z-[9999] flex flex-col',
             sizes.width,
             sizes.padding,
             sizes.gap,

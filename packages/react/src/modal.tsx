@@ -3,6 +3,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useId,
     useMemo,
     useRef,
     useState,
@@ -10,14 +11,16 @@ import {
     type CSSProperties,
     type HTMLAttributes,
     type ReactNode,
+    type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { dialogPanelClass, modalFooterClass, modalPanel } from '../../shared/src/classes';
+import { focused, holdDialog, isFront, nameDialog } from '../../shared/src/dialog-focus';
 import { Button } from './button';
 import { XMarkIcon } from './icons';
 import { FADE, RISE, transitionClasses, usePresence } from './presence';
 import { useNeuraKit } from './provider';
-import { cx } from './utils';
+import { cx, safeId } from './utils';
 
 /**
  * <neura::modal> (with its header, body and footer) and <neura::dialog> in React: same
@@ -25,7 +28,8 @@ import { cx } from './utils';
  * the app holds `open` and closes on `onClose`. useModal() holds it for you.
  *
  * Rendered into document.body (pass `inline` to keep it in place), with role="dialog"
- * and aria-modal, which the Blade views do not set. Like them, no focus trap.
+ * and aria-modal. As in the Blade views, the focus goes into the one in front and stays in,
+ * Escape is for that one, and its header's title names it.
  */
 
 const subscribeNothing = () => () => {};
@@ -35,7 +39,7 @@ const subscribeNothing = () => () => {};
  * True on the first client render, so an opening modal is on the page in its "from" state
  * before its transition starts.
  */
-function Layer({ inline, children }: { inline?: boolean; children: ReactNode }) {
+export function Layer({ inline, children }: { inline?: boolean; children: ReactNode }) {
     const client = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
     if (inline) return <>{children}</>;
@@ -44,20 +48,34 @@ function Layer({ inline, children }: { inline?: boolean; children: ReactNode }) 
     return createPortal(children, document.body);
 }
 
-/** Escape anywhere on the page, while `active`. */
-function useEscape(active: boolean, handler: () => void) {
+/** Escape anywhere on the page, while `active` and with no other dialog in front. */
+function useEscape(active: boolean, panel: RefObject<HTMLElement | null>, handler: () => void) {
     const latest = useRef(handler);
     latest.current = handler;
 
     useEffect(() => {
         if (!active) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') latest.current();
+            if (event.key === 'Escape' && isFront(panel.current)) latest.current();
         };
         window.addEventListener('keydown', onKey);
 
         return () => window.removeEventListener('keydown', onKey);
-    }, [active]);
+    }, [active, panel]);
+}
+
+/** The focus held in `panel` while it is open and on the page, then given back where it was. */
+export function useHeldFocus(open: boolean, drawn: boolean, panel: RefObject<HTMLElement | null>) {
+    const opener = useRef<Element | null>(null);
+    const was = useRef(false);
+    if (open !== was.current) {
+        was.current = open;
+        if (open) opener.current = focused();
+    }
+
+    useEffect(() => {
+        if (open && drawn && panel.current) return holdDialog(panel.current, opener.current);
+    }, [open, drawn, panel]);
 }
 
 /** What a header closes: the modal it is in. The modal manager gives its panels one, too. */
@@ -100,6 +118,7 @@ export function Modal({
 }: ModalProps) {
     const { config } = useNeuraKit();
     const root = useRef<HTMLDivElement>(null);
+    const panelEl = useRef<HTMLDivElement>(null);
     const presence = usePresence(open, root);
 
     const close = useCallback(() => {
@@ -108,7 +127,10 @@ export function Modal({
     }, [persistent, onClose]);
     const context = useMemo(() => ({ close }), [close]);
 
-    useEscape(open && closeOnEscape && !persistent, close);
+    useEscape(open && closeOnEscape && !persistent, panelEl, close);
+    useHeldFocus(open, presence.mounted, panelEl);
+    // Every time it is drawn: its header may come, go or change.
+    useEffect(() => nameDialog(panelEl.current, rest));
 
     const look = modalPanel(config, size, maxWidth);
     const custom: CSSProperties | undefined = look.maxWidth ? { maxWidth: look.maxWidth } : undefined;
@@ -130,8 +152,10 @@ export function Modal({
                     <div className="flex min-h-full items-center justify-center p-4">
                         <div
                             {...rest}
+                            ref={panelEl}
                             role="dialog"
                             aria-modal="true"
+                            tabIndex={-1}
                             className={panel}
                             style={{ ...custom, ...style }}
                             onClick={(event) => event.stopPropagation()}
@@ -153,10 +177,13 @@ export interface ModalHeaderProps extends HTMLAttributes<HTMLDivElement> {
 export function ModalHeader({ closeable = true, className, children, ...rest }: ModalHeaderProps) {
     const modal = useContext(ModalContext);
     const { t } = useNeuraKit();
+    const id = 'nk-dialog-title-' + safeId(useId());
 
     return (
         <div {...rest} className={cx('flex items-center justify-between gap-4 px-6 py-2 border-b border-edge', className)}>
-            <div className="flex-1 min-w-0">{children}</div>
+            <div id={id} className="flex-1 min-w-0" data-dialog-title="">
+                {children}
+            </div>
             {closeable ? (
                 <Button
                     icon={<XMarkIcon />}
@@ -222,10 +249,17 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title
 export function Dialog({ open, onClose, title, description, inline, className, children, ...rest }: DialogProps) {
     const { config } = useNeuraKit();
     const root = useRef<HTMLDivElement>(null);
+    const panelEl = useRef<HTMLDivElement>(null);
     const presence = usePresence(open, root);
     const close = () => onClose?.();
+    const id = 'nk-dialog-' + safeId(useId());
+    const given = rest['aria-label'] || rest['aria-labelledby'];
 
-    useEscape(open, close);
+    useEscape(open, panelEl, close);
+    useHeldFocus(open, presence.mounted, panelEl);
+    useEffect(() => {
+        if (!title) nameDialog(panelEl.current, rest);
+    });
 
     if (!presence.mounted) return null;
 
@@ -240,14 +274,26 @@ export function Dialog({ open, onClose, title, description, inline, className, c
                 <div className="fixed inset-0 bg-surface-overlay" onClick={close} />
                 <div className="flex min-h-full items-center justify-center p-4">
                     <div
+                        aria-labelledby={title && !given ? `${id}-title` : undefined}
+                        aria-describedby={description ? `${id}-description` : undefined}
                         {...rest}
+                        ref={panelEl}
                         role="dialog"
                         aria-modal="true"
+                        tabIndex={-1}
                         className={cx(dialogPanelClass(config), transitionClasses(presence.stage, RISE), className)}
                         onClick={(event) => event.stopPropagation()}
                     >
-                        {title ? <h3 className="text-lg font-heading font-semibold text-fg mb-2">{title}</h3> : null}
-                        {description ? <p className="text-sm text-fg-secondary mb-6">{description}</p> : null}
+                        {title ? (
+                            <h3 id={`${id}-title`} className="text-lg font-heading font-semibold text-fg mb-2">
+                                {title}
+                            </h3>
+                        ) : null}
+                        {description ? (
+                            <p id={`${id}-description`} className="text-sm text-fg-secondary mb-6">
+                                {description}
+                            </p>
+                        ) : null}
                         {children}
                     </div>
                 </div>

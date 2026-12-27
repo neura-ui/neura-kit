@@ -11,10 +11,10 @@
  * drops the deletion; rejecting does the opposite.
  */
 
-import { blockNameOf, setBlockType } from './blocks';
-import { closestBlock, isElement, normalizeInline, textNodesInRange, unwrap } from './dom';
+import { alignOf, blockNameOf, indentOf, restingAlign, setAlign, setBlockType, setIndent, setSpacing, spacingOf } from './blocks';
+import { blocksInRange, closestBlock, isElement, normalizeInline, textNodesInRange, trimRange, unwrap } from './dom';
 import { applyMark, hasMark, markValue, removeMark, ZWSP } from './marks';
-import type { BlockName, MarkName } from './schema';
+import type { Alignment, BlockName, MarkName } from './schema';
 import { ID_ATTR, PART_ATTR } from './selection';
 import {
   addChange,
@@ -204,6 +204,9 @@ function placeCaret(doc: Document, node: Node, offset: number): Range {
   return caret;
 }
 
+/** Blocks whose text can go on in the one before. */
+const JOINABLE = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'LI']);
+
 /**
  * Suggest deleting what a range covers: text becomes a `<del>`, text that was
  * itself suggested by the same author goes for good, text already suggested
@@ -211,8 +214,10 @@ function placeCaret(doc: Document, node: Node, offset: number): Range {
  */
 export function suggestDeletion(root: HTMLElement, range: Range, author: string, direction: 'backward' | 'forward'): Range | null {
   const doc = root.ownerDocument!;
+  trimRange(range, root);
+  const touched = blocksInRange(range, root);
   const nodes = textNodesInRange(range, root);
-  if (!nodes.length) return null;
+  if (!nodes.length && touched.length < 2) return null;
 
   const time = new Date().toISOString();
   const id = newSuggestionId();
@@ -251,8 +256,19 @@ export function suggestDeletion(root: HTMLElement, range: Range, author: string,
   const block = closestBlock(first ?? range.startContainer, root);
   if (block) tidy(block, author);
 
+  // Over several paragraphs, those after the first are to be joined to it: one suggestion with the text.
+  for (const next of touched.slice(1)) {
+    const previous = previousBlock(root, next);
+    if (!previous || !touched.includes(previous) || !JOINABLE.has(next.tagName) || !JOINABLE.has(previous.tagName)) continue;
+    if (Number(next.getAttribute(PART_ATTR) ?? 0) > 0 || next.hasAttribute(blockAttribute('join'))) continue;
+    markBlock(next, 'join', { id, author, time });
+  }
+
   const target = direction === 'backward' ? first : last;
-  if (!target || !target.parentNode) return null;
+  if (!target || !target.parentNode) {
+    // Nothing but empty paragraphs: the caret goes in the first or the last of them.
+    return placeCaret(doc, touched[direction === 'backward' ? 0 : touched.length - 1], 0);
+  }
   const parent = target.parentNode;
   const index = Array.from(parent.childNodes).indexOf(target as ChildNode);
   return placeCaret(doc, parent, direction === 'backward' ? index : index + 1);
@@ -292,9 +308,17 @@ function typeInto(root: HTMLElement, node: Text, offset: number, text: string): 
 export function suggestInsertion(root: HTMLElement, range: Range, text: string, author: string): void {
   const doc = root.ownerDocument!;
   if (!range.collapsed) {
+    const blocks = blocksInRange(range, root);
     const caret = suggestDeletion(root, range, author, 'forward');
-    if (!caret) return;
-    range = caret;
+    if (caret) range = caret;
+    else {
+      // No text to replace: what is typed goes where the selection starts.
+      range.collapse(true);
+      if (!closestBlock(range.startContainer, root)) {
+        if (!blocks[0]) return;
+        range = placeCaret(doc, blocks[0], 0);
+      }
+    }
   }
 
   // Never type inside text suggested for deletion: step out of it.
@@ -366,6 +390,8 @@ export function tidy(block: HTMLElement, author: string): void {
 /** Every suggestion, in document order, with what it adds, takes away or changes. */
 export function suggestionsIn(root: HTMLElement): Suggestion[] {
   const found = new Map<string, Suggestion>();
+  // Suggestions about text: the paragraphs they join are part of them.
+  const texts = new Set(Array.from(root.querySelectorAll(`[data-nk-content] :is(${SUGGEST})`), (element) => element.getAttribute('data-suggest')));
   const entry = (id: string, author: string, time: string, kind: Suggestion['kind']): Suggestion => {
     let existing = found.get(id);
     if (!existing) {
@@ -382,6 +408,7 @@ export function suggestionsIn(root: HTMLElement): Suggestion[] {
       // A block a page cut speaks once, from its first part.
       if (Number(element.getAttribute(PART_ATTR) ?? 0) > 0) return;
       for (const { kind, suggestion } of blockSuggestions(element)) {
+        if (texts.has(suggestion.id)) continue;
         const item = entry(suggestion.id, suggestion.author, suggestion.time, kind);
         item.inserted = (element.textContent ?? '').trim().slice(0, 120);
         if (kind === 'style') {
@@ -460,7 +487,8 @@ export function suggestFormat(
   const read = (node: Text): string | boolean | null => {
     const probe = doc.createRange();
     probe.selectNodeContents(node);
-    return styled ? markValue(root, probe, mark) : hasMark(root, probe, mark);
+    if (!styled) return hasMark(root, probe, mark);
+    return markValue(root, probe, mark) ?? (hasMark(root, probe, mark) ? true : null);
   };
   const before = nodes.map(read);
   apply();
@@ -516,9 +544,9 @@ function undoFormat(root: HTMLElement, element: HTMLElement): void {
 export function lookOf(block: HTMLElement): BlockLook {
   return {
     name: blockNameOf(block) ?? 'paragraph',
-    align: block.getAttribute('data-nk-align') ?? '',
-    spacing: block.getAttribute('data-nk-spacing') ?? '',
-    indent: block.getAttribute('data-nk-indent') ?? '',
+    align: alignOf(block) === restingAlign(block) ? '' : alignOf(block),
+    spacing: spacingOf(block) === 1.15 ? '' : String(spacingOf(block)),
+    indent: indentOf(block) ? String(indentOf(block)) : '',
   };
 }
 
@@ -644,10 +672,9 @@ function settleBlocks(root: HTMLElement, id: string, accept: boolean): void {
           setBlockType(root, range, look.name as BlockName);
           target = (blockId && root.querySelector<HTMLElement>(`[data-nk-content] [${ID_ATTR}="${CSS.escape(blockId)}"]`)) || block;
         }
-        for (const [attr, value] of [['data-nk-align', look.align], ['data-nk-spacing', look.spacing], ['data-nk-indent', look.indent]] as const) {
-          if (value) target.setAttribute(attr, value);
-          else target.removeAttribute(attr);
-        }
+        setAlign(target, (look.align as Alignment) || restingAlign(target));
+        setSpacing(target, Number(look.spacing || 1.15));
+        setIndent(target, Number(look.indent || 0));
       }
     }
   }
@@ -675,6 +702,18 @@ export function markComposed(root: HTMLElement, text: string, author: string): v
 
   const inserted = suggestion(doc, 'ins', newSuggestionId(), author, new Date().toISOString());
   range.surroundContents(inserted);
+  // Composed at the edge of text suggested for deletion, it stands beside it.
+  const deleted = holder(inserted, 'del');
+  if (deleted) {
+    const rest = doc.createRange();
+    rest.setStartAfter(inserted);
+    rest.setEnd(deleted, deleted.childNodes.length);
+    const after = deleted.cloneNode(false) as HTMLElement;
+    after.append(rest.extractContents());
+    deleted.after(inserted);
+    if (after.textContent) inserted.after(after);
+    if (!deleted.textContent) deleted.remove();
+  }
   const block = closestBlock(inserted, root);
   if (block) tidy(block, author);
   placeCaret(doc, inserted, inserted.childNodes.length);

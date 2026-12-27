@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 
 /**
  * What the gallery's states (gallery-states.json) cannot show, checked the same way in React and
- * Vue: its viewer's buttons with the keys off (Blade's only send the page's events, which it then
- * does not hear: dead), a viewer shut within its trap's 15 ms (Blade's trap still comes on later,
- * hiding the page and holding Tab), opened again within 300 ms of shutting (Blade's loses its
- * picture), the focus given back, new props, and the gallery taken away while open. `drive` is
- * each package's: mount(props), play(el, steps), pause(ms), now(fn) (fn run as an event is).
+ * Vue: its viewer's buttons with the keys off, a viewer shut within its trap's 15 ms, opened again
+ * within 300 ms of shutting, the focus given back, new props, and the gallery taken away while
+ * open (Blade's own checks are in tests/js/parity/gallery-states.test.ts). `drive` is each
+ * package's: mount(props), play(el, steps), pause(ms), now(fn) (fn run as an event is).
  */
 
 const IMAGES = [{ url: '/img/a.jpg', alt: 'A lake' }, { photo: '/img/b.jpg', caption: 'A hill', url: '/img/b-small.jpg' }, { src: '/img/c.jpg' }];
@@ -89,7 +88,7 @@ export async function checkGalleryUnmount(drive) {
 export async function checkGalleryQuickReopen(drive) {
     const gallery = await drive.mount({ images: IMAGES });
     const root = gallery.current();
-    // An Escape for something else, the viewer shut: Blade's arms its 300 ms all the same.
+    // An Escape for something else, the viewer shut.
     await drive.play(root, [{ key: 'Escape', on: 'focused' }, open(3), SETTLED]);
     assert.equal(shown(drive, gallery), at('/img/c.jpg'), 'opened after an Escape elsewhere, its picture kept');
     await drive.play(root, [{ key: 'Escape', on: 'focused' }, SETTLED]);

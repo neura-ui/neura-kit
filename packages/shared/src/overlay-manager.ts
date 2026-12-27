@@ -1,4 +1,6 @@
 import { componentDefault, roundedClass, shadowClass, type NeuraKitStyleConfig } from '@neura-kit/tokens';
+import { isFront, titleId, titleText } from '../../laravel/resources/js/shared/dialogs';
+import { holdInert, holdStyle, type Hold } from '../../laravel/resources/js/shared/page-hold';
 import { MODAL_WIDTHS } from './classes';
 import { alpineTick, xTrap } from './trap';
 import { cx, own } from './utils';
@@ -12,8 +14,8 @@ import { cx, own } from './utils';
  * `entries` and says when it has (`drawn`), when an entry's component is on the page (`ready`)
  * and when a closed one has left (`gone`).
  *
- * The Blade page keeps the stack twice, in the script and on the server, which can part; here it
- * is held once, so what is closed is gone and what is below it comes back.
+ * The Blade page keeps the stack twice, in the script and on the server, which answers later;
+ * here it is held once, and does the same.
  */
 export type OverlayKind = 'modal' | 'sideover';
 
@@ -41,8 +43,10 @@ export interface ModalAttributes extends OverlayAttributes {
 export interface SideoverAttributes extends OverlayAttributes {
     /** The edge it slides in from: right by default. */
     side?: 'left' | 'right';
-    /** xs, sm, md (the default), lg, xl, 2xl or full, or any CSS length ("30rem"). The page is pushed aside by as much. */
+    /** xs, sm, md (the default), lg, xl, 2xl or full, or any CSS length ("30rem"). */
     width?: string;
+    /** What it does to the page: `push` (the default) slides it aside by as much as it is wide, `over` leaves it where it is, under it. */
+    mode?: 'push' | 'over';
     /** Its own width classes; win over `width`. */
     widthClass?: string;
 }
@@ -52,7 +56,7 @@ export interface CloseOptions {
     force?: boolean;
     /** Closes as many of those below it, too. */
     skipPrevious?: number;
-    /** Blade's own option, without effect there: what is skipped is always destroyed. */
+    /** Blade's own option, without effect there either: what is skipped is always destroyed. */
     destroySkipped?: boolean;
 }
 
@@ -103,13 +107,13 @@ const FOCUSABLE = 'button,[href],input,select,textarea,[tabindex]:not([tabindex=
 /** By identity, for what is not plain data: spl_object_hash() in generateComponentId(). */
 const identities = new WeakMap<object, number>();
 let identified = 0;
-const identity = (value: object) => {
+export const identity = (value: object) => {
     if (!identities.has(value)) identities.set(value, ++identified);
     return `#${identities.get(value)}`;
 };
 
 /** The props as text, for the id: plain data by what it holds, in the order given, anything else by identity. */
-function described(value: unknown, above: object[] = []): string {
+export function described(value: unknown, above: object[] = []): string {
     if (typeof value === 'function') return identity(value);
     if (typeof value === 'symbol' || typeof value === 'bigint') return `${typeof value} ${String(value)}`;
     if (typeof value !== 'object' || value === null) return JSON.stringify(value) ?? 'undefined';
@@ -211,26 +215,23 @@ export function createOverlayManager<C, A extends OverlayAttributes>({ kind, fin
     const holdPage = () => {
         if (kind !== 'modal') return;
         const main = document.querySelector<HTMLElement>('[data-slot="main"], main, [data-slot="layout"]');
-        const { overflow } = document.body.style;
-        document.body.style.overflow = 'hidden';
+        const holds = [holdStyle(document.body, 'overflow', 'hidden')];
         // A manager drawn inside it stays usable.
-        const held = main && !main.contains(root) && !main.hasAttribute('inert') ? main : null;
-        held?.setAttribute('inert', '');
+        if (main && !main.contains(root)) holds.push(holdInert(main));
         undoPage = () => {
             undoPage = () => {};
-            document.body.style.overflow = overflow;
-            held?.removeAttribute('inert');
+            holds.forEach((one) => one.release());
         };
     };
 
     /* The page pushed aside by the sideover: a margin as wide on its side. */
-    const pushed = new Map<'marginLeft' | 'marginRight', string>();
+    const pushed = new Map<'marginLeft' | 'marginRight', Hold>();
     let pushedEl: HTMLElement | null = null;
     let unpushing: ReturnType<typeof setTimeout> | null = null;
     const restoreLayout = () => {
         stop(unpushing);
         unpushing = null;
-        for (const [name, before] of pushed) if (pushedEl) pushedEl.style[name] = before;
+        pushed.forEach((one) => one.release());
         pushed.clear();
         pushedEl = null;
     };
@@ -241,22 +242,35 @@ export function createOverlayManager<C, A extends OverlayAttributes>({ kind, fin
         stop(unpushing);
         unpushing = null;
         pushedEl = layout;
-        for (const name of pushed.keys()) layout.style[name] = '0px';
+        pushed.forEach((one) => one.set('0px'));
         const name = side === 'left' ? 'marginLeft' : 'marginRight';
-        if (!pushed.has(name)) pushed.set(name, layout.style[name]);
-        layout.style[name] = width;
+        if (pushed.has(name)) pushed.get(name)!.set(width);
+        else pushed.set(name, holdStyle(layout, name, width));
     };
     const unpushLayout = () => {
         if (!pushedEl) return;
-        for (const name of pushed.keys()) pushedEl.style[name] = '0px';
+        pushed.forEach((one, name) => {
+            // Another manager's sideover pushes that side: it stays as wide as that one.
+            if (one.others()) {
+                one.release();
+                pushed.delete(name);
+            } else one.set('0px');
+        });
         stop(unpushing);
         unpushing = setTimeout(restoreLayout, PUSH_MS);
     };
     const pushFor = (entry: Entry) => {
         if (kind !== 'sideover' || !shown) return;
         later(() => {
-            const el = panels.get(entry.key)?.el;
-            if (shown && active === entry) pushLayout(el?.dataset.sideoverPushWidth ?? '24rem', el?.dataset.sideoverSide === 'left' ? 'left' : 'right');
+            if (!shown || active !== entry) return;
+            // One that opens over the page leaves it as the one under it has it.
+            for (const one of [entry, ...stack.map((under) => under.entry).reverse()]) {
+                const el = panels.get(one.key)?.el;
+                if (el?.dataset.sideoverMode === 'over') continue;
+                pushLayout(el?.dataset.sideoverPushWidth ?? '24rem', el?.dataset.sideoverSide === 'left' ? 'left' : 'right');
+                return;
+            }
+            unpushLayout();
         });
     };
 
@@ -427,7 +441,7 @@ export function createOverlayManager<C, A extends OverlayAttributes>({ kind, fin
         }
         for (const [key, el] of want) {
             // The manager gives the focus back itself: a trap's own return comes on a timer, to
-            // the panel that leaves when it took the focus first, and would race it (Blade's does).
+            // the panel that leaves when it took the focus first, and would race it.
             if (!traps.has(key)) traps.set(key, { el, trap: xTrap(el, { inert: kind === 'modal', noscroll: true, noreturn: true }, tick) });
         }
         // What lets go does so first: the scroll it held is given back before the next one takes it.
@@ -435,8 +449,24 @@ export function createOverlayManager<C, A extends OverlayAttributes>({ kind, fin
         for (const [key, { trap }] of traps) if (on(key)) trap.set(true);
     };
 
+    /** A screen reader's name for the one in front, its title's: on the modals' dialog, on the sideover's own panel. */
+    const syncNames = () => {
+        const front = shown && content && active ? (panels.get(active.key)?.el ?? null) : null;
+        const named = kind === 'modal' ? [dialog] : [...panels.values()].map(({ el }) => el);
+        for (const el of named) {
+            const from = kind === 'modal' || el === front ? front : null;
+            for (const [name, value] of [['aria-labelledby', titleId(from)], ['aria-label', titleText(from)]] as const) {
+                if (value === (el?.getAttribute(name) ?? null)) continue;
+                if (value) el?.setAttribute(name, value);
+                else el?.removeAttribute(name);
+            }
+        }
+    };
+
     const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || !shown || !active || closing) return;
+        // A dialog opened over it takes Escape for itself.
+        if (!isFront(kind === 'modal' ? dialog : panels.get(active.key)?.el)) return;
         const { closeOnEscape = true, closeOnEscapeIsForceful = true } = active.attributes;
         if (closeOnEscape) api.close({ force: closeOnEscapeIsForceful });
     };
@@ -509,6 +539,7 @@ export function createOverlayManager<C, A extends OverlayAttributes>({ kind, fin
         drawn() {
             if (!alive) return;
             syncTraps();
+            syncNames();
             const due = afterDraw.filter((wait) => wait.version <= drawing);
             afterDraw = afterDraw.filter((wait) => wait.version > drawing);
             for (const { run } of due) run();
@@ -617,6 +648,7 @@ export function sideoverManagerPanel(config: NeuraKitStyleConfig, attributes: Si
 
     return {
         side,
+        mode: (attributes.mode ?? componentDefault('sideover', 'mode', config)) === 'over' ? 'over' : 'push',
         push: own(SIDEOVER_PUSH, width) ?? width,
         class: cx(
             'pointer-events-auto fixed inset-y-0 flex flex-col bg-surface backdrop-blur-xl border-separator',

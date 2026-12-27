@@ -2,7 +2,6 @@ import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch, t
 import {
     COLOR_ACTIONS_CLASS,
     COLOR_CLEAR_CLASS,
-    COLOR_CLEAR_LABEL,
     COLOR_DOT_CLASS,
     COLOR_FOOTER_CLASS,
     COLOR_FOOTER_ROW_CLASS,
@@ -14,12 +13,12 @@ import {
     COLOR_OPTION_CHIP_CLASS,
     COLOR_OPTION_CLASS,
     COLOR_OPTION_TOKEN_CLASS,
-    COLOR_SEARCH_PLACEHOLDER,
     COLOR_SEARCH_ROW_CLASS,
     COLOR_SWATCHES_CLASS,
     COLOR_SWATCH_CLASS,
     COLOR_TOGGLE_CLASS,
     COLOR_TOGGLE_ICON_CLASS,
+    COLOR_WORDS,
     colorPickerSettings,
     colorSwatchKey,
     colorSwatches,
@@ -34,6 +33,7 @@ import { iconNode, type Icon } from './icon';
 import { OutlineIcon } from './icons';
 import { useMenuPresence } from './presence';
 import { useNeuraKit } from './provider';
+import { useFormReset } from './utils';
 
 const HIDDEN = { display: 'none' };
 
@@ -75,6 +75,7 @@ export const ColorPicker = defineComponent({
     },
     setup(props, { attrs, emit, slots }) {
         const kit = useNeuraKit();
+        const word = (key: keyof typeof COLOR_WORDS) => kit.value.t(key, {}, COLOR_WORDS[key]);
         const version = ref(0);
         const root = ref<HTMLElement | null>(null);
         const field = ref<HTMLInputElement | null>(null);
@@ -122,6 +123,8 @@ export const ColorPicker = defineComponent({
             engine.destroy();
         });
 
+        useFormReset(field, () => engine.back(controlled() ? undefined : (props.defaultValue ?? null)));
+
         // The app's value, when it changes: as the view's $watch.
         watch(
             () => props.modelValue,
@@ -150,7 +153,7 @@ export const ColorPicker = defineComponent({
                             h('input', {
                                 ref: field,
                                 type: 'text',
-                                placeholder: look.placeholder,
+                                placeholder: look.placeholder ?? word('colorExample'),
                                 autocomplete: 'off',
                                 'data-slot': 'control',
                                 disabled: look.disabled,
@@ -168,6 +171,8 @@ export const ColorPicker = defineComponent({
                                     {
                                         type: 'button',
                                         class: COLOR_TOGGLE_CLASS,
+                                        'aria-label': word('chooseColor'),
+                                        'aria-expanded': state.open,
                                         disabled: look.disabled,
                                         onClick: (event: Event) => {
                                             stop(event);
@@ -186,7 +191,7 @@ export const ColorPicker = defineComponent({
                                 h('input', {
                                     type: 'text',
                                     value: state.query,
-                                    placeholder: COLOR_SEARCH_PLACEHOLDER,
+                                    placeholder: word('colorSearch'),
                                     autocomplete: 'off',
                                     class: look.search,
                                     onInput: (event: Event) => engine.search((event.target as HTMLInputElement).value),
@@ -225,7 +230,7 @@ export const ColorPicker = defineComponent({
                                     ' ',
                                     h('span', { class: 'font-mono' }, rgbToString(state.rgb)),
                                 ]),
-                                h('button', { type: 'button', class: COLOR_CLEAR_CLASS, onClick: () => engine.clear() }, COLOR_CLEAR_LABEL),
+                                h('button', { type: 'button', class: COLOR_CLEAR_CLASS, onClick: () => engine.clear() }, word('clear')),
                             ]),
                         ]),
                     ]),

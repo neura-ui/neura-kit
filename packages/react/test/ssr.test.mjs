@@ -160,7 +160,8 @@ test('a checkbox, a radio group and a switch render on the server ticked as thei
         assert.match(terms, /aria-labelledby="(nk-checkbox-[^"]+)"[\s\S]*id="\1"/, 'the box is named after its label');
         assert.match(all, /aria-checked="mixed"[^>]*data-indeterminate="true"/);
         const group = html.slice(html.indexOf('data-slot="checkbox-group"'), html.indexOf('role="radiogroup"'));
-        assert.deepEqual([...group.matchAll(/aria-checked="(\w+)"/g)].map((m) => m[1]), ['false', 'false', 'true', 'true'], 'the group\'s second card, and its box');
+        assert.deepEqual([...group.matchAll(/aria-checked="(\w+)"/g)].map((m) => m[1]), ['false', 'true'], 'the group\'s second card');
+        assert.equal([...group.matchAll(/data-checked="true"[^>]*data-slot="checkbox-indicator"|aria-hidden="true"[^>]*data-checked="true"[^>]*data-slot="checkbox-indicator"/g)].length, 1, 'and its box, drawn only');
         assert.ok(html.match(/<input[^>]*type="radio"[^>]*>/g).find((input) => input.includes('value="pro"')).includes(' checked'), 'the chosen radio');
         assert.ok(!html.match(/<input[^>]*type="radio"[^>]*>/g).find((input) => input.includes('value="free"')).includes(' checked'));
         assert.match(html, /<div[^>]*role="radiogroup"[^>]*aria-labelledby="radio-group-[a-zA-Z0-9_]+-label"/);

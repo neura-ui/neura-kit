@@ -30,7 +30,7 @@
     $disabled = filled($disabled) && $disabled;
 
     // Keys as a list, or one string split on spaces: "⌘ K" is two keys.
-    $keys = is_array($kbd) ? array_values(array_filter(array_map('strval', $kbd), 'strlen'))
+    $keys = is_array($kbd = neura_plain($kbd)) ? array_values(array_filter(array_map('strval', $kbd), 'strlen'))
         : (filled($kbd) ? preg_split('/\s+/', trim((string) $kbd)) : []);
 
     // `overflow`: only when the trigger's text is cut (a truncated label).

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Alpine, cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
 import { likeABrowser, play, stubMotion } from '../../../packages/shared/test/live.mjs';
-import { ADD, CLEAR, FILTERS, REMOVE, VALUE, caughtFilters, field, listenFilters, option, packStates, valueSearch } from '../../../packages/shared/test/filter-bars.mjs';
+import { ADD, CLEAR, FIELD, FIELDS_SEARCH, FILTERS, OPERATOR, REMOVE, VALUE, caughtFilters, field, filtersFocus, listenFilters, option, packStates, valueSearch } from '../../../packages/shared/test/filter-bars.mjs';
+import { focusLikeABrowser } from '../../../packages/shared/test/wizard.mjs';
 
 /**
  * The filters (<neura::filters>, its inline Alpine component) as Alpine runs them: each state
@@ -19,6 +20,7 @@ const markup = JSON.parse(readFileSync(new URL('../../fixtures/markup.json', imp
 const blade = (name: string) => markup.find((entry: any) => entry.name === name).html as string;
 
 likeABrowser(window);
+focusLikeABrowser(window);
 const motion = stubMotion(window);
 const heard = listenFilters(window);
 start();
@@ -103,35 +105,77 @@ async function played(name: string, gestures: unknown[], look: (root: HTMLElemen
 }
 const data = (root: HTMLElement) => (Alpine as any).$data(root);
 
-test("Blade's Escape goes on to the page when it shuts a menu, so a modal around shuts too (the components stop it)", async () => {
+test('Escape shuts what is open and stops there: a modal around the bar stays; with nothing open it goes on', async () => {
     let got = 0;
     const hear = (event: KeyboardEvent) => event.key === 'Escape' && got++;
     document.addEventListener('keydown', hear);
-    await played('filters: fields', [{ click: ADD }, { wait: 100 }, { key: 'Escape', on: 'focused' }], (root) => assert.equal(data(root).open, null));
+    await played('filters: some filters, a name', [{ click: VALUE(5) }, { wait: 100 }, { focus: valueSearch(5, 3) }, { key: 'Escape', on: 'focused' }, { wait: 100 }], async (root) => {
+        assert.deepEqual([data(root).open, got], [null, 0]);
+        assert.equal(filtersFocus(root), 'button 3 selected', "back on the value's button");
+        await play(root, [{ key: 'Escape', on: 'focused' }], steps);
+        assert.equal(got, 1);
+        // The focus outside what is open: the menu shuts, the focus stays.
+        await play(root, [{ click: OPERATOR(1) }, { wait: 100 }, { focus: REMOVE(1) }, { key: 'Escape', on: 'focused' }, { wait: 100 }], steps);
+        assert.deepEqual([data(root).open, got, filtersFocus(root)], [null, 1, 'button Remove the filter Status']);
+    });
     document.removeEventListener('keydown', hear);
-    assert.equal(got, 1);
 });
 
-test('Blade takes an Enter that ends a composition for one of its own: half a tag (the components let it be)', () =>
-    played('filters: some filters, a name', [{ click: VALUE(5) }, { wait: 100 }, { type: 'ni', on: valueSearch(5, 3) }, { key: 'Enter', on: valueSearch(5, 3), composing: true }], (root) => {
-        assert.deepEqual(JSON.parse(JSON.stringify(data(root).filters[4].values)), ['75', '92', '13', 'ni']);
+test('an Escape with the open filter gone goes on to the page: its menu went with it', () =>
+    played('filters: some filters, a name', [{ click: OPERATOR(2) }, { wait: 100 }, { click: REMOVE(2) }, { wait: 100 }], (root) => assert.equal(data(root).open, null)));
+
+test("a composition's keys (an accent, a syllable) are not answers", () =>
+    played('filters: some filters, a name', [{ click: VALUE(5) }, { wait: 100 }, { type: 'ni', on: valueSearch(5, 3) }, { key: 'Enter', on: valueSearch(5, 3), composing: true }], async (root) => {
+        assert.deepEqual(JSON.parse(JSON.stringify(data(root).filters[4].values)), ['75', '92', '13']);
+        assert.equal((root.querySelector(valueSearch(5, 3)) as HTMLInputElement).value, 'ni', 'still being written');
+        await play(root, [{ outside: true }, { wait: 100 }, { focus: FIELD(3) }, { key: 'Enter', on: FIELD(3), composing: true }], steps);
+        assert.equal(document.activeElement, root.querySelector(FIELD(3)), 'its field kept');
+        await play(root, [{ click: ADD }, { wait: 100 }, { key: 'Enter', on: FIELDS_SEARCH, composing: true }, { wait: 100 }], steps);
+        assert.deepEqual([data(root).menuField, data(root).filters.length], [null, 5]);
     }));
 
-test("Blade's focus is on nothing shown once a field's options are drawn: every field's search has the same x-ref (the components focus the one shown)", () =>
-    played('filters: fields', [{ click: ADD }, { wait: 100 }, { click: field(1) }, { wait: 100 }], (root) => {
-        const search = data(root).$refs.menuOptionSearchInput as HTMLElement;
-        const options = [...root.querySelectorAll(':scope > div.relative > div > div')];
-        assert.equal(options.indexOf(search.parentElement as Element), 2, "the second field's, the last with options");
-        assert.equal(data(root).menuField, 'status', 'the first is the one shown');
-    }));
+test('what is typed in a chip is kept under a model: the page answers between the two listeners of an input event', () =>
+    played('filters: some filters, a name', [], async (root) => {
+        const app = (Alpine as any).$data(root.parentElement);
+        // A browser runs what waits between x-model, which writes the text, and the one that sends it.
+        data(root).filters[0].values[0] = 'adam';
+        await settle();
+        assert.equal(data(root).filters[0].values[0], 'adam', 'not the text the app still has');
+        assert.equal(app.v[0].values[0], 'eve');
+        data(root).emit();
+        await settle();
+        assert.equal(app.v[0].values[0], 'adam');
+        assert.equal((root.querySelector(FIELD(1)) as HTMLInputElement).value, 'adam');
+        data(root).filters[0].values[0] = 'adamo';
+        await settle();
+        assert.equal(data(root).filters[0].values[0], 'adamo', 'and once it has been sent');
+        // The app says otherwise: it is followed.
+        app.v = [{ id: 'f9', field: 'full_name', operator: 'is', values: ['eve'] }];
+        await settle();
+        assert.equal(data(root).filters[0].values[0], 'eve');
+    }, [{ id: 'f9', field: 'full_name', operator: 'is', values: ['eve'] }]));
 
-test("Blade's menu goes with its button at the last field's first box, and is open when the button is back (the components' stays, then shuts)", () =>
+test("wire:model: a change waits for the next request, wire:model.live sends it at once", async () => {
+    for (const [attribute, live] of [['wire:model', false], ['wire:model.live', true]] as Array<[string, boolean]>) {
+        const set: unknown[] = [];
+        Alpine.magic('wire', () => ({ set: (...args: unknown[]) => set.push(args) }));
+        const root = await mount(blade('filters: one of each field').replace('x-effect="syncFromModel()"', `${attribute}="filters" x-effect="syncFromModel()"`));
+        await play(root, [{ click: REMOVE(1) }], steps);
+        assert.deepEqual(JSON.parse(JSON.stringify(set)), [['filters', [], live]]);
+        await cleanup();
+    }
+    Alpine.magic('wire', () => undefined);
+});
+
+test("the last field's menu stays while its boxes are ticked, and once shut is shut", () =>
     played('filters: one of its only field', [{ click: ADD }, { wait: 100 }, { click: field(1) }, { click: option(1, 1) }, { wait: 100 }], async (root) => {
         const block = root.querySelector(':scope > div.relative') as HTMLElement;
-        assert.equal(block.style.display, 'none', 'after one box of three');
-        await play(root, [{ outside: true }, { wait: 100 }, { click: REMOVE(1) }, { wait: 100 }], steps);
-        assert.equal(block.style.display, '');
-        assert.equal(data(root).open, 'menu');
+        assert.equal(block.style.display, '', 'after one box of three');
+        await play(root, [{ click: option(1, 2) }, { outside: true }, { wait: 100 }], steps);
+        assert.equal(block.style.display, 'none', 'shut: no field left to filter by');
+        assert.equal(data(root).filters.length, 1);
+        await play(root, [{ click: REMOVE(1) }, { wait: 100 }], steps);
+        assert.deepEqual([block.style.display, data(root).open], ['', null]);
     }));
 
 test("an app's style comes after the view's own, with the `;` an older Laravel leaves out", async () => {
@@ -140,11 +184,8 @@ test("an app's style comes after the view's own, with the `;` an older Laravel l
     assert.match((host.firstElementChild as HTMLElement).getAttribute('style') ?? '', /^--nk-filter-round: var\(--radius-lg\); margin-top: 10px;?$/);
 });
 
-test("Blade's Add button says it is disabled when it is not, its Clear all that it is not when it is (the components say what they are)", async () => {
-    await played('filters: some filters, a name', [], (root) => assert.equal(root.querySelector(ADD)!.getAttribute('aria-disabled'), 'true'));
-    await played('filters: disabled', [], (root) => {
-        const clear = root.querySelector(CLEAR) as HTMLButtonElement;
-        assert.equal(clear.disabled, true);
-        assert.equal(clear.getAttribute('aria-disabled'), 'false');
-    });
+test('the Add and the Clear all buttons say they are disabled when they are', async () => {
+    const says = (root: HTMLElement) => [ADD, CLEAR].map((button) => root.querySelector(button)!.getAttribute('aria-disabled'));
+    await played('filters: some filters, a name', [], (root) => assert.deepEqual(says(root), ['false', 'false']));
+    await played('filters: disabled', [], (root) => assert.deepEqual(says(root), ['true', 'true']));
 });

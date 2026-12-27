@@ -80,47 +80,56 @@ async function shown(html: string, act: (chart: any, root: HTMLElement) => unkno
 const component = (type: string, given: unknown, options: unknown = {}) =>
     `<div data-nk-chart x-data='chartComponent("chart-1", ${JSON.stringify(type)}, ${JSON.stringify(given)}, ${JSON.stringify(options)})' style="height: 200px"><canvas x-ref="chartCanvas"></canvas></div>`;
 
-// Faults of the Blade side the packages do not copy (packages/shared/src/chart.ts): each is pinned
-// here, so that the day one is mended says so.
-test('Blade: the view\'s own default data, [], stops the script', async () => {
-    const before = errors.length;
+// What a state cannot show.
+test("the view's own default data, [], and data it cannot read, are an empty chart", async () => {
     const { drawn } = await shown(blade('chart: no data'));
-    assert.match(String(errors.splice(before)[0]), /flatMap|datasets|undefined/);
-    assert.equal(drawn.includes('fillText'), false, 'an empty frame');
+    assert.match(drawn, /fillText\(0\.5,/, 'its axis, zero to one');
     await cleanup();
+    for (const given of [null, {}, 'no JSON', { labels: ['A'] }, { datasets: [{ label: 'Empty' }] }]) {
+        const { drawn: other } = await shown(component('line', given));
+        assert.match(other, /fillText\(0\.5,/, JSON.stringify(given));
+        await cleanup();
+    }
+    assert.deepEqual(errors, []);
     endChartPage(world);
 });
 
-test('Blade: a figure as text (a decimal column) stops the script at the first one it writes', async () => {
-    const before = errors.length;
-    await shown(component('donut', { labels: ['A', 'B'], datasets: [{ data: ['12.50', '7'] }] }), (chart, root) => {
-        root.querySelector('canvas')!.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 375, clientY: 110 }));
-    });
-    assert.match(String(errors.splice(before)[0]), /toFixed/);
-    await cleanup();
+test('a figure as text (a decimal column) is a number, at first and with update()', async () => {
+    const over = (_: any, root: HTMLElement) => void root.querySelector('canvas')!.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 375, clientY: 110 }));
+    const donut = (values: unknown[]) => ({ labels: ['A', 'B'], datasets: [{ data: values }] });
+    const drawn: string[] = [];
+    for (const values of [['12.50', '7'], [12.5, 7]]) {
+        drawn.push((await shown(component('donut', donut(values)), over)).drawn);
+        await cleanup();
+        drawn.push((await shown(component('donut', donut([1, 2])), (chart, root) => {
+            chart.update(donut(values));
+            over(chart, root);
+        })).drawn);
+        await cleanup();
+    }
+    assert.match(drawn[0], /fillText\(12\.5/);
+    assert.equal(drawn[0], drawn[2]);
+    assert.equal(drawn[1], drawn[3]);
+    assert.deepEqual(errors, []);
     endChartPage(world);
 });
 
-test('Blade: update() with options forgets what the type sets: a slope gets a legend', async () => {
+test('update() with options keeps what the type sets: a slope has no legend', async () => {
     const slope = { datasets: [{ label: 'Email', data: [3, 4] }] };
     const { drawn } = await shown(component('slope', slope, { showLegend: false }), (chart) => chart.update(slope, { startLabel: 'Then' }));
-    assert.match(drawn, /fillText\(Email,/);
+    assert.match(drawn, /fillText\(Then,/);
+    assert.doesNotMatch(drawn, /fillText\(Email,/);
     await cleanup();
     endChartPage(world);
 });
 
-test('Blade: a chart taken away goes on watching the theme', async () => {
+test('a chart taken away no longer watches the theme', async () => {
     const before = watchers();
     await shown(blade('chart: line'));
-    await cleanup();
     assert.equal(watchers(), before + 1);
+    await cleanup();
+    assert.equal(watchers(), before);
     endChartPage(world);
-});
-
-test("Blade: the app's class and style come in second attributes, which a browser drops", () => {
-    const [tag] = /^<div[^>]*>/.exec(blade('chart: its class and style'))!;
-    assert.match(tag, /\sclass="relative [^"]*"[^>]*\sclass="w-96"/);
-    assert.match(tag, /\sstyle="height: 400px;"[^>]*\sstyle="margin: 4px"/);
 });
 
 // Faults of the drawing class itself (NativeChart), which the packages run as it is.

@@ -13,12 +13,12 @@ export const described = fixture.filter((entry) => entry.component);
 
 /** The dropzone's: its hint's id, at random in the view. */
 export const DROPZONE_OPTIONS = { ids: /nk-dz-[\w-]+(?=-hint)/g };
-/** The file manager's: its symbols' id, at random in the view, and what its templates draw (left to the live states). */
+/** The file manager's: its symbols' and its drawings' id, at random in the view, and what its templates draw (left to the live states). */
 export const FILE_MANAGER_OPTIONS = {
     svg: 'exact',
     // x-model's: Blade's fields have no value before Alpine runs.
     restOnly: ['value'],
-    ids: /nk-fm-\w+(?=-(?:folder|photo|film|musical-note|document|table-cells|archive-box|code-bracket)\b)/g,
+    ids: /nk-fm-\w+(?=-(?:folder|photo|film|musical-note|document|table-cells|archive-box|code-bracket|sheet)\b)/g,
     xFor: 'nav > ol > li, [data-fm-filters] > button + button, [data-entry], [role=tree] > li, [data-fm-move-picker] li + li, [data-slot=file-manager-menu] > div, aside [data-kind], aside .py-8, [data-fm-preview] > div, [data-fm-uploads] li',
 };
 /** The composer's: its height, which resize() writes once its script runs. */
@@ -37,8 +37,8 @@ export function colorPickerOptions(attributes = []) {
 }
 
 /** The autocomplete's: its list, its templates'; its hidden input's value, its script's. */
-export function autocompleteOptions(props = {}) {
-    return { xFor: '[role=listbox], .px-4.py-8', restOnly: ['value'], ...(props.invalid ? { ownOnly: ['aria-invalid'] } : {}) };
+export function autocompleteOptions() {
+    return { xFor: '[role=listbox], .px-4.py-8', restOnly: ['value'] };
 }
 
 /** A tags input's `value` is where it starts. */
@@ -54,25 +54,15 @@ const STARTING_TAGS_OPTIONS = { ...TAGS_OPTIONS, xFor: '.flex-wrap' };
 /**
  * The time picker's rows (and with `multiple` its hidden inputs) and the columns' options and
  * AM / PM list are Alpine's (x-for, x-if): the live states (tests/fixtures/time-picker-states.json).
- * The view drops the app's class; the packages keep it.
  */
-/**
- * The button view writes aria-disabled="true" for any `:disabled`, false included: the
- * packages' Add and Remove buttons say "false" when they are not disabled.
- */
-export const enabledButtons = (name, value) => (name === 'aria-disabled' ? 'false' : value);
-export const TIME_PICKER_OPTIONS = { xFor: '[data-slot=time-picker-row], div[hidden], [role=option], [role=listbox]:nth-child(3)', bladeFix: enabledButtons };
-export function timePickerOptions(props = {}) {
-    const { bladeFix, ...options } = TIME_PICKER_OPTIONS;
-    return { ...options, ...(props.disabled ? {} : { bladeFix }), ...(props.class ? { expect: { root: { class: `w-full ${props.class}` } } } : {}) };
-}
+export const TIME_PICKER_OPTIONS = { xFor: '[data-slot=time-picker-row], div[hidden], [role=option], [role=listbox]:nth-child(3)' };
 
 /**
  * The calendar's months, its presets and what its plain words field answers are Alpine's
  * (x-for, x-if), as its hidden inputs with `multiple`, which the packages write from the start:
  * the live states (tests/fixtures/calendar-states.json). Its months are shown once mounted,
  * where Blade hides them until Alpine runs. A button Alpine disables (x-bind:disabled) says so
- * in the packages (Blade's aria-disabled stays "false").
+ * from the start in the packages, in Blade once Alpine runs.
  */
 export const saysDisabled = (name, value, el) => (name === 'aria-disabled' ? String(el.disabled) : value);
 export function calendarOptions(props = {}) {
@@ -95,7 +85,7 @@ export function calendarOptions(props = {}) {
 export function datePickerFixes(props = {}) {
     const time = props.time && !props.range && !props.multiple;
     return {
-        bladeFix: (name, value, el) => (name === 'name' && !time && props.name ? value.replace(/^value(?=\[|$)/, props.name) : saysDisabled(name, value, el)),
+        bladeFix: (name, value) => (name === 'name' && !time && props.name ? value.replace(/^value(?=\[|$)/, props.name) : value),
         ...(time || props.name ? {} : { bladeDrops: 'input[type=hidden][name^=value]' }),
         ...(props.class ? { expect: { root: { class: `w-full relative ${props.class}` } } } : {}),
     };
@@ -104,11 +94,13 @@ export function datePickerOptions(props = {}) {
     const time = props.time && !props.range && !props.multiple;
     const inputs = props.name && !time && !props.multiple ? (props.range ? 2 : 1) : 0;
     const frame = `root > div.nk-menu-motion[${time && props.name ? 2 : 1}] > div.select-none[0] > div.bg-surface-raised[${inputs}]`;
+    const fixes = datePickerFixes(props);
     return {
         xFor: 'input[type=hidden], .w-fit.gap-3, [role=option], [role=listbox]:nth-child(3)',
         restOnly: ['value'],
         restExpect: { [`${frame} > div[${props.natural ? 2 : 1}]`]: { style: null } },
-        ...datePickerFixes(props),
+        ...fixes,
+        bladeFix: (name, value, el) => saysDisabled(name, fixes.bladeFix(name, value), el),
     };
 }
 
@@ -116,7 +108,7 @@ export function datePickerOptions(props = {}) {
  * The recurrence editor's: its pickers', shut, and the ids its labels are tied by. Its end date's
  * picker posts a field named `value` in the view only (the date picker's fault).
  */
-export const RECURRENCE_FIXES = { ids: /nk-recurrence-\w+(?=-(?:hint|repeat|days|ends)$)/g, bladeDrops: '.nk-recurrence-until input[type=hidden]', bladeFix: (name, value, el) => saysDisabled(name, value, el) };
+export const RECURRENCE_FIXES = { ids: /nk-recurrence-\w+(?=-(?:hint|repeat|days|ends)$)/g, bladeDrops: '.nk-recurrence-until input[type=hidden]' };
 export function recurrenceOptions(props = {}) {
     const offered = props.frequencies ?? ['weekly', 'monthly', 'yearly'];
     const rows = props.natural === false ? 1 : 2;
@@ -133,20 +125,26 @@ export function recurrenceOptions(props = {}) {
     };
 }
 
+/** The style of a case, written in Blade as text, as the object React takes (and Vue as well). */
+function styled(props) {
+    if (!props.style) return props;
+    const styles = Object.entries(styleMap(props.style)).map(([name, value]) => [name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()), value]);
+
+    return { ...props, style: Object.fromEntries(styles) };
+}
+
 /** The flow's props: its diagram is where it starts, its icons (by name in Blade) a map of the app's. */
 export function flowProps(entry, props, icon) {
-    const { nodes, edges, icons: _names, style, ...rest } = props;
+    const { nodes, edges, icons: _names, ...rest } = props;
     const named = [...entry.html.matchAll(/data-flow-icon="([^"]+)"/g)].map(([, name]) => [name, icon(name)]);
-    const styles = Object.entries(styleMap(style)).map(([name, value]) => [name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()), value]);
 
-    return { ...rest, ...(style ? { style: Object.fromEntries(styles) } : {}), ...(nodes ? { defaultValue: { nodes, edges } } : {}), icons: Object.fromEntries(named) };
+    return { ...styled(rest), ...(nodes ? { defaultValue: { nodes, edges } } : {}), icons: Object.fromEntries(named) };
 }
 
 /**
  * The flow's canvas pattern and its toolbar's corner, classes the view binds by name
  * (:class="background"), are drawn from the start. An icon of the kit's own set brings its
- * classes (`nk-icon size-5`), the app's none: the CSS sizes both. The app's `style` adds to the
- * flow's height, where Blade writes a second style attribute, which the browser drops.
+ * classes (`nk-icon size-5`), the app's none: the CSS sizes both.
  */
 function flowCase(entry, props, icon) {
     const corner = props.toolbarClasses ?? 'bottom left';
@@ -159,7 +157,6 @@ function flowCase(entry, props, icon) {
             ids: /flow-arrow-[0-9a-f]{8}/g,
             xFor: '.flow-node, .flow-map-node',
             drawnInto: 'svg.flow-edges > g',
-            ...(props.style ? { expect: { root: { style: `height: ${props.height}; min-height: 200px; ${props.style}` } } } : {}),
             restExpect: {
                 'root > div.flow-canvas[0]': { class: `flow-canvas ${props.backgroundClasses ?? 'dots'}` },
                 'root > div.flow-tools[3]': { class: `flow-tools ${corner.includes('top') ? 'is-top' : 'is-bottom'} ${corner.includes('right') ? 'is-right' : 'is-left'}` },
@@ -172,9 +169,9 @@ function flowCase(entry, props, icon) {
 /**
  * The editor's x-for and x-if parts (the ruler's marks, the characters, the lists of the menus
  * and panels) are the live states' (tests/fixtures/editor-states.json); its ids start with its
- * name or its own id, so two on a page are told apart. The app's class is kept (Blade drops it).
+ * name or its own id, so two on a page are told apart.
  */
-export function editorOptions(props = {}, html = '') {
+export function editorOptions(html = '') {
     return {
         svg: 'exact',
         restOnly: ['value'],
@@ -189,7 +186,6 @@ export function editorOptions(props = {}, html = '') {
             '.nk-native-menubar > .nk-editor-menu > :is(p, button), .nk-native-toolbar .nk-editor-menu-item, .nk-native-toolbar .max-h-64 > button',
         ].join(', '),
         ids: /^nk-?[\w-]*-(?=(link|alt|chip-date)$)/,
-        ...(props.class ? { bladeFix: (name, value, el) => (name === 'class' && el.hasAttribute('data-nk-editor') ? `${value} ${props.class}` : value) } : {}),
     };
 }
 
@@ -220,7 +216,7 @@ export function editorSizes(html) {
  * the small month's frame, whose skeleton gives way once the days are drawn.
  */
 export const EVENT_CALENDAR_OPTIONS = {
-    xFor: `${calendarOptions().xFor}, .text-center.font-medium, .py-16, .grid-rows-6 > div, button.flex-col, .flex-col.p-1, .shrink-0 > .relative, .absolute > .border-b, .relative.flex-1, .space-y-1 > div`,
+    xFor: `${calendarOptions().xFor}, .nk-ec-weekday, .py-16, .nk-ec-week, .nk-ec-heading, .nk-ec-allday > button, .nk-ec-hour, .nk-ec-now-time, .nk-ec-column, .nk-ec-agenda-day`,
     restExpect: { 'root > div.flex[1] > div.hidden[0] > div.flex[0] > div.select-none[0] > div.bg-surface-raised[0] > div[1]': { style: null } },
 };
 
@@ -287,15 +283,22 @@ function adapted(entry, icon) {
     // The rating's icon is one of its own (star, heart, circle), by name.
     if (entry.component !== 'rating') for (const key of ['icon', 'iconAfter']) if (typeof props[key] === 'string') props[key] = icon(props[key]);
     if (entry.component === 'modal') return { props: { ...props, inline: true }, options: OVERLAY };
+    // Open in place, it has its place, its rank and its name, which its script gives it in Blade too.
+    if (entry.component === 'floating-window') return { props: { ...props, inline: true, open: true }, options: { ownAt: { root: ['style', 'aria-label', 'data-front', 'data-sheet', 'data-no-expand'] } } };
     if (entry.component === 'button') return button(entry, props);
     if (entry.component === 'badge' || entry.component === 'dropdown.item') return { props, options: abstractLink(props, []) };
     if (entry.component === 'input') return input(entry, props, icon);
+    // Where Blade writes the text a field starts with, the packages take a defaultValue.
+    if (entry.component === 'textarea' && 'value' in props) {
+        const { value, ...rest } = props;
+
+        return { props: { ...rest, defaultValue: value }, options: {} };
+    }
     if (entry.component === 'checkbox' || entry.component === 'checkbox.group') return { props: startsChecked(props), options: checkboxOptions(entry.component, props) };
     if (entry.component === 'radio.group') return { props, options: RADIO };
     if (entry.component === 'switch') return switchCase(props, icon);
     if (entry.component === 'accordion' || entry.component === 'accordion.item') return { props, options: accordionOptions(entry) };
     if (entry.component === 'tabs') return { props, options: tabsOptions(entry) };
-    if (entry.component === 'timeline') return { props, options: timelineOptions(props) };
     if (entry.component.startsWith('navlist')) return { props: navlistProps(entry.component, props), options: navlistOptions(entry) };
     // The signature pad's strokes, glides and live text are its script's: left to the live states
     // (tests/fixtures/signature-states.json). The glides are placed once drawn, as the script does.
@@ -324,7 +327,7 @@ function adapted(entry, icon) {
     // field is <neura::input>'s.
     if (entry.component === 'autocomplete') {
         for (const key of ['leftIcon', 'rightIcon']) if (typeof props[key] === 'string') props[key] = icon(props[key]);
-        return { props, options: autocompleteOptions(props) };
+        return { props, options: autocompleteOptions() };
     }
     // The tags input's tags and suggestions are its templates' (x-if, x-for), its field's id and
     // words its bindings': the live states (tests/fixtures/tags-states.json).
@@ -335,7 +338,7 @@ function adapted(entry, icon) {
             props.defaultValue = props.value;
             delete props.value;
         }
-        return { props, options: timePickerOptions(props) };
+        return { props, options: TIME_PICKER_OPTIONS };
     }
     // The calendar's value is where it starts; its months are drawn from it once mounted.
     if (entry.component === 'calendar') {
@@ -372,7 +375,7 @@ function adapted(entry, icon) {
             props.defaultValue = props.value;
             delete props.value;
         }
-        return { props, options: editorOptions(props, entry.html) };
+        return { props, options: editorOptions(entry.html) };
     }
     // The dropzone's files, refusals and bar are its script's: the live states
     // (tests/fixtures/dropzone-states.json). An address to send to is the packages' `upload`.
@@ -401,7 +404,7 @@ function adapted(entry, icon) {
         }
         // Blade names the server's method; the packages take a function.
         if ('onCardClick' in props) props.onCardClick = () => {};
-        return { props, options: KANBAN_OPTIONS };
+        return { props: styled(props), options: KANBAN_OPTIONS };
     }
     // The filters' chips are their template's (x-for): the live states (tests/fixtures/filters-states.json).
     // Its value is where they start.
@@ -463,7 +466,12 @@ function adapted(entry, icon) {
             props.defaultValue = props.value;
             delete props.value;
         }
-        return { props, options: entry.component === 'rating' ? ratingOptions(entry) : otpOptions(entry) };
+        return { props, options: entry.component === 'rating' ? ratingOptions(entry) : OTP };
+    }
+    if ('2xl' in props) {
+        // No prop of JSX starts with a figure.
+        props.xxl = props['2xl'];
+        delete props['2xl'];
     }
     if (entry.component === 'alerts' && props.iconName) {
         // Blade names the icon that replaces the type's; the packages take the icon itself.
@@ -477,20 +485,22 @@ function adapted(entry, icon) {
     // The views inline these svgs: compared exactly. The sparkline's gradient id is random in
     // Blade, from useId() here: compared as an id, wherever it is written.
     if (entry.component === 'sparkline') return { props, options: { svg: 'exact', ids: /nk-spark-[\w-]+/g } };
+    if (entry.component === 'progress') return { props, options: { ids: /progress-[\w:-]+(?=-label)/g } };
     if (entry.component === 'file-diff') return { props, options: { svg: 'exact' } };
-    if (entry.component === 'map') return { props, options: mapCaseOptions(props) };
+    if (entry.component === 'map') return { props, options: MAP_OPTIONS };
     // The people, and the way back from the group shown alone, are its script's: the live states (tests/fixtures/network-states.json).
     // React takes no style written as a string; both take an object.
     if (entry.component === 'network-map' && typeof props.style === 'string') props.style = styleMap(props.style);
     if (entry.component === 'network-map') return { props, options: { svg: 'exact', bladeOnly: { root: ['data-network'] }, drawnInto: '.nk-network-viewport', ownAt: { 'root > div.nk-network-viewport[0]': ['style', 'data-far', 'data-focused'] } } };
-    if (entry.component === 'chart') return { props, options: chartCaseOptions(props) };
+    // The chart's canvas is its script's: the live states (tests/fixtures/chart-states.json). Its id is uniqid() in Blade, useId()'s here.
+    if (entry.component === 'chart') return { props, options: { ids: /chart-[\w-]+/g } };
     // The AI widgets' svgs are the views' own: compared exactly. What their templates draw
     // once Alpine runs is left to the live states (tests/fixtures/ai-states.json).
     if (AI.includes(entry.component)) return { props, options: { svg: 'exact', xFor: AI_DRAWN } };
     // The JSON viewer's rows are its template's: left to the live states (tests/fixtures/data-states.json).
     // x-model gives the search its value once Alpine runs.
-    // The tree's rows are its template's (x-for): left to the live states; its id is Str::random(8) frozen.
-    if (entry.component === 'tree') return { props, options: { xFor: '[role=treeitem]', ids: /^tree-[\w-]+$/ } };
+    // The tree's rows are its template's (x-for): left to the live states; its id, useId()'s, is TREE_ID's (data.mjs).
+    if (entry.component === 'tree') return { props, options: { xFor: '[role=treeitem]', ownAt: { root: ['id'] } } };
     // The rings' legend and days are their templates': left to the live states.
     if (entry.component === 'activity-rings') return { props, options: { svg: 'exact', xFor: '.nk-rings-row, .nk-rings-day', drawnInto: 'g[data-rings]' } };
     if (entry.component === 'json-viewer') return { props, options: { svg: 'exact', xFor: '.nk-json-row', ownAt: { 'root > div.nk-json-bar[0] > input.nk-json-search[0]': ['value'] } } };
@@ -503,30 +513,15 @@ function adapted(entry, icon) {
 }
 
 /**
- * The chart's canvas is its script's: the live states (tests/fixtures/chart-states.json). Its id
- * is uniqid() in Blade, useId()'s here. The view writes its own class and style, then the app's
- * attributes: two of each, and the browser drops the app's. The packages join them.
- */
-function chartCaseOptions(props) {
-    const expect = {};
-    if (props.class) expect.class = `relative rounded-lg border border-edge bg-surface p-4 shadow-sm ${props.class}`;
-    if (props.style) expect.style = `height: 400px; ${props.style}`;
-    return { ids: /chart-[\w-]+/g, expect: { root: expect } };
-}
-
-/**
  * The map's script draws in the viewport: the live states (tests/fixtures/map-states.json), where
  * the config of its x-data is compared too. Its data travels in an attribute in Blade, which
- * Livewire rewrites. The view writes the app's style, then its own: the browser drops the height.
+ * Livewire rewrites.
  */
-function mapCaseOptions(props) {
-    return {
-        bladeOnly: { root: ['data-map'] },
-        drawnInto: '.nk-map-viewport',
-        ownAt: { 'root > div.nk-map-viewport[0]': ['style', 'data-theme', 'data-land'] },
-        ...(props.style ? { expect: { root: { style: `height: ${props.height}; ${props.style}` } } } : {}),
-    };
-}
+const MAP_OPTIONS = {
+    bladeOnly: { root: ['data-map'] },
+    drawnInto: '.nk-map-viewport',
+    ownAt: { 'root > div.nk-map-viewport[0]': ['style', 'data-theme', 'data-land'] },
+};
 
 const SEPARATORS = ['chevron', 'slash', 'dot', 'arrow', 'pipe'];
 const AI = ['thinking-state', 'web-search', 'todo-list'];
@@ -541,20 +536,8 @@ const AI_DRAWN = '.nk-tr-label, .nk-tr-chevron, .nk-tr-sentence, .nk-ws-site, .n
 function navlistProps(component, props) {
     return component === 'navlist' || component === 'navlist.item' ? { ...props, currentUrl: 'http://localhost' } : props;
 }
-/** The badge out of the tab order (Blade's is a tab stop, in an aria-hidden span). */
-const NAVLIST_OWN = { badge: ['tabindex'] };
-
-/** An item's class as Blade draws it in another case. */
-const bladeItemClass = (name) => byName[name].html.match(/<a[^>]*?class="([^"]*)"/)[1].replaceAll('&amp;', '&');
 export function navlistOptions(entry) {
-    const options = { ids: /navlist-group-[\w-]+/g, ownOnSlot: NAVLIST_OWN };
-    // A colour the pack does not know: the item is drawn neutral, where Blade drops its look.
-    if (entry.name === 'navlist item: unknown colour' || entry.name === 'navlist item: empty colour') return { ...options, expect: { 'root > a.cursor-pointer[0]': { class: bladeItemClass('navlist item: alone') } } };
-    // The list's rail reaches the items of a card group, which Blade gives the default look.
-    if (entry.name === 'navlist: rail in a card group') {
-        const item = (index) => `root > ul.flex[0] > div.flex[0] > div.flex[0] > ul.flex[1] > li[${index}] > a.cursor-pointer[0]`;
-        return { ...options, expect: { [item(0)]: { class: bladeItemClass('navlist item: rail') }, [item(1)]: { class: bladeItemClass('navlist item: rail') } } };
-    }
+    const options = { ids: /navlist-group-[\w-]+/g };
     if (entry.component === 'navlist.group' && entry.props.collapsable && entry.props.label) return { ...options, restExpect: navlistFold(entry.props.variant) };
     return options;
 }
@@ -571,28 +554,27 @@ function navlistFold(variant) {
 
 /**
  * What a checkbox case allows. The packages tick the hidden checkbox a form sends from the
- * server on (the view once Alpine runs); they name the box after its label
- * (aria-labelledby, the label's id). Blade writes `invalid` on the wrapper, and a group's
- * size, disabled and invalid on its <div>, as attributes that do nothing there. The pills'
- * tick is inline in the view: compared exactly.
+ * server on (the view once Alpine runs). The label's id is random in Blade, as a card's description's; useId() here.
+ * Blade writes a group's size, disabled and invalid on its <div>, as attributes that do
+ * nothing there. The pills' tick is inline in the view: compared exactly.
  */
 export function checkboxOptions(component, props) {
-    const options = { ownOnly: ['checked', 'disabled', 'aria-labelledby', 'id'], bladeOnly: { root: component === 'checkbox.group' ? ['size', 'disabled', 'invalid'] : ['invalid'] } };
+    const options = { ids: /(?<=nk-checkbox-|desc-)[a-zA-Z0-9_]+/g, restOnly: ['checked'], bladeOnly: { root: component === 'checkbox.group' ? ['size', 'disabled', 'invalid'] : [] } };
     if (props.variant === 'pills') options.svg = 'exact';
 
     return options;
 }
 
 /**
- * The radio group's label id is uniqid() in Blade, useId() here. React ticks a chosen radio by
- * its attribute; Blade leaves it to x-model.
+ * The radio group's label id is uniqid() in Blade, useId() here; it also ends the ids of its items
+ * when it has no name, where the view writes nothing. React ticks a chosen radio by its attribute;
+ * Blade leaves it to x-model.
  */
-export const RADIO = { ids: /radio-group-[a-zA-Z0-9_]+/g, restOnly: ['checked'] };
+export const RADIO = { ids: /radio-group-[a-zA-Z0-9_]+|(?<=^\w+-)(?=$|-desc$)/g, restOnly: ['checked'] };
 
 /**
- * The accordion's buttons are type="button" (the view's submit a form they are in). The item
- * expanded from the start (the last one) is open once mounted; Blade hides every panel and
- * every up chevron until Alpine runs.
+ * The item expanded from the start (the last one) is open once mounted; Blade hides every
+ * panel and every up chevron until Alpine runs.
  */
 function accordionOptions(entry) {
     const items = entry.component === 'accordion' ? (entry.slot ?? []).map((child, index) => [child, `root > div.text-fg[${index}]`]) : [[[entry.component, entry.props, entry.slot], 'root']];
@@ -604,9 +586,7 @@ function accordionOptions(entry) {
         expect[`${open[1]} > div[1]`] = { style: null };
     }
 
-    // accordion/item/trigger.blade.php writes x-on:disabled($disabled), an attribute that does
-    // nothing; the DOM here reads it as x-on:disabled and $disabled.
-    return { ownOnly: ['type'], bladeOnly: { any: ['$disabled'] }, restExpect: expect };
+    return { restExpect: expect };
 }
 
 /** Without a default tab, the first trigger is active once mounted, as once Alpine runs. */
@@ -614,15 +594,6 @@ function tabsOptions(entry) {
     if (entry.props.defaultTab !== undefined || !JSON.stringify(entry.slot ?? '').includes('tabs.trigger')) return {};
 
     return { restExpect: { 'root > div.relative[0] > button.relative[1]': { 'data-state': 'active', 'aria-selected': 'true' } } };
-}
-
-/** The view drops the timeline's attributes; the packages put them on its root. */
-function timelineOptions(props) {
-    const { variant, class: className, ...rest } = props;
-    const options = { ownAt: { root: Object.keys(rest) } };
-    if (className) options.expect = { root: { class: `relative ${className}` } };
-
-    return options;
 }
 
 /**
@@ -642,26 +613,10 @@ export function ratingOptions(entry) {
 
 /**
  * The one-time code. The packages draw it as Alpine leaves it from the start (the boxes past
- * the code disabled, each named and numbered); each box says "of" its count, where the view's
- * says "of undefined". The attributes go on the group only (the view writes them on its
- * root too, a box with display: contents, an id twice). With a name, a hidden input holds the
- * code, and the boxes are not named (each would send one character). Alpine's $focus gives a
- * box it moves to tabindex="0".
+ * the code disabled, each named and numbered). Alpine's $focus gives a box it moves to
+ * tabindex="0".
  */
-export function otpOptions(entry) {
-    const count = Array.isArray(entry.slot) ? entry.slot.filter(([component]) => component === 'otp.input').length : (entry.props.length ?? 4);
-    const { class: className, ...attributes } = entry.props;
-    const own = Object.keys(attributes).filter((key) => !['name', 'length', 'type', 'allowedPattern', 'autofocus', 'invalid', 'error'].includes(key));
-    const options = {
-        restOnly: ['disabled', 'aria-label', 'data-order', 'value'],
-        bladeOnly: { any: ['tabindex', ...(entry.props.name ? ['name'] : [])] },
-        bladeFix: (name, value) => (name === 'aria-label' ? value.replace(/ of undefined$/, ` of ${count}`) : value),
-    };
-    if (className || own.length) options.expect = { root: { class: 'contents', ...Object.fromEntries(own.map((key) => [key, null])) } };
-    if (entry.props.name) options.ownLast = { 'root > div.text-start[0]': 1 };
-
-    return options;
-}
+export const OTP = { restOnly: ['disabled', 'aria-label', 'data-order', 'value'], bladeOnly: { any: ['tabindex'] } };
 
 /** A checkbox's or a switch's `checked` is where it starts. */
 function startsChecked(props) {
@@ -683,28 +638,14 @@ function switchCase(props, icon) {
 
 /**
  * The input's icons are Heroicon names in Blade, any icon here. Without a name the view
- * writes name="", which names nothing: the packages write none. An invalid input gets
- * aria-invalid too. A string prefix or suffix: the view draws an empty box (it draws only a
- * slot), the packages its text.
+ * writes name="", which names nothing: the packages write none.
  */
 function input(entry, props, icon) {
     for (const key of ['leftIcon', 'rightIcon', 'prefixIcon', 'suffixIcon']) if (typeof props[key] === 'string') props[key] = icon(props[key]);
-    const options = fieldOptions(props);
-    const text = {};
-    if (typeof props.prefix === 'string') text['root > div.flex[0]'] = { '#text': props.prefix };
-    if (typeof props.suffix === 'string') text[`root > div.flex[${typeof props.prefix === 'string' ? 2 : 1}]`] = { '#text': props.suffix };
 
-    return { props, options: Object.keys(text).length ? { ...options, expect: text } : options };
+    return { props, options: props.name ? {} : NAMELESS };
 }
-
-/** What an input case allows: no name="" (none given), aria-invalid (invalid). */
-export function fieldOptions(props) {
-    const options = {};
-    if (!props.name) options.bladeOnly = { any: ['name'] };
-    if (props.invalid) options.ownOnly = ['aria-invalid'];
-
-    return options;
-}
+export const NAMELESS = { bladeOnly: { any: ['name'] } };
 
 /**
  * A slot PHP gives as child components, [component, props, slot] each: built with
@@ -783,14 +724,11 @@ function button(entry, props) {
 }
 
 /**
- * The filters': the chips, their x-for's, and the text of its searches (x-model). Blade's
- * faults: `aria-disabled` says "true" of a button that is not disabled (its `:disabled` is
- * given false). An app's style keeps the corners, as it does with a Laravel that puts a `;`
- * after the view's own (12.41 does not: both are lost).
+ * The filters': the chips, their x-for's, and the text of its searches (x-model). An app's
+ * style keeps the corners, as it does with a Laravel that puts a `;` after the view's own
+ * (12.41 does not: both are lost).
  */
-export function filtersOptions(props = {}) {
-    return { xFor: '.divide-x', restOnly: ['value'], bladeFix: saysDisabled };
-}
+const FILTERS_OPTIONS = { xFor: '.divide-x', restOnly: ['value'] };
 /** A filters case as the packages take it: the value where it starts, elements for its icons. */
 export function filtersProps(given, icon) {
     const { value, style, ...props } = given;
@@ -800,7 +738,7 @@ export function filtersProps(given, icon) {
     if (props.fields) props.fields = props.fields.map((field) => drawn({ ...field, ...(field.options ? { options: field.options.map(drawn) } : {}) }));
     return props;
 }
-const filtersCase = (props, icon) => ({ props: filtersProps(props, icon), options: filtersOptions(props) });
+const filtersCase = (props, icon) => ({ props: filtersProps(props, icon), options: FILTERS_OPTIONS });
 
 /**
  * The emoji picker's: its categories and its emojis, what its x-for draw; the value of its

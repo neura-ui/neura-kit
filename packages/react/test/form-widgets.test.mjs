@@ -65,6 +65,12 @@ const drive = {
             Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, text);
             el.dispatchEvent(new window.Event('input', { bubbles: true }));
         }),
+    /** Typed in an input or a textarea. */
+    write: (el, text) =>
+        act(async () => {
+            Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, text);
+            el.dispatchEvent(new window.Event('input', { bubbles: true }));
+        }),
     pause: (ms) => act(() => pause(ms)),
     reduced: (on) => media.reset({ reduced: on }),
     press: (el) =>
@@ -90,6 +96,7 @@ behave("number: the app's value reaches the field, kept to its limits", behaviou
 behave('number: the user\'s changes reach onChange, never the app\'s own', behaviour.checkNumberOnChange);
 behave('number: new limits and words reach the field', behaviour.checkNumberNewProps);
 behave('number: the timers and frames stop with it', behaviour.checkNumberUnmount);
+behave('fields: their form set back', behaviour.checkFormBack);
 behave("number: the app's value while typing leaves the draft", behaviour.checkNumberAppWhileTyping);
 behave('number: the digits roll, blurred and faded by their distance', behaviour.checkNumberRolls);
 behave("time: the app's value reaches the dial and its hidden input", behaviour.checkTimeDialFromApp);

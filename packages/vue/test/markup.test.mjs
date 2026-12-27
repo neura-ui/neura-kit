@@ -15,6 +15,10 @@ import { menuCases } from './support/menus.mjs';
 import { COMPOSER_CASES, composerNode } from './support/composers.mjs';
 import { fieldCases } from './support/fields.mjs';
 import { shellCases } from './support/shell.mjs';
+import { cornerCases } from './support/float-buttons.mjs';
+import { cornerOptions } from '../../shared/test/corners.mjs';
+import { createSSRApp } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { actionCases } from './support/actions.mjs';
 import { actionOptions } from '../../shared/test/actions.mjs';
 import { groupCases } from './support/groups.mjs';
@@ -95,6 +99,9 @@ const cases = {
     'callout: inline, actions': {
         render: () => h(C.Callout, { inline: true, variant: 'info' }, { default: () => h(C.CalloutText, null, () => 'Inline'), actions: () => h('a', { href: '/go' }, 'Go') }),
     },
+    'callout: a button of its own, beside its icon': {
+        render: () => h(C.Callout, { variant: 'info', icon: h('svg', null, [h('path')]) }, { actions: () => h(C.Button, { size: 'sm' }, () => 'Undo') }),
+    },
     'callout: actions, no icon': {
         render: () => h(C.Callout, null, { default: () => h(C.CalloutHeading, null, () => 'Title'), actions: () => h('a', { href: '/go' }, 'Go') }),
     },
@@ -126,6 +133,7 @@ const cases = {
     },
     'stack: a class with no matching prop': { render: () => h(C.Stack, { class: 'bg-surface', padding: 'sm' }, () => 'Body') },
     'grid: class': { render: () => h(C.Grid, { cols: '3', class: 'bg-surface p-4' }, () => 'Body') },
+    'grid: tracks, beside a style of its own': { render: () => h(C.Grid, { cols: '[200px_1fr]', style: 'color: red' }, () => 'Body') },
     'col: class': { render: () => h(C.Col, { span: '2', class: 'bg-surface' }, () => 'Body') },
     'form: fields and class': { render: () => h(C.Form, { method: 'patch', action: '/profile', class: 'max-w-md' }, () => h('input', { name: 'email' })) },
     'brand: logo, name, class': { render: () => h(C.Brand, { href: '/', logo: '/logo.svg', name: 'Acme', alt: 'Acme', class: 'h-6' }) },
@@ -217,7 +225,7 @@ cases['recurrence: wire:model'] = { render: () => h(C.Recurrence, { start: '2026
 cases['recurrence: optional, x-model'] = { render: () => h(C.Recurrence, { start: '2026-05-13', optional: true, modelValue: '' }), ...recurrenceOptions() };
 // The kanban's x-model and wire:model are its v-model; the columns are drawn once mounted.
 for (const name of ['kanban: x-model', 'kanban: wire:model']) cases[name] = { render: () => h(C.Kanban, { modelValue: [{ title: 'Now', cards: [] }] }), ...KANBAN_OPTIONS };
-cases['kanban: wire:model, no columns'] = { render: () => h(C.Kanban, { modelValue: [] }), ...KANBAN_OPTIONS };
+for (const name of ['kanban: wire:model, no columns', 'kanban: wire:model, its own cards, its moves called']) cases[name] = { render: () => h(C.Kanban, { modelValue: [] }), ...KANBAN_OPTIONS };
 
 test('every fixture case has a Vue counterpart', () => {
     assert.deepEqual(Object.keys(cases).sort(), Object.keys(byName).filter((name) => !byName[name].component).sort());
@@ -227,7 +235,7 @@ test('every fixture case has a Vue counterpart', () => {
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 
 /** The cases PHP describes by props: built from the fixture entry. */
-const COMPONENTS = { alerts: C.Alert, callout: C.Callout, 'callout.heading': C.CalloutHeading, 'callout.link': C.CalloutLink, 'callout.text': C.CalloutText, error: C.ErrorMessage, 'empty-state': C.EmptyState, skeleton: C.Skeleton, progress: C.Progress, avatar: C.Avatar, 'avatar.group': C.AvatarGroup, 'icon-stack': C.IconStack, navbar: C.Navbar, 'navbar.item': C.NavbarItem, badge: C.Badge, heading: C.Heading, text: C.Text, description: C.Description, kbd: C.Kbd, link: C.Link, label: C.Label, field: C.Field, fieldset: C.Fieldset, divider: C.Divider, separator: C.Separator, spacer: C.Spacer, container: C.Container, section: C.Section, card: C.Card, box: C.Box, stack: C.Stack, grid: C.Grid, col: C.Col, form: C.Form, brand: C.Brand, bars: C.Bars, sparkline: C.Sparkline, 'file-diff': C.FileDiff, 'image-generation': C.ImageGeneration, 'thinking-state': C.ThinkingState, 'web-search': C.WebSearch, 'todo-list': C.TodoList, 'json-viewer': C.JsonViewer, 'activity-rings': C.ActivityRings, tree: C.Tree, 'number-field': C.NumberField, 'time-dial': C.TimeDial, 'rule-builder': C.RuleBuilder, 'date-reel': C.DateReel, 'mention-input': C.MentionInput, 'theme-switcher': C.ThemeSwitcher, orb: C.Orb, preloader: C.Preloader, 'signature-pad': C.SignaturePad, composer: C.Composer, 'image-gallery': C.ImageGallery, 'color-picker': C.ColorPicker, 'phone-input': C.PhoneInput, autocomplete: C.Autocomplete, 'autocomplete.option': C.AutocompleteOption, 'tags-input': C.TagsInput, calendar: C.Calendar, 'time-picker': C.TimePicker, 'time-picker.columns': C.TimePickerColumns, 'contribution-graph': C.ContributionGraph, tooltip: C.Tooltip, breadcrumbs: C.Breadcrumbs, 'breadcrumbs.item': C.BreadcrumbsItem, 'hover-card': C.HoverCard, 'hover-card.header': C.HoverCardHeader, 'hover-card.stats': C.HoverCardStats, 'hover-card.stat': C.HoverCardStat, 'hover-card.footer': C.HoverCardFooter, popup: C.Popup, popover: C.Popover, 'popover.trigger': C.PopoverTrigger, 'popover.overlay': C.PopoverOverlay, 'dropdown.item': C.DropdownItem, 'dropdown.group': C.DropdownGroup, 'dropdown.separator': C.DropdownSeparator, 'dropdown.submenu': C.DropdownSubmenu, 'context-menu.item': C.ContextMenuItem, 'context-menu.group': C.ContextMenuGroup, 'context-menu.separator': C.ContextMenuSeparator, input: C.Input, textarea: C.Textarea, checkbox: C.Checkbox, 'checkbox.group': C.CheckboxGroup, 'radio.group': C.RadioGroup, 'radio.item': C.RadioItem, switch: C.Switch, accordion: C.Accordion, 'accordion.item': C.AccordionItem, 'accordion.trigger': C.AccordionTrigger, 'accordion.content': C.AccordionContent, 'accordion.item.trigger': C.AccordionTrigger, 'accordion.item.content': C.AccordionContent, tabs: C.Tabs, 'tabs.list': C.TabsList, 'tabs.trigger': C.TabsTrigger, 'tabs.content': C.TabsContent, timeline: C.Timeline, 'timeline.item': C.TimelineItem, rating: C.Rating, otp: C.Otp, 'otp.input': C.OtpInput, 'otp.separator': C.OtpSeparator, navlist: C.Navlist, 'navlist.item': C.NavlistItem, 'navlist.group': C.NavlistGroup, 'navlist.label': C.NavlistLabel, 'navlist.separator': C.NavlistSeparator, button: C.Button, toast: C.ToastProvider, modal: C.Modal, 'modal.footer': C.ModalFooter, spinner: C.Spinner, 'date-picker': C.DatePicker, recurrence: C.Recurrence, select: C.Select, 'select.option': C.SelectOption, command: C.Command, flow: C.Flow, 'sideover.header': C.SideoverHeader, 'sideover.body': C.SideoverBody, 'sideover.footer': C.SideoverFooter, 'modal-manager': C.ModalManagerProvider, 'sideover-manager': C.SideoverManagerProvider, editor: C.Editor, chart: C.Chart, map: C.Map, 'network-map': C.NetworkMap, dropzone: C.Dropzone, 'file-manager': C.FileManager, 'event-calendar': C.EventCalendar, 'time-grid': C.TimeGrid, kanban: C.Kanban, wizard: C.Wizard, 'wizard.steps': C.WizardSteps, 'wizard.step': C.WizardStep, 'wizard.navigation': C.WizardNavigation, filters: C.Filters, 'emoji-picker': C.EmojiPicker };
+const COMPONENTS = { 'simple-table': C.SimpleTable, 'simple-table.head': C.SimpleTableHead, 'simple-table.body': C.SimpleTableBody, 'simple-table.row': C.SimpleTableRow, 'simple-table.heading': C.SimpleTableHeading, 'simple-table.cell': C.SimpleTableCell, alerts: C.Alert, callout: C.Callout, 'callout.heading': C.CalloutHeading, 'callout.link': C.CalloutLink, 'callout.text': C.CalloutText, error: C.ErrorMessage, 'empty-state': C.EmptyState, skeleton: C.Skeleton, progress: C.Progress, avatar: C.Avatar, 'avatar.group': C.AvatarGroup, 'icon-stack': C.IconStack, navbar: C.Navbar, 'navbar.item': C.NavbarItem, badge: C.Badge, heading: C.Heading, text: C.Text, description: C.Description, kbd: C.Kbd, link: C.Link, label: C.Label, field: C.Field, fieldset: C.Fieldset, divider: C.Divider, separator: C.Separator, spacer: C.Spacer, container: C.Container, section: C.Section, card: C.Card, box: C.Box, stack: C.Stack, grid: C.Grid, col: C.Col, form: C.Form, brand: C.Brand, bars: C.Bars, sparkline: C.Sparkline, 'file-diff': C.FileDiff, 'image-generation': C.ImageGeneration, 'thinking-state': C.ThinkingState, 'web-search': C.WebSearch, 'todo-list': C.TodoList, 'json-viewer': C.JsonViewer, 'activity-rings': C.ActivityRings, tree: C.Tree, 'number-field': C.NumberField, 'time-dial': C.TimeDial, 'rule-builder': C.RuleBuilder, 'date-reel': C.DateReel, 'mention-input': C.MentionInput, 'theme-switcher': C.ThemeSwitcher, orb: C.Orb, preloader: C.Preloader, 'signature-pad': C.SignaturePad, composer: C.Composer, 'image-gallery': C.ImageGallery, 'color-picker': C.ColorPicker, 'phone-input': C.PhoneInput, autocomplete: C.Autocomplete, 'autocomplete.option': C.AutocompleteOption, 'tags-input': C.TagsInput, calendar: C.Calendar, 'time-picker': C.TimePicker, 'time-picker.columns': C.TimePickerColumns, 'contribution-graph': C.ContributionGraph, tooltip: C.Tooltip, breadcrumbs: C.Breadcrumbs, 'breadcrumbs.item': C.BreadcrumbsItem, 'hover-card': C.HoverCard, 'hover-card.header': C.HoverCardHeader, 'hover-card.stats': C.HoverCardStats, 'hover-card.stat': C.HoverCardStat, 'hover-card.footer': C.HoverCardFooter, popup: C.Popup, popover: C.Popover, 'popover.trigger': C.PopoverTrigger, 'popover.overlay': C.PopoverOverlay, 'dropdown.item': C.DropdownItem, 'dropdown.group': C.DropdownGroup, 'dropdown.separator': C.DropdownSeparator, 'dropdown.submenu': C.DropdownSubmenu, 'context-menu.item': C.ContextMenuItem, 'context-menu.group': C.ContextMenuGroup, 'context-menu.separator': C.ContextMenuSeparator, input: C.Input, textarea: C.Textarea, checkbox: C.Checkbox, 'checkbox.group': C.CheckboxGroup, 'radio.group': C.RadioGroup, 'radio.item': C.RadioItem, switch: C.Switch, accordion: C.Accordion, 'accordion.item': C.AccordionItem, 'accordion.trigger': C.AccordionTrigger, 'accordion.content': C.AccordionContent, 'accordion.item.trigger': C.AccordionTrigger, 'accordion.item.content': C.AccordionContent, tabs: C.Tabs, 'tabs.list': C.TabsList, 'tabs.trigger': C.TabsTrigger, 'tabs.content': C.TabsContent, timeline: C.Timeline, 'timeline.item': C.TimelineItem, rating: C.Rating, otp: C.Otp, 'otp.input': C.OtpInput, 'otp.separator': C.OtpSeparator, navlist: C.Navlist, 'navlist.item': C.NavlistItem, 'navlist.group': C.NavlistGroup, 'navlist.label': C.NavlistLabel, 'navlist.separator': C.NavlistSeparator, button: C.Button, toast: C.ToastProvider, modal: C.Modal, 'modal.footer': C.ModalFooter, spinner: C.Spinner, 'date-picker': C.DatePicker, recurrence: C.Recurrence, select: C.Select, 'select.option': C.SelectOption, command: C.Command, flow: C.Flow, 'sideover.header': C.SideoverHeader, 'sideover.body': C.SideoverBody, 'sideover.footer': C.SideoverFooter, 'floating-window': C.FloatingWindow, 'floating-window.header': C.FloatingWindowHeader, 'floating-window.body': C.FloatingWindowBody, 'floating-window.footer': C.FloatingWindowFooter, 'floating-window-manager': C.FloatingWindowManagerProvider, 'modal-manager': C.ModalManagerProvider, 'sideover-manager': C.SideoverManagerProvider, editor: C.Editor, chart: C.Chart, map: C.Map, 'network-map': C.NetworkMap, dropzone: C.Dropzone, 'file-manager': C.FileManager, 'event-calendar': C.EventCalendar, 'time-grid': C.TimeGrid, kanban: C.Kanban, wizard: C.Wizard, 'wizard.steps': C.WizardSteps, 'wizard.step': C.WizardStep, 'wizard.navigation': C.WizardNavigation, filters: C.Filters, 'emoji-picker': C.EmojiPicker };
 const icon = () => h('svg', null, [h('path')]);
 const stand = icon;
 
@@ -254,21 +262,37 @@ for (const [name, { build, options }] of Object.entries(fieldCases(C, h, stand))
 // The toggles draw svg the views inline: compared path for path (the app cases hold
 // navlist icons, drawn from the packages' icon set).
 for (const [name, build] of Object.entries(shellCases(C, h, stand))) cases[name] = { render: build, ...navlistOptions({ name, component: 'navlist', props: {} }), ...(name.startsWith('layout: an app') ? {} : { svg: 'exact' }) };
+// The float buttons, the resizable sidebar and the two documents' boxes, before their script fills them.
+for (const [name, build] of Object.entries(cornerCases(C, h, stand))) cases[name] = { render: build, ...cornerOptions(name) };
 // The action buttons, on a page with no $wire.
 for (const [name, build] of Object.entries(actionCases(C, h, stand))) cases[name] = { render: build(() => undefined), ...actionOptions(name) };
 // The button groups, on a page with no $wire.
 for (const [name, build] of Object.entries(groupCases(C, h, stand))) cases[name] = { render: build(() => undefined), ...groupOptions(name) };
+
+/** What a server draws of it. */
+async function served(draw) {
+    const host = document.createElement('div');
+    host.innerHTML = await renderToString(createSSRApp({ render: draw }));
+
+    return host;
+}
 
 for (const [name, options] of Object.entries(cases)) {
     if (options.live) continue;
     if (only && !only.test(name)) continue;
     test(`markup: ${name}`, async () => {
         const blade = bladeRoot(byName[name].html);
-        const { host } = await render(options.render);
+        const { host } = options.served ? { host: await served(options.render) } : await render(options.render);
         // `pick`: the part of what Vue draws that the case's Blade draws alone.
         const mine = options.pick ? host.querySelector(options.pick) : host.firstElementChild;
         assert.ok(mine, 'Vue rendered nothing');
         const pairs = compare(blade, mine, { ...options, teleported: portals(host) });
+        // A case of several elements side by side: each with its own.
+        for (let [there, here] = [blade, mine].map((el) => options.roots && el.nextElementSibling); there || here; [there, here] = [there, here].map((el) => el?.nextElementSibling)) {
+            if (there?.localName === 'script') break;
+            assert.ok(there && here, 'as many elements as Blade');
+            compare(there, here, options);
+        }
         if (name.startsWith('slider')) checkSlider(blade, mine, pairs);
         record(name, host, pairs);
 

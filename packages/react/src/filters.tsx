@@ -276,7 +276,7 @@ function Drill({ m, s, field }: DrawProps & { field: FiltersFieldConfig }) {
     return (
         <Shown as="div" when={m.menuField === field.key}>
             <div className={FILTERS_CLASSES.head}>
-                <button type="button" className={FILTERS_CLASSES.back} aria-label="Back" onClick={() => m.back()}>
+                <button type="button" className={FILTERS_CLASSES.back} aria-label={s.words.back} onClick={() => m.back()}>
                     <Icon name="chevron-left" className="size-3.5" />
                 </button>
                 <span className={FILTERS_CLASSES.title}>{field.label}</span>
@@ -383,7 +383,7 @@ function Chip({ m, s, panel, filter }: DrawProps & { filter: FiltersFilter }) {
                 </div>
             </div>
 
-            <div className="relative flex items-stretch">
+            <div className="relative flex min-w-0 items-stretch">
                 <Shown
                     as="input"
                     when={valued && typed}
@@ -391,6 +391,7 @@ function Chip({ m, s, panel, filter }: DrawProps & { filter: FiltersFilter }) {
                     step="any"
                     className={c.input}
                     data-filter-input={filter.id}
+                    aria-label={m.label(filter)}
                     placeholder={field?.placeholder ?? ''}
                     disabled={m.isDisabled}
                     value={text(filter.values[0])}
@@ -407,7 +408,7 @@ function Chip({ m, s, panel, filter }: DrawProps & { filter: FiltersFilter }) {
                     —
                 </Shown>
                 <Shown as="button" when={!typed} type="button" className={c.value} disabled={m.isDisabled || !valued} onClick={() => valued && m.togglePanel(valueOf)}>
-                    <span className={FILTERS_CLASSES.grid}>
+                    <span className={FILTERS_CLASSES.valueGrid}>
                         {mine.map((one, index) =>
                             one.measures.length ? (
                                 <span key={index} className={FILTERS_CLASSES.ghost} aria-hidden="true">
@@ -447,7 +448,7 @@ function Chip({ m, s, panel, filter }: DrawProps & { filter: FiltersFilter }) {
                                     {filtersKeyed(filter.values, valueKey).map(([key, tag]) => (
                                         <div key={key} className={c.tag}>
                                             <span className="min-w-0 truncate">{text(tag)}</span>
-                                            <button type="button" className={FILTERS_CLASSES.tagRemove} aria-label={`Remove ${text(tag)}`} onClick={() => m.removeTag(filter, tag)}>
+                                            <button type="button" className={FILTERS_CLASSES.tagRemove} aria-label={s.words.remove(text(tag))} onClick={() => m.removeTag(filter, tag)}>
                                                 <Icon name="x-mark" className="size-3.5" />
                                             </button>
                                         </div>
@@ -464,7 +465,7 @@ function Chip({ m, s, panel, filter }: DrawProps & { filter: FiltersFilter }) {
                 </div>
             </div>
 
-            <button type="button" className={c.remove} disabled={m.isDisabled} aria-label={`Remove ${m.label(filter)} filter`} onClick={() => m.remove(filter.id)}>
+            <button type="button" className={c.remove} disabled={m.isDisabled} aria-label={s.words.removeFilter(m.label(filter))} onClick={() => m.remove(filter.id)}>
                 <Icon name="x-mark" className={c.removeIcon} />
             </button>
         </div>

@@ -5,10 +5,7 @@
  * by, or after `maxWait` at most; a full-page overlay leaves the page 350ms after it hides.
  * `window.NeuraKitPreloader` hides and shows it, as on a Blade page.
  *
- * Two things the script does that the packages do not copy (Blade findings): a `show()` within
- * `maxWait` of the start is hidden again when `maxWait` runs out, and a `show()` within 350ms
- * of a hide is taken off the page anyway. Here the page's readiness hides it once, and a
- * `show()` keeps it.
+ * The page's readiness hides it once; a `show()` keeps it.
  */
 import { componentDefault, type NeuraKitStyleConfig } from '@neura-kit/tokens';
 import { phpText } from './orb';
@@ -80,7 +77,7 @@ export function preloaderSettings(props: PreloaderProps, config: NeuraKitStyleCo
         'nk-preloader flex flex-col items-center justify-center gap-6',
         'bg-surface text-fg',
         'transition-opacity duration-standard ease-enter motion-reduce:transition-none',
-        overlay ? 'fixed inset-0' : 'relative min-h-72 w-full overflow-hidden rounded-2xl border border-dashed border-edge',
+        overlay ? 'fixed inset-0 overflow-hidden' : 'relative min-h-72 w-full overflow-hidden rounded-2xl border border-dashed border-edge',
     ].join(' ');
     const zIndex = props.zIndex === undefined ? 100 : props.zIndex;
 
@@ -112,14 +109,11 @@ export const PRELOADER_LEAVE = {
     leaveTo: 'opacity-0',
 };
 
-export const PRELOADER_TEXT = 'font-mono uppercase tracking-[0.18em] text-fg-muted';
+/** The kit's mark, for want of a logo: its outline, then the faces in ink. */
+export const PRELOADER_GLYPH = { outline: 'M1 58V14L15 1l17 12L49 1l14 11v46l-14 9-17-11-17 11Z', faces: 'M49 1v25l14 11V12Z M15 1 1 14l62 44V37Z M15 67V47l17 9Z' };
 
-/** The mark's glyph, as the view draws it. */
-export const PRELOADER_GLYPH = [
-    'M1 58 L1 14 L15 1 L32 13 L49 1 L63 12 L63 58 L49 67 L32 56 L15 67 Z',
-    'M1 14 L63 58',
-    'M49 1 L49 26 L32 13 L15 67',
-];
+/** The mark is drawn twice: pale, and the ink that fills it. */
+export const PRELOADER_LAYERS = ['ghost', 'ink'] as const;
 
 export interface PreloaderOptions {
     autoHide?: boolean;
@@ -202,6 +196,7 @@ export function createPreloader(options: PreloaderOptions, host: PreloaderHost) 
         done = false;
         visible = true;
         startedAt = Date.now();
+        host.el()?.setAttribute('data-scripted', '');
         host.visible(true);
     };
 
@@ -211,6 +206,8 @@ export function createPreloader(options: PreloaderOptions, host: PreloaderHost) 
         start() {
             api = { hide, show, el: host.el() };
             window.NeuraKitPreloader = api;
+            // From here the script takes it away. Gone by itself already, it does not come back.
+            if (api.el && getComputedStyle(api.el).visibility !== 'hidden') api.el.setAttribute('data-scripted', '');
             if (!config.autoHide) return;
             if (document.readyState === 'loading') {
                 onReady = finish;

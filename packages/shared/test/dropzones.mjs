@@ -26,13 +26,10 @@ const ONE = 'dropzone: size md, in a list';
 const HELD = 'dropzone: nothing sent';
 
 /**
- * [name, case, steps, own]: `own`, where the packages do otherwise, on purpose. `held`: without
- * `upload` they give the app the files themselves, where Blade gives an empty model. `leaves`:
- * a row removed with a click folds away and the focus goes to its neighbour (`focus`), as the
- * script means it and as it does with the Delete key; in Blade the click looks for the row
- * inside the button (Alpine's $el there), finds none, and the row is gone at once, the focus
- * with it. `lost`: an event Blade sends from a button its own state took away, so that no page
- * hears it. Each is pinned in tests/js/parity/dropzone-states.test.ts.
+ * [name, case, steps, own]: `own.held`, what the packages give the app without `upload`, the
+ * files themselves. A Livewire property cannot hold them: the view gives them to Livewire's own
+ * upload when the component takes files (tests/js/parity/dropzone-states.test.ts), and leaves the
+ * model empty else, as in these states.
  */
 export const DROPZONES = [
     ['at rest', 'dropzone: default', []],
@@ -90,17 +87,17 @@ export const DROPZONES = [
     ['a failure tried again, then sent', ONE, [{ pick: ['report.pdf'] }, { upload: 1, fail: [503, 'Down.'] }, { wait: 360 }, { upload: 2, done: result('report.pdf') }]],
     ['failed three times', ONE, [{ pick: ['report.pdf'] }, { upload: 1, fail: [500, 'Down.'] }, { wait: 360 }, { upload: 2, fail: [429, 'Slow down.'] }, { wait: 660 }, { upload: 3, fail: [500, 'Down again.'] }]],
     ['tried again by hand', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, fail: [422, 'No.'] }, { click: button(1) }]],
-    ['tried again by hand, sent', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, fail: [422, 'No.'] }, { click: button(1) }, { upload: 2, done: result('report.pdf') }], { lost: 'uploadSuccess' }],
+    ['tried again by hand, sent', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, fail: [422, 'No.'] }, { click: button(1) }, { upload: 2, done: result('report.pdf') }]],
     ['tiles: tried again by hand', TILES, [{ pick: ['photo.png'] }, REST, { upload: 1, fail: [422, 'No.'] }, { click: `${row(1)} > div:last-child button` }]],
     // Cancelled.
     ['cancelled', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, progress: 30 }, { click: button(1) }]],
     ['cancelled between two tries', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, fail: [500, 'Down.'] }, { click: button(1) }, { wait: 360 }]],
     ['tiles: cancelled', TILES, [{ pick: ['photo.png', 'view.jpg', 'icon.svg'] }, REST, { click: button(1) }]],
     // Removed.
-    ['removed', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, done: result('report.pdf') }, { click: button(1) }, REST], { leaves: 1 }],
-    ['a list: the first removed, the focus kept', HELD, [{ pick: ['photo.png', 'notes.txt', 'report.pdf'] }, REST, { focus: button(1) }, { click: button(1) }, REST], { leaves: 1, focus: 'button Remove file — notes.txt', held: [['file photo.png', 'file notes.txt', 'file report.pdf'], ['file notes.txt', 'file report.pdf']] }],
-    ['a list: the last removed, the focus kept', HELD, [{ pick: ['photo.png', 'notes.txt'] }, REST, { focus: button(2) }, { click: button(2) }, REST], { leaves: 1, focus: 'button Remove file — photo.png', held: [['file photo.png', 'file notes.txt'], ['file photo.png']] }],
-    ['removed before it was sent', LIST, [{ pick: ['photo.png', 'notes.txt'] }, REST, { click: button(2) }, REST, { upload: 1, done: result('photo.png') }], { leaves: 1 }],
+    ['removed', ONE, [{ pick: ['report.pdf'] }, REST, { upload: 1, done: result('report.pdf') }, { click: button(1) }, REST]],
+    ['a list: the first removed, the focus kept', HELD, [{ pick: ['photo.png', 'notes.txt', 'report.pdf'] }, REST, { focus: button(1) }, { click: button(1) }, REST], { held: [['file photo.png', 'file notes.txt', 'file report.pdf'], ['file notes.txt', 'file report.pdf']] }],
+    ['a list: the last removed, the focus kept', HELD, [{ pick: ['photo.png', 'notes.txt'] }, REST, { focus: button(2) }, { click: button(2) }, REST], { held: [['file photo.png', 'file notes.txt'], ['file photo.png']] }],
+    ['removed before it was sent', LIST, [{ pick: ['photo.png', 'notes.txt'] }, REST, { click: button(2) }, REST, { upload: 1, done: result('photo.png') }]],
     ['all cleared', TILES, [{ pick: ['photo.png', 'view.jpg', 'icon.svg'] }, REST, { upload: 1, done: result('photo.png') }, { click: CLEAR }]],
     ['not removable', 'dropzone: not removable', [{ pick: ['photo.png', 'notes.txt'] }, REST, { upload: 1, fail: [422, 'No.'] }]],
     // The keys.
@@ -112,7 +109,7 @@ export const DROPZONES = [
     // Held.
     ['held: picked', HELD, [{ pick: ['photo.png', 'notes.txt'] }], { held: [['file photo.png', 'file notes.txt']] }],
     ['held, one: picked, then another', 'dropzone: nothing sent, one', [{ pick: ['photo.png'] }, REST, { pick: ['notes.txt'] }], { held: ['file photo.png', 'file notes.txt'] }],
-    ['held, one: removed', 'dropzone: nothing sent, one', [{ pick: ['photo.png'] }, REST, { click: button(1) }, REST], { leaves: 1, held: ['file photo.png', null] }],
+    ['held, one: removed', 'dropzone: nothing sent, one', [{ pick: ['photo.png'] }, REST, { click: button(1) }, REST], { held: ['file photo.png', null] }],
     ['sent by hand: waiting', 'dropzone: sent by hand', [{ pick: ['photo.png', 'notes.txt'] }, REST]],
     // The avatar.
     ['avatar: at rest', 'dropzone: variant avatar', []],
@@ -166,25 +163,15 @@ export function freezeDropzone(root) {
 /** A row folding away: seen at first, not at last. */
 export const leaving = (entry) => 'height' in entry.keyframes[0] && entry.keyframes.at(-1).opacity === 0;
 
-/** A row coming in: it grows from no height. */
-const entering = (entry) => entry.keyframes[0].height === '0px' && entry.keyframes[0].opacity === 0;
-
 /** One state against Blade's: the markup in live mode, what the app and the server heard, the motion, the focus, the URLs given back. */
 export function checkDropzoneState(state, mine, caught) {
     const own = state.own ?? {};
     compare(bladeRoot(state.html), freezeDropzone(mine), { live: true, svg: 'exact' });
     const heard = JSON.parse(JSON.stringify(caught));
-    if (own.lost) assert.equal(heard.events.pop()[0], own.lost);
     // The toast: a window event in Blade, the provider's in the packages (dropzone-behaviour.mjs).
     assert.deepEqual(heard.events, state.events.filter(([name]) => name !== 'notify'), 'events');
     assert.deepEqual(heard.sets, own.held ?? state.sets, 'what the app was sent');
     for (const name of ['drags', 'uploads', 'revoked']) assert.deepEqual(heard[name], state[name], name);
-    assert.equal(heard.focus, own.focus ?? state.focus, 'the focus');
-    if (own.leaves) {
-        assert.equal(heard.motion.filter(leaving).length, own.leaves, 'rows folding away');
-        heard.motion = heard.motion.filter((entry) => !leaving(entry));
-    }
-    // An entrance over is let go of in the packages; Blade's holds the row's height.
-    for (const entry of heard.motion) if (entering(entry) && entry.state === 'idle') entry.state = 'finished';
+    assert.equal(heard.focus, state.focus, 'the focus');
     assert.deepEqual(heard.motion, state.motion, 'the motion');
 }

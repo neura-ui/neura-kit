@@ -61,11 +61,9 @@ test('the compiled sheet carries the theme, the kit CSS, its utilities and the t
     assert.match(css, /\.rounded-lg\{/, 'Tailwind utilities');
 });
 
-test('the progress bar CSS is the <style> the view writes, and the compiled sheet has it', () => {
-    const squash = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim();
+test('the progress bar CSS is in the compiled sheet, and no longer in the view', () => {
     const view = readFileSync(join(kit, 'packages/laravel/resources/views/neura/progress/index.blade.php'), 'utf8');
-    const inline = /<style>([\s\S]*?)<\/style>/.exec(view)[1];
-    assert.equal(squash(readFileSync(join(kit, 'packages/laravel/resources/css/themes/progress.css'), 'utf8')), squash(inline));
+    assert.doesNotMatch(view, /<style|@keyframes/);
     const css = read('neura-kit.css');
     assert.match(css, /\.bg-stripes\{[^}]*linear-gradient/, 'the striped bar');
     assert.match(css, /@keyframes progress-stripes\{/, 'its animation');

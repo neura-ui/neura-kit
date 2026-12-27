@@ -4,18 +4,8 @@
  * outside Alpine. The strings are the view's own, in English ("File tree", "Collapse",
  * "Expand"), as it writes them.
  *
- * Where the components part from the view, on purpose:
- * - a code file and a plain file have their icons (the view nests an `x-if` in an `x-if`, which
- *   Alpine draws only for the first: the image icon);
- * - a folder is not dropped into one of its own branches (the view takes it out of the tree,
- *   then finds no place to put it back: the folder and what it holds are gone);
- * - with `onlyFolders`, a folder moved keeps its files (the view moves the copy it shows, which
- *   holds its folders only);
- * - the app hears a drop once, from `onMove` and the `tree:move` event (the view, given a
- *   `wireModel`, sends the items to Livewire three times: its `init()` runs twice, each one
- *   watching the items, besides the call the drop makes);
- * - an `id` given is the tree's (the view writes its random one first, so a given one is lost);
- * - new `items` reach the tree (the view takes them once).
+ * An `id` not given comes from useId(): the view writes none, as a random one made Livewire put
+ * a new tree in its place at each render, its folders shut.
  */
 
 export interface TreeItem {

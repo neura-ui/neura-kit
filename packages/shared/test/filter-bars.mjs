@@ -78,11 +78,7 @@ const LONE = 'filters: one of its only field';
 const GONE = 'filters: a field no longer there, a value no longer there';
 
 /**
- * [name, case, steps, extra]. `focusFix`: where the packages put the focus, where Blade loses
- * it to the page or leaves it on a field that is not shown (its own, recorded as `focus`; a
- * page laid out would not even give it, and has the focus on the body). `model`: the app's
- * filters (x-model). `manual`: frames by hand. `shut`: Blade's menu stays open where the
- * packages' is shut (the last field's, with one filter a field: its x-show goes with it).
+ * [name, case, steps, extra]. `model`: the app's filters (x-model). `manual`: frames by hand.
  */
 export const FILTERS = [
     ['at rest, no fields', 'filters: default', []],
@@ -105,18 +101,18 @@ export const FILTERS = [
     ['the Add menu shut, a frame out', ALL, [{ click: ADD }, { tick: true }, REST, { click: ADD }, { tick: 1 }], { manual: true }],
     ['the Add menu opened twice', ALL, go({ click: ADD }, { click: ADD })],
     ['the Add menu shut from outside', ALL, go({ click: ADD }, { outside: true })],
-    ['the Add menu shut with Escape', ALL, go({ click: ADD }, press('Escape')), { focusFix: 'button Filter' }],
+    ['the Add menu shut with Escape', ALL, go({ click: ADD }, press('Escape'))],
     ['the fields searched', ALL, go({ click: ADD }, type('zip', FIELDS_SEARCH))],
     ['the fields searched, nothing', ALL, go({ click: ADD }, type('zzz', FIELDS_SEARCH))],
     ['the fields searched, nothing, Enter', ALL, go({ click: ADD }, type('zzz', FIELDS_SEARCH), press('ArrowDown', FIELDS_SEARCH), press('Enter', FIELDS_SEARCH))],
     ['the fields, down and round', ALL, go({ click: ADD }, press('ArrowUp', FIELDS_SEARCH), press('ArrowDown', FIELDS_SEARCH), press('ArrowDown', FIELDS_SEARCH))],
     ['a field hovered', ALL, go({ click: ADD }, { mouseenter: field(3) })],
-    ['a field with options', ALL, go({ click: ADD }, { click: field(1) }), { focusFix: 'input Search...' }],
+    ['a field with options', ALL, go({ click: ADD }, { click: field(1) })],
     ['a field with options, by Enter', ALL, go({ click: ADD }, type('prio', FIELDS_SEARCH), press('Enter', FIELDS_SEARCH))],
-    ['its options searched', ALL, go({ click: ADD }, { click: field(1) }, type('in', optionSearch(1))), { focusFix: 'input Search...' }],
-    ['its options searched, back', ALL, go({ click: ADD }, type('stat', FIELDS_SEARCH), { click: field(1) }, type('in', optionSearch(1)), { click: BACK(1) }), { focusFix: 'input Filter...' }],
-    ['its options, shut with Escape', ALL, go({ click: ADD }, { click: field(1) }, press('Escape', optionSearch(1))), { focusFix: 'button Filter' }],
-    ['an option picked', ALL, go({ click: ADD }, { click: field(1) }, { click: option(1, 2) }), { focusFix: 'button Filter' }],
+    ['its options searched', ALL, go({ click: ADD }, { click: field(1) }, type('in', optionSearch(1)))],
+    ['its options searched, back', ALL, go({ click: ADD }, type('stat', FIELDS_SEARCH), { click: field(1) }, type('in', optionSearch(1)), { click: BACK(1) })],
+    ['its options, shut with Escape', ALL, go({ click: ADD }, { click: field(1) }, press('Escape', optionSearch(1)))],
+    ['an option picked', ALL, go({ click: ADD }, { click: field(1) }, { click: option(1, 2) })],
     ['a box ticked', ALL, go({ click: ADD }, { click: field(2) }, { click: option(2, 1) })],
     ['boxes ticked, one off', ALL, go({ click: ADD }, { click: field(2) }, { click: option(2, 1) }, { click: option(2, 3) }, { click: option(2, 1) })],
     ['boxes ticked, shut, opened again', ALL, go({ click: ADD }, { click: field(2) }, { click: option(2, 1) }, { outside: true }, { click: ADD }, { click: field(2) })],
@@ -124,24 +120,24 @@ export const FILTERS = [
     ['a text field added, typed in', ALL, go({ click: ADD }, { click: field(3) }, type('Ada', FIELD(1)))],
     ['a number field added', ALL, go({ click: ADD }, { click: field(4) })],
     ['a tags field added', ALL, go({ click: ADD }, { click: field(5) })],
-    ['a second tags field added', ALL, go({ click: ADD }, { click: field(6) }), { focusFix: 'input Add a value... (chip)' }],
-    ['a select with no options added', ODD, go({ click: ADD }, { click: field(3) }), { focusFix: 'button Select' }],
-    ['no search: its options, by a click', ODD, go({ click: ADD }, { click: field(1) }), { focusFix: 'button Free' }],
+    ['a second tags field added', ALL, go({ click: ADD }, { click: field(6) })],
+    ['a select with no options added', ODD, go({ click: ADD }, { click: field(3) })],
+    ['no search: its options, by a click', ODD, go({ click: ADD }, { click: field(1) })],
     ['no fields search: opened', 'filters: no search, no clear, its label', go({ click: ADD })],
-    ['no fields search: options and back', 'filters: no search, no clear, its label', go({ click: ADD }, { click: field(2) }, { click: BACK(2) }), { focusFix: 'button Priority' }],
+    ['no fields search: options and back', 'filters: no search, no clear, its label', go({ click: ADD }, { click: field(2) }, { click: BACK(2) })],
 
     ["an operator's menu", SOME, go({ click: OPERATOR(1) })],
     ["an operator's menu, twice", SOME, go({ click: OPERATOR(1) }, { click: OPERATOR(1) })],
     ["an operator's menu, then another's", SOME, go({ click: OPERATOR(1) }, { click: OPERATOR(2) })],
     ["an operator's menu, shut from outside", SOME, go({ click: OPERATOR(1) }, { outside: true })],
     ["an operator's menu, shut with Escape", SOME, go({ focus: OPERATOR(1) }, { click: OPERATOR(1) }, press('Escape', OPERATOR(1)))],
-    ['an operator picked', SOME, go({ click: OPERATOR(1) }, { click: operator(1, 2) }), { focusFix: 'button is not' }],
-    ['is empty picked', SOME, go({ click: OPERATOR(2) }, { click: operator(2, 5) }), { focusFix: 'button is empty' }],
-    ['is empty picked for a text', SOME, go({ click: OPERATOR(3) }, { click: operator(3, 6) }), { focusFix: 'button is empty' }],
-    ['is empty picked, then not', SOME, go({ click: OPERATOR(3) }, { click: operator(3, 6) }, { click: OPERATOR(3) }, { click: operator(3, 1) }), { focusFix: 'button contains' }],
+    ['an operator picked', SOME, go({ click: OPERATOR(1) }, { click: operator(1, 2) })],
+    ['is empty picked', SOME, go({ click: OPERATOR(2) }, { click: operator(2, 5) })],
+    ['is empty picked for a text', SOME, go({ click: OPERATOR(3) }, { click: operator(3, 6) })],
+    ['is empty picked, then not', SOME, go({ click: OPERATOR(3) }, { click: operator(3, 6) }, { click: OPERATOR(3) }, { click: operator(3, 1) })],
     ["a value's menu", SOME, go({ click: VALUE(1) })],
     ["a value's menu, searched", SOME, go({ click: VALUE(1) }, type('in', valueSearch(1, 1)))],
-    ['a value picked', SOME, go({ click: VALUE(1) }, { click: valueOption(1, 1, 2) }), { focusFix: 'button Inactive' }],
+    ['a value picked', SOME, go({ click: VALUE(1) }, { click: valueOption(1, 1, 2) })],
     ['boxes of a value', SOME, go({ click: VALUE(2) }, { click: valueOption(2, 2, 2) }, { click: valueOption(2, 2, 1) })],
     ['every box of a value off', SOME, go({ click: VALUE(2) }, { click: valueOption(2, 2, 1) }, { click: valueOption(2, 2, 3) })],
     ["a value's menu, then the Add menu", SOME, go({ click: VALUE(1) }, { click: ADD })],
@@ -156,21 +152,21 @@ export const FILTERS = [
     ['tags pasted', SOME, go({ click: VALUE(5) }, { paste: '1, 2;3\n\n75 , 1', on: valueSearch(5, 3) })],
     ['the last tag taken off, Backspace', SOME, go({ click: VALUE(5) }, press('Backspace', valueSearch(5, 3)))],
     ['two tags left, Backspace', SOME, go({ click: VALUE(5) }, press('Backspace', valueSearch(5, 3)), press('Backspace', valueSearch(5, 3)))],
-    ['a tag taken off', SOME, go({ click: VALUE(5) }, { focus: tagRemove(5, 3, 2) }, { click: tagRemove(5, 3, 2) }), { focusFix: 'button Remove 13' }],
+    ['a tag taken off', SOME, go({ click: VALUE(5) }, { focus: tagRemove(5, 3, 2) }, { click: tagRemove(5, 3, 2) })],
 
-    ['a filter removed', SOME, go({ focus: REMOVE(2) }, { click: REMOVE(2) }), { focusFix: 'button Remove Full_Name filter' }],
-    ['the last filter removed', SOME, go({ focus: REMOVE(5) }, { click: REMOVE(5) }), { focusFix: 'button Remove Age filter' }],
-    ['the only filter removed', ONE, go({ focus: REMOVE(1) }, { click: REMOVE(1) }), { focusFix: 'button Filter' }],
-    ['all cleared', SOME, go({ focus: CLEAR }, { click: CLEAR }), { focusFix: 'button Filter' }],
+    ['a filter removed', SOME, go({ focus: REMOVE(2) }, { click: REMOVE(2) })],
+    ['the last filter removed', SOME, go({ focus: REMOVE(5) }, { click: REMOVE(5) })],
+    ['the only filter removed', ONE, go({ focus: REMOVE(1) }, { click: REMOVE(1) })],
+    ['all cleared', SOME, go({ focus: CLEAR }, { click: CLEAR })],
     ['disabled: every button pressed', 'filters: disabled', go({ click: ADD }, { click: OPERATOR(1) }, { click: VALUE(1) }, { click: REMOVE(1) }, { click: CLEAR })],
     ['a field no longer there: its menus', GONE, go({ click: OPERATOR(1) }, { click: VALUE(1) })],
-    ['a field no longer there: removed', GONE, go({ focus: REMOVE(1) }, { click: REMOVE(1) }), { focusFix: 'button Remove Status filter' }],
+    ['a field no longer there: removed', GONE, go({ focus: REMOVE(1) }, { click: REMOVE(1) })],
     ['one of each field: the menu', ONE, go({ click: ADD })],
-    ['one of each field: the last one', ONE, go({ click: ADD }, { click: field(2) }, { click: option(2, 1) }, { outside: true }), { shut: true }],
-    ['its only field: a box, shut, the filter removed', LONE, go({ click: ADD }, { click: field(1) }, { click: option(1, 1) }, { outside: true }, { click: REMOVE(1) }), { shut: true, focusFix: 'button Filter' }],
+    ['one of each field: the last one', ONE, go({ click: ADD }, { click: field(2) }, { click: option(2, 1) }, { outside: true })],
+    ['its only field: a box, shut, the filter removed', LONE, go({ click: ADD }, { click: field(1) }, { click: option(1, 1) }, { outside: true }, { click: REMOVE(1) })],
 
     ["the app's filters: at rest", SOME, [], { model: [{ id: 'f9', field: 'full_name', operator: 'is', values: ['eve'] }] }],
-    ["the app's filters: one picked", ALL, go({ click: ADD }, { click: field(1) }, { click: option(1, 1) }), { model: [], focusFix: 'button Filter' }],
+    ["the app's filters: one picked", ALL, go({ click: ADD }, { click: field(1) }, { click: option(1, 1) }), { model: [] }],
     ["the app's filters: typed in", ALL, go(type('adam', FIELD(1))), { model: [{ id: 'f9', field: 'full_name', operator: 'is', values: ['eve'] }] }],
     ["the app's filters: changed by it", ALL, go({ sync: [{ id: 'f8', field: 'age', operator: 'at_most', values: ['3'] }, { id: 'f7', field: 'status' }] }), { model: [{ id: 'f9', field: 'full_name', operator: 'is', values: ['eve'] }] }],
     ["the app's filters: emptied by it", ALL, go({ sync: [] }), { model: [{ id: 'f9', field: 'full_name', operator: 'is', values: ['eve'] }] }],
@@ -187,7 +183,7 @@ export function filtersFocus(root) {
     // The name of a button: its text less what only measures it.
     const copy = el.cloneNode(true);
     for (const ghost of copy.querySelectorAll('[aria-hidden=true], template')) ghost.remove();
-    const name = el.getAttribute('aria-label') || copy.textContent.trim() || `${el.placeholder ?? ''}${id ? ' (chip)' : ''}`;
+    const name = `${el.getAttribute('aria-label') || copy.textContent.trim() || el.placeholder || ''}${id ? ' (chip)' : ''}`;
     return `${el.tagName.toLowerCase()} ${name}${hidden ? ', hidden' : ''}`;
 }
 
@@ -221,29 +217,11 @@ export function caughtFilters(root, heard, model) {
     return { html: frozen, heard: events, model: app, focus: filtersFocus(root) };
 }
 
-/** Blade's buttons say `aria-disabled` whatever they are: "true" for Add, "false" for Clear all. */
-const saysDisabled = (name, value, el) => (name === 'aria-disabled' ? String(el.disabled) : value);
-
 /** The state against what the component drew: element by element, what it sent, the app's filters and the focus. */
 export function checkFiltersState(state, root, heard, model) {
     const mine = caughtFilters(root, heard, model);
-    const blade = bladeRoot(state.html);
-    if (state.shut) {
-        // Blade's fault: the menu is still open, on the field's options, though its button is gone.
-        const [list, ...drills] = blade.querySelector(MENU).children;
-        assert.notEqual(blade.querySelector(MENU).style.display, 'none', 'open in Blade');
-        assert.ok(drills.some((drill) => drill.style.display !== 'none'), 'on its options');
-        blade.querySelector(MENU).style.display = 'none';
-        for (const drill of drills) drill.style.display = 'none';
-        list.style.removeProperty('display');
-        for (const button of list.querySelectorAll('button')) button.classList.remove('bg-hover');
-        for (const box of drills.flatMap((drill) => [...drill.querySelectorAll('[data-checked]')])) {
-            box.removeAttribute('data-checked');
-            box.firstElementChild.style.display = 'none';
-        }
-    }
-    compare(blade, mine.html, { live: true, bladeFix: saysDisabled });
+    compare(bladeRoot(state.html), mine.html, { live: true });
     assert.deepEqual(mine.heard, state.heard, 'the events sent');
     if ('model' in state) assert.deepEqual(mine.model, state.app, "the app's filters");
-    assert.equal(mine.focus, state.focusFix === undefined ? state.focus : state.focusFix, 'where the focus is');
+    assert.equal(mine.focus, state.focus, 'where the focus is');
 }

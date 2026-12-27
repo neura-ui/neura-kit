@@ -4,6 +4,7 @@ namespace Neura\Kit\Actions\Upload;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
+use Neura\Kit\Support\Dropzone\ChunkedTemporaryFile;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -19,8 +20,8 @@ class GetUploadedFile
     public function __invoke(string $uuid): JsonResponse
     {
         try {
-            $disk = config('neura-kit.upload.disk', 'local');
-            $path = "livewire-tmp/{$uuid}";
+            $disk = ChunkedTemporaryFile::disk();
+            $path = ChunkedTemporaryFile::path($uuid);
             $metaPath = "{$path}.meta";
 
             if (! Storage::disk($disk)->exists($path) || ! Storage::disk($disk)->exists($metaPath)) {

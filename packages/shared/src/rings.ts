@@ -10,10 +10,9 @@ import { phpFloat } from './utils';
  * the widget is in the page (the legend, the days, the figures), as the view's server markup
  * has none of it: the numbers are written in the browser's own way (Intl.NumberFormat).
  *
- * Where the components part from the view, on purpose: a goal pointed at dims the other rings,
- * not only the other goals of the legend (the view's rings dim only while they move); new
- * `metrics` and `days` reach the rings (setData()), where the view takes them once. `day`,
- * `focused` and `label` are where it starts, as in the view.
+ * Where the components part from the view, on purpose: new `metrics` and `days` reach the rings
+ * (setData()), where the view takes them once. `day`, `focused` and `label` are where it starts,
+ * as in the view.
  */
 
 const SVG = 'http://www.w3.org/2000/svg';

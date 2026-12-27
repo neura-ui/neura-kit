@@ -9,7 +9,7 @@
 @php
     use Neura\Kit\Support\PackResolver;
 
-    $normalizedMetrics = collect($metrics)->take(4)->map(function ($metric) {
+    $normalizedMetrics = collect(neura_list($metrics))->take(4)->map(function ($metric) {
         return [
             'id' => (string) ($metric['id'] ?? ''),
             'label' => (string) ($metric['label'] ?? ''),
@@ -19,7 +19,7 @@
         ];
     })->filter(fn ($metric) => $metric['id'] !== '')->values()->all();
 
-    $normalizedDays = collect($days)->map(function ($item) {
+    $normalizedDays = collect(neura_list($days))->map(function ($item) {
         return [
             'id' => (string) ($item['id'] ?? ''),
             'label' => (string) ($item['label'] ?? ''),
@@ -52,7 +52,7 @@
     <div class="nk-rings-body">
         <div class="nk-rings-stage">
             <svg class="nk-rings-svg" viewBox="0 0 220 220" x-ref="face" role="img" x-bind:aria-label="settledLabel()">
-                <g data-rings></g>
+                <g data-rings wire:ignore></g>
             </svg>
             <div class="nk-rings-center" aria-hidden="true">
                 <p class="nk-rings-score" x-text="centerPercent() + '%'"></p>

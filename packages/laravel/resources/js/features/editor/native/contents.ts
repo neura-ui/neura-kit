@@ -109,7 +109,7 @@ export function paintTocPages(root: HTMLElement): void {
 /** A heading's words, without the numbers of the footnotes it carries. */
 function wordsOf(element: HTMLElement): string {
   const walker = element.ownerDocument!.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) => (node.parentElement?.closest('[data-footnote]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (node) => (node.parentElement?.closest('[data-footnote], [data-math]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   let text = '';
   for (let node = walker.nextNode(); node; node = walker.nextNode()) text += node.nodeValue ?? '';

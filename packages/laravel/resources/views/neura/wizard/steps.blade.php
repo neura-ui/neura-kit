@@ -1,13 +1,13 @@
-@aware([
-    'steps',
-    'stepProperty',
-    'totalSteps',
-    'orientation',
-    'currentStep',
-    'linear',
-    'color',
-    'size',
-    'id',
+@neuraAware('wizard', [
+    'steps' => null,
+    'stepProperty' => null,
+    'totalSteps' => null,
+    'orientation' => null,
+    'currentStep' => null,
+    'linear' => null,
+    'color' => null,
+    'size' => null,
+    'id' => null,
 ])
 
 @props([
@@ -34,6 +34,8 @@
     $tokens = State::sizes($size ?? neura_config('wizard', 'size'));
     $items = State::normalize($steps);
     $total = $totalSteps ?? (count($items) ?: 1);
+    // The panel past the last step, said by its label alone
+    $position = fn (int $n): string => $n > $total ? '' : __('Step :n of :total', ['n' => $n, 'total' => $total]);
     $vertical = $orientation === 'vertical';
     $isStepper = $variant !== 'pills' && $variant !== 'tabs';
 
@@ -61,7 +63,8 @@
     aria-label="{{ $label }}"
     aria-orientation="{{ $orientation }}"
     x-data="{
-        step: @if ($stepProperty) @entangle($stepProperty).live @else {{ (int) ($currentStep ?: 1) }} @endif,
+        @if ($stepProperty) step: @entangle($stepProperty).live, @else {{ State::clientStep($currentStep) }} @endif
+
         total: {{ $total }},
         linear: {{ $linear ? 'true' : 'false' }},
         vertical: {{ $vertical ? 'true' : 'false' }},
@@ -78,7 +81,7 @@
                     : { furthest: this.current };
             }
 
-            this.shared = registry[key];
+            this.shared = @if (! $stepProperty) this.nkWizard ?? @endif registry[key];
             this.reach();
             this.$watch('step', (value, previous) => {
                 // Returning to the start from the completion screen is a restart,
@@ -163,7 +166,7 @@
                     x-on:keydown="onKeydown($event, {{ $i }})"
                     :aria-selected="isActive({{ $n }}) ? 'true' : 'false'"
                     :aria-current="isActive({{ $n }}) ? 'step' : null"
-                    :tabindex="isActive({{ $n }}) ? 0 : -1"
+                    :tabindex="{{ $n }} === Math.min(current, {{ count($items) }}) ? 0 : -1"
                     {{-- aria-disabled rather than disabled: unreachable steps stay
                          focusable so arrow keys can traverse the whole tablist. --}}
                     :aria-disabled="canGoTo({{ $n }}) ? 'false' : 'true'"
@@ -185,7 +188,7 @@
                         ! isActive({{ $n }}) && ! canGoTo({{ $n }}) && 'text-fg-disabled cursor-not-allowed',
                     ].filter(Boolean).join(' ')"
                 >
-                    <span class="sr-only">{{ __('Step :n of :total', ['n' => $n, 'total' => $total]) }}</span>
+                    <span class="sr-only">{{ $position($n) }}</span>
                     @if ($item['icon'])
                         <neura::icon :name="$item['icon']" class="{{ $tokens['icon'] }} me-2 shrink-0" />
                     @endif
@@ -223,7 +226,7 @@
                     x-on:keydown="onKeydown($event, {{ $i }})"
                     :aria-selected="isActive({{ $n }}) ? 'true' : 'false'"
                     :aria-current="isActive({{ $n }}) ? 'step' : null"
-                    :tabindex="isActive({{ $n }}) ? 0 : -1"
+                    :tabindex="{{ $n }} === Math.min(current, {{ count($items) }}) ? 0 : -1"
                     :aria-disabled="canGoTo({{ $n }}) ? 'false' : 'true'"
                     :data-state="isActive({{ $n }}) ? 'active' : (isDone({{ $n }}) ? 'complete' : 'inactive')"
                     class="col-start-1 row-start-1 group rounded-full aria-disabled:cursor-not-allowed {{ $focus }}"
@@ -237,7 +240,7 @@
                             ! isActive({{ $n }}) && ! isDone({{ $n }}) && canGoTo({{ $n }}) && 'group-hover:border-neutral-400 dark:group-hover:border-white/25 group-hover:text-fg-muted',
                         ].filter(Boolean).join(' ')"
                     >
-                        <span class="sr-only">{{ __('Step :n of :total', ['n' => $n, 'total' => $total]) }}</span>
+                        <span class="sr-only">{{ implode(': ', array_filter([$position($n), $item['label']], 'filled')) }}</span>
                         <span x-show="isDone({{ $n }})" x-cloak aria-hidden="true">
                             <neura::icon name="check" class="{{ $tokens['icon'] }}" />
                         </span>

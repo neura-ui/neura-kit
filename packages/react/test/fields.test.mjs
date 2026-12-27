@@ -52,7 +52,7 @@ test('a controlled field: typing and the clear button go through onChange', asyn
     assert.deepEqual(seen, ['ada lovelace', '']);
 });
 
-test('an uncontrolled field is cleared too; a disabled or read-only one is left as it is (Blade empties it)', async () => {
+test('an uncontrolled field is cleared too; a disabled or read-only one is left as it is', async () => {
     const { host } = await render(h('div', null, h(Input, { clearable: true, defaultValue: 'a' }), h(Input, { clearable: true, defaultValue: 'b', disabled: true }), h(Input, { clearable: true, defaultValue: 'c', readOnly: true })));
     const inputs = [...host.querySelectorAll('input')];
     const clears = [...host.querySelectorAll('[data-slot=input-actions] > button')];
@@ -111,7 +111,7 @@ test('nothing to copy: no copy, no event', async () => {
     }
 });
 
-test('a copy that fails sends clipboard:error and does not say "Copied!" (Blade says it anyway)', async () => {
+test('a copy that fails sends clipboard:error and does not say "Copied!"', async () => {
     const clipboard = Object.getOwnPropertyDescriptor(window.navigator, 'clipboard');
     Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('denied')) } });
     const execCommand = document.execCommand;
@@ -170,7 +170,7 @@ test('the buttons sit in the order Blade draws them, the right icon last; the le
     assert.equal(grid.firstElementChild.getAttribute('data-slot'), 'left-icon');
 });
 
-test('a prefix or suffix as text is drawn (Blade leaves its box empty); an icon fills it when there is no text', async () => {
+test('a prefix or suffix as text is drawn; an icon fills it when there is no text', async () => {
     const { host } = await render(h(Input, { prefix: 'https://', suffix: '.com', prefixIcon: h('svg', null, h('path')) }));
     const [before, , after] = host.firstElementChild.children;
     assert.deepEqual([before.getAttribute('data-slot'), before.textContent, after.getAttribute('data-slot'), after.textContent], ['input-prefix', 'https://', 'input-suffix', '.com']);
@@ -214,7 +214,7 @@ test('a controlled textarea whose parent refuses the change keeps the height of 
     assert.equal(el.style.height, '30px');
 });
 
-test('an unknown resize is vertical (Blade fails to render)', async () => {
+test('an unknown resize is vertical', async () => {
     const { host } = await render(h(Textarea, { resize: 'sideways' }));
     assert.ok(area(host).classList.contains('resize-y'));
 });
@@ -234,7 +234,7 @@ test('the textarea fits its text as it is typed in, on a key, on a window resize
     tall(el, 120);
     await type(el, 'Hello');
     assert.equal(el.style.height, '120px');
-    assert.equal(bubbled, 1, 'the parent hears the input (Blade stops it)');
+    assert.equal(bubbled, 1, 'the parent hears the input');
     tall(el, 90);
     await key(el, 'a');
     assert.equal(el.style.height, '90px');
@@ -303,7 +303,7 @@ test('the textarea fits once it first shows, then stops watching; it lets go of 
     }
 });
 
-test('a value set from code fits the textarea (Blade fits it only when typed in)', async () => {
+test('a value set from code fits the textarea', async () => {
     let set;
     function Form() {
         const [value, setValue] = React.useState('short');

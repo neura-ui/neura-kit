@@ -49,9 +49,9 @@ export interface PullCordProps {
 }
 
 /** The cord's settings, as variants/pullcord.blade.php reads them: what is not filled is left to the defaults. */
-export function pullCordSettings(props: PullCordProps): Required<Pick<PullCordOptions, 'ariaLabel' | 'noEntrance'>> & PullCordOptions {
+export function pullCordSettings(props: PullCordProps, word: (text: string) => string = String): Required<Pick<PullCordOptions, 'ariaLabel' | 'noEntrance'>> & PullCordOptions {
     const settings: Required<Pick<PullCordOptions, 'ariaLabel' | 'noEntrance'>> & PullCordOptions = {
-        ariaLabel: phpTruthy(props.ariaLabel) ? String(props.ariaLabel) : 'Pull the cord',
+        ariaLabel: phpTruthy(props.ariaLabel) ? String(props.ariaLabel) : word('Pull the cord'),
         noEntrance: phpTruthy(props.noEntrance),
     };
     if (filledValue(props.gravity)) settings.gravity = phpFloat(props.gravity);

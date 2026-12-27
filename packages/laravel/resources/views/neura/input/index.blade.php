@@ -21,7 +21,6 @@
 ])
 
 @php
-    use Illuminate\View\ComponentSlot;
     use Neura\Kit\Support\PackResolver;
 
     $invalid ??= $name && $errors->has($name);
@@ -55,7 +54,7 @@
 
     @if (filled($prefix) || filled($prefixIcon))
         <neura::input.extra-slot data-slot="input-prefix">
-            @if ($prefix instanceof ComponentSlot)
+            @if (filled($prefix))
                 {{ $prefix }}
             @elseif ($prefixIcon)
                 <neura::icon name="{{ $prefixIcon }}"/>
@@ -145,7 +144,7 @@
             data-slot="control"
             {{ $inputAttributes }}
             data-control-id="input"
-            @if($invalid) invalid @endif
+            @if($invalid) invalid @if(! $inputAttributes->has('aria-invalid')) aria-invalid="true" @endif @endif
         />
         <div class="flex items-center justify-center h-full mr-1" data-slot="input-actions">
             @if ($copyable)
@@ -170,7 +169,7 @@
 
     @if (filled($suffix) || filled($suffixIcon))
         <neura::input.extra-slot data-slot="input-suffix">
-            @if ($suffix instanceof ComponentSlot)
+            @if (filled($suffix))
                 {{ $suffix }}
             @elseif ($suffixIcon)
                 <neura::icon name="{{ $suffixIcon }}"/>

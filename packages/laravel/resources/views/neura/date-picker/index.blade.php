@@ -26,6 +26,8 @@
         ? neura_trans('datePickerSelectDateTime', null, 'Select date and time')
         : 'Select date';
 
+    [$value, $minDate, $maxDate] = [neura_date($value, $withTime ? 'Y-m-d\TH:i' : 'Y-m-d'), neura_date($minDate, $withTime ? 'Y-m-d\TH:i' : 'Y-m-d'), neura_date($maxDate, $withTime ? 'Y-m-d\TH:i' : 'Y-m-d')];
+
     if ($range) {
         $initialValue = $value ?? ['start' => null, 'end' => null];
     } elseif ($multiple) {

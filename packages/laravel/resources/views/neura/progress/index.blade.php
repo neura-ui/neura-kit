@@ -55,10 +55,10 @@
 
     // Background track color
     $trackColorClasses = match ($variant) {
-        'default' => 'bg-surface-inset',
-        'soft' => 'bg-surface-inset',
+        'default' => 'bg-surface-inset dark:bg-white/[0.08]',
+        'soft' => 'bg-surface-inset dark:bg-white/[0.08]',
         'bordered' => 'bg-transparent border border-edge',
-        default => 'bg-surface-inset',
+        default => 'bg-surface-inset dark:bg-white/[0.08]',
     };
 
     // Progress bar color
@@ -98,13 +98,17 @@
 
     // Striped pattern
     $stripedClasses = $striped ? 'bg-stripes' : '';
+
+    // Its name for screen readers is the bar's, which has the role; the label it shows names it otherwise.
+    $named = $attributes->only(['aria-label', 'aria-labelledby'])->filter(fn ($name) => filled($name));
+    $labelId = $label && ! $named->hasAny(['aria-label', 'aria-labelledby']) ? neura_id('progress', $label).'-label' : null;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'w-full']) }}>
+<div {{ $attributes->except(['aria-label', 'aria-labelledby'])->merge(['class' => 'w-full']) }}>
     @if ($label || ($showValue && $valuePosition === 'top'))
         <div class="flex justify-between items-center mb-1.5">
             @if ($label)
-                <span class="{{ $textSizeClasses }} font-medium text-fg-secondary">{{ $label }}</span>
+                <span @if ($labelId) id="{{ $labelId }}" @endif class="{{ $textSizeClasses }} font-medium text-fg-secondary">{{ $label }}</span>
             @endif
             @if ($showValue && $valuePosition === 'top')
                 <span class="{{ $textSizeClasses }} font-medium {{ $textColorClasses }}">
@@ -117,6 +121,7 @@
     <div class="flex items-center gap-3">
         <div class="flex-1 {{ $sizeClasses }} {{ $roundedClasses }} {{ $trackColorClasses }} overflow-hidden"
             role="progressbar"
+            {{ $named->merge(['aria-labelledby' => $labelId]) }}
             aria-valuenow="{{ $value }}"
             aria-valuemin="0"
             aria-valuemax="{{ $max }}">
@@ -148,38 +153,3 @@
         {{-- For inside positioning, we need a different layout --}}
     @endif
 </div>
-
-<style>
-    .bg-stripes {
-        background-image: linear-gradient(
-            45deg,
-            rgba(255, 255, 255, 0.15) 25%,
-            transparent 25%,
-            transparent 50%,
-            rgba(255, 255, 255, 0.15) 50%,
-            rgba(255, 255, 255, 0.15) 75%,
-            transparent 75%,
-            transparent
-        );
-        background-size: 1rem 1rem;
-        animation: progress-stripes 1s linear infinite;
-    }
-
-    @keyframes progress-stripes {
-        from {
-            background-position: 1rem 0;
-        }
-        to {
-            background-position: 0 0;
-        }
-    }
-
-    @keyframes progress-indeterminate {
-        0% {
-            transform: translateX(-100%);
-        }
-        100% {
-            transform: translateX(400%);
-        }
-    }
-</style>

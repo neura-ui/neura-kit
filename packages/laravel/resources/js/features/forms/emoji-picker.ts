@@ -39,7 +39,11 @@ function insertAtCursor(el: HTMLInputElement | HTMLTextAreaElement, emoji: strin
     const next = el.value.slice(0, start) + emoji + el.value.slice(end);
     el.value = next;
     const caret = start + emoji.length;
-    el.setSelectionRange(caret, caret);
+    try {
+        el.setSelectionRange(caret, caret);
+    } catch {
+        // An email or a number field has no caret to move.
+    }
     el.dispatchEvent(new Event('input', { bubbles: true }));
     return next;
 }
@@ -63,6 +67,8 @@ export function neuraEmojiPicker({
         category: 'smileys',
         recent: [] as string[],
         categories: EMOJI_CATEGORIES as EmojiCategory[],
+        // The picker is writing in its own field: that `input` event is for the page.
+        _writing: false,
 
         init() {
             this.recent = loadRecent(recentLimit);
@@ -82,12 +88,17 @@ export function neuraEmojiPicker({
             if (this.wireProperty && (this as any).$wire) {
                 (this as any).$watch(
                     () => (this as any).$wire.get(this.wireProperty),
-                    (newValue: string | null) => {
-                        if (typeof newValue === 'string' && newValue !== this.value) {
-                            this.value = newValue;
-                        }
-                    }
+                    (newValue: string | null) => this.follow(newValue)
                 );
+            } else {
+                // x-model is on the hidden input, bound once this has run: its text is read then, and followed.
+                (this as any).$nextTick(() => {
+                    const hidden = (this as any).$refs?.hidden as (HTMLInputElement & { _x_model?: { get: () => string | null } }) | undefined;
+                    const model = hidden?._x_model;
+                    if (!model) return;
+                    (this as any).$watch(() => model.get(), (newValue: string | null) => this.follow(newValue));
+                    this.follow(model.get() || this.value);
+                });
             }
 
             const handleClickOutside = (event: MouseEvent) => {
@@ -108,6 +119,26 @@ export function neuraEmojiPicker({
 
         destroy() {
             (this as any).__cleanup?.();
+        },
+
+        // The app's text; none empties the field.
+        follow(value?: string | null) {
+            this.value = String(value ?? '');
+            const hidden = (this as any).$refs?.hidden as HTMLInputElement | undefined;
+            if (hidden) hidden.value = this.value;
+        },
+
+        focusInPanel(): boolean {
+            return Boolean(((this as any).$refs?.panel as HTMLElement | undefined)?.contains(document.activeElement));
+        },
+
+        // Escape shuts the panel from anywhere in the picker, and nothing around it: a modal stays open.
+        escape(event: KeyboardEvent) {
+            if (!this.open || event.isComposing || event.keyCode === 229) return;
+            event.stopPropagation();
+            const inside = this.focusInPanel();
+            this.open = false;
+            if (inside) (this as any).$nextTick(() => (this as any).$refs?.toggle?.focus());
         },
 
         toggle() {
@@ -149,8 +180,16 @@ export function neuraEmojiPicker({
             }
 
             if (this.wireProperty && (this as any).$wire) {
-                (this as any).$wire.set(this.wireProperty, this.value);
+                // Only .live sends a request at once.
+                const attribute = hidden?.getAttributeNames().find((name) => name.startsWith('wire:model'));
+                (this as any).$wire.set(this.wireProperty, this.value, attribute?.includes('.live') ?? false);
             }
+        },
+
+        // The field left, or an emoji picked: what wire:model.blur and .change wait for, on the hidden input that carries them.
+        leave(events = ['change', 'blur']) {
+            const hidden = (this as any).$refs?.hidden as HTMLInputElement | undefined;
+            for (const name of events) hidden?.dispatchEvent(new Event(name));
         },
 
         resolveTarget(): HTMLInputElement | HTMLTextAreaElement | null {
@@ -171,32 +210,36 @@ export function neuraEmojiPicker({
             this.recent = saveRecent(emoji, recentLimit);
 
             const target = this.resolveTarget();
+            const own = target === ((this as any).$refs?.input ?? null);
+            let next = emoji;
             if (target) {
-                const next = insertAtCursor(target, emoji);
-                if (target === (this as any).$refs?.input) {
-                    this.value = next;
-                    this.syncHidden();
-                }
-            } else {
-                this.value = emoji;
+                this._writing = own;
+                next = insertAtCursor(target, emoji);
+                this._writing = false;
+            }
+            if (own) {
+                this.value = next;
                 this.syncHidden();
+                this.leave();
             }
 
-            (this as any).$dispatch?.('emoji-select', { emoji });
-            (this as any).$el?.dispatchEvent(
-                new CustomEvent('emoji-select', { detail: { emoji }, bubbles: true })
-            );
+            (this as any).$dispatch('emoji-select', { emoji });
 
+            const inside = this.focusInPanel();
             if (this.closeOnSelect) {
                 this.open = false;
             }
 
             (this as any).$nextTick(() => {
-                target?.focus();
+                if (target) target.focus();
+                // The button picked may be gone: the panel shut, the recent ones in a new order.
+                else if (inside && this.closeOnSelect) (this as any).$refs?.toggle?.focus();
+                else if (inside && !this.focusInPanel()) (this as any).$refs?.search?.focus();
             });
         },
 
         onInput(event: Event) {
+            if (this._writing) return;
             const el = event.target as HTMLInputElement;
             this.value = el.value;
             this.syncHidden();
@@ -208,8 +251,11 @@ export function neuraEmojiPicker({
             const input = (this as any).$refs?.input as HTMLInputElement | undefined;
             if (input) {
                 input.value = '';
+                this._writing = true;
                 input.dispatchEvent(new Event('input', { bubbles: true }));
+                this._writing = false;
             }
+            this.leave();
         },
     };
 }

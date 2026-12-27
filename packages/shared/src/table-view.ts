@@ -70,7 +70,7 @@ export interface TableRowActionBase<Node> extends TableActionBase<Node> {
     enabled?: boolean | ((row: TableRow) => boolean);
 }
 
-/** An action on the rows ticked, in the toolbar's menu; `onBulkAction` hears it. */
+/** An action on the rows ticked, in the bar that comes with them; `onBulkAction` hears it. */
 export interface TableBulkActionBase<Node> extends TableActionBase<Node> {
     visible?: boolean | (() => boolean);
 }
@@ -127,15 +127,14 @@ export interface TableLookClasses {
 export function tableLook({ bordered = true, hoverable = true, fullHeight = false, ...look }: TableLookProps, config: NeuraKitStyleConfig = {}): TableLookClasses {
     const { variant, rounded, shadow, density } = tableStyles(look, config);
     const bare = !bordered && '!border-transparent';
-    // The view gets `hoverable` and never reads it: its rows light up all the same.
     const row = hoverable ? variant.row : variant.row.split(' ').filter((name) => !name.startsWith('hover:')).join(' ');
 
     return {
         wrapper: cx('nk-table w-full', fullHeight && 'flex flex-col h-full', variant.wrapper, !bordered && '!border-transparent !ring-0', rounded.wrapper, shadow),
-        toolbar: cx('relative z-20 flex flex-wrap items-center justify-between gap-2', density.toolbar, variant.toolbar, bare, rounded.toolbar),
+        toolbar: cx('relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2', density.toolbar, variant.toolbar, bare, rounded.toolbar),
         scroll: fullHeight ? 'flex-1 overflow-auto' : 'overflow-x-auto overflow-y-visible',
         table: cx('w-full', density.text, 'min-w-max'),
-        head: cx(variant.thead, 'backdrop-blur-sm'),
+        head: variant.thead,
         th: density.th,
         td: density.td,
         row: cx('group last:border-b-0 transition-colors duration-fast ease-standard', row, bare),
@@ -143,20 +142,15 @@ export function tableLook({ bordered = true, hoverable = true, fullHeight = fals
     };
 }
 
-export const thClass = (look: TableLookClasses, sortable: boolean) => cx(look.th, 'text-left font-medium whitespace-nowrap relative group select-none', look.head, sortable && 'cursor-pointer');
+export const thClass = (look: TableLookClasses, sortable: boolean) => cx(look.th, 'text-start font-medium whitespace-nowrap relative group select-none', look.head, sortable && 'cursor-pointer');
 export const sortIconClass = (on: boolean, down: boolean) => cx('nk-table-sort', on && 'is-on', on && down && 'is-desc');
 export const tdClass = (look: TableLookClasses, edited: boolean) => cx(edited ? 'p-0' : look.td, 'whitespace-nowrap');
 export const switchedCellClass = (look: TableLookClasses) => cx(look.td, 'cursor-pointer select-none hover:bg-hover transition-colors flex items-center justify-between gap-2');
 export const editedCellClass = (look: TableLookClasses) => cx(look.td, 'cursor-text rounded-sm hover:bg-hover transition-colors flex items-center justify-between gap-2');
 
 export const TABLE_CLASSES = {
-    tools: 'flex-1 flex gap-2 items-center min-w-0',
-    buttons: 'flex items-center gap-0.5 shrink-0',
     searchIcon: 'size-4 shrink-0',
     searchClear: 'nk-table-iconbtn shrink-0',
-    action: 'nk-table-iconbtn',
-    bulkButton: 'nk-table-iconbtn disabled:opacity-30 disabled:pointer-events-none',
-    filterButton: 'nk-table-iconbtn nk-table-filterbtn',
     filterMenu: 'min-w-64!',
     filterList: 'grid gap-3 p-2',
     filterItem: 'grid gap-1.5',
@@ -169,13 +163,12 @@ export const TABLE_CLASSES = {
     emptyBox: 'text-center py-8',
     emptyTitle: 'text-lg font-heading font-semibold text-neutral-900 dark:text-neutral-100 mb-2',
     emptyText: 'text-neutral-500 dark:text-neutral-400 mb-4',
-    pages: 'flex items-center justify-between',
-    pagesNarrow: 'flex justify-between flex-1 sm:hidden gap-2',
-    pagesWide: 'hidden sm:flex sm:flex-1 sm:items-center sm:justify-between',
+    emptyClear: 'mt-3',
+    pages: 'flex items-center gap-0.5',
+    pageIcon: 'size-3.5 rtl:rotate-180',
+    pageNarrow: 'nk-table-meta px-1.5 sm:hidden',
+    pageNumbers: 'hidden items-center gap-0.5 sm:flex',
 } as const;
-
-/** The "..." between page numbers, which the view styles by hand. */
-export const PAGE_GAP_STYLE = { cursor: 'default', color: 'var(--nk-fg-disabled)' } as const;
 
 /** What parts/action.blade.php gives a toolbar button's icon. */
 export function toolbarIconClass(variant: string): string | undefined {
@@ -185,8 +178,14 @@ export function toolbarIconClass(variant: string): string | undefined {
     return undefined;
 }
 
-/** A bulk action's row in the menu: red for the danger variants. */
-export const bulkItemVariant = (variant: string | undefined): 'danger' | 'soft' => (variant === 'danger' || variant === 'danger-soft' || variant === 'danger-ghost' ? 'danger' : 'soft');
+/** A bulk action in the bar of the ticked rows: red for the danger variants. */
+export const bulkTone = (variant: string | undefined): 'danger' | 'default' => (variant === 'danger' || variant === 'danger-soft' || variant === 'danger-ghost' ? 'danger' : 'default');
+
+/** Those the bar shows, three at most, and those its menu holds: past three, all but the first two. */
+export const splitBulk = <Action>(actions: Action[]): { shown: Action[]; menu: Action[] } => (actions.length > 3 ? { shown: actions.slice(0, 2), menu: actions.slice(2) } : { shown: actions, menu: [] });
+
+/** A row action's: red for what deletes, none else. */
+export const rowActionTone = (variant: string | undefined): 'danger' | undefined => (variant?.startsWith('danger') ? 'danger' : undefined);
 
 /** Action::getKey(). */
 export const actionKey = (action: { key?: string; label: string }) => action.key ?? action.label.replaceAll(' ', '_').toLowerCase();
@@ -241,14 +240,21 @@ export function badgeCell(color: string | undefined): { badge: string; dot: stri
     };
 }
 
-/** columns/status.blade.php. */
-export function statusCell(color: string | undefined): { dot: string; text: string } {
+const STATUS_DOTS: Record<Tone, string> = {
+    green: 'text-emerald-500',
+    yellow: 'text-amber-500',
+    orange: 'text-orange-500',
+    red: 'text-red-500',
+    blue: 'text-blue-500',
+    purple: 'text-violet-500',
+    teal: 'text-teal-500',
+};
+
+/** columns/status.blade.php: the dot, its ring in the same colour. */
+export function statusDot(color: string | undefined): string {
     const name = tone(color);
 
-    return {
-        dot: cx('size-1.5 rounded-full shrink-0', name ? DOTS[name] : NO_DOT),
-        text: cx('text-ui font-normal', name ? TEXTS[name] : 'text-fg-secondary'),
-    };
+    return cx('nk-table-dot', name ? STATUS_DOTS[name] : 'text-neutral-400 dark:text-neutral-500');
 }
 
 /** columns/column.blade.php: the text's side. */
@@ -340,8 +346,8 @@ export function safeImage(url: unknown): string | undefined {
 const bareUrl = (url: string) => url.replace(/^[\u0000-\u0020]+/, '').replace(/[\t\n\r]/g, '');
 
 /**
- * Where a link cell goes. The view writes a mail address and a phone number as they are, so the
- * link of an email() or phone() column leads to a page of that name: here they get their scheme.
+ * Where a link cell goes. A mail address and a phone number (an email() or phone() column) get
+ * their scheme.
  */
 export function linkOf(cell: TableCell): string | undefined {
     const url = cell.url ?? '';
@@ -368,7 +374,6 @@ export function imageCell(cell: TableCell, { imageWidth = 32, imageHeight = 32, 
     const corners = imageRounded === 'full' ? 'rounded-full' : imageRounded === true ? 'rounded-md' : '';
     const src = safeImage(cell.value);
 
-    // The view writes the empty box's class twice, and a page keeps the first: no corners there.
     return { src: phpTruthy(src) ? src : undefined, alt: cell.alt ?? '', width: imageWidth, height: imageHeight, className: cx('object-cover', corners), emptyClass: cx(CELL_CLASSES.noImage, corners) };
 }
 
@@ -451,6 +456,9 @@ export const hasPages = ({ page, lastPage }: { page: number; lastPage: number })
 export const SEARCH_DELAY = 300;
 export const DATE_DELAY = 150;
 
+/** How long an answer may take before the line under the toolbar runs (wire:loading.delay). */
+export const LOADING_DELAY = 200;
+
 /** Every field of a request, as the table keeps it. */
 export interface TableAsked {
     search: string;
@@ -487,6 +495,26 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((key
 
 /** Table::activeFilterCount(): a filter set to "0" counts. */
 export const activeFilters = (state: Pick<TableState, 'filters'>) => Object.values(state.filters ?? {}).filter((value) => !blank(value)).length;
+
+/** Whether the rows are what is left of others: an empty table then offers them back. */
+export const isNarrowed = (state: TableState) => activeFilters(state) > 0 || !blank(state.search);
+
+/** A select's choices, and yes or no for a boolean without its own, in the app's words. */
+export function filterChoices(filter: NonNullable<TableColumn['filter']>, t: (key: string) => string): Array<{ value: string; label: string }> {
+    if (filter.options?.length) return filter.options;
+
+    return filter.type === 'boolean' ? [{ value: '1', label: t('yes') }, { value: '0', label: t('no') }] : [];
+}
+
+/** What is filtered, under the toolbar: each filter of the rows shown, as its field names it. A list of values has no chip. */
+export function filterChips(columns: TableViewColumn[], state: Pick<TableState, 'filters'>, t: (key: string) => string): Array<{ key: string; label: string; text: string }> {
+    return columns.flatMap(({ key, label, filter }) => {
+        const value = filterText(state.filters?.[key]);
+        if (!filter || value === null || blank(value)) return [];
+
+        return [{ key, label, text: filterChoices(filter, t).find((choice) => choice.value === value)?.label ?? value }];
+    });
+}
 
 const askedOf = ({ state, pagination }: TableResponse): TableAsked => ({
     search: state.search ?? '',
@@ -756,7 +784,7 @@ export function tableModel(options: () => TableModelOptions, draw: () => void) {
         /** Table::visibleColumns(): all of them while a search or a filter holds. */
         columns(columns: TableViewColumn[]): TableViewColumn[] {
             const state = model.state;
-            return activeFilters(state) > 0 || !blank(state.search) ? columns : columns.filter(model.isShown);
+            return isNarrowed(state) ? columns : columns.filter(model.isShown);
         },
 
         // ---- Asked of the server
@@ -846,7 +874,7 @@ export function tableModel(options: () => TableModelOptions, draw: () => void) {
                 fail(error);
                 return;
             }
-            if (thenable(answer) && !(await wait(answer, `bulk:${key}`))) return;
+            if (thenable(answer) && !(await wait(answer, 'bulk'))) return;
             if (alive) refresh();
         },
         /** An editable cell's new value: true once the app took it. */

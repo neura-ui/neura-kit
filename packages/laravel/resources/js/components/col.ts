@@ -1,3 +1,4 @@
+import { colVariables } from './col-variables';
 import type { ColProps, ColSpan, ColStart, ColEnd, RowSpan, RowStart, RowEnd } from './types';
 
 /**
@@ -23,82 +24,7 @@ export class ColHelper {
     lg: number | null;
     span: any
   }): Record<string, string> {
-    const {
-      span = null,
-      sm = null,
-      md = null,
-      lg = null,
-      xl = null,
-      '2xl': xxl = null,
-      start = null,
-      end = null,
-      rowSpan = null,
-      rowStart = null,
-      rowEnd = null,
-    } = props;
-
-    const styles: Record<string, string> = {};
-
-    // Column Span - Mobile First
-    if (span !== null && span !== 'auto') {
-      if (span === 'full') {
-        styles['--col-span'] = '1 / -1';
-      } else if (typeof span === 'number') {
-        styles['--col-span'] = `span ${span} / span ${span}`;
-      }
-    }
-
-    // Responsive Column Spans via CSS Variables
-    if (sm !== null) {
-      styles['--col-span-sm'] = `span ${sm} / span ${sm}`;
-    }
-    if (md !== null) {
-      styles['--col-span-md'] = `span ${md} / span ${md}`;
-    }
-    if (lg !== null) {
-      styles['--col-span-lg'] = `span ${lg} / span ${lg}`;
-    }
-    if (xl !== null) {
-      styles['--col-span-xl'] = `span ${xl} / span ${xl}`;
-    }
-    if (xxl !== null) {
-      styles['--col-span-2xl'] = `span ${xxl} / span ${xxl}`;
-    }
-
-    // Column Start/End
-    if (start !== null && start !== 'auto') {
-      styles['--col-start'] = typeof start === 'number' ? `${start}` : start;
-    }
-    if (end !== null && end !== 'auto') {
-      if (end === 'full' || end === 'rest') {
-        styles['--col-end'] = '-1';
-      } else {
-        styles['--col-end'] = `${end}`;
-      }
-    }
-
-    // Row Span
-    if (rowSpan !== null && rowSpan !== 'auto') {
-      if (rowSpan === 'full') {
-        styles['--row-span'] = '1 / -1';
-      } else if (typeof rowSpan === 'number') {
-        styles['--row-span'] = `span ${rowSpan} / span ${rowSpan}`;
-      }
-    }
-
-    // Row Start/End
-    if (rowStart !== null && rowStart !== 'auto') {
-      styles['--row-start'] = `${rowStart}`;
-    }
-    if (rowEnd !== null && rowEnd !== 'auto') {
-      if (rowEnd === 'full' || rowEnd === 'rest') {
-        styles['--row-end'] = '-1';
-      } else {
-        styles['--row-end'] = `${rowEnd}`;
-      }
-    }
-
-    return styles;
+    return colVariables(props);
   }
 
   /**
@@ -162,12 +88,8 @@ export class ColHelper {
     staticClasses.forEach(cls => element.classList.add(cls));
 
     // Add inline styles for dynamic values
-    const styles = this.generateInlineStyles(props);
-    if (Object.keys(styles).length > 0) {
-      const styleString = this.stylesToString(styles);
-      const existingStyle = element.getAttribute('style') || '';
-      element.setAttribute('style', existingStyle ? `${existingStyle}; ${styleString}` : styleString);
-    }
+    // The view writes them already: setting them again changes nothing.
+    Object.entries(this.generateInlineStyles(props)).forEach(([name, value]) => element.style.setProperty(name, value));
 
     // Add responsive class that consumes CSS variables
     element.classList.add('col-dynamic');

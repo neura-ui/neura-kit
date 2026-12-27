@@ -1,4 +1,5 @@
 import { onAlpineInit } from '../../runtime/alpine';
+import { onFormReset } from '../../shared/form-reset';
 import { prefersReducedMotion } from '../../shared/motion-tokens';
 
 /**
@@ -55,6 +56,8 @@ interface MentionInputConfig {
     disabled?: boolean;
     method?: string | null;
     wireProperty?: string | null;
+    /** wire:model.live: each change sends a request. Not said (a view published before it): it does too. */
+    wireLive?: boolean;
     listId?: string;
 }
 
@@ -195,6 +198,8 @@ if (typeof window !== 'undefined') {
             disabled: config.disabled === true,
             method: config.method || null,
             wireProperty: config.wireProperty || null,
+            wireLive: config.wireLive ?? true,
+            wireUnsent: false,
             listId: config.listId || 'nk-mention-list',
             open: false,
             active: 0,
@@ -207,6 +212,7 @@ if (typeof window !== 'undefined') {
             dismissed: null as { key: string; query: string } | null,
             onSelect: null as (() => void) | null,
             onOutside: null as ((event: Event) => void) | null,
+            stopReset: null as (() => void) | null,
 
             init() {
                 // A mention that does not read as its token where it is said to be is left out.
@@ -227,6 +233,15 @@ if (typeof window !== 'undefined') {
                     if (!input || input.value === next) return;
                     this.mentions = reconcile(input.value, next, this.mentions);
                     input.value = next;
+                    this.paint();
+                    this.resize(false);
+                });
+
+                // Its form set back: the text it began with, or the app's, in the field and in what is posted.
+                const first = { text: this.text, mentions: [...this.mentions] };
+                this.stopReset = onFormReset(() => this.$root, () => {
+                    if (!this.wireProperty && !(this.$root as any)._x_model) Object.assign(this, first);
+                    (this.$refs.input as HTMLTextAreaElement).value = this.text;
                     this.paint();
                     this.resize(false);
                 });
@@ -255,6 +270,7 @@ if (typeof window !== 'undefined') {
             },
 
             destroy() {
+                this.stopReset?.();
                 if (this.onSelect) document.removeEventListener('selectionchange', this.onSelect);
                 if (this.onOutside) document.removeEventListener('pointerdown', this.onOutside, true);
             },
@@ -611,10 +627,13 @@ if (typeof window !== 'undefined') {
                 this.pushWire();
             },
 
-            pushWire() {
+            /** left: the field is left, what .blur, .change and .lazy wait for. */
+            pushWire(left = false) {
                 if (!this.wireProperty || !this.$wire) return;
-                if (this.$wire.get(this.wireProperty) === this.text) return;
-                this.$wire.set(this.wireProperty, this.text);
+                const late = left && this.wireUnsent;
+                if (this.$wire.get(this.wireProperty) === this.text && !late) return;
+                this.wireUnsent = !this.wireLive && !late;
+                this.$wire.set(this.wireProperty, this.text, !this.wireUnsent);
             },
         }));
     });

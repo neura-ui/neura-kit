@@ -18,7 +18,7 @@ import { menuClass } from '../../shared/src/presence';
 import { cx } from '../../shared/src/utils';
 import { useMenuPresence, type Presence } from './presence';
 import { useNeuraKit } from './provider';
-import { mergeRefs, useIsomorphicLayoutEffect } from './utils';
+import { mergeRefs, useFormReset, useIsomorphicLayoutEffect } from './utils';
 
 /**
  * <neura::mention-input> in React, drawn as its Blade view draws it and run as its Alpine
@@ -146,6 +146,8 @@ export const MentionInput = forwardRef<HTMLDivElement, MentionInputProps>(functi
         shaped.current = shapeKey;
         engine.configure(shape);
     }, [shapeKey]);
+
+    useFormReset(input, () => engine.back(value === undefined ? { text: defaultValue ?? '', mentions } : undefined));
 
     // The app's text, then its mentions: the text first, as they come together.
     const given = useRef(value);

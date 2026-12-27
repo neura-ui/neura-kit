@@ -2,6 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
+import { stubWire, wired } from '../support/wire.ts';
 import { FORMS, freeze, likeABrowser, play, stubMedia } from '../../../packages/shared/test/live.mjs';
 
 /**
@@ -19,6 +20,7 @@ const media = stubMedia(window);
 likeABrowser(window);
 await import('../../../packages/laravel/resources/js/features/forms/number-field.ts');
 await import('../../../packages/laravel/resources/js/features/forms/time-dial.ts');
+const wire = stubWire();
 start();
 after(teardown);
 
@@ -72,4 +74,32 @@ test('the Blade form widgets, as Alpine runs them, are frozen in form-states.jso
     const known = JSON.parse(readFileSync(FIXTURE, 'utf8'));
     assert.deepEqual(states.map((s) => s.name), known.map((s: any) => s.name), 'The states changed: rewrite the fixture.');
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade views or their Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
+});
+
+test('the number field: a plain wire:model waits for the next request, .live sends each change, .blur once it is left', async () => {
+    const view = blade('number field: guests');
+    const play1 = async (html: string) => {
+        wire.give({ held: 3 });
+        const root = await mount(html);
+        await wait(20);
+        await settle();
+        assert.deepEqual(wire.sent, [], 'nothing sent at load');
+        const input = root.querySelector('.nk-num-input') as HTMLInputElement;
+        assert.equal(input.value, '3', "the app's number");
+        input.focus();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+        await wait(20);
+        await settle();
+        input.blur();
+        await wait(20);
+        await settle();
+        await cleanup();
+        return [...wire.sent];
+    };
+    assert.deepEqual(await play1(wired(view, false)), [[4, false]]);
+    assert.deepEqual(await play1(wired(view, true)), [[4, true]]);
+    assert.deepEqual(await play1(wired(view, false, true)), [[4, false], [4, true]]);
+    assert.deepEqual(await play1(wired(view)), [[4, true]], 'a view published before wireLive: as it did');
+    wire.give(null);
+    assert.deepEqual(errors, []);
 });

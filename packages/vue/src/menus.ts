@@ -1,6 +1,7 @@
 import { Teleport, computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, useId, watch, type InjectionKey, type PropType, type VNode } from 'vue';
 import { anchor, anchorPlacement } from '../../shared/src/anchor';
 import { clickAway } from '../../shared/src/floating';
+import { holdMenu } from '../../shared/src/dialog-focus';
 import {
     CONTEXT_GROUP,
     CONTEXT_SEPARATOR,
@@ -16,9 +17,11 @@ import {
     dropdownModel,
     focusables,
     focusLater,
+    followTrigger,
     keepInWindow,
     openAtPointer,
     menuKeys,
+    pressItem,
     submenuController,
     submenuModel,
     watchFocus,
@@ -105,17 +108,29 @@ export const Dropdown = defineComponent({
         };
         let away: (() => void) | null = null;
         let focus: (() => void) | null = null;
+        // What it was given is what Tab stops at and what says the menu is open, or the element around it.
+        let trigger: ReturnType<typeof followTrigger> | null = null;
         onMounted(() => {
             ready.value = true;
+            if (buttonEl.value) trigger = followTrigger(buttonEl.value, () => ({ open: open.value, disabled: props.disabled, panel: id }));
             away = clickAway(() => null, () => panel.value, () => control.close(buttonEl.value));
             focus = watchFocus(control);
         });
+        watch(
+            open,
+            (now, _was, onCleanup) => {
+                if (now && props.portal) onCleanup(holdMenu(panel.value, buttonEl.value));
+            },
+            { flush: 'post' },
+        );
+        watch([open, () => props.disabled], () => trigger?.update(), { flush: 'post' });
         watch(panel, place, { flush: 'post' });
         watch(() => model.value.position, place, { flush: 'post' });
         onBeforeUnmount(() => {
             release?.();
             away?.();
             focus?.();
+            trigger?.stop();
         });
 
         return () => {
@@ -134,8 +149,8 @@ export const Dropdown = defineComponent({
                     style: [menuStyle as never, { display: mounted.value ? undefined : 'none', zIndex: 9999, '--dropdown-radius': model.value.radius }],
                     onKeydown: (event: KeyboardEvent) => {
                         if (menuKeys(event, panel.value)) return;
-                        // A panel in the body is not inside the dropdown: its Escape is handled here
-                        // (the view's never reaches the dropdown, a Blade bug).
+                        pressItem(event);
+                        // A panel in the body is not inside the dropdown: its Escape is handled here.
                         if (props.portal && event.key === 'Escape') {
                             event.preventDefault();
                             event.stopPropagation();
@@ -152,7 +167,8 @@ export const Dropdown = defineComponent({
                     {
                         class: 'relative',
                         onKeydown: (event: KeyboardEvent) => {
-                            if (event.key !== 'Escape') return;
+                            // Shut, it leaves Escape to what is around it: a modal.
+                            if (event.key !== 'Escape' || !open.value) return;
                             event.preventDefault();
                             event.stopPropagation();
                             control.close(buttonEl.value);
@@ -163,18 +179,21 @@ export const Dropdown = defineComponent({
                             'div',
                             {
                                 ...buttonRest,
+                                ...('aria-expanded' in buttonRest ? { 'aria-expanded': open.value } : {}),
                                 ref: buttonEl,
-                                'aria-disabled': props.disabled ? 'true' : 'false',
-                                tabindex: props.disabled ? -1 : 0,
                                 class: cx('flex items-center rounded-field', buttonClass as string | undefined),
                                 onClick: (event: MouseEvent) => {
                                     event.preventDefault();
                                     control.toggle();
                                 },
                                 onKeydown: (event: KeyboardEvent) => {
-                                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                                    if (event.key !== 'Enter' && event.key !== ' ') return control.enter(event);
                                     event.preventDefault();
                                     control.toggle();
+                                },
+                                // Or Firefox clicks a button once Space is let go, and shuts the menu it opened.
+                                onKeyup: (event: KeyboardEvent) => {
+                                    if (event.key === ' ') event.preventDefault();
                                 },
                             },
                             slots.button?.() ?? props.button,
@@ -205,8 +224,8 @@ export const DropdownItem = defineComponent({
     },
     setup(props, { slots }) {
         return () => {
-            const model = dropdownItemModel(props);
             const tag = abstractTag(props.as, props.href);
+            const model = dropdownItemModel(props, tag);
             const text = slots.default?.();
             const inner = [
                 iconNode(props.icon, slots.icon?.(), model.iconClass, 'icon', naturalIconSize('mini')),
@@ -216,11 +235,12 @@ export const DropdownItem = defineComponent({
             const attrs = {
                 class: model.className,
                 'data-slot': 'dropdown-item',
-                tabindex: props.disabled ? '-1' : '0',
+                // A form's button is the item: with the form too, Tab stopped twice.
+                ...(tag === 'form' ? { role: 'none' } : { role: 'menuitem', tabindex: props.disabled ? '-1' : '0' }),
                 disabled: props.disabled ? '' : undefined,
             };
 
-            if (tag === 'form') return h('form', attrs, [h('button', { type: 'submit', class: 'flex w-full items-center gap-2 text-left cursor-pointer' }, inner)]);
+            if (tag === 'form') return h('form', attrs, [h('button', { type: 'submit', role: 'menuitem', class: 'flex w-full items-center gap-2 text-left cursor-pointer', disabled: props.disabled }, inner)]);
             if (tag === 'a') return h('a', { ...attrs, href: props.href }, inner);
             if (tag === 'div') return h('div', attrs, inner);
 
@@ -253,9 +273,7 @@ export const DropdownSeparator = defineComponent({
 /**
  * A row that opens a menu beside it: on hover (after 50ms; it closes 100ms after the pointer
  * leaves), on focus, or with the right arrow, which also moves the focus into it. The left
- * arrow and Escape close it and give the focus back to the row; there the view opens it
- * again at once (the row's focus opens it), so it cannot be closed from the keyboard: a
- * Blade bug.
+ * arrow and Escape close it and give the focus back to the row.
  */
 export const DropdownSubmenu = defineComponent({
     name: 'NeuraDropdownSubmenu',
@@ -457,6 +475,8 @@ export const ContextMenuItem = defineComponent({
     name: 'NeuraContextMenuItem',
     props: {
         label: { type: String, default: '' },
+        /** Where it leads: the entry is a link then, unless it is disabled. */
+        href: { type: String, default: undefined },
         icon: { type: [Object, Function, String] as PropType<Icon>, default: undefined },
         /** Its key, after the label. */
         shortcut: { type: String, default: undefined },
@@ -471,10 +491,13 @@ export const ContextMenuItem = defineComponent({
             const inside = slots.default?.();
             const icon: VNode | null = iconNode(props.icon, slots.icon?.(), 'size-4 shrink-0 opacity-70', 'icon');
 
+            // A disabled entry leads nowhere: it stays a button, which can be disabled.
+            const link = Boolean(props.href) && !props.disabled;
+
             return h(
-                'button',
+                link ? 'a' : 'button',
                 {
-                    type: 'button',
+                    ...(link ? { href: props.href } : { type: 'button' }),
                     role: 'menuitem',
                     disabled: props.disabled ? '' : undefined,
                     class: contextMenuItemClass(props),

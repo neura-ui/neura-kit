@@ -1,16 +1,17 @@
-@aware([
-    'icon' => '',
-    'iconAfter' => 'chevron-up-down',
+@props([
+    'icon' => null,
+    'iconAfter' => null,
     'disabled' => false,
     'clearable' => false,
     'searchable' => false,
-    'triggerClass' => '',
+    'triggerClass' => null,
     'invalid' => false,
-    'trigger' => null,
     'placeholder' => null,
-    'size' => 'md',
+    'size' => null,
     'multiple' => false,
+    'control' => null,
 ])
+
 @php
     use Neura\Kit\Support\PackResolver;
     $selectColors = PackResolver::inputColor('select');
@@ -18,11 +19,12 @@
     $shadowClass = PackResolver::shadow(neura_config('select', 'shadow'));
     $sizeClasses = PackResolver::inputSize($size ?? 'md');
     $ssrLabel = $placeholder ?? ucfirst(neura_trans('select'));
+    $valueId = $control?->get('aria-describedby');
 @endphp
 <div
     x-ref="selectTrigger"
     data-slot="trigger"
-    role="combobox"
+    x-on:click="pressIcon($event.target)"
     {{ $attributes->merge(['class' => 'relative grid place-items-center grid-cols-[40px_1fr_26px_35px] [&>[data-slot=icon]+[data-slot=select-control]]:pl-10 [&:has([data-slot=select-control]+[data-slot=icon])>[data-slot=select-control]]:pr-7 [&:has([data-slot=select-control]+[data-slot=icon]+[data-slot=select-clear])>[data-slot=select-control]]:pr-14' . ($disabled ? ' [&_[data-slot=icon]]:opacity-40 [&_[data-slot=icon]]:cursor-auto' : '')]) }}
 >
     @if (filled($icon))
@@ -42,13 +44,14 @@
         type="button"
         aria-haspopup="listbox"
         data-slot="select-control"
+        {{ $control }}
         {{ $attributes->merge(['class' => 'border bg-surface truncate text-fg disabled:text-fg-muted disabled:bg-neutral-50 dark:disabled:bg-neutral-900/60 disabled:shadow-none text-start transition-colors duration-fast ease-standard col-span-4 col-start-1 row-start-1 justify-self-stretch disabled:opacity-50 disabled:cursor-not-allowed flex cursor-pointer overflow-hidden whitespace-nowrap focus:ring-offset-0 focus:outline-none ' . $sizeClasses . ' ' . $shadowClass . ' ' . $roundedClass . (!$invalid ? ' ' . $selectColors['border'] . ' ' . $selectColors['focus'] : ' ' . $selectColors['invalid']) . ' ' . $triggerClass]) }}
 
         x-bind:aria-activedescendant="isSearchable ? null : optionId(activeIndex)"
         @disabled($disabled)
     >
         @if ($multiple)
-            <span class="nk-select-faces">
+            <span class="nk-select-faces" @if ($valueId) id="{{ $valueId }}" @endif>
                 <span
                     class="nk-select-value text-fg-muted"
                     x-show="chipCount === 0"
@@ -67,6 +70,7 @@
             {{-- The object form removes the static muted colour once a value is chosen; a string would only add text-fg next to it. --}}
             <span
                 class="nk-select-value truncate block w-full text-fg-muted"
+                @if ($valueId) id="{{ $valueId }}" @endif
                 x-bind:class="{ 'text-fg': hasSelection, 'text-fg-muted': !hasSelection }"
             >
                 <span class="sr-only" x-text="label">{{ $ssrLabel }}</span>

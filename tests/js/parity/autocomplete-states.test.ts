@@ -11,7 +11,7 @@ import { AUTOCOMPLETES, AUTOCOMPLETE_CLEAR, AUTOCOMPLETE_FIELD, autocompleteFocu
  * debounce let run, walked with the arrows, picked with the mouse or Enter, blurred, cleared).
  * x-model states sit in an x-data that holds the app's value; wire:model states on a $wire
  * bound as Livewire binds it (x-model on the element, its get and set on $wire). Recorded with
- * the field as drawn, the focus, the app's value and what the script sent with $wire.set.
+ * the field as drawn, the focus, the app's value and what $wire was told.
  * Frozen in tests/fixtures/autocomplete-states.json (rewritten with NEURA_KIT_UPDATE_FIXTURES=1);
  * packages/{react,vue}/test/autocomplete.test.mjs replay each state.
  */
@@ -32,26 +32,25 @@ await import('../../../packages/laravel/resources/js/features/system/translation
 const anchorModule: any = await import('@alpinejs/anchor');
 Alpine.plugin(typeof anchorModule.default === 'function' ? anchorModule.default : anchorModule.default.default);
 
-// wire:model as Livewire 3 binds it (its `model` directive): x-model on the element, read
-// from and written to $wire; and $wire itself, whose set() the script also calls.
+// wire:model as Livewire binds it (its `model` directive): x-model on the element, read from
+// and written to $wire, a request sent at each set with .live. The script never calls $wire.
 const wire = Alpine.reactive({ city: null as unknown });
 const sets: unknown[] = [];
 let withWire = false;
-const $wire = {
-    get: (name: string) => (wire as any)[name],
-    set: (name: string, value: unknown) => {
-        sets.push(value);
-        (wire as any)[name] = value;
-    },
-};
-Alpine.magic('wire', () => (withWire ? $wire : undefined));
+Alpine.magic('wire', () => assert.fail('$wire called: x-modelable binds the value'));
 (Alpine as any).interceptInit((el: Element) => {
     if (!withWire) return;
     const attribute = Array.from(el.attributes).find((a) => a.name.startsWith('wire:model'));
     if (!attribute) return;
     Alpine.bind(el as HTMLElement, {
         'x-model'() {
-            return { get: () => (wire as any)[attribute.value], set: (value: unknown) => ((wire as any)[attribute.value] = value) };
+            return {
+                get: () => (wire as any)[attribute.value],
+                set: (value: unknown) => {
+                    sets.push(value);
+                    (wire as any)[attribute.value] = value;
+                },
+            };
         },
     } as any);
 });
@@ -114,172 +113,175 @@ test('the Blade autocomplete, as Alpine runs it, is frozen in autocomplete-state
     states.forEach((state, i) => assert.deepEqual(state, known[i], `${state.name}: the Blade view or its Alpine code changed; rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1) and bring React and Vue in line.`));
 });
 
-// What the components do otherwise, each Blade's own, pinned here.
+// What no state holds: the app's side, the options that change, the timers, what scrolls.
 
 const FIELD = AUTOCOMPLETE_FIELD;
 const field = (root: Element) => root.querySelector(FIELD) as HTMLInputElement;
+const hidden = (root: Element) => (root.querySelector('input[type=hidden]') as HTMLInputElement).value;
 const typeIn = (root: Element, text: string) => {
     const input = field(root);
     input.value = text;
     input.dispatchEvent(new Event('input', { bubbles: true }));
 };
 const listShown = (root: Element) => (root.querySelector('[data-side]') as HTMLElement).style.display !== 'none';
+const listed = (root: Element) => Array.from(root.querySelectorAll<HTMLElement>('[role=listbox] > li')).map((li) => li.dataset.label);
+/** The autocomplete in an x-data holding the app's value. */
+async function withModel(city: string, extra = '') {
+    withWire = false;
+    const host = await mount(`<div x-data="{ city: ${city}, typed: null }" ${extra}>${blade('autocomplete: x-model')}</div>`);
+    await wait(20);
+    await settle();
+    return { host, app: (Alpine as any).$data(host) };
+}
 
-test("Blade reads its options once: one added later is never offered (the components follow theirs)", async () => {
+test('the options are followed as they change, the open list too', async () => {
     withWire = false;
     const root = await mount(blade('autocomplete: default'));
     await wait(20);
-    const li = document.createElement('li');
-    Object.assign(li.dataset, { slot: 'option', value: 'xen', label: 'Xenia' });
-    li.className = 'hidden';
-    root.querySelector('[data-slot=option]')!.parentElement!.append(li);
+    const slot = root.querySelector('[data-slot=option]')!.parentElement!;
+    const add = (value: string, label: string) => {
+        const li = document.createElement('li');
+        Object.assign(li.dataset, { slot: 'option', value, label });
+        li.className = 'hidden';
+        slot.append(li);
+    };
+    add('xen', 'Xenia');
+    await settle();
     field(root).focus();
     typeIn(root, 'xe');
     await wait(350);
     await settle();
-    assert.equal(root.querySelectorAll('[role=listbox] > li').length, 0, 'not offered');
-    assert.match(root.querySelector('[data-side]')!.textContent!, /no results found/);
+    assert.deepEqual(listed(root), ['Xenia']);
+    add('xer', 'Xeraco');
+    await wait(20);
+    await settle();
+    assert.deepEqual(listed(root), ['Xenia', 'Xeraco'], 'the open list');
+    slot.querySelector<HTMLElement>('[data-value=xen]')!.dataset.label = 'Xenos';
+    await wait(20);
+    await settle();
+    assert.deepEqual(listed(root), ['Xenos', 'Xeraco'], 'one renamed');
     await cleanup();
 });
 
-test("Blade reads the app's x-model once: a value set later never reaches the field (the components follow it)", async () => {
-    withWire = false;
-    const host = await mount(`<div x-data="{ city: 'par' }">${blade('autocomplete: x-model')}</div>`);
+test("x-model: the app's value is followed as it changes", async () => {
+    const { host, app } = await withModel("'par'");
+    assert.deepEqual([field(host).value, hidden(host)], ['Paris', 'par']);
+    app.city = 'lyo';
     await wait(20);
     await settle();
-    assert.equal(field(host).value, 'Paris');
-    (Alpine as any).$data(host).city = 'lyo';
+    assert.deepEqual([field(host).value, hidden(host)], ['Lyon', 'lyo']);
+    app.city = null;
     await wait(20);
     await settle();
-    assert.equal(field(host).value, 'Paris', 'the field keeps the old label');
-    assert.equal((host.querySelector('input[type=hidden]') as HTMLInputElement).value, 'par', 'and the hidden input the old value');
+    assert.deepEqual([field(host).value, hidden(host)], ['', '']);
     await cleanup();
 });
 
-test("Blade's typing reaches the app's value (x-model hears the field's input events; the components send a pick or a clear only)", async () => {
-    withWire = false;
-    const host = await mount(`<div x-data="{ city: 'lyo' }">${blade('autocomplete: x-model')}</div>`);
+test('x-model: a value whose option comes later is drawn once it is there, and kept until then', async () => {
+    const { host, app } = await withModel("'nic'");
+    assert.deepEqual([field(host).value, app.city], ['', 'nic']);
+    const li = document.createElement('li');
+    Object.assign(li.dataset, { slot: 'option', value: 'nic', label: 'Nice' });
+    host.querySelector('[data-slot=option]')!.parentElement!.append(li);
     await wait(20);
-    field(host).focus();
-    typeIn(host, 'pa');
     await settle();
-    assert.equal((Alpine as any).$data(host).city, 'pa', 'what was typed, not a value it offers');
+    assert.deepEqual([field(host).value, hidden(host), app.city], ['Nice', 'nic', 'nic']);
     await cleanup();
-
-    withWire = true;
-    wire.city = 'mar';
-    const root = await mount(blade('autocomplete: wire:model'));
-    await wait(20);
-    field(root).focus();
-    typeIn(root, 'pa');
-    await settle();
-    assert.equal(wire.city, 'pa', 'with wire:model too');
-    await cleanup();
-    withWire = false;
 });
 
-test("Blade sends the value it read back to $wire as it loads (the components send nothing until a change)", async () => {
+test('x-model: only a pick or a clear reaches the app; what is typed is heard with x-on:input', async () => {
+    const { host, app } = await withModel("'lyo'", 'x-on:input="typed = $event.target.value"');
+    await play(host, [{ focus: FIELD }, { type: 'pa', on: FIELD }, { wait: 350 }] as any[], steps);
+    assert.deepEqual([app.city, app.typed], ['lyo', 'pa'], 'typed');
+    await play(host, [{ blur: FIELD }, { wait: 300 }] as any[], steps);
+    assert.deepEqual([app.city, field(host).value, hidden(host)], ['lyo', 'Lyon', 'lyo'], 'left: the pick stands, in the app and the field');
+    await play(host, [{ focus: FIELD }, { type: 'pa', on: FIELD }, { wait: 350 }, { down: autocompleteOption(1) }, { up: autocompleteOption(1) }, { wait: 50 }] as any[], steps);
+    assert.equal(app.city, 'par');
+    await play(host, [{ click: AUTOCOMPLETE_CLEAR }, { wait: 20 }] as any[], steps);
+    assert.equal(app.city, null);
+    await cleanup();
+});
+
+test('wire:model: nothing is sent at load nor as it is typed, a pick once', async () => {
     withWire = true;
     wire.city = 'mar';
     sets.length = 0;
     const root = await mount(blade('autocomplete: wire:model'));
     await wait(20);
     await settle();
-    assert.deepEqual(sets, ['mar']);
     assert.equal(field(root).value, 'Marseille');
+    await play(root, [{ focus: FIELD }, { type: 'pa', on: FIELD }, { wait: 350 }] as any[], steps);
+    assert.deepEqual([sets, wire.city], [[], 'mar']);
+    await play(root, [{ down: autocompleteOption(1) }, { up: autocompleteOption(1) }, { wait: 50 }] as any[], steps);
+    assert.deepEqual([sets, wire.city], [['par'], 'par']);
     await cleanup();
     withWire = false;
 });
 
-test("Blade's blur timer is not stopped by the focus: back in the field within 250 ms, the text goes and the list shuts (the components keep both)", async () => {
+test('back in the field within the 250 ms of a blur, the text and the list stay', async () => {
     withWire = false;
     const root = await mount(blade('autocomplete: default'));
     await wait(20);
-    field(root).focus();
-    typeIn(root, 'pa');
-    await wait(350);
-    await settle();
-    field(root).blur();
-    await wait(50);
-    field(root).focus();
-    await settle();
-    assert.ok(listShown(root), 'shown again on the focus');
-    await wait(300);
-    await settle();
-    assert.equal(document.activeElement, field(root), 'the field has the focus');
-    assert.equal(field(root).value, '', 'its text gone');
-    assert.ok(!listShown(root), 'the list shut');
-    await cleanup();
-});
-
-test("Blade's debounce outlives the blur: the list opens after the field lost the focus (the components drop it)", async () => {
-    withWire = false;
-    const root = await mount(blade('autocomplete: default'));
-    await wait(20);
-    field(root).focus();
-    typeIn(root, 'pa');
-    await wait(350);
-    await play(root, [{ down: autocompleteOption(1) }, { up: autocompleteOption(1) }] as any[], steps);
-    await wait(300);
-    await settle();
-    field(root).focus();
-    typeIn(root, 'Par');
-    field(root).blur();
-    await wait(400);
-    await settle();
-    assert.notEqual(document.activeElement, field(root));
-    assert.equal(field(root).value, 'Paris', 'the label back');
-    assert.ok(listShown(root), 'and the list open, the field blurred');
-    await cleanup();
-});
-
-test("Blade's Escape cannot shut the list when it found nothing (the components shut it)", async () => {
-    withWire = false;
-    const root = await mount(blade('autocomplete: default'));
-    await wait(20);
-    field(root).focus();
-    typeIn(root, 'zz');
-    await wait(350);
-    await settle();
+    await play(root, [{ focus: FIELD }, { type: 'pa', on: FIELD }, { wait: 350 }, { blur: FIELD }, { wait: 50 }, { focus: FIELD }, { wait: 300 }] as any[], steps);
+    assert.equal(field(root).value, 'pa');
     assert.ok(listShown(root));
-    field(root).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    await wait(50);
-    await settle();
-    assert.ok(listShown(root), 'still shown');
     await cleanup();
 });
 
-test("Blade never scrolls the highlight into view: its search starts from the field (`this.$el` there), which holds no option (the components scroll it)", async () => {
+test('a blur drops the debounce: the list does not open once the field has left', async () => {
+    withWire = false;
+    const root = await mount(blade('autocomplete: default'));
+    await wait(20);
+    await play(root, [{ focus: FIELD }, { type: 'pa', on: FIELD }, { wait: 50 }, { blur: FIELD }, { wait: 400 }] as any[], steps);
+    assert.ok(!listShown(root));
+    assert.equal(field(root).value, '');
+    await cleanup();
+});
+
+test('Escape shuts the list when it found nothing', async () => {
+    withWire = false;
+    const root = await mount(blade('autocomplete: default'));
+    await wait(20);
+    await play(root, [{ focus: FIELD }, { type: 'zz', on: FIELD }, { wait: 350 }] as any[], steps);
+    assert.ok(listShown(root));
+    await play(root, [{ key: 'Escape', on: FIELD }, { wait: 300 }] as any[], steps);
+    assert.ok(!listShown(root));
+    await cleanup();
+});
+
+test('the highlight is scrolled into view as the arrows walk the list', async () => {
     withWire = false;
     const root = await mount(blade('autocomplete: many options'));
     await wait(20);
-    const scrolled: string[] = [];
+    const scrolled: unknown[] = [];
     const proto = (window as any).Element.prototype;
     const was = proto.scrollIntoView;
-    proto.scrollIntoView = function () {
-        scrolled.push((this as Element).outerHTML.slice(0, 40));
+    proto.scrollIntoView = function (this: HTMLElement, how: ScrollIntoViewOptions) {
+        scrolled.push([this.getAttribute('data-option-index'), how?.block]);
     };
-    // The spy hears a call: what the script would make, had it found the option.
-    root.querySelector('[role=listbox] > li')!.scrollIntoView();
-    assert.equal(scrolled.length, 1, 'the spy hears');
-    scrolled.length = 0;
-    field(root).focus();
-    typeIn(root, 'city');
-    await wait(50);
-    await settle();
-    for (let i = 0; i < 9; i++) field(root).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
-    await wait(50);
-    await settle();
+    const down = { key: 'ArrowDown', on: FIELD };
+    await play(root, [{ focus: FIELD }, { type: 'city', on: FIELD }, { wait: 50 }, down, down, down, { key: 'ArrowUp', on: FIELD }, { wait: 20 }] as any[], steps);
     proto.scrollIntoView = was;
-    assert.ok(root.querySelector('[role=listbox] > li[aria-selected=true]'), 'an option highlighted');
-    assert.deepEqual(scrolled, [], 'nothing scrolled');
+    assert.deepEqual(scrolled, [['0', 'nearest'], ['1', 'nearest'], ['2', 'nearest'], ['1', 'nearest']]);
     await cleanup();
 });
 
-test("Blade draws its own clear button without `clearable` (kept: the view's markup)", async () => {
+test('taken away with its timers running: nothing runs after', async () => {
     withWire = false;
     const root = await mount(blade('autocomplete: default'));
     await wait(20);
-    assert.ok(root.querySelector(AUTOCOMPLETE_CLEAR), 'drawn');
+    const data = (Alpine as any).$data(root);
+    await play(root, [{ focus: FIELD }, { type: 'pa', on: FIELD }, { wait: 20 }] as any[], steps);
+    await cleanup();
+    await wait(400);
+    assert.equal(data.open, false);
+    assert.deepEqual(errors, []);
+});
+
+test('its own clear button is drawn without `clearable` too', async () => {
+    withWire = false;
+    const root = await mount(blade('autocomplete: default'));
+    await wait(20);
+    assert.ok(root.querySelector(AUTOCOMPLETE_CLEAR));
     await cleanup();
 });

@@ -8,7 +8,7 @@
         'min-h-0',
         'bg-surface',
         '[&>:has([data-slot=header])]:p-0',
-        '[&>:not(:has([data-slot=header]))]:p-2',
+        '[:where(&>:not(:has([data-slot=header])))]:p-2',
     ];
 @endphp
 

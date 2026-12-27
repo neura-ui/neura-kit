@@ -27,6 +27,7 @@ const motion = stubMotion(window);
 const vt = stubViewTransition(window);
 // window.t, with the kit's English strings handed over as the plain HTML bundle does.
 (window as any).NeuraKitPreloadedTranslations = { messages: en, locale: 'en' };
+await import('../../../packages/laravel/resources/js/features/overlays/dropdown.ts');
 await import('../../../packages/laravel/resources/js/features/system/translations.ts');
 await import('../../../packages/laravel/resources/js/features/system/theme.ts');
 await import('../../../packages/laravel/resources/js/features/system/pullcord.ts');

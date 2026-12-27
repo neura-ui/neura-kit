@@ -36,8 +36,8 @@ import {
     SIDEBAR_HEADER_CLASS,
     SIDEBAR_SPACER_CLASS,
     SIDEBAR_TOGGLE_CLASS,
-    SIDEBAR_TOGGLE_LABEL,
     SIDEBAR_TOGGLE_MOBILE_CLASS,
+    SidebarEdge,
     applyLayoutAttributes,
     coarsePointer,
     createLayoutModel,
@@ -53,13 +53,17 @@ import {
     sidebarBrandClass,
     sidebarClick,
     sidebarContentClass,
+    sidebarEdge,
     sidebarExpanded,
+    sidebarFold,
+    sidebarWidthScript,
     type LayoutModel,
     type LayoutState,
 } from '../../shared/src/layout';
 import { BARS_3_MICRO_PATH } from '../../shared/src/icons';
 import { OutlineIcon } from './icons';
 import { transitionClasses, usePresence } from './presence';
+import { useNeuraKit } from './provider';
 import { cx, isBlank, orProp } from './utils';
 
 /**
@@ -230,6 +234,53 @@ export const LayoutMain = defineComponent({
     },
 });
 
+/** The edge of a `resizable` sidebar (sidebar/resizer.blade.php): a double click brings its first width back. */
+const SidebarResizer = defineComponent({
+    name: 'NeuraSidebarResizer',
+    props: {
+        width: { type: Number, required: true },
+        min: { type: Number, required: true },
+        max: { type: Number, required: true },
+    },
+    setup(props) {
+        const kit = useNeuraKit();
+        const shell = inject(SHELL, null);
+        const handle = ref<HTMLElement | null>(null);
+        const size = ref(props.width);
+        // As the layout's own: for a page read from the server, before Vue runs.
+        const served = ref(inject(ssrContextKey, null) !== null || !!getCurrentInstance()?.vnode.el);
+        const edge = new SidebarEdge({ handle: () => handle.value!, layout: () => sidebarFold(shell?.model ?? null), sized: (width) => (size.value = width) }, { ...props });
+        onMounted(() => {
+            edge.start();
+            served.value = false;
+        });
+        watch(() => ({ ...props }), (options) => {
+            edge.options = options;
+            edge.start();
+        });
+        onBeforeUnmount(() => edge.stop());
+
+        return () => [
+            h('div', {
+                ref: handle,
+                class: 'nk-sidebar-resizer',
+                'data-slot': 'sidebar-resizer',
+                role: 'separator',
+                tabindex: '0',
+                'aria-orientation': 'vertical',
+                'aria-label': kit.value.t('resizeSidebar'),
+                'aria-valuemin': props.min,
+                'aria-valuemax': props.max,
+                'aria-valuenow': size.value,
+                onPointerdown: (event: PointerEvent) => edge.grab(event),
+                onDblclick: () => edge.reset(),
+                onKeydown: (event: KeyboardEvent) => edge.key(event),
+            }),
+            served.value ? h('script', { innerHTML: sidebarWidthScript(props) }) : null,
+        ];
+    },
+});
+
 export const Sidebar = defineComponent({
     name: 'NeuraSidebar',
     inheritAttrs: false,
@@ -243,6 +294,12 @@ export const Sidebar = defineComponent({
         brand: { type: String, default: undefined },
         /** Brings the active link into view once it is there. */
         scrollToActive: { type: Boolean, default: false },
+        /** Its edge is dragged, or moved with the arrows; the visitor's width is remembered. */
+        resizable: { type: Boolean, default: false },
+        /** With `resizable`, in pixels: the width it starts at (256), and the least (200) and most (420) it can have. */
+        width: { type: Number, default: undefined },
+        minWidth: { type: Number, default: undefined },
+        maxWidth: { type: Number, default: undefined },
     },
     setup(props, { attrs, slots }) {
         const shell = inject(SHELL, null);
@@ -267,6 +324,7 @@ export const Sidebar = defineComponent({
             return h('div', { ...attrs, ref: root, class: cx(SIDEBAR_CLASS, attrs.class as string | undefined), 'data-slot': 'sidebar' }, [
                 props.stickyHeader ? row : null,
                 h('div', { class: sidebarContentClass(props.scrollable), 'data-slot': 'sidebar-content' }, [props.stickyHeader ? null : row, slots.default?.()]),
+                props.resizable ? h(SidebarResizer, sidebarEdge(props.width, props.minWidth, props.maxWidth)) : null,
             ]);
         };
     },
@@ -298,6 +356,7 @@ export const SidebarToggle = defineComponent({
         tooltip: { type: String, default: undefined },
     },
     setup(props, { attrs }) {
+        const kit = useNeuraKit();
         const shell = inject(SHELL, null);
         const toggle = () => shell?.model.toggle();
 
@@ -308,7 +367,7 @@ export const SidebarToggle = defineComponent({
                 'button',
                 {
                     type: 'button',
-                    'aria-label': SIDEBAR_TOGGLE_LABEL,
+                    'aria-label': kit.value.t('toggleSidebar', undefined, 'Toggle sidebar'),
                     'aria-expanded': sidebarExpanded(shell?.state.value),
                     ...rest,
                     class: cx(props.mobile ? SIDEBAR_TOGGLE_MOBILE_CLASS : SIDEBAR_TOGGLE_CLASS, own as string | undefined),

@@ -175,22 +175,16 @@ class InstallNeuraKitCommand extends Command
             return $viteConfig;
         }
 
-        $lines = explode("\n", $viteConfig);
-        $lastImportIndex = null;
+        // After the last import, which may be written on several lines: `import {` … `} from 'vite';`.
+        preg_match_all('/^[ \t]*import\s(?:[^\'"]*?\sfrom\s*)?[\'"][^\'"\n]+[\'"][^\n]*/m', $viteConfig, $imports, PREG_OFFSET_CAPTURE);
 
-        foreach ($lines as $index => $line) {
-            if (str_starts_with(trim($line), 'import ')) {
-                $lastImportIndex = $index;
-            }
+        if ($imports[0] === []) {
+            return $pluginImport."\n".$viteConfig;
         }
 
-        if ($lastImportIndex === null) {
-            array_unshift($lines, $pluginImport);
-        } else {
-            array_splice($lines, $lastImportIndex + 1, 0, [$pluginImport]);
-        }
+        [$last, $at] = last($imports[0]);
 
-        return implode("\n", $lines);
+        return substr_replace($viteConfig, "\n".$pluginImport, $at + strlen($last), 0);
     }
 
     private function ensurePluginUsage(string $viteConfig): ?string

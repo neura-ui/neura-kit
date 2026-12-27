@@ -34,6 +34,9 @@ export function isMarkElement(element: Element, name: MarkName, value?: string):
   if (name === 'link' && value !== undefined) {
     return element.getAttribute('href') === value;
   }
+  if (spec.value && value !== undefined) {
+    return normalizeValue((element as HTMLElement).style.getPropertyValue(spec.value)) === normalizeValue(value);
+  }
   return true;
 }
 
@@ -59,8 +62,9 @@ function createMark(doc: Document, name: MarkName, value?: string): HTMLElement 
   const spec: MarkSpec = MARKS[name];
   const element = doc.createElement(spec.tag);
 
-  if (spec.style && value) {
-    element.style.setProperty(spec.style, value);
+  const property = spec.style ?? spec.value;
+  if (property && value) {
+    element.style.setProperty(property, value);
   } else if (name === 'link' && value) {
     element.setAttribute('href', value);
     element.setAttribute('rel', 'noopener noreferrer nofollow');
@@ -116,7 +120,7 @@ export function applyMark(
 
   // A styled mark replaces rather than nests: drop the old colour before
   // painting the new one, or the inner span would win silently.
-  if (spec.style || name === 'link') removeMark(root, range, name);
+  if (spec.style || spec.value || name === 'link') removeMark(root, range, name);
 
   for (const other of spec.excludes ?? []) removeMark(root, range, other);
 
@@ -184,14 +188,14 @@ export function hasMark(root: HTMLElement, range: Range, name: MarkName, value?:
 
 /** The value of a styled mark at the caret — the colour or font in force. */
 export function markValue(root: HTMLElement, range: Range, name: MarkName): string | null {
-  const spec = MARKS[name];
-  if (!spec.style && name !== 'link') return null;
+  const property = MARKS[name].style ?? MARKS[name].value;
+  if (!property && name !== 'link') return null;
 
   const ancestor = markAncestor(range.startContainer, name, root);
   if (!ancestor) return null;
 
-  return spec.style
-    ? ancestor.style.getPropertyValue(spec.style) || null
+  return property
+    ? ancestor.style.getPropertyValue(property) || null
     : ancestor.getAttribute('href');
 }
 
@@ -244,6 +248,13 @@ export function toggleMark(
 ): Range {
   // A script's address makes no link, wherever the call comes from.
   if (name === 'link' && value !== undefined && !isSafeUrl(value)) return range;
+
+  // A see-through highlight is none.
+  if (name === 'highlight' && value === 'transparent') {
+    if (range.collapsed) return hasMark(root, range, name) ? toggleMark(root, range, name) : range;
+    removeMark(root, range, name);
+    return range;
+  }
 
   const active = hasMark(root, range, name, value);
 

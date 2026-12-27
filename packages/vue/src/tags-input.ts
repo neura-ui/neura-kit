@@ -140,7 +140,7 @@ export const TagsInput = defineComponent({
                                   ? h('span', { class: TAGS_COUNTER_CLASS }, [h('span', null, String(total)), ` ${look.counterMax !== null ? `/ ${look.counterMax} ` : ''}${look.counterWord}`])
                                   : null,
                               look.showClearAll
-                                  ? h('button', { type: 'button', class: TAGS_CLEAR_CLASS, disabled: total === 0, onClick: () => engine.clearAll() }, [
+                                  ? h('button', { type: 'button', class: TAGS_CLEAR_CLASS, disabled: total === 0, 'aria-label': kit.value.t('clearAll', {}, 'Clear all'), onClick: () => engine.clearAll() }, [
                                         h(OutlineIcon, { name: 'trash', class: TAGS_CLEAR_ICON_CLASS, 'data-slot': 'icon' }),
                                     ])
                                   : null,

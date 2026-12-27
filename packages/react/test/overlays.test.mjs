@@ -63,16 +63,24 @@ test('persistent ignores every request; the switches turn one off each', async (
 
 test('opening and closing run the x-transition classes, then the modal leaves', async () => {
     const { rerender } = await modal({ open: false });
+    // Nothing lasts on this page, and the focus that goes in may draw two steps at once: each class is written down.
+    const seen = [];
+    const watch = new window.MutationObserver((records) => {
+        for (const { target } of records) if (target === modalRoot()) seen.push(target.className);
+    });
+    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    const had = (pattern) => until(() => seen.some((classes) => pattern.test(classes)));
     await rerender(true);
     assert.match(modalRoot().className, /opacity-0 ease-enter duration-standard$/, 'enter, from (Alpine puts the start classes on first)');
     assert.match(modalRoot().querySelector('[role="dialog"]').className, /opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95 ease-enter duration-standard$/);
-    assert.ok(await until(() => /opacity-100$/.test(modalRoot().className)), 'enter, to');
+    assert.ok(await had(/ease-enter duration-standard opacity-100$/), 'enter, to');
     assert.ok(await until(() => modalRoot().className === 'fixed inset-0 overflow-y-auto'), 'shown');
 
     await rerender(false);
     assert.match(modalRoot().className, /opacity-100 ease-standard duration-fast$/, 'leave, from');
-    assert.ok(await until(() => /ease-standard duration-fast opacity-0$/.test(modalRoot()?.className ?? '')), 'leave, to');
+    assert.ok(await had(/ease-standard duration-fast opacity-0$/), 'leave, to');
     assert.ok(await until(() => !modalRoot()), 'gone');
+    watch.disconnect();
 });
 
 test('useModal() holds the open state', async () => {

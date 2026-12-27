@@ -71,6 +71,8 @@ return [
 
     'expanding-button-group' => Config::expandingButtonGroup(),
 
+    'float-button' => Config::floatButton(),
+
     'confirm-morph' => Config::confirmMorph(),
 
     'badge' => Config::badge(),
@@ -122,6 +124,7 @@ return [
     'modal' => Config::modal(),
 
     'sideover' => Config::sideover(),
+    'floating-window' => Config::floatingWindow(),
 
     'card' => Config::card(),
 
@@ -180,6 +183,10 @@ return [
     'flow' => Config::flow(),
 
     'kanban' => Config::kanban(),
+
+    'sheets' => Config::sheets(),
+
+    'slides' => Config::slides(),
 
     'time-dial' => Config::timeDial(),
 
@@ -265,6 +272,9 @@ return [
         // Paper the document flows onto.
         'page_size' => env('NEURA_KIT_EDITOR_PAGE_SIZE', 'a4'), // 'a4', 'letter' or 'legal'
         'orientation' => env('NEURA_KIT_EDITOR_ORIENTATION', 'portrait'), // 'portrait' or 'landscape'
+
+        // Put right what is typed: curled quotes, dashes, arrows, fractions, and addresses made links.
+        'autotext' => (bool) env('NEURA_KIT_EDITOR_AUTOTEXT', true),
 
         // Image uploads.
         'max_image_size' => env('NEURA_KIT_EDITOR_MAX_IMAGE_SIZE', 10240), // KB (10MB default)

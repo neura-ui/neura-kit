@@ -1,12 +1,15 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { DIALOG_TYPES, dialogInputClass, dialogManagerPanelClass, type DialogType } from '../../shared/src/classes';
+import { reveal } from '../../shared/src/dialog-focus';
+import { holdStyle } from '../../laravel/resources/js/shared/page-hold';
 import { createDialogQueue, type DialogApi as SharedDialogApi, type DialogEntry, type DialogResult } from '../../shared/src/dialog-queue';
 import { Button } from './button';
 import { OutlineIcon } from './icons';
+import { useHeldFocus } from './modal';
 import { FADE, RISE, transitionClasses, usePresence } from './presence';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
-import { canUseDOM, cx } from './utils';
+import { canUseDOM, cx, safeId } from './utils';
 
 /**
  * <neura::dialog-manager> in React: confirm, alert and prompt dialogs opened from code.
@@ -17,8 +20,8 @@ import { canUseDOM, cx } from './utils';
  *
  * Same markup and classes as packages/laravel/resources/views/neura/dialog-manager/index.blade.php; the
  * queue and the promises are shared/src/dialog-queue.ts. While an `onConfirm` promise runs,
- * the buttons wait and the confirm button spins. Unlike the Blade manager, Escape cancels
- * only the dialog in front, and the dialogs fade in and out.
+ * the buttons wait and the confirm button spins. Unlike the Blade manager, the dialogs fade in
+ * and out.
  */
 
 export type { DialogType };
@@ -72,7 +75,11 @@ function DialogItem({
 }) {
     const { config, t } = useNeuraKit();
     const root = useRef<HTMLDivElement>(null);
+    const panel = useRef<HTMLDivElement>(null);
     const presence = usePresence(!entry.closing, root, true);
+    const id = 'nk-question-' + safeId(useId());
+    useHeldFocus(!entry.closing, presence.mounted, panel);
+    useEffect(() => reveal(root.current), []);
     const { options, loading } = entry;
     const type = DIALOG_TYPES[options.type ?? 'info'] ?? DIALOG_TYPES.info;
     const variant = options.confirmVariant ?? (options.type === 'danger' ? 'danger' : 'primary');
@@ -88,8 +95,12 @@ function DialogItem({
             <div className="fixed inset-0 bg-surface-overlay" onClick={onCancel} />
             <div className="flex min-h-full items-center justify-center p-4">
                 <div
+                    ref={panel}
                     role="alertdialog"
                     aria-modal="true"
+                    aria-labelledby={options.title ? `${id}-title` : undefined}
+                    aria-describedby={options.message ? `${id}-message` : undefined}
+                    tabIndex={-1}
                     className={cx(dialogManagerPanelClass(config, options.size), transitionClasses(presence.stage, RISE))}
                     onClick={(event) => event.stopPropagation()}
                 >
@@ -99,8 +110,14 @@ function DialogItem({
                                 <OutlineIcon name={type.icon} className={type.color} data-slot="icon" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <h3 className="text-lg font-heading font-semibold text-fg mb-2">{options.title ?? ''}</h3>
-                                {options.message ? <p className="text-sm text-fg-secondary mb-6">{options.message}</p> : null}
+                                <h3 id={`${id}-title`} className="text-lg font-heading font-semibold text-fg mb-2">
+                                    {options.title ?? ''}
+                                </h3>
+                                {options.message ? (
+                                    <p id={`${id}-message`} className="text-sm text-fg-secondary mb-6">
+                                        {options.message}
+                                    </p>
+                                ) : null}
                                 {options.showInput ? (
                                     <div className="mb-6">
                                         <input
@@ -148,12 +165,8 @@ export function DialogProvider({ children }: { children?: ReactNode }) {
     const open = entries.some((entry) => !entry.closing);
     useEffect(() => {
         if (!open || !canUseDOM) return;
-        const before = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
 
-        return () => {
-            document.body.style.overflow = before;
-        };
+        return holdStyle(document.body, 'overflow', 'hidden').release;
     }, [open]);
 
     // Escape cancels the dialog in front.

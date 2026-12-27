@@ -1,15 +1,12 @@
-@aware([
+@props([
     'searchable' => false,
     'multiple' => false,
-    'searchPlaceholder' => neura_trans('search'),
-])
-
-@props([
     'searchPlaceholder' => neura_trans('search'),
     'panels' => null,
 ])
 
 <neura::popup
+    x-ref="selectPopup"
     x-show="open"
     class="min-w-0! w-[var(--select-popup-w)]!"
     x-on:click.away="close()"
@@ -61,9 +58,10 @@
         @endif
 
         <ul
+            x-ref="optionList"
             role="listbox"
             @if ($multiple) aria-multiselectable="true" @endif
-            x-on:keydown.enter="if ($event.target.dataset?.value !== undefined) { $event.preventDefault(); $event.stopPropagation(); select($event.target.dataset.value); }"
+            x-on:keydown.enter="pickFocused($event)"
             x-on:keydown.up.prevent.stop="focusOption(-1, $event)"
             x-on:keydown.down.prevent.stop="focusOption(1, $event)"
             class="grid grid-cols-[1fr_auto] gap-y-0.5 gap-x-1.5 overflow-y-auto max-h-60 overscroll-contain scroll-py-1"

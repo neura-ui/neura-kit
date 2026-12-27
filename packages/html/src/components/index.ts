@@ -3,4 +3,4 @@
  * when an element of the page has one of their classes (../names.ts, ./start.ts).
  */
 
-export { above, find, mount, sweep, type Handle } from './mount';
+export { above, find, mount, reset, revive, sweep, type Handle } from './mount';

@@ -51,6 +51,12 @@ export function tableSets(h, icon) {
         read: { props: { onRequest: none } },
         pages: { props: { onRequest: none } },
         cells: { props: { onRequest: none, icons: { check: icon() } } },
+        bar: {
+            props: {
+                onRequest: none,
+                bulkActions: [{ label: 'Export', icon: icon() }, { label: 'Tag' }, { label: 'Archive', icon: icon() }, { label: 'Delete', icon: icon(), variant: 'danger-soft' }],
+            },
+        },
         colours: { props: { onRequest: none } },
         edit: {
             props: {
@@ -110,12 +116,13 @@ export function tableSets(h, icon) {
 
 // ---- What the components do otherwise than the view, each written into the view's own HTML ----
 
-const WORDS = { en: { select: 'Select', selectAll: 'Select all', bulk: 'Bulk actions', copy: 'Copy to clipboard', clear: 'Clear search' }, fr: { select: 'Sélectionner', selectAll: 'Tout sélectionner', bulk: 'Actions groupées', copy: 'Copier dans le presse-papiers', clear: 'Effacer la recherche' } };
+const WORDS = { en: { select: 'Select', selectAll: 'Select all' }, fr: { select: 'Sélectionner', selectAll: 'Tout sélectionner' } };
 const all = (root, selector) => [...root.querySelectorAll(selector)];
 const label = (el, name) => el?.setAttribute('aria-label', name);
 const head = (root) => all(root, 'thead th');
+const BOX_ID = /nk-checkbox-[a-zA-Z0-9_]+/g;
 
-/** What Livewire's script does once it runs, the faults of the view and the names it lacks: the reason, then its HTML as it should be. */
+/** What Livewire's script does once it runs, and the names the view's boxes lack: the reason, then its HTML as it should be. */
 const CORRECTIONS = {
     'Livewire fills the fields it is told of (wire:model)': (root, { data }) =>
         all(root, 'input[wire\\:model\\.live\\.debounce\\.300ms], input[type=date]').forEach((el) => {
@@ -135,51 +142,14 @@ const CORRECTIONS = {
             chosen.querySelector('.nk-select-chip').textContent = filter.options.find((option) => option.value === String(value)).label;
             return undefined;
         }),
-    'Livewire hides what is shown while it loads (wire:loading)': (root) => all(root, 'div[wire\\:loading]').forEach((el) => el.setAttribute('style', 'display: none')),
+    'Livewire hides what is shown while it loads (wire:loading.delay)': (root) => all(root, '[wire\\:loading\\.delay]').forEach((el) => el.setAttribute('style', 'display: none')),
+    'the button of a menu says that it opens one (js/shared/menu-trigger.ts)': (root, _, { served }) =>
+        served ||
+        all(root, '.rounded-field > button').forEach((el) => Object.entries({ 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'dropdown-panel-1' }).forEach(([name, value]) => el.hasAttribute(name) || el.setAttribute(name, value))),
     "a link has no button's type": (root) => all(root, 'a[type=button]').forEach((el) => el.removeAttribute('type')),
-    'the button of the bulk actions sends no form': (root) => all(root, 'button:not([type])').forEach((el) => el.setAttribute('type', 'button')),
-    'a header says it heads its column': (root) => head(root).forEach((th) => th.setAttribute('scope', 'col')),
-    'a header that sorts and a cell that is edited are reached with the keyboard': (root) =>
-        [...all(root, 'th[aria-sort]'), ...all(root, 'tbody .cursor-text'), ...all(root, 'tbody td > .cursor-pointer.select-none')].forEach((el) => el.setAttribute('tabindex', '0')),
-    'the menu of bulk actions has a name': (root, { locale }) => all(root, 'button.nk-table-iconbtn:not([aria-label])').forEach((el) => label(el, WORDS[locale].bulk)),
     "the page's box and each row's have a name": (root, { locale, data }, { names }) => {
         all(root, 'thead [role=checkbox]').forEach((el) => label(el, WORDS[locale].selectAll));
         all(root, 'tbody [role=checkbox]').forEach((el, index) => label(el, `${WORDS[locale].select} ${names(data.rows[index])}`));
-    },
-    'a button that copies has a name': (root, { locale }) => all(root, 'tbody button.opacity-0').forEach((el) => label(el, WORDS[locale].copy)),
-    'an editor has its column for name': (root) =>
-        all(root, '.nk-table-editor').forEach((el) => {
-            const cell = el.closest('td');
-            label(el, head(root)[[...cell.parentElement.children].indexOf(cell)].textContent.trim());
-        }),
-    'a row action is named by its label, not by its icon': (root, entry, { actions }) =>
-        all(root, 'tbody td > .flex.items-center.gap-0\\.5').forEach((box, index) => {
-            const row = entry.data.rows[index];
-            const shown = actions.filter((action) => (action.href || action.onClick) && (typeof action.visible === 'function' ? action.visible(row) : true));
-            all(box, 'a, button').forEach((el, at) => label(el, shown[at].label));
-        }),
-    'a link that is off goes nowhere': (root) =>
-        all(root, 'a.pointer-events-none').forEach((el) => {
-            el.removeAttribute('href');
-            el.setAttribute('aria-disabled', 'true');
-        }),
-    'a mail address is a link to it': (root) => all(root, 'a[href*="@example.test"]').forEach((el) => el.setAttribute('href', `mailto:${el.getAttribute('href')}`)),
-    'the box of a missing image has its corners (the view writes two class attributes, a page reads one)': (root) => all(root, 'tbody td > div > div.bg-neutral-100[style*="width: 32px"]').forEach((el) => el.setAttribute('class', `${el.getAttribute('class')} rounded-md`)),
-    "Laravel's words for the pages, which the app's own language files hold, are the kit's": (root, { locale }) => {
-        if (locale === 'fr') all(root, 'nav button > span').forEach((el) => (el.textContent = el.textContent.replace('Previous', 'Précédent').replace('Next', 'Suivant')));
-    },
-    'the search can be emptied (the view tests a $search it is not given, and never draws its button)': (root, { locale, request }) => {
-        if (!request.search) return;
-        const button = root.ownerDocument.createElement('button');
-        button.type = 'button';
-        button.className = 'nk-table-iconbtn shrink-0';
-        label(button, WORDS[locale].clear);
-        button.innerHTML = '<svg data-slot="icon" class="size-3.5"><path/></svg>';
-        root.querySelector('.nk-table-search').append(button);
-    },
-    'a table that is not hoverable has no hover (the view never reads it)': (root, { set }) => {
-        if (set !== 'look: elevated, no hover') return;
-        all(root, 'tbody tr').forEach((row) => row.setAttribute('class', row.getAttribute('class').split(/\s+/).filter((name) => !name.startsWith('hover:')).join(' ')));
     },
 };
 
@@ -187,7 +157,7 @@ const CORRECTIONS = {
 export function bladeTable(entry, sets, served = false) {
     const root = bladeRoot(entry.html);
     const first = entry.data.columns[0].key;
-    for (const correct of Object.values(CORRECTIONS)) correct(root, entry, { names: (row) => row.cells[first].text ?? row.key, actions: sets[entry.set].props.actions ?? [], served });
+    for (const correct of Object.values(CORRECTIONS)) correct(root, entry, { names: (row) => row.cells[first].text ?? row.key, served });
 
     return root;
 }
@@ -247,10 +217,10 @@ export function tableProps(entry, sets) {
 export function sameTable(entry, sets, root, served = false) {
     // Vue writes a field's value as an attribute as well, on those HTML gives none too.
     all(root, 'textarea, select').forEach((el) => el.getAttribute('value') === '' && el.removeAttribute('value'));
-    // `checked` is what Alpine sets on the hidden box, and the label's id what names the box; the
+    // `checked` is what Alpine sets on the hidden box, and the label's id is random in the view; the
     // copy button's icon is in a template of the view (x-if), and an avatar's picture that
     // fails is taken away by the component.
-    compare(bladeTable(entry, sets, served), root, { ownOnly: ['checked', 'id', 'aria-labelledby'], bladeOnly: { any: ['onerror'] }, xFor: 'svg' });
+    compare(bladeTable(entry, sets, served), root, { ids: BOX_ID, ownOnly: ['checked'], bladeOnly: { any: ['onerror'] }, xFor: 'svg' });
 
     // What the boxes show is Alpine's: read from the state itself.
     const on = (el) => el.getAttribute('aria-checked') === 'true';
@@ -383,14 +353,14 @@ export async function playTable(root, steps, { wrap = async (fn) => fn(), wait }
     await wait(30);
 }
 
-/** What has the focus: the editor of a cell and its text, or nothing of the table's. */
+/** What has the focus: a cell or its editor, with its text, or nothing of the table's. */
 export function tableFocus(root) {
     const el = root.ownerDocument.activeElement;
     // A browser takes the focus from a field that is hidden; happy-dom leaves it.
-    if (!el || !root.contains(el) || !el.matches('.nk-table-editor') || el.closest('[style*="display: none"]')) return null;
+    if (!el || !root.contains(el) || !el.matches('.nk-table-editor, .cursor-text') || el.closest('[style*="display: none"]')) return null;
     const td = el.closest('td');
 
-    return { cell: [...td.parentElement.children].indexOf(td) + 1, row: [...td.closest('tbody').children].indexOf(td.parentElement) + 1, value: el.value };
+    return { cell: [...td.parentElement.children].indexOf(td) + 1, row: [...td.closest('tbody').children].indexOf(td.parentElement) + 1, value: el.value ?? null };
 }
 
 const states = () => {
@@ -408,17 +378,17 @@ export function sameState(state, sets, root, calls) {
     const entry = tableCase[state.on];
     const blade = bladeRoot(state.html);
     const first = entry.data.columns[0].key;
-    for (const [reason, correct] of Object.entries(CORRECTIONS)) if (!RUN.some((name) => reason.startsWith(name))) correct(blade, entry, { names: (row) => row.cells[first].text ?? row.key, actions: sets[entry.set].props.actions ?? [] });
+    for (const [reason, correct] of Object.entries(CORRECTIONS)) if (!RUN.some((name) => reason.startsWith(name))) correct(blade, entry, { names: (row) => row.cells[first].text ?? row.key });
     // A shut editor holds the cell's value in the view, nothing in the components: neither shows.
     all(blade, '.nk-table-editor').forEach((el) => el.closest('[style*="display: none"]') && el.hasAttribute('value') && el.setAttribute('value', ''));
-    LIVE_FAULTS[state.name]?.(blade);
     const mine = freeze(root);
     all(mine, 'select').forEach((el) => el.removeAttribute('value'));
     // React keeps a textarea's text (its default value) in step with its value.
     all(mine, 'textarea').forEach((el) => el.textContent === el.getAttribute('value') && (el.textContent = ''));
     compare(blade, mine, {
         live: true,
-        ownOnly: ['aria-labelledby', 'id', 'checked'],
+        ids: BOX_ID,
+        ownOnly: ['checked'],
         bladeOnly: { any: ['onerror'] },
         // An option's id is the same in every select of the view, its own in the components.
         bladeFix: (name, value, el) => (name === 'id' && el.matches('[data-slot=option]') ? el.id : value),
@@ -427,22 +397,6 @@ export function sameState(state, sets, root, calls) {
     assert.deepEqual(calls, state.calls.filter((call) => !call.startsWith('resizeColumn(')), 'what the app is asked');
     assert.deepEqual(tableFocus(root), state.focus, 'the focus');
 }
-
-/** What the view's script does wrong there, put right in its HTML. */
-const resized = (width) => (blade) =>
-    all(blade, 'tbody > tr').forEach((row) => {
-        // The view counts the box's column twice: the cells of the next column take the width.
-        assert.match(row.children[2].getAttribute('style'), new RegExp(`width: ${width}px`));
-        row.children[1].setAttribute('style', `width: ${width}px; min-width: ${width}px;`);
-        row.children[2].setAttribute('style', 'width: 150px; min-width: 150px;');
-    });
-const LIVE_FAULTS = {
-    'resize: an edge held': resized(280),
-    'resize: an edge let go': resized(301),
-    'resize: no narrower than its least': resized(100),
-    // The button's name says it is done, as its check does.
-    'cells: a text copied': (blade) => label(blade.querySelector(`${cell(2)} button`), 'Copied!'),
-};
 
 /** Plays a state and compares it. `mount(props)` gives the drive, `heard` lists what the app is asked. */
 export async function checkTableState(state, sets, mount, { play, copied }) {

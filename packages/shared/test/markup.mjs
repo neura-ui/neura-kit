@@ -15,11 +15,10 @@ export const fixture = JSON.parse(readFileSync(new URL('../../../tests/fixtures/
 export const byName = Object.fromEntries(fixture.map((entry) => [entry.name, entry]));
 
 /**
- * What a component adds on purpose, per case: the overlays render role, aria-modal and
- * data-slot, which the Blade views do not; Blade hides an overlay's root until Alpine shows
- * it (display: none).
+ * What a component adds on purpose, per case: the overlays render data-slot, which the
+ * Blade views do not; Blade hides an overlay's root until Alpine shows it (display: none).
  */
-export const OVERLAY = { bladeOnly: { root: ['style'] }, ownOnly: ['role', 'aria-modal', 'data-slot', 'style'] };
+export const OVERLAY = { bladeOnly: { root: ['style'] }, ownOnly: ['data-slot', 'style'] };
 
 // data-live: the AI widgets' props for Alpine, as x-data holds the rest.
 const ALPINE = /^(x-|@|:|wire:|data-live$)/;
@@ -35,6 +34,7 @@ const blank = (name, value) => (name === 'class' || name === 'style') && !String
 const BOOLEAN = new Set(['disabled', 'readonly', 'required', 'checked', 'hidden', 'inert', 'multiple', 'selected', 'open', 'autofocus']);
 const flag = (name, value) => (BOOLEAN.has(name) && (value === '' || value === name || value === 'true') ? '' : value);
 
+const OPENS = ['role', 'tabindex', 'aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-disabled'];
 function attributes(el, live) {
     const statics = new Map();
     const dynamic = new Set();
@@ -51,6 +51,8 @@ function attributes(el, live) {
         if ((live || name === 'style' || name === 'class') && blank(name, value)) continue;
         statics.set(name, flag(name, value));
     }
+    // What js/shared/menu-trigger.ts writes on what opens a dropdown, once it runs.
+    if (!live && el.closest('[x-ref="button"]')?.parentElement?.getAttribute('x-data')?.startsWith('neuraDropdown')) for (const name of OPENS) dynamic.add(name);
     return { statics, dynamic };
 }
 
@@ -180,6 +182,16 @@ function boundClasses(actual, value, binding, path) {
     for (const extra of mine.slice(own.length)) assert.ok(named.has(extra), `${path}: class ${extra} is neither the view's nor in its x-bind:class`);
 }
 
+/**
+ * The ids each side makes for the title of a dialog, or a dropdown's panel: Alpine counts, React and Vue have their
+ * own. The same kind of id is the same id here; the tests of the dialogs check where they lead.
+ */
+const MADE = /^nk-(dialog-title|dialog|question)-.+?(-title|-message|-description)?$/;
+const made = (name, value) => ((name === 'id' || name.startsWith('aria-')) && typeof value === 'string' ? value.replace(MADE, 'nk-$1-ID$2').replace(/^dropdown-panel-.+$/, 'dropdown-panel-ID') : value);
+
+/** What ties a field's label to its control once they are on the page, in Blade too (shared/field-labels.ts). */
+const TIED = /^(nk-label-\d+( nk-control-\d+)?|nk-control-\d+)$/;
+
 /** Walks both trees together; returns the pairs, for the runtime checks. */
 export function compare(blade, mine, options = {}, path = 'root', pairs = []) {
     // What Blade teleports (<template x-teleport>) the components put in the body: `teleported`
@@ -215,7 +227,7 @@ export function compare(blade, mine, options = {}, path = 'root', pairs = []) {
             }
             assert.ok(has(mine, name), `${path}: ${name} missing (Blade: ${value})`);
             // `ids`: a pattern for generated ids, the same wherever they are written.
-            const id = (text) => (options.ids && typeof text === 'string' ? text.replace(options.ids, 'ID') : text);
+            const id = (text) => made(name, options.ids && typeof text === 'string' ? text.replace(options.ids, 'ID') : text);
             const actual = id(flag(name, read(mine, name)));
             // `bladeFix`: Blade's value as the component writes it on purpose (the code's box
             // names, which count "of undefined").
@@ -232,8 +244,11 @@ export function compare(blade, mine, options = {}, path = 'root', pairs = []) {
             for (const { name, value } of mine.attributes) {
                 if (statics.has(name) || dynamic.has(name) || ownOnly.includes(name)) continue;
                 if (name === 'aria-describedby' && !live && describedByTip(blade)) continue;
+                if ((name === 'id' || name === 'aria-labelledby') && TIED.test(value)) continue;
                 // x-collapse hides a shut element with `hidden` too, once Alpine runs.
                 if (name === 'hidden' && !live && blade.hasAttribute('x-collapse')) continue;
+                // The preloader's script marks it as its own to take away, Alpine's too once it runs.
+                if (name === 'data-scripted' && !live) continue;
                 // A style that holds only what Alpine writes (x-anchor's place, x-show's display).
                 if (name === 'style' && !live && Object.keys(withoutOwn(placed(blade, styleMap(value)), options.ownStyle)).length === 0) continue;
                 if ((live || name === 'style' || name === 'class') && blank(name, value)) continue;
@@ -301,7 +316,10 @@ export function portals(host) {
 export function bladeRoot(html) {
     const host = document.createElement('div');
     host.innerHTML = html;
-    return host.firstElementChild;
+    const root = host.firstElementChild;
+
+    // The floating window is what its host sends to the body: the packages have no host for `open`.
+    return root?.getAttribute('x-data')?.startsWith('floatingWindow(') && root.hasAttribute('x-modelable') ? root.querySelector('template').content.firstElementChild : root;
 }
 
 /** The config the Blade slider hands Alpine: neuraSlider(<expression>). */

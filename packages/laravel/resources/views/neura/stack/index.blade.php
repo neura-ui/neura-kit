@@ -1,5 +1,5 @@
 @props([
-    'align' => 'center',
+    'as' => 'div',
     'direction' => 'vertical',
     'gap' => 'md',
     'align' => 'center',
@@ -9,10 +9,12 @@
     'rounded' => null,
     'display' => 'flex',
     'position' => null,
+    'width' => 'full',
 ])
 @php
     use Illuminate\Support\Arr;
 
+    $tag = neura_tag($as);
     $incomingClass = $attributes->get('class', '');
 
     $hasGap = str_contains($incomingClass, 'gap-');
@@ -21,6 +23,8 @@
     $hasPadding = preg_match('/\bp[trblxy]?-\d+/', $incomingClass);
     $hasMargin = preg_match('/\bm[trblxy]?-\d+/', $incomingClass);
     $hasRounded = str_contains($incomingClass, 'rounded');
+    $hasWidth = preg_match('/(^|\s)(w|size)-/', $incomingClass);
+    $hasPosition = preg_match('/(^|\s)(relative|absolute|fixed|sticky)(\s|$)/', $incomingClass);
 
     $displayClasses = match ($display) {
         'inline-flex' => 'inline-flex',
@@ -128,14 +132,24 @@
         default => 'static',
     };
 
-    $childFullWidth = ($direction === 'vertical' && $display !== 'contents')
+    // `full` fills its row, and a vertical one does the same with its children. With `auto` and
+    // `fit`, the stack and its children keep the width they would have without it.
+    $widthClasses = $hasWidth || $display === 'contents'
+        ? null
+        : match ($width) {
+            'auto' => null,
+            'fit' => 'w-fit',
+            default => 'w-full',
+        };
+
+    $childFullWidth = ($direction === 'vertical' && $display !== 'contents' && !in_array($width, ['auto', 'fit'], true))
         ? '[&>*:not([class*="w-"])]:w-full'
         : null;
 
     $classes = array_filter([
         $displayClasses,
-        $positionClasses,
-        $display !== 'contents' ? 'w-full' : null,
+        $hasPosition ? null : $positionClasses,
+        $widthClasses,
         $directionClasses,
         $gapClasses,
         $paddingClasses,
@@ -147,6 +161,6 @@
     ]);
 @endphp
 
-<div {{ $attributes->merge(['class' => Arr::toCssClasses($classes)]) }} data-slot="stack">
+<{{ $tag }} {{ $attributes->merge(['class' => Arr::toCssClasses($classes)]) }} data-slot="stack">
     {{ $slot }}
-</div>
+</{{ $tag }}>

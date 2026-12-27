@@ -1,4 +1,4 @@
-@aware([
+@neuraAware('breadcrumbs', [
     'separator' => null,
     'truncate' => null,
 ])
@@ -39,7 +39,7 @@
 
     // Neighbours to switch to: names, or ['label', 'href', 'active', 'dot', 'initials', 'color', 'icon', 'meta'].
     $optionList = [];
-    foreach (is_array($options) ? $options : [] as $key => $option) {
+    foreach (is_array($options = neura_plain($options)) ? $options : [] as $key => $option) {
         $option = is_array($option) ? $option : ['label' => (string) $option, 'href' => is_string($key) ? $key : null];
         $option['label'] = (string) ($option['label'] ?? '');
         $option['active'] = (bool) ($option['active'] ?? $option['label'] === $text);
@@ -83,7 +83,7 @@
             <span class="nk-bc-label">{{ $slot }}</span>
         @endif
         @if (filled($badge))
-            <neura::badge size="xs" variant="soft" :color="$badgeColor ?? 'neutral'" pill>{{ $badge }}</neura::badge>
+            <neura::badge as="span" size="xs" variant="soft" :color="$badgeColor ?? 'neutral'" pill>{{ $badge }}</neura::badge>
         @endif
     </{{ $tag }}>
     @php $target = ob_get_clean(); @endphp

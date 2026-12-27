@@ -5,15 +5,38 @@ declare(strict_types=1);
 namespace Neura\Kit\Console;
 
 use Illuminate\Console\GeneratorCommand;
+use Illuminate\Support\Str;
+use Neura\Kit\Console\Concerns\NamesComponents;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputOption;
 
 #[AsCommand(name: 'make:spotlight')]
 class MakeSpotlightCommand extends GeneratorCommand
 {
+    use NamesComponents;
+
     protected $name = 'make:spotlight';
 
     protected $description = 'Create a new Spotlight command class';
+
+    public function handle(): ?bool
+    {
+        if (! $this->canBeClass(explode('/', $this->getNameInput()))) {
+            $this->components->error("[{$this->argument('name')}] cannot be the name of a class.");
+
+            return false;
+        }
+
+        return parent::handle();
+    }
+
+    protected function getNameInput(): string
+    {
+        return implode('/', $this->studlySegments(
+            parent::getNameInput(),
+            $this->getDefaultNamespace(trim($this->rootNamespace(), '\\')),
+        ));
+    }
 
     protected function type(): string
     {
@@ -55,18 +78,11 @@ class MakeSpotlightCommand extends GeneratorCommand
         $stub = parent::buildClass($name);
         $type = $this->option('type') ?? 'action';
 
-        // Replace custom placeholders
-        $commandName = str($this->getNameInput())
-            ->replace('Command', '')
-            ->replace('Provider', '')
-            ->headline()
-            ->toString();
-
-        $commandId = str($this->getNameInput())
-            ->replace('Command', '')
-            ->replace('Provider', '')
-            ->kebab()
-            ->toString();
+        // Two commands of the same name in two folders are two ids.
+        $segments = explode('/', $this->getNameInput());
+        $segments[] = preg_replace('/(?<=.)(?:Command|Provider)$/', '', array_pop($segments));
+        $commandName = Str::headline(last($segments));
+        $commandId = implode('-', $this->kebabSegments($segments));
 
         $stub = str_replace('{{ commandName }}', $commandName, $stub);
         $stub = str_replace('{{ commandId }}', $commandId, $stub);

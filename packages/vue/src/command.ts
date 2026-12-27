@@ -210,9 +210,10 @@ export const CommandItems = defineComponent({
     inheritAttrs: false,
     props: {
         /** What stands for the list when the search finds nothing (or the `empty` slot): "No results found". */
-        empty: { type: String, default: COMMAND_EMPTY },
+        empty: { type: String, default: undefined },
     },
     setup(props, { attrs, slots }) {
+        const kit = useNeuraKit();
         const { engine, follow, commands, list, picked } = useCommand('CommandItems');
         const none = ref<HTMLElement | null>(null);
         useShown(list, () => follow().filtered().length > 0);
@@ -242,7 +243,7 @@ export const CommandItems = defineComponent({
                         }),
                     ),
                 ),
-                h('div', { ref: none, class: COMMAND_EMPTY_CLASS }, [h(Text, { class: COMMAND_EMPTY_TEXT_CLASS }, () => slots.empty?.() ?? props.empty)]),
+                h('div', { ref: none, class: COMMAND_EMPTY_CLASS }, [h(Text, { class: COMMAND_EMPTY_TEXT_CLASS }, () => slots.empty?.() ?? props.empty ?? kit.value.t(COMMAND_EMPTY))]),
             ];
         };
     },

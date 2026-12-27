@@ -107,26 +107,81 @@ test('the Blade orb and preloader, as Alpine runs them, are frozen in orb-states
     }
 });
 
-// A Blade bug, reported and not copied (packages/shared/test/orbs.mjs checkReducedOrbFollowsInk):
-// with motion reduced, the orb paints its one frame and never again, so a page turned dark
-// leaves its dots in the old, dark ink.
-test("Blade's orb, motion reduced, keeps its old ink when the page turns (reported)", async () => {
+// What a state cannot show.
+test('motion reduced, the orb paints its frame again when the page turns, and only then', async () => {
     media.reset({ reduced: true });
     motion.reset();
     motion.manual(true, null, { now: true });
-    const root = await mount(ORB_WRAP(blade('orb: default')));
-    await motion.tick(2);
-    document.documentElement.classList.add('dark');
-    root.style.color = 'rgb(200, 100, 50)';
-    await settle();
-    await motion.tick(3);
-    const [film] = orbFilm(root);
-    assert.equal(film.paints.length, 1, 'one paint, in the old ink');
-    assert.ok(film.paints[0].startsWith('270 rgb(10, 20, 30) '));
-    document.documentElement.classList.remove('dark');
-    motion.manual(false);
-    media.reset({});
+    const html = document.documentElement;
+    try {
+        const root = await mount(ORB_WRAP(blade('orb: default')));
+        const canvas = root.querySelector('canvas')!;
+        const paints = () => orbFilm({ querySelectorAll: () => [canvas] } as any)[0].paints as string[];
+        await motion.tick(3);
+        assert.equal(paints().length, 1, 'one still frame');
+        html.classList.add('dark');
+        root.style.color = 'rgb(200, 100, 50)';
+        await settle();
+        // Two frames on, once the browser has drawn the change.
+        await motion.tick(1);
+        assert.equal(paints().length, 1);
+        await motion.tick(1);
+        assert.equal(paints().length, 2);
+        assert.ok(paints()[1].startsWith('270 rgb(200, 100, 50) '), 'in the new ink');
+        html.classList.add('nk-other');
+        await settle();
+        await motion.tick(3);
+        assert.equal(paints().length, 2, 'the same ink: not painted again');
+        assert.equal(await motion.tick(1), false, 'and no frame asked for');
+        await cleanup();
+        root.style.color = 'rgb(1, 2, 3)';
+        html.classList.remove('dark');
+        await settle();
+        assert.equal(await motion.tick(3), false, 'off the page: it no longer looks');
+        assert.equal(paints().length, 2);
+    } finally {
+        html.classList.remove('dark', 'nk-other');
+        motion.manual(false);
+        media.reset({});
+        await cleanup();
+    }
+});
+
+/** A preloader on a page already read, its x-data with the timing given. */
+async function preloader(name: string, props = {}) {
+    page.loading(false);
+    delete (window as any).NeuraKitPreloader;
+    await mount(preloaderTiming(blade(name), props));
+    return () => document.querySelector('[data-slot=preloader]') as HTMLElement | null;
+}
+
+test('a preloader the page shows again stays: the boot does not hide it a second time', async () => {
+    const shown = await preloader('preloader: default', { minDuration: 0 });
+    await wait(200);
+    assert.equal(shown()?.style.display, 'none', 'hidden once the page is read');
+    (window as any).NeuraKitPreloader.show();
+    await wait(2600);
+    assert.ok(shown(), 'still on the page');
+    assert.equal(shown()!.style.display, '', 'still shown once maxWait is gone');
     await cleanup();
+    assert.deepEqual(errors, []);
+});
+
+test('a preloader shown again right after it was hidden is not taken off the page', async () => {
+    const shown = await preloader('preloader: logos, brand, z-index, no auto hide');
+    const handle = (window as any).NeuraKitPreloader;
+    handle.hide();
+    await wait(150);
+    handle.show();
+    await wait(600);
+    assert.ok(shown(), 'still on the page');
+    assert.equal(shown()!.style.display, '');
+    handle.hide();
+    await wait(600);
+    assert.equal(shown(), null, 'hidden for good, it leaves');
+    handle.hide();
+    await cleanup();
+    assert.deepEqual(errors, []);
 });
 
 // What the view hands its script (x-data: autoHide, minDuration, remove), which the walker

@@ -25,6 +25,7 @@
     class="nk-native-toolbar"
     role="toolbar"
     aria-label="{{ $t('Formatting', 'Formatting') }}"
+    x-bind:data-open="toolsOpen ? 'true' : null"
     x-on:mousedown.prevent
 >
     {{-- History and print ------------------------------------------------ --}}
@@ -39,6 +40,11 @@
         <span class="sr-only">{{ $t('Redo', 'Redo') }}</span>
     </button>
 
+    </div>
+
+    {!! $divider !!}
+
+    <div class="nk-tool-group" data-nk-fold>
     <button type="button" class="nk-tool" title="{{ $t('Print', 'Print') }} (Ctrl+P)" x-on:click="print()">
         <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 15h12v6H6z"/></svg>
         <span class="sr-only">{{ $t('Print', 'Print') }}</span>
@@ -69,7 +75,7 @@
     <div class="relative" x-data="{ open: false }" x-on:click.outside="open = false">
         <button
             type="button"
-            class="nk-tool w-32 justify-between px-2 text-xs"
+            class="nk-tool nk-tool-list"
             x-on:click="open = !open"
             :aria-expanded="open"
         >
@@ -108,7 +114,7 @@
     <div class="relative" x-data="{ open: false }" x-on:click.outside="open = false">
         <button
             type="button"
-            class="nk-tool w-28 justify-between px-2 text-xs"
+            class="nk-tool nk-tool-list"
             x-on:click="open = !open"
             title="{{ $t('Font', 'Font') }}"
         >
@@ -134,7 +140,7 @@
     </div>
 
     {{-- Font size --------------------------------------------------------- --}}
-    <div class="ml-1 flex items-center gap-0.5">
+    <div class="nk-tool-size">
         <button type="button" class="nk-tool" title="{{ $t('FontSmaller', 'Decrease font size') }}" x-on:click="bumpFontSize(-1)">
             <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
         </button>
@@ -142,7 +148,7 @@
         <div class="relative" x-data="{ open: false }" x-on:click.outside="open = false">
             <button
                 type="button"
-                class="nk-tool w-10 justify-center rounded border border-edge text-xs"
+                class="nk-tool nk-tool-value"
                 x-on:click="open = !open"
                 x-text="currentFontSize()"
                 title="{{ $t('FontSize', 'Font size') }}"
@@ -188,6 +194,9 @@
         <span class="sr-only">{{ $t('Underline', 'Underline') }}</span>
     </button>
 
+    </div>
+
+    <div class="nk-tool-group">
     <button type="button" class="nk-tool" title="{{ $t('Strike', 'Strikethrough') }}" :aria-pressed="isActive('strike')" x-on:click="toggle('strike')">
         <svg viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M17 7a4 4 0 0 0-4-2h-2a3 3 0 0 0-1 5.8"/><path d="M7 17a4 4 0 0 0 4 2h2a3 3 0 0 0 1-5.8"/></svg>
         <span class="sr-only">{{ $t('Strike', 'Strikethrough') }}</span>
@@ -356,7 +365,12 @@
         </div>
     </div>
 
+    </div>
+
+    {!! $divider !!}
+
     {{-- Lists and indentation --------------------------------------------- --}}
+    <div class="nk-tool-group">
     <button type="button" class="nk-tool" title="{{ $t('BulletList', 'Bulleted list') }} (Ctrl+Shift+8)" :aria-pressed="isList('ul')" x-on:click="toggleBulletList()">
         <svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>
         <span class="sr-only">{{ $t('BulletList', 'Bulleted list') }}</span>
@@ -382,6 +396,12 @@
         <span class="sr-only">{{ $t('Indent', 'Increase indent') }}</span>
     </button>
     </div>
+
+    {{-- The tools the first line has no room for show under it. -- --}}
+    <button type="button" class="nk-tool nk-tools-more" title="{{ $t('MoreTools', 'More tools') }}" x-show="toolsFolded" x-cloak x-bind:aria-expanded="toolsOpen ? 'true' : 'false'" x-on:click="toolsOpen = !toolsOpen">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/></svg>
+        <span class="sr-only">{{ $t('MoreTools', 'More tools') }}</span>
+    </button>
 
     {{-- Review: comment, the panel, and how edits are made ---------------- --}}
     <div class="nk-tool-group nk-review-group">

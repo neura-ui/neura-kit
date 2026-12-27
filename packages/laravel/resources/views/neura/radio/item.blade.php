@@ -1,4 +1,4 @@
-@aware([
+@neuraAware('radio.group', [
     'variant' => 'default',
     'disabled' => false,
     'indicator' => true,
@@ -27,6 +27,7 @@
     $isPills = $variant === 'pills';
     $showIcon = ($isSegmented || $isCards) && filled($icon);
     $showInput = !$isSegmented && (!$isCards || $indicator) && !$isPills;
+    $isPlain = !$isSegmented && !$isCards && !$isPills;
 
     $descriptionId = $description ? $value . '-' . $name . '-desc' : null;
 
@@ -41,14 +42,18 @@
         'peer-checked:[&_[data-slot=radio-item-indicator]]:shadow-sm',
 
         'text-fg-muted hover:text-fg p-2 peer-checked:bg-white dark:peer-checked:bg-white/[0.08] hover:bg-neutral-50 dark:hover:bg-white/[0.06]' => $isSegmented,
-        $radioRoundedClass => $isSegmented,
 
-        'px-3 py-1.5 rounded-full border border-neutral-200 dark:border-white/[0.12] bg-transparent text-fg-secondary hover:bg-neutral-50 dark:hover:bg-white/[0.04] hover:border-neutral-300 dark:hover:border-white/[0.18] peer-checked:bg-primary-50 dark:peer-checked:bg-primary-500/[0.12] peer-checked:text-primary-700 dark:peer-checked:text-primary-300 peer-checked:border-primary-200 dark:peer-checked:border-primary-500/25 focus-within:ring-2 focus-within:ring-primary-500/25' => $isPills,
+        'px-3 py-1.5 rounded-full border border-neutral-200 dark:border-white/[0.12] bg-transparent text-fg-secondary hover:bg-neutral-50 dark:hover:bg-white/[0.04] hover:border-neutral-300 dark:hover:border-white/[0.18] peer-checked:bg-primary-50 dark:peer-checked:bg-primary-500/[0.12] peer-checked:text-primary-700 dark:peer-checked:text-primary-300 peer-checked:border-primary-200 dark:peer-checked:border-primary-500/25' => $isPills,
+
+        // From the keyboard alone: on the dot, else on the item itself (a card has its own)
+        'peer-focus-visible:[&_[data-slot=radio-item-indicator]]:border-primary-500 peer-focus-visible:[&_[data-slot=radio-item-indicator]]:ring-2 peer-focus-visible:[&_[data-slot=radio-item-indicator]]:ring-primary-500/25 dark:peer-focus-visible:[&_[data-slot=radio-item-indicator]]:border-primary-400 dark:peer-focus-visible:[&_[data-slot=radio-item-indicator]]:ring-primary-400/25' => $isPlain && $indicator,
+        'peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/25 peer-focus-visible:ring-offset-1 dark:peer-focus-visible:ring-offset-neutral-950' => !$isCards && !($isPlain && $indicator),
+        $radioRoundedClass => $isSegmented || ($isPlain && !$indicator),
     ];
 
     $containerClasses = [
         'relative isolate transition-all duration-fast ease-standard flex items-center w-full',
-        "group border {$radioRoundedClass} bg-transparent border-neutral-200 dark:border-white/[0.10] p-4 hover:bg-neutral-50/60 dark:hover:bg-white/[0.03] hover:border-neutral-300 dark:hover:border-white/[0.15] has-[:checked]:bg-primary-50/40 dark:has-[:checked]:bg-primary-500/[0.05] has-[:checked]:border-primary-200 dark:has-[:checked]:border-white/[0.10] focus-within:ring-2 focus-within:ring-primary-500/25 focus-within:ring-offset-1 dark:focus-within:ring-offset-neutral-950" => $isCards,
+        "group border {$radioRoundedClass} bg-transparent border-neutral-200 dark:border-white/[0.10] p-4 hover:bg-neutral-50/60 dark:hover:bg-white/[0.03] hover:border-neutral-300 dark:hover:border-white/[0.15] has-[:checked]:bg-primary-50/40 dark:has-[:checked]:bg-primary-500/[0.05] has-[:checked]:border-primary-200 dark:has-[:checked]:border-white/[0.10] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500/25 has-[:focus-visible]:ring-offset-1 dark:has-[:focus-visible]:ring-offset-neutral-950" => $isCards,
         'opacity-50 cursor-not-allowed pointer-events-none' => $disabled,
     ];
 
@@ -59,17 +64,18 @@
     ];
 @endphp
 
-<div @class($containerClasses) x-init="$nextTick(() => {
+<div x-init="$nextTick(() => {
     if (@js($checked) && ($data.state == null)) {
         $data.state = @js($value);
     }
-})">
-    <input data-slot="radio-item-control" class="peer" name="{{ $name }}" hidden
+})" {{ $attributes->class($containerClasses) }}>
+    <input data-slot="radio-item-control" class="peer sr-only" name="{{ $name }}"
         id="{{ $value }}-{{ $name }}" value="{{ $value }}" type="radio" x-model="$data.state"
         @if($descriptionId) aria-describedby="{{ $descriptionId }}" @endif
         @if ($disabled) disabled @endif />
 
-    <label for="{{ $value }}-{{ $name }}" @class($labelClasses)>
+    {{-- Its own radio: two groups on the page may share a name and values, so their ids too. Otherwise the browser does it, and gives the radio the focus without a ring. --}}
+    <label for="{{ $value }}-{{ $name }}" x-on:click="if ($el.control !== $el.previousElementSibling) { $event.preventDefault(); $el.previousElementSibling.click() }" @class($labelClasses)>
         @if ($indicator && !$isPills && !$isCards)
             <neura::radio.indicator />
         @endif

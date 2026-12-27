@@ -12,7 +12,7 @@
         init() {
             this.$nextTick(() => {
                 this.tabs = Array.from(this.$el.querySelectorAll('[data-tab-trigger]')).map(el => el.dataset.tabTrigger);
-                if (!this.activeTab && this.tabs.length > 0) {
+                if (!this.activeTab && this.activeTab !== 0 && this.tabs.length > 0) {
                     this.activeTab = this.tabs[0];
                 }
             });

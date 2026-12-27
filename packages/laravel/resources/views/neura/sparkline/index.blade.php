@@ -13,7 +13,7 @@
 ])
 
 @php
-    $values = collect(is_array($data) ? $data : [])
+    $values = collect(is_array($data = neura_plain($data)) ? $data : [])
         ->map(fn ($v) => is_numeric($v) ? (float) $v : null)
         ->filter(fn ($v) => $v !== null)
         ->values()
@@ -116,7 +116,7 @@
         'fg' => 'text-fg',
         default => 'text-primary-500',
     };
-    $gradientId = 'nk-spark-'.substr(md5(uniqid('', true)), 0, 8);
+    $gradientId = neura_id('nk-spark');
 @endphp
 
 <svg
@@ -126,7 +126,7 @@
     height="{{ $h }}"
     role="img"
     aria-label="{{ $summary }}"
-    {{ $attributes->merge(['class' => 'inline-block overflow-visible '.$toneClass]) }}
+    {{ $attributes->merge(['class' => '[:where(&)]:inline-block overflow-visible '.$toneClass]) }}
 >
     @if ($count && $fill && $areaPath !== '')
         <defs>

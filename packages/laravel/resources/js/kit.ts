@@ -27,11 +27,15 @@ import './features/system/neura-kit';
 import './features/system/clipboard';
 import './features/system/icons';
 import './features/system/preloader';
+import './features/forms/field-labels';
 import './features/media/orb';
 
 import { installMenuMorph } from './features/overlays/menu-morph';
+import './features/overlays/hold-page';
+import './features/overlays/dropdown';
 import './features/overlays/modal';
 import './features/overlays/sideover';
+import './features/overlays/floating-window/manager';
 import './features/overlays/spotlight';
 
 // Rule builder is used on docs / app pages that Alpine walks on first paint.

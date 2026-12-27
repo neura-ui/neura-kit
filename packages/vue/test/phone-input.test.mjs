@@ -70,6 +70,10 @@ const drive = {
     },
     play: (el, steps) => play(el, steps, { wait: pause }),
     pause,
+    act: async (fn) => {
+        fn();
+        await settle();
+    },
     input: async (el, text, after) => {
         Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, text);
         el.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -82,6 +86,9 @@ const behave = (name, check) => test(name, () => check(drive));
 behave('phone input: each key formatted as it comes', behaviour.checkPhoneFormatsAtOnce);
 behave('phone input: its placeholder shown', behaviour.checkPhonePlaceholder);
 behave("phone input: the app's number", behaviour.checkPhoneAppNumber);
+behave('phone input: typed key by key, and pasted', behaviour.checkPhoneTyped);
+behave('phone input: a saved number', behaviour.checkPhoneSaved);
+behave('phone input: a saved number, new countries', behaviour.checkPhoneSavedCountries);
 behave('phone input: a search of spaces', behaviour.checkPhoneBlankSearch);
 behave('phone input: the highlight on a new search', behaviour.checkPhoneHighlight);
 behave('phone input: new countries to offer', behaviour.checkPhoneNewCountries);

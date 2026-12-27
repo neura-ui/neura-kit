@@ -9,6 +9,7 @@ import {
   type DropzoneItem,
   type UploadResult,
 } from './dropzone/files';
+import { fromRoot } from '../../shared/from-root';
 
 export type { DropzoneItem, DropzoneKind, DropzoneStatus, UploadResult } from './dropzone/files';
 
@@ -21,6 +22,8 @@ export type DropzoneRejection = {
 export type DropzoneOptions = {
   accept?: string;
   maxSizeBytes?: number;
+  /** The limit in MB, as the page wrote it. */
+  maxSizeText?: string | null;
   maxFiles?: number | null;
   multiple?: boolean;
   chunkSize?: number;
@@ -30,6 +33,8 @@ export type DropzoneOptions = {
   invalid?: boolean;
   wireModel?: string | null;
   wireModelLive?: boolean;
+  /** Without an address, the files go to `wireModel` through Livewire's own upload (WithFileUploads). */
+  wireUploads?: boolean;
   previewEnabled?: boolean;
   removable?: boolean;
   disabled?: boolean;
@@ -43,6 +48,7 @@ export type DropzoneOptions = {
 const defaultOptions: Required<DropzoneOptions> = {
   accept: 'image/*',
   maxSizeBytes: 10 * 1024 * 1024,
+  maxSizeText: null,
   maxFiles: null,
   multiple: false,
   chunkSize: 1024 * 1024,
@@ -52,6 +58,7 @@ const defaultOptions: Required<DropzoneOptions> = {
   invalid: false,
   wireModel: null,
   wireModelLive: false,
+  wireUploads: false,
   previewEnabled: true,
   removable: true,
   disabled: false,
@@ -283,14 +290,34 @@ async function uploadInChunks(file: File, options: ChunkOptions): Promise<Upload
   return lastResponse ?? { success: true };
 }
 
+/** Send a file through Livewire's upload, which adds it to the property. Resolves with its temporary name. */
+function uploadToLivewire(wire: any, property: string, file: File, options: Pick<ChunkOptions, 'signal' | 'onProgress'>): Promise<UploadResult> {
+  return new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(abortError()), { once: true });
+
+    wire.upload(
+      property,
+      file,
+      (tmpFilename: string) => {
+        // Cancelled on its way: Livewire has added it all the same.
+        if (options.signal.aborted) wire.removeUpload(property, tmpFilename);
+        resolve({ filename: file.name, tmpFilename });
+      },
+      () => reject(new UploadError(t('uploadFailed', 'Upload failed'), 0, false)),
+      (event: any) => options.onProgress((file.size * (event?.detail?.progress ?? 0)) / 100),
+    );
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Component                                                                   */
 /* -------------------------------------------------------------------------- */
 
 export function neuraDropzone(options: DropzoneOptions = {}) {
   const config = { ...defaultOptions, ...options };
+  config.maxSizeText ??= String(Number((config.maxSizeBytes / 1024 / 1024).toPrecision(4)));
 
-  return {
+  const component = {
     // Public state
     previews: [] as DropzoneItem[],
     rejections: [] as DropzoneRejection[],
@@ -302,12 +329,14 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
     maxSize: config.maxSizeBytes,
     maxFiles: config.maxFiles,
     multiple: config.multiple,
+    maxSizeText: config.maxSizeText,
     chunkSize: config.chunkSize,
     uploadUrl: config.uploadUrl,
     uploadHeaders: config.uploadHeaders,
     fieldName: config.name,
     wireModel: config.wireModel,
     wireModelLive: config.wireModelLive,
+    wireUploads: config.wireUploads && !config.uploadUrl && Boolean(config.wireModel),
     previewEnabled: config.previewEnabled,
     removable: config.removable,
     disabled: config.disabled,
@@ -329,6 +358,8 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
     _enterStagger: 0,
     _closing: new Set<string>(),
     _syncScheduled: false,
+    /** What Livewire was sent and still holds, by row: the temporary name of each file. */
+    _wired: new Map<string, string>(),
 
     /* ---------------------------------------------------------------- */
     /* Derived state                                                     */
@@ -400,6 +431,8 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
     /* ---------------------------------------------------------------- */
 
     init() {
+      this.followModel();
+
       const flag = (this as any).$refs?.validity as HTMLElement | undefined;
       if (!flag) return;
 
@@ -529,7 +562,7 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
         if (file.size > this.maxSize) {
           this.reject(file.name, t('fileExceedsMaxSize', 'File {fileName} exceeds maximum size of {maxSize}MB', {
             fileName: file.name,
-            maxSize: String(Math.round(this.maxSize / 1024 / 1024)),
+            maxSize: this.maxSizeText,
           }));
           continue;
         }
@@ -571,8 +604,8 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
           bytes: file.size,
           size: formatFileSize(file.size),
           extension: getExtension(file.name) || kind.toUpperCase(),
-          progress: this.uploadUrl ? 0 : 100,
-          status: this.uploadUrl ? 'idle' : 'success',
+          progress: this.uploadUrl || this.wireUploads ? 0 : 100,
+          status: this.uploadUrl || this.wireUploads ? 'idle' : 'success',
           error: null,
           server: null,
           remaining: '',
@@ -582,7 +615,7 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
       this.announce(t('filesAdded', '{count} file(s) added', { count: String(accepted.length) }));
       (this as any).$dispatch?.('dropzone:change', { files: accepted, count: this.previews.length });
 
-      if (!this.uploadUrl) {
+      if (!this.uploadUrl && !this.wireUploads) {
         this.syncModel();
         return;
       }
@@ -738,18 +771,22 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
           return;
         }
 
+        // A hidden row has no height, and x-show may still have to show the list of the first files.
+        el.closest<HTMLElement>('[data-slot="dropzone-previews"]')?.style.removeProperty('display');
         const height = el.offsetHeight;
         el.classList.add('is-entering');
         el.style.overflow = 'hidden';
-        el.animate([
+        const entrance = el.animate([
           { height: '0px', opacity: 0, transform: 'translateY(8px)' },
           { height: `${height}px`, opacity: 1, transform: 'none' },
-        ], { duration: 420, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
-          .finished.finally(() => {
-            el.classList.remove('is-entering');
-            el.style.overflow = '';
-            el.style.height = '';
-          });
+        ], { duration: 420, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
+        entrance.finished.catch(() => {}).finally(() => {
+          el.classList.remove('is-entering');
+          el.style.overflow = '';
+          el.style.height = '';
+          // Its height is its own again: a filled animation would hold the one it had.
+          entrance.cancel();
+        });
       });
     },
 
@@ -835,7 +872,7 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
     },
 
     async uploadOne(uuid: string, file: File) {
-      if (!this.uploadUrl) return;
+      if (!this.uploadUrl && !this.wireUploads) return;
 
       const controller = new AbortController();
       this._controllers.set(uuid, controller);
@@ -850,32 +887,45 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
       const startedAt = Date.now();
       let lastTick = 0;
 
+      const onProgress = (loaded: number) => {
+        const current = this.find(uuid);
+        if (!current) return;
+
+        const percent = Math.min(100, Math.round((loaded / Math.max(1, file.size)) * 100));
+        if (percent !== current.progress) current.progress = percent;
+
+        const now = Date.now();
+        if (now - lastTick < 500) return;
+        lastTick = now;
+
+        const elapsed = (now - startedAt) / 1000;
+        const speed = elapsed > 0 ? loaded / elapsed : 0;
+        current.remaining = speed > 0 && loaded < file.size
+          ? formatDuration((file.size - loaded) / speed)
+          : '';
+      };
+
       try {
-        const result = await uploadInChunks(file, {
-          chunkSize: this.chunkSize,
-          uploadUrl: this.uploadUrl,
-          headers: this.uploadHeaders,
-          field: this.fieldName,
-          signal: controller.signal,
-          maxRetries: this.maxRetries,
-          onProgress: (loaded) => {
-            const current = this.find(uuid);
-            if (!current) return;
+        let result: UploadResult;
 
-            const percent = Math.min(100, Math.round((loaded / Math.max(1, file.size)) * 100));
-            if (percent !== current.progress) current.progress = percent;
-
-            const now = Date.now();
-            if (now - lastTick < 500) return;
-            lastTick = now;
-
-            const elapsed = (now - startedAt) / 1000;
-            const speed = elapsed > 0 ? loaded / elapsed : 0;
-            current.remaining = speed > 0 && loaded < file.size
-              ? formatDuration((file.size - loaded) / speed)
-              : '';
-          },
-        });
+        if (this.uploadUrl) {
+          result = await uploadInChunks(file, {
+            chunkSize: this.chunkSize,
+            uploadUrl: this.uploadUrl,
+            headers: this.uploadHeaders,
+            field: this.fieldName,
+            signal: controller.signal,
+            maxRetries: this.maxRetries,
+            onProgress,
+          });
+        } else {
+          const wire = (this as any).$wire;
+          this.syncWired(wire);
+          // The list starts empty, whatever the property held: Livewire adds each file to it.
+          if (this.multiple && this._running === 1 && this._wired.size === 0) wire.set(this.wireModel, [], false);
+          result = await uploadToLivewire(wire, this.wireModel!, file, { signal: controller.signal, onProgress });
+          this._wired.set(uuid, result.tmpFilename);
+        }
 
         const done = this.find(uuid);
         if (!done) return;
@@ -910,7 +960,7 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
 
     /** Upload every pending file — useful when `autoUpload` is disabled. */
     uploadAll() {
-      if (!this.uploadUrl) return;
+      if (!this.uploadUrl && !this.wireUploads) return;
       this.startQueue();
     },
 
@@ -969,10 +1019,17 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
 
       queueMicrotask(() => {
         this._syncScheduled = false;
+        // The component has left the page: Livewire is not to be found from it.
+        if (!(this as any).$root?.isConnected) return;
         this.syncHiddenInputs();
 
         const wire = (this as any).$wire;
         if (!this.wireModel || typeof wire?.set !== 'function') return;
+
+        if (this.wireUploads) {
+          this.syncWired(wire);
+          return;
+        }
 
         const uploaded = this.previews
           .filter((item) => item.status === 'success' && item.server)
@@ -984,11 +1041,45 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
       });
     },
 
+    /**
+     * Emptied by the component (WithDropzone's clearDropzone(), once the files are stored), the
+     * property empties the list: the files sent are the app's now. Those still on their way stay.
+     */
+    followModel() {
+      const root = (this as any).$root as HTMLElement | undefined;
+      if (!this.wireModel || !root?.closest('[wire\\:id]')) return;
+
+      (this as any).$wire?.$watch?.(this.wireModel, (value: unknown) => {
+        if (!root.isConnected || (Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== '')) return;
+
+        const stored = this.previews.filter((item) => item.status === 'success');
+        if (stored.length === 0) return;
+
+        for (const item of stored) {
+          this._files.delete(item.uuid);
+          this._wired.delete(item.uuid);
+          if (item.url) URL.revokeObjectURL(item.url);
+        }
+        this.previews = this.previews.filter((item) => item.status !== 'success');
+        this.syncHiddenInputs();
+      });
+    },
+
+    /** Livewire's upload fills the property: only what left the list is taken out of it. */
+    syncWired(wire: any) {
+      for (const [uuid, tmpFilename] of this._wired) {
+        if (this.find(uuid)) continue;
+        this._wired.delete(uuid);
+        wire.removeUpload(this.wireModel, tmpFilename);
+      }
+    },
+
     syncHiddenInputs() {
       const container = (this as any).$refs?.hiddenFields as HTMLElement | undefined;
       if (!container || !this.fieldName) return;
 
-      const uploaded = this.previews.filter((item) => item.status === 'success' && item.server);
+      // Livewire's temporary names are its own: nothing of them is posted.
+      const uploaded = this.wireUploads ? [] : this.previews.filter((item) => item.status === 'success' && item.server);
 
       container.replaceChildren();
 
@@ -1030,6 +1121,8 @@ export function neuraDropzone(options: DropzoneOptions = {}) {
       this.announcement = message;
     },
   };
+
+  return fromRoot(component);
 }
 
 if (typeof window !== 'undefined') {

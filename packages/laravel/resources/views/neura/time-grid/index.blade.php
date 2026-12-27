@@ -25,6 +25,8 @@
     use Neura\Kit\Support\PackResolver;
     use Neura\Kit\Support\TimeGrid\Layout;
 
+    [$days, $levels, $disabled, $value] = [neura_plain($days), neura_plain($levels), neura_plain($disabled), neura_plain($value)];
+    [$start, $end] = [neura_date($start, 'H:i'), neura_date($end, 'H:i')];
     $readonly = filled($readonly) && $readonly;
     $clearable = filled($clearable) && $clearable;
     // `disabled` alone locks the whole grid (its value stays visible); a list blocks those ranges.
@@ -118,7 +120,7 @@
 <div
     x-data="neuraTimeGrid({{ Js::from($config) }})"
     x-modelable="value"
-    {{ $attributes->except('wire:key')->class(['nk-time-grid w-full'])->merge(['style' => $style]) }}
+    {{ $attributes->except(['wire:key', 'aria-label', 'aria-labelledby'])->class(['nk-time-grid w-full'])->merge(['style' => $style]) }}
     wire:key="{{ $key }}"
     data-slot="time-grid"
     {{-- On the root, which Livewire still morphs, so a validation error shows and clears --}}
@@ -161,6 +163,8 @@
         ])>
             <div
                 role="grid"
+                {{-- The name given to the component, else its own --}}
+                @if ($attributes->has('aria-labelledby')) aria-labelledby="{{ $attributes->get('aria-labelledby') }}" @else aria-label="{{ $attributes->get('aria-label') ?: neura_trans('timeGridLabel', null, 'Hours') }}" @endif
                 aria-multiselectable="true"
                 @if ($readonly) aria-readonly="true" @endif
                 @if ($locked) aria-disabled="true" @endif

@@ -40,7 +40,8 @@ $classes = [
     x-on:dragstart="onDragStart(index)"
     x-on:dragover.prevent=""
     x-bind:class="{ 'opacity-50': dragIndex === index }"
-    x-on:drop="onDrop(event,index)"
+    x-on:drop="onDrop($event, index)"
+    x-on:dragend="onDragEnd()"
 >
     <span x-text="tag" class="select-none text-start"></span>
     <button

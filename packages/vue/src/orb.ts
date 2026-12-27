@@ -10,14 +10,13 @@ import {
     type CanvasOrbSettings,
     type CssOrbSettings,
 } from '../../shared/src/orb';
-import { PRELOADER_GLYPH, PRELOADER_LEAVE, PRELOADER_TEXT, createPreloader, preloaderSettings } from '../../shared/src/preloader';
+import { PRELOADER_GLYPH, PRELOADER_LAYERS, PRELOADER_LEAVE, createPreloader, preloaderSettings } from '../../shared/src/preloader';
 import { transitionClasses } from '../../shared/src/presence';
 import { cx } from '../../shared/src/utils';
 import { Brand } from './blocks';
 import { usePresence } from './presence';
 import { useNeuraKit } from './provider';
 import { Spinner } from './spinner';
-import { Text } from './typography';
 
 const text = [String, Number] as PropType<string | number | null>;
 
@@ -192,28 +191,31 @@ export const Preloader = defineComponent({
                     ? [
                           h('div', { class: 'nk-preloader-scene' }, [
                               h('div', { class: 'nk-preloader-stage' }, [
-                                  h('span', { class: 'nk-preloader-glow', 'aria-hidden': 'true' }),
-                                  h('svg', { class: 'nk-preloader-orbits', viewBox: '0 0 160 160', fill: 'none', 'aria-hidden': 'true' }, [
-                                      h('circle', { class: 'nk-preloader-ring', cx: '80', cy: '80', r: '74' }),
-                                      h('circle', { class: 'nk-preloader-ring nk-preloader-ring--dashed', cx: '80', cy: '80', r: '62' }),
-                                      h('circle', { class: 'nk-preloader-arc', cx: '80', cy: '80', r: '74', pathLength: '100' }),
-                                      h('circle', { class: 'nk-preloader-arc nk-preloader-arc--reverse', cx: '80', cy: '80', r: '62', pathLength: '100' }),
-                                      h('g', { class: 'nk-preloader-bead' }, [h('circle', { cx: '80', cy: '6', r: '2.35' })]),
-                                      h('g', { class: 'nk-preloader-bead nk-preloader-bead--slow' }, [h('circle', { cx: '142', cy: '80', r: '1.6' })]),
-                                  ]),
+                                  h('span', { class: 'nk-preloader-field', 'aria-hidden': 'true' }),
                                   h(
                                       'div',
                                       { class: 'nk-preloader-mark' },
-                                      s.markLight || s.markDark
-                                          ? [
-                                                s.markLight ? h('img', { src: String(s.markLight), alt: '', class: 'nk-preloader-logo dark:hidden', width: '48', height: '49' }) : null,
-                                                s.markDark ? h('img', { src: String(s.markDark), alt: '', class: 'nk-preloader-logo hidden dark:block', width: '48', height: '49' }) : null,
-                                            ]
-                                          : [h('svg', { class: 'nk-preloader-glyph', viewBox: '0 0 64 68', fill: 'none', 'aria-hidden': 'true' }, PRELOADER_GLYPH.map((d) => h('path', { pathLength: '100', d })))],
+                                      PRELOADER_LAYERS.map((layer) =>
+                                          h('span', { key: layer, class: `nk-preloader-${layer}`, 'aria-hidden': 'true' }, [
+                                              h(
+                                                  'span',
+                                                  s.markLight || s.markDark
+                                                      ? [
+                                                            s.markLight ? h('img', { src: String(s.markLight), alt: '', class: 'nk-preloader-logo dark:hidden' }) : null,
+                                                            s.markDark ? h('img', { src: String(s.markDark), alt: '', class: 'nk-preloader-logo hidden dark:block' }) : null,
+                                                        ]
+                                                      : [
+                                                            h('svg', { class: 'nk-preloader-logo', viewBox: '0 0 64 68', fill: 'none' }, [
+                                                                h('path', { d: PRELOADER_GLYPH.outline }),
+                                                                h('path', { d: PRELOADER_GLYPH.faces, fill: 'currentColor' }),
+                                                            ]),
+                                                        ],
+                                              ),
+                                          ]),
+                                      ),
                                   ),
                               ]),
                               s.brand !== null ? h('p', { class: 'nk-preloader-word' }, s.brand) : null,
-                              h('span', { class: 'nk-preloader-bar', 'aria-hidden': 'true' }, [h('span')]),
                               label !== null ? h('p', { class: 'nk-preloader-label' }, label) : null,
                           ]),
                       ]
@@ -221,7 +223,7 @@ export const Preloader = defineComponent({
                           s.hasBrand ? h('div', { class: 'shrink-0' }, [h(Brand, { name: props.brand ?? '', logo: props.logo, logoLight: props.logoLight, logoDark: props.logoDark, class: 'justify-center' })]) : null,
                           h('div', { class: 'flex flex-col items-center gap-4' }, [
                               s.indicator === 'orb' ? h(Orb, { state: s.orbState, size: s.orbSize, color: 'muted' }) : s.indicator === 'spinner' ? h(Spinner, { variant: s.spinnerVariant as never, size: 'xl', color: 'primary' }) : null,
-                              label !== null ? h(Text, { size: 'sm', class: PRELOADER_TEXT }, () => label) : null,
+                              label !== null ? h('p', { class: 'nk-preloader-label' }, label) : null,
                           ]),
                       ];
 

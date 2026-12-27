@@ -27,8 +27,8 @@ import {
     SIDEBAR_HEADER_CLASS,
     SIDEBAR_SPACER_CLASS,
     SIDEBAR_TOGGLE_CLASS,
-    SIDEBAR_TOGGLE_LABEL,
     SIDEBAR_TOGGLE_MOBILE_CLASS,
+    SidebarEdge,
     applyLayoutAttributes,
     coarsePointer,
     createLayoutModel,
@@ -44,16 +44,21 @@ import {
     sidebarBrandClass,
     sidebarClick,
     sidebarContentClass,
+    sidebarEdge,
     sidebarExpanded,
+    sidebarFold,
+    sidebarWidthScript,
     type LayoutAccent,
     type LayoutModel,
     type LayoutState,
     type LayoutTheme,
     type LayoutVariantName,
+    type SidebarEdgeOptions,
 } from '../../shared/src/layout';
 import { BARS_3_MICRO_PATH } from '../../shared/src/icons';
 import { OutlineIcon } from './icons';
 import { transitionClasses, usePresence } from './presence';
+import { useNeuraKit } from './provider';
 import { cx, filled, mergeRefs, useIsomorphicLayoutEffect } from './utils';
 
 /**
@@ -222,10 +227,56 @@ export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
     brand?: ReactNode;
     /** Brings the active link into view once it is there. */
     scrollToActive?: boolean;
+    /** Its edge is dragged, or moved with the arrows; the visitor's width is remembered. */
+    resizable?: boolean;
+    /** With `resizable`, in pixels: the width it starts at (256), and the least (200) and most (420) it can have. */
+    width?: number;
+    minWidth?: number;
+    maxWidth?: number;
+}
+
+/** The edge of a `resizable` sidebar (sidebar/resizer.blade.php): a double click brings its first width back. */
+function SidebarResizer({ width, min, max }: SidebarEdgeOptions) {
+    const { t } = useNeuraKit();
+    const model = useContext(ShellContext)?.model ?? null;
+    const served = useServerPass();
+    const handle = useRef<HTMLDivElement | null>(null);
+    const layout = useRef(model);
+    layout.current = model;
+    const [size, setSize] = useState(width);
+    const [edge] = useState(() => new SidebarEdge({ handle: () => handle.current!, layout: () => sidebarFold(layout.current), sized: setSize }, { width, min, max }));
+
+    useIsomorphicLayoutEffect(() => {
+        edge.options = { width, min, max };
+        edge.start();
+
+        return () => edge.stop();
+    }, [edge, width, min, max]);
+
+    return (
+        <>
+            <div
+                ref={handle}
+                className="nk-sidebar-resizer"
+                data-slot="sidebar-resizer"
+                role="separator"
+                tabIndex={0}
+                aria-orientation="vertical"
+                aria-label={t('resizeSidebar')}
+                aria-valuemin={min}
+                aria-valuemax={max}
+                aria-valuenow={size}
+                onPointerDown={(event) => edge.grab(event.nativeEvent)}
+                onDoubleClick={() => edge.reset()}
+                onKeyDown={(event) => edge.key(event.nativeEvent)}
+            />
+            {served ? <script dangerouslySetInnerHTML={{ __html: sidebarWidthScript({ width, min, max }) }} /> : null}
+        </>
+    );
 }
 
 export const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(function Sidebar(
-    { stickyHeader = true, scrollable = true, collapsable, brand, scrollToActive = false, className, children, ...rest },
+    { stickyHeader = true, scrollable = true, collapsable, brand, scrollToActive = false, resizable = false, width, minWidth, maxWidth, className, children, ...rest },
     ref,
 ) {
     const shell = useContext(ShellContext);
@@ -256,6 +307,7 @@ export const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(function Sidebar
                 {stickyHeader ? null : row}
                 {children}
             </div>
+            {resizable ? <SidebarResizer {...sidebarEdge(width, minWidth, maxWidth)} /> : null}
         </div>
     );
 });
@@ -285,11 +337,12 @@ export interface SidebarToggleProps extends HTMLAttributes<HTMLButtonElement> {
 
 export const SidebarToggle = forwardRef<HTMLButtonElement, SidebarToggleProps>(function SidebarToggle({ mobile = false, tooltip: _tooltip, className, onClick, ...rest }, ref) {
     const shell = useContext(ShellContext);
+    const { t } = useNeuraKit();
 
     return (
         <button
             type="button"
-            aria-label={SIDEBAR_TOGGLE_LABEL}
+            aria-label={t('toggleSidebar', undefined, 'Toggle sidebar')}
             aria-expanded={sidebarExpanded(shell?.state)}
             {...rest}
             ref={ref}

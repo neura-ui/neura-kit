@@ -73,7 +73,7 @@ export const Tree = defineComponent({
             const drag = machine.drag;
             return h(
                 'div',
-                { 'data-nk-tree': '', id, ...attrs, class: cx('w-full select-none', attrs.class as string), role: 'tree', 'aria-label': 'File tree' },
+                { 'data-nk-tree': '', id, ...attrs, class: cx('w-full select-none', attrs.class as string), role: 'tree', 'aria-label': kit.value.t('fileTree', undefined, 'File tree') },
                 machine.rows().map((item) => {
                     const folder = item.type === 'folder';
                     const open = machine.isExpanded(item.id);

@@ -28,6 +28,7 @@ registerHooks({
     load: (url, context, nextLoad) =>
         url.endsWith('/overlays/spotlight.ts') ? { format: 'module', shortCircuit: true, source: stripTypeScriptTypes(readFileSync(new URL(url), 'utf8'), { mode: 'transform' }) } : nextLoad(url, context),
 });
+await import('../../../packages/laravel/resources/js/features/overlays/hold-page.ts');
 await import('../../../packages/laravel/resources/js/features/overlays/spotlight.ts');
 Alpine.magic('wire', () => page.NEURA_KIT_SPOTLIGHT.wire);
 const focusModule: any = await import('@alpinejs/focus');

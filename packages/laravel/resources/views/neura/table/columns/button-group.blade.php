@@ -7,7 +7,7 @@
 
 @php
     $buttons = $extraAttributes['buttons'] ?? [];
-    $buttons = is_array($buttons) ? $buttons : (is_callable($buttons) ? $buttons($row) : []);
+    $buttons = neura_list(! is_array($buttons) && is_callable($buttons) ? $buttons($row) : $buttons);
 @endphp
 
 <div class="flex items-center gap-2">
@@ -15,14 +15,14 @@
         @php
             $button = is_array($button) ? $button : ['label' => $button];
             $label = $button['label'] ?? '';
-            $url = $button['url'] ?? '#';
+            $url = Neura\Kit\Support\Table\LinkUrl::safe($button['url'] ?? '#');
             $variant = $button['variant'] ?? 'ghost';
             $size = $button['size'] ?? 'sm';
         @endphp
         <neura::button
             :variant="$variant"
             :size="$size"
-            href="{{ $url }}"
+            :href="$url"
         >
             {{ $label }}
         </neura::button>

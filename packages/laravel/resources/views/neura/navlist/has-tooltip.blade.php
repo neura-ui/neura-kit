@@ -65,11 +65,14 @@
             tip.classList.add('nk-menu-leaving', 'nk-menu-out');
             window.NeuraKitTooltipWarm?.closed();
             setTimeout(() => tip.remove(), 100);
+        },
+
+        destroy() {
+            this.hideTooltip();
         }
     }"
     x-on:mouseenter="showTooltip()"
     x-on:mouseleave="hideTooltip()"
-    x-on:destroy="hideTooltip()"
     class="inline-flex"
 >
     {{ $slot }}

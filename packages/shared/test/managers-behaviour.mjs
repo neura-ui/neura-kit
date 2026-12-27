@@ -3,9 +3,9 @@ import { frontPanel, managerPage, pageUnder } from './managers.mjs';
 
 /**
  * What the managers' states (manager-states.json) cannot show, checked the same way in React and
- * Vue, for modals and for sideovers (`kind`): where Blade's page and server part, each pinned in
- * tests/js/parity/manager-states.test.ts, the widths, what the hook says is open, onClose, a
- * component that loads, what is kept, and what is left once the manager goes. `drive` is each
+ * Vue, for modals and for sideovers (`kind`): the stack closed, skipped, kept, opened again and
+ * reordered (Blade's: tests/js/parity/manager-states.test.ts), the widths, what the hook says is
+ * open, onClose, a component that loads, and what is left once the manager goes. `drive` is each
  * package's: mount(kind, { config, french, components }) → { root(), open, close, goBack, ids(),
  * active(), unmount() }, play(el, steps), pause(ms), lazy(kind) → { component, load() },
  * inline(kind, title) a component of its own, bare(kind) a page with the hook and no provider.
@@ -33,7 +33,7 @@ async function over(drive, kind, options, check) {
     }
 }
 
-/** The header's button of one over another closes that one (Blade's modals: all of them, and the first haunts the next). */
+/** The header's button of one over another closes that one. */
 export const checkHeaderInStack = (kind) => (drive) =>
     over(drive, kind, {}, async (m) => {
         await m.open('managed', { title: 'First' });
@@ -50,7 +50,7 @@ export const checkHeaderInStack = (kind) => (drive) =>
         assert.deepEqual([shut(m), panels(m, kind).length, m.ids()], [true, 0, []]);
     });
 
-/** Those skipped go with it, the one below them slides back in, and nothing is left behind (Blade slides it in as a new one, then leaves an empty dialog). */
+/** Those skipped go with it, the one below them slides back in, and nothing is left behind. */
 export const checkSkip = (kind) => (drive) =>
     over(drive, kind, {}, async (m) => {
         for (const name of ['First', 'Second', 'Third']) await m.open('managed', { title: name }, { destroyOnClose: false });
@@ -69,7 +69,7 @@ export const checkSkip = (kind) => (drive) =>
         assert.deepEqual([shut(m), panels(m, kind).length], [true, 0], 'more than there are: all of them');
     });
 
-/** One kept holds its state, and goes with the last one closed (Blade's server brings it back). */
+/** One kept holds its state, and goes with the last one closed. */
 export const checkKept = (kind) => (drive) =>
     over(drive, kind, {}, async (m) => {
         const note = () => frontPanel(m.root(), kind).querySelector('input[name="note"]');
@@ -102,7 +102,7 @@ export const checkKept = (kind) => (drive) =>
         assert.deepEqual([shut(m), panels(m, kind).length], [true, 0]);
     });
 
-/** Opened again, or another, while the last one leaves (Blade's: empty, or sliding over the one that has gone). */
+/** Opened again, or another, while the last one leaves. */
 export const checkQuickReopen = (kind) => (drive) =>
     over(drive, kind, {}, async (m, main) => {
         main.style.marginRight = '1px';
@@ -119,10 +119,10 @@ export const checkQuickReopen = (kind) => (drive) =>
         assert.equal(main.style.marginRight, kind === 'sideover' ? '24rem' : '1px');
         await m.close();
         await drive.pause(SETTLED);
-        assert.deepEqual([shut(m), main.style.marginRight, html().style.overflow], [true, '1px', ''], "the page back in its place, its own margin with it (Blade's stays pushed)");
+        assert.deepEqual([shut(m), main.style.marginRight, html().style.overflow], [true, '1px', ''], 'the page back in its place, its own margin with it');
     });
 
-/** The first asked for again over the second, then both closed: at once (Blade shows an empty dialog first). */
+/** The first asked for again over the second, then both closed: at once. */
 export const checkReordered = (kind) => (drive) =>
     over(drive, kind, {}, async (m) => {
         await m.open('managed', { title: 'First' });
@@ -151,7 +151,32 @@ export const checkOwnPage = (kind) => (drive) =>
         assert.deepEqual([document.body.style.overflow, main.hasAttribute('inert'), html().style.overflow], ['clip', true, '']);
     });
 
-/** A size name or a CSS length alone sets the width, a class of its own wins (Blade ignores all three, given to the script). */
+/** Two managers on a page, closed in the order they were opened: the last gives it back, each time. */
+export const checkTwoManagers = (kind) => (drive) =>
+    over(drive, kind, {}, async (first, main) => {
+        main.style.marginRight = '1px';
+        const second = await drive.mount(kind, {});
+        const held = () => [html().style.overflow, main.style.marginRight, main.hasAttribute('inert')];
+        const wanted = (width) => (kind === 'modal' ? ['hidden', '1px', true] : ['hidden', width, false]);
+        try {
+            for (const [one, other, left] of [[first, second, '30rem'], [second, first, '20rem']]) {
+                await first.open('managed', { title: 'First' }, { width: '20rem' });
+                await second.open('managed', { title: 'Second' }, { width: '30rem' });
+                await drive.pause(100);
+                assert.deepEqual(held(), wanted('30rem'));
+                await one.close();
+                await drive.pause(SETTLED);
+                assert.deepEqual(held(), wanted(left), 'the other still holds it');
+                await other.close();
+                await drive.pause(SETTLED);
+                assert.deepEqual([...held(), document.body.style.overflow], ['', '1px', false, '']);
+            }
+        } finally {
+            await second.unmount();
+        }
+    });
+
+/** A size name or a CSS length alone sets the width, a class of its own wins. */
 export const checkWidths = (kind) => (drive) =>
     over(drive, kind, {}, async (m) => {
         const wide = async (attributes) => {
@@ -356,6 +381,7 @@ export const MANAGER_CHECKS = {
     'opened again at once': checkQuickReopen,
     'the first asked for again': checkReordered,
     "the page's own scroll": checkOwnPage,
+    'two of them on the page': checkTwoManagers,
     widths: checkWidths,
     'what is open': checkIds,
     onClose: checkOnClose,

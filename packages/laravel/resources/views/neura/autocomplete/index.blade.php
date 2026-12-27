@@ -19,6 +19,8 @@
 @endphp
 
 <div x-data="{
+    // What the app holds (x-model, wire:model): a pick or a clear, never what is typed
+    appValue: null,
     search: '',
     open: false,
     selectedValue: null,
@@ -29,46 +31,71 @@
     isDisabled: @json($disabled),
     minChars: @json($minChars),
     debounceTimer: null,
+    blurTimer: null,
+    rootEl: null,
     hasTyped: false,
 
     init() {
-        const loadOptions = () => {
-            const allOptions = this.$el.querySelectorAll('[data-slot=option]');
+        // In a handler of the field, $el is the field and $root its box
+        this.rootEl = this.$el;
 
-            this.options = Array.from(allOptions)
-                .filter(option => option.dataset.value && option.dataset.label)
-                .map((option) => ({
-                    value: option.dataset.value,
-                    label: option.dataset.label,
-                    element: option
-                }));
+        this.$nextTick(() => this.loadOptions());
 
-            this.filteredOptions = this.options;
+        // The app's value, when it changes: its label in the field
+        this.$watch('appValue', () => {
+            if (this.appValue != this.selectedValue || this.appValue === '') this.takeValue();
+        });
 
-            const initialValue = this.$root?._x_model?.get();
-            if (initialValue) {
-                const option = this.options.find(opt => opt.value == initialValue);
-                if (option) {
-                    this.selectedValue = option.value;
-                    this.selectedLabel = option.label;
-                    this.search = option.label;
-                }
-            }
+        // The options, when a Livewire morph adds, removes or relabels them
+        const isOption = (node) => node.nodeType === 1 && node.getAttribute('data-slot') === 'option';
+        const observer = new MutationObserver((mutations) => {
+            const optionsChanged = mutations.some((mutation) => mutation.type === 'attributes'
+                ? isOption(mutation.target)
+                : [...mutation.addedNodes, ...mutation.removedNodes].some(isOption));
+
+            if (optionsChanged) this.loadOptions();
+        });
+        observer.observe(this.$el, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['data-value', 'data-label'],
+        });
+
+        this.__cleanup = () => {
+            clearTimeout(this.debounceTimer);
+            clearTimeout(this.blurTimer);
+            observer.disconnect();
         };
+    },
 
-        this.$nextTick(() => {
-            loadOptions();
-        });
+    destroy() {
+        this.__cleanup?.();
+    },
 
-        this.$watch('selectedValue', (value) => {
-            this.$root?._x_model?.set(value);
+    loadOptions() {
+        const allOptions = this.rootEl.querySelectorAll('[data-slot=option]');
 
-            let wireModel = this?.$root.getAttributeNames().find(n => n.startsWith('wire:model'));
-            if (this.$wire && wireModel) {
-                let prop = this.$root.getAttribute(wireModel);
-                this.$wire.set(prop, value, wireModel?.includes('.live'));
-            }
-        });
+        this.options = Array.from(allOptions)
+            .filter(option => option.dataset.value && option.dataset.label)
+            .map((option) => ({
+                value: option.dataset.value,
+                label: option.dataset.label,
+                element: option
+            }));
+
+        this.filteredOptions = this.open ? this.matchingOptions() : this.options;
+
+        // The app's value, when its option comes late
+        if (this.selectedValue === null && this.appValue) this.takeValue();
+    },
+
+    takeValue() {
+        const option = this.appValue ? this.options.find(opt => opt.value == this.appValue) : null;
+
+        this.selectedValue = option?.value ?? null;
+        this.selectedLabel = option?.label ?? null;
+        if (option || !this.appValue) this.search = option?.label ?? '';
     },
 
     handleInput(event) {
@@ -100,20 +127,26 @@
             return;
         }
 
-        const searchTerm = this.search.toLowerCase().trim();
-        this.filteredOptions = this.options.filter(option =>
-            option.label.toLowerCase().includes(searchTerm) ||
-            option.value.toLowerCase().includes(searchTerm)
-        );
+        this.filteredOptions = this.matchingOptions();
 
         // Keep popup open regardless of results count
         // The template will handle showing 'no results' message
         this.open = true;
     },
 
+    matchingOptions() {
+        const searchTerm = this.search.toLowerCase().trim();
+
+        return this.options.filter(option =>
+            option.label.toLowerCase().includes(searchTerm) ||
+            option.value.toLowerCase().includes(searchTerm)
+        );
+    },
+
     select(option) {
         this.selectedValue = option.value;
         this.selectedLabel = option.label;
+        this.appValue = option.value;
         this.search = option.label;
         this.open = false;
         this.activeIndex = null;
@@ -127,6 +160,7 @@
         this.search = '';
         this.selectedValue = null;
         this.selectedLabel = null;
+        this.appValue = null;
         this.open = false;
         this.activeIndex = null;
         this.hasTyped = false;
@@ -141,6 +175,8 @@
                 event.preventDefault();
                 this.open = true;
                 this.filterOptions();
+            } else if (event.key === 'Escape') {
+                this.open = false;
             }
             return;
         }
@@ -178,7 +214,7 @@
 
     scrollToActive() {
         this.$nextTick(() => {
-            const activeElement = this.$el.querySelector(`[data-option-index='${this.activeIndex}']`);
+            const activeElement = this.rootEl.querySelector(`[role=listbox] > [data-option-index='${this.activeIndex}']`);
             if (activeElement) {
                 activeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             }
@@ -192,6 +228,9 @@
     handleFocus() {
         if (this.isDisabled) return;
 
+        // Back before the blur's 250 ms: the text and the list stay
+        clearTimeout(this.blurTimer);
+
         // Only open dropdown if user has typed and meets minimum chars
         if (this.hasTyped && this.search.length >= this.minChars) {
             this.open = true;
@@ -202,7 +241,9 @@
     handleBlur() {
         if (this.isDisabled) return;
 
-        setTimeout(() => {
+        clearTimeout(this.debounceTimer);
+        clearTimeout(this.blurTimer);
+        this.blurTimer = setTimeout(() => {
             if (!this.selectedLabel || this.search !== this.selectedLabel) {
                 if (this.selectedLabel) {
                     this.search = this.selectedLabel;
@@ -219,7 +260,7 @@
         'dark:border-red-400! dark:shadow-red-400 text-red-400! placeholder:text-red-400!' => $invalid,
     ];
     $attributes = $attributes->merge(['class' => Arr::toCssClasses($containerClasses)]);
-@endphp {{ $attributes }}>
+@endphp x-modelable="appValue" {{ $attributes }}>
     @if ($name)
         <input type="hidden" name="{{ $name }}" x-bind:value="selectedValue" />
     @endif

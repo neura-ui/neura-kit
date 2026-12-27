@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dragEvent, hearBoard, moveButton, place, playKanban, transfer } from './kanban.mjs';
+import { dragEvent, hearBoard, keyEvent, moveButton, place, playKanban, transfer } from './kanban.mjs';
 
 /**
- * What the kanban does that a Blade state can't hold, the same for React and Vue: each
- * departure from the view, the app's columns changed under it, the arguments of what the app
- * hears, and the end of it all. `drive` mounts a component with its props (an app holding
- * them), updates them, wraps what is dispatched, and unmounts it.
+ * What the kanban does that a Blade state can't hold, the same for React and Vue: the app's
+ * columns changed under it, the arguments of what the app hears, and the end of it all. `drive`
+ * mounts a component with its props (an app holding them), updates them, wraps what is
+ * dispatched, and unmounts it.
  */
 
 const fr = JSON.parse(readFileSync(new URL('../../laravel/resources/lang/fr.json', import.meta.url), 'utf8'));
@@ -73,12 +73,70 @@ async function focusFollows(drive, window) {
     await drive.pause(30);
     assert.equal(active(), moveButton(kanban.current(), [2, 0], 'back'), 'the only one left, in the last column');
     assert.equal(active().getAttribute('aria-label'), 'Move to Doing');
-    assert.equal(status(kanban.current()), 'Plan moved to Done');
+    assert.equal(status(kanban.current()), 'Plan moved to Done, 1 of 1');
     // A button pressed without the focus (Safari) takes none.
     active().blur();
     await drive.wrap(() => moveButton(kanban.current(), [2, 0], 'back').click());
     await drive.pause(30);
     assert.ok(!kanban.current().contains(active()));
+    await kanban.unmount();
+}
+
+/** Alt and the arrows: the card moves with the focus on it, never past an edge, and what is typed in it is its own. */
+async function movedWithKeys(drive, window) {
+    const moves = [];
+    const props = { defaultValue: board(), onCardMove: ({ columns, card, ...detail }) => moves.push([card.id, ...Object.values(detail)]) };
+    const kanban = await drive.mount('Kanban', props);
+    const active = () => window.document.activeElement;
+    const press = async (key, how) => {
+        let event;
+        await drive.wrap(() => (event = keyEvent(active(), key, how)));
+        await drive.pause(30);
+        return event.defaultPrevented;
+    };
+    place(kanban.current(), [0, 2]).focus();
+    for (const [key, at] of [['ArrowUp', [0, 1]], ['ArrowRight', [1, 1]], ['ArrowRight', [2, 0]], ['ArrowLeft', [1, 0]]]) {
+        assert.equal(await press(key), true);
+        assert.equal(active(), place(kanban.current(), at), `${key}: the focus on the card, in its new place`);
+    }
+    // From, to, the place it left, the one it has: the last column was empty.
+    assert.deepEqual(moves, [[3, 0, 0, 2, 1], [3, 0, 1, 1, 1], [3, 1, 2, 1, 0], [3, 2, 1, 0, 0]]);
+    assert.equal(status(kanban.current()), 'Draw moved to Doing, 1 of 3');
+    // At the top: nothing moves, and the browser does not go back a page either.
+    assert.equal(await press('ArrowUp'), true);
+    assert.equal(await press('ArrowDown', {}), false, 'without Alt, the page scrolls');
+    assert.equal(await press('ArrowDown', { altKey: true, shiftKey: true }), false);
+    assert.equal(await press('Home'), false);
+    assert.equal(moves.length, 4);
+    // From one of its buttons, the card takes the focus with it.
+    moveButton(kanban.current(), [1, 0], 'on').focus();
+    await press('ArrowDown');
+    assert.equal(active(), place(kanban.current(), [1, 1]));
+    assert.equal(moves.length, 5);
+    await kanban.update({ ...props, draggable: false });
+    moveButton(kanban.current(), [1, 0], 'on').focus();
+    assert.equal(await press('ArrowDown'), false, 'cards that stay');
+    assert.equal(moves.length, 5);
+    await kanban.unmount();
+}
+
+/** The line under a held card: one at most, where it would land, gone with the drag. */
+async function dropLine(drive) {
+    const kanban = await drive.mount('Kanban', { value: board(), onChange: () => {} });
+    const line = () => [...kanban.current().querySelectorAll('.is-before, .is-after')].map((el) => [el.querySelector('.nk-kanban-card-title').textContent, el.className.match(/is-(before|after)/)[1]].join());
+    const data = transfer();
+    const over = (at) => drive.wrap(() => dragEvent(place(kanban.current(), at), 'dragover', data, null, at[2]));
+    const from = place(kanban.current(), [0, 1]);
+    await drive.wrap(() => dragEvent(from, 'dragstart', data));
+    for (const [at, seen] of [[[1, 0], ['Build,before']], [[1, 0, 'after'], ['Test,before']], [[1], ['Test,after']], [[2], []], [[0, 0], ['Plan,before']], [[0, 0, 'after'], []], [[0, 1], []], [[0, 2], []], [[0], ['Draw,after']]]) {
+        await over(at);
+        assert.deepEqual(line(), seen, `held over ${at}`);
+    }
+    await drive.wrap(() => dragEvent(from, 'dragend', data));
+    assert.deepEqual(line(), []);
+    // Nor for a file, which has no place on the board.
+    await over([1, 0]);
+    assert.deepEqual(line(), []);
     await kanban.unmount();
 }
 
@@ -101,7 +159,9 @@ async function cardClicked(drive, window) {
     await steps(drive, kanban.current(), [{ move: [0, 2], way: 'on' }]);
     assert.equal(heard.length, 2, "nor is a button's click the card's");
     await kanban.update({ defaultValue: columns });
-    assert.equal(place(kanban.current(), [0, 0]).getAttribute('tabindex'), null, 'no one hears: not reached');
+    assert.equal(place(kanban.current(), [0, 0]).getAttribute('tabindex'), '0', 'reached, to be moved with Alt and the arrows');
+    await kanban.update({ defaultValue: columns, draggable: false });
+    assert.equal(place(kanban.current(), [0, 0]).getAttribute('tabindex'), null, 'no one hears, and it stays: not reached');
     await kanban.unmount();
 }
 
@@ -117,7 +177,7 @@ async function movesHeard(drive, window) {
         onColumnMove: (detail) => order.push(['column', detail]),
         onChange: (value) => order.push(['change', value]),
     });
-    await steps(drive, kanban.current(), [{ drag: [0, 0], over: [[1, 0]] }]);
+    await steps(drive, kanban.current(), [{ drag: [0, 0], over: [[1, 0, 'after']] }]);
     assert.deepEqual(order.map(([name]) => name), ['card', 'change']);
     const { columns: now, ...detail } = order[0][1];
     assert.equal(detail.card, columns[0].cards[0], "the app's own card");
@@ -128,7 +188,7 @@ async function movesHeard(drive, window) {
     assert.deepEqual(order.slice(2).map(([name]) => name), ['column', 'change']);
     assert.equal(order[2][1].column.title, 'Done');
     assert.deepEqual([order[2][1].fromIndex, order[2][1].toIndex], [2, 0]);
-    assert.deepEqual(events.slice(-2).map(([name, , from]) => [name, from]), [['kanban:card-moved', 'nk-kanban-card'], ['kanban:column-moved', 'nk-kanban-head']]);
+    assert.deepEqual(events.slice(-2).map(([name, , from]) => [name, from]), [['kanban:card-moved', 'nk-kanban-col'], ['kanban:column-moved', 'nk-kanban-head']]);
     assert.equal(JSON.stringify(columns), before);
     await kanban.unmount();
 }
@@ -208,7 +268,7 @@ async function withoutIds(drive) {
     assert.equal(new Set(ids.slice(0, 3)).size, 3);
     assert.deepEqual(ids.slice(3), ['id:7', 'id:7']);
     const last = place(kanban.current(), [0, 2]);
-    await steps(drive, kanban.current(), [{ drag: [0, 2], over: [[0, 0]] }]);
+    await steps(drive, kanban.current(), [{ drag: [0, 2], over: [[0, 0, 'after']] }]);
     assert.deepEqual(titles(kanban.current()), ['Same,Last,Same', 'x,y']);
     assert.equal(place(kanban.current(), [0, 1]), last, 'the same element, moved');
     await kanban.unmount();
@@ -226,7 +286,7 @@ async function textIsText(drive) {
     assert.equal(card.querySelector('.nk-kanban-card-title').textContent, columns[0].cards[0].title);
     assert.equal(card.querySelector('.nk-kanban-avatar').textContent, '𝒜𝒵');
     await steps(drive, kanban.current(), [{ move: [0, 0], way: 'on' }]);
-    assert.equal(status(kanban.current()), '<img src=x onerror=alert(1)> $& {column} moved to {title}');
+    assert.equal(status(kanban.current()), '<img src=x onerror=alert(1)> $& {column} moved to {title}, 1 of 1');
     assert.equal(kanban.current().querySelector('[role=status]').children.length, 0);
     const data = transfer();
     await drive.wrap(() => dragEvent(place(kanban.current(), [1, 0]), 'dragstart', data));
@@ -256,7 +316,7 @@ async function columnAction(drive, window) {
     // "Add a card", as an app does it: the new card in the columns.
     await kanban.update({ ...props, value: [{ ...column()[0], cards: [{ id: 'new', title: 'Added' }] }] });
     assert.deepEqual(titles(kanban.current()), ['Added']);
-    // It goes with its column (Blade writes its attributes once, for the place).
+    // It goes with its column.
     const two = [{ title: 'A', action: { label: 'Add', attributes: { 'data-column': 'a' } } }, { title: 'B', action: { label: 'Add', attributes: { 'data-column': 'b', title: 'To B' } } }];
     await kanban.update({ ...props, value: two });
     await steps(drive, kanban.current(), [{ drag: [1, 'head'], over: [[0, 'head']] }, { action: 0 }]);
@@ -271,7 +331,7 @@ async function french(drive) {
     assert.equal(kanban.current().querySelector('.nk-kanban-empty').textContent, 'Aucune carte pour le moment.');
     assert.equal(moveButton(kanban.current(), [0, 0], 'on').getAttribute('aria-label'), 'Déplacer vers Doing');
     await steps(drive, kanban.current(), [{ move: [0, 0], way: 'on' }]);
-    assert.equal(status(kanban.current()), 'Plan déplacée vers Doing');
+    assert.equal(status(kanban.current()), 'Plan déplacée vers Doing, 3 sur 3');
     await kanban.unmount();
 }
 
@@ -350,15 +410,30 @@ async function unmounted(drive, window, slides) {
     }
 }
 
+/** A null among the cards is no card: the others are drawn, counted and moved. */
+async function nullCard(drive) {
+    const sent = [];
+    const columns = [{ title: 'To do', cards: [null, { id: 1, title: 'Plan' }, undefined, { id: 2, title: 'Write' }] }, { title: 'Doing', cards: [null] }];
+    const kanban = await drive.mount('Kanban', { defaultValue: columns, onChange: (value) => sent.push(value) });
+    assert.deepEqual(titles(kanban.current()), ['Plan,Write', '']);
+    await drive.wrap(() => moveButton(kanban.current(), [0, 1], 'on').click());
+    assert.deepEqual(titles(kanban.current()), ['Plan', 'Write']);
+    assert.deepEqual(sent.at(-1).map(({ cards }) => cards.map(({ id }) => id)), [[1], [2]]);
+    await kanban.unmount();
+}
+
 export const CHECKS = {
     'a drag given up ends': givenUp,
     'two boards in one page': twoBoards,
     'the focus follows a card moved by its buttons': focusFollows,
+    'a card moved with Alt and the arrows': movedWithKeys,
+    'the line where a card would land': dropLine,
     'a card clicked, or opened with Enter': cardClicked,
     'what the app hears of a move': movesHeard,
     "the app's columns": appColumns,
     'the columns changed in the middle of a drag': changedInDrag,
     'cards without an id': withoutIds,
+    'a card that is nothing': nullCard,
     'text is text': textIsText,
     "a column's button": columnAction,
     'in French': french,

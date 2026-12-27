@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Alpine, cleanup, errors, mount, settle, start, teardown } from '../support/alpine-dom.ts';
 import { likeABrowser, play, stubMotion } from '../../../packages/shared/test/live.mjs';
 import { packStates } from '../../../packages/shared/test/filter-bars.mjs';
-import { EMOJIS, EMOJI_FIELD, EMOJI_PANEL, EMOJI_SEARCH, EMOJI_TOGGLE, RECENT_KEY, addNote, caughtEmojis, emoji, emojiFocus, listenEmojis, placeCaret } from '../../../packages/shared/test/emojis.mjs';
+import { EMOJIS, EMOJI_FIELD, EMOJI_PANEL, EMOJI_SEARCH, EMOJI_TOGGLE, RECENT_KEY, addNote, category, caughtEmojis, emoji, emojiFocus, listenEmojis, placeCaret } from '../../../packages/shared/test/emojis.mjs';
 import '../../../packages/laravel/resources/js/features/forms/emoji-picker.ts';
 
 /**
@@ -27,13 +27,16 @@ const heard = listenEmojis(window);
 // $wire as Livewire gives it to the script: get, set, and a value Alpine can watch.
 const wire = Alpine.reactive({ message: null as unknown });
 const told: unknown[] = [];
+// Whether each $wire.set asked for a request at once.
+const sent: unknown[] = [];
 let withWire = false;
 Alpine.magic('wire', () =>
     withWire
         ? {
               get: (name: string) => (wire as any)[name],
-              set: (name: string, value: unknown) => {
+              set: (name: string, value: unknown, live: unknown = true) => {
                   told.push(value);
+                  sent.push(live);
                   (wire as any)[name] = value;
               },
           }
@@ -60,18 +63,19 @@ const steps = {
 };
 
 /** A state's page, ready to be played: what the browser kept, the other field, the caret. */
-async function draw(state: any) {
+async function draw(state: any, html = blade(state.case)) {
     localStorage.clear();
     if (state.recent !== undefined) localStorage.setItem(RECENT_KEY, state.recent);
     withWire = 'model' in state;
     wire.message = state.model ?? null;
     const note = addNote(document, state.note);
-    const root = await mount(blade(state.case));
+    const root = await mount(html);
     await wait(20);
     await settle();
     placeCaret(state, root, note);
     heard.length = 0;
     told.length = 0;
+    sent.length = 0;
     return { root, note, data: (Alpine as any).$data(root) };
 }
 async function undraw(note: Element | null) {
@@ -118,58 +122,86 @@ test('the Blade emoji picker, as Alpine runs it, is frozen in emoji-states.json'
 });
 
 /** A case played, then looked at. */
-async function played(state: Record<string, unknown>, look: (page: { root: HTMLElement; note: any; data: any }) => void | Promise<void>) {
-    const page = await draw(state);
+async function played(state: Record<string, unknown>, look: (page: { root: HTMLElement; note: any; data: any }) => void | Promise<void>, html?: string) {
+    const page = await draw(state, html);
     await play(page.root, (state.steps ?? []) as any[], steps);
     await look(page as any);
     await undraw(page.note);
 }
 const OPEN = { click: EMOJI_TOGGLE };
+const hiddenOf = (root: HTMLElement) => root.querySelector('input[type=hidden]') as HTMLInputElement;
+const fieldOf = (root: HTMLElement) => root.querySelector(EMOJI_FIELD) as HTMLInputElement;
 
-test("Blade's x-model is never read: the hidden input holds the app's text, the field the view's (the components follow the app's)", async () => {
+test("x-model gives the picker the app's text, and its changes; a pick goes back to it", async () => {
     const host = await mount(`<div x-data="{ message: 'Hi' }">${blade('emoji picker: x-model')}</div>`);
     await wait(20);
     const root = host.querySelector('[data-nk-emoji-picker]') as HTMLElement;
-    const field = root.querySelector(EMOJI_FIELD) as HTMLInputElement;
-    assert.equal(field.value, 'Hello');
-    assert.equal((root.querySelector('input[type=hidden]') as HTMLInputElement).value, 'Hi');
-    (Alpine as any).$data(host).message = 'Bye';
+    const app = (Alpine as any).$data(host);
+    assert.deepEqual([fieldOf(root).value, hiddenOf(root).value, app.message], ['Hi', 'Hi', 'Hi']);
+    app.message = 'Bye';
     await settle();
-    assert.equal(field.value, 'Hello', 'nor its changes');
+    assert.deepEqual([fieldOf(root).value, hiddenOf(root).value], ['Bye', 'Bye']);
+    fieldOf(root).setSelectionRange(3, 3);
+    await play(root, [OPEN, { wait: 100 }, { click: emoji(1) }, { wait: 100 }], steps);
+    assert.deepEqual([fieldOf(root).value, app.message], ['Bye😀', 'Bye😀']);
+    app.message = null;
+    await settle();
+    assert.deepEqual([fieldOf(root).value, hiddenOf(root).value], ['', '']);
     await cleanup();
 });
 
-test("Blade's hidden input is empty until a change (the components' holds the value from the start)", () =>
-    played({ case: 'emoji picker: a value, a name' }, ({ root, data }) => {
-        assert.equal(data.value, 'Hello');
-        assert.equal((root.querySelector('input[type=hidden]') as HTMLInputElement).value, '');
-    }));
-
-test('Blade sends a pick twice: emoji-select, its hidden input, $wire.set (the components once)', () =>
-    played({ case: 'emoji picker: wire:model', model: '', steps: [OPEN, { wait: 100 }, { click: emoji(1) }] }, () => {
-        assert.deepEqual(told, ['|', '|', '😀', '😀']);
-        assert.deepEqual(heard, ['|', '|', 'input@hidden', 'input@field', 'input@hidden', 'select 😀', 'select 😀']);
-    }));
-
-test("Blade's app cannot empty the field with null (the components empty it)", () =>
-    played({ case: 'emoji picker: wire:model', model: 'Hello', steps: [{ sync: { value: null } }] }, ({ root }) => {
-        assert.equal((wire as any).message, null, 'the app has none');
-        assert.equal((root.querySelector(EMOJI_FIELD) as HTMLInputElement).value, 'Hello');
-    }));
-
-test("Blade's Escape does nothing on an emoji or a category, and goes on to the page (the components shut the panel)", async () => {
-    let got = 0;
-    const hear = (event: KeyboardEvent) => event.key === 'Escape' && got++;
-    document.addEventListener('keydown', hear);
-    await played({ case: 'emoji picker: default', steps: [OPEN, { wait: 100 }, { focus: emoji(1) }, { key: 'Escape', on: 'focused' }, { wait: 100 }] }, ({ root }) => {
-        assert.equal((root.querySelector(EMOJI_PANEL) as HTMLElement).style.display, '');
-        assert.equal(emojiFocus(root), 'button 😀');
-    });
-    document.removeEventListener('keydown', hear);
-    assert.equal(got, 1);
+test("x-model with no text yet: the view's value shows, and a form sends it", async () => {
+    const host = await mount(`<div x-data="{ message: '' }">${blade('emoji picker: x-model')}</div>`);
+    await wait(20);
+    const root = host.querySelector('[data-nk-emoji-picker]') as HTMLElement;
+    assert.deepEqual([fieldOf(root).value, hiddenOf(root).value], ['Hello', 'Hello']);
+    await cleanup();
 });
 
-test('Blade stops half-way on a field with no caret (an email): the emoji is put in it, and nothing hears of it (the components go on)', async () => {
+test('a plain wire:model waits for the next request, only .live sends at once; nothing is sent at load', async () => {
+    const view = blade('emoji picker: wire:model');
+    const gestures = [{ type: 'Hey', on: EMOJI_FIELD }, OPEN, { wait: 100 }, { click: emoji(1) }];
+    for (const [html, live] of [[view, false], [view.replace('wire:model="message"', 'wire:model.live="message"'), true]] as const) {
+        await played({ case: 'emoji picker: wire:model', model: 'Hello' }, () => assert.deepEqual(told, []), html);
+        await played({ case: 'emoji picker: wire:model', model: '', steps: gestures }, () => {
+            assert.equal(told.filter((item) => item !== '|').length, 2);
+            assert.deepEqual(sent, [live, live]);
+        }, html);
+    }
+});
+
+test('wire:model.change and .blur hear the field left, and an emoji picked, on its hidden input', () =>
+    played({ case: 'emoji picker: wire:model', model: '' }, async ({ root }) => {
+        const left: string[] = [];
+        for (const name of ['change', 'blur']) hiddenOf(root).addEventListener(name, () => left.push(name));
+        await play(root, [{ focus: EMOJI_FIELD }, { type: 'Hey', on: EMOJI_FIELD }], steps);
+        assert.deepEqual(left, []);
+        await play(root, [{ blur: EMOJI_FIELD }], steps);
+        assert.deepEqual(left, ['blur']);
+        await play(root, [OPEN, { wait: 100 }, { click: emoji(1) }], steps);
+        assert.deepEqual(left, ['blur', 'change', 'blur']);
+    }));
+
+test('Escape on an emoji or a category shuts the panel and stops there, once; with nothing open it goes on', async () => {
+    const page: string[] = [];
+    const hear = (event: KeyboardEvent) => page.push(event.key);
+    document.addEventListener('keydown', hear);
+    await played({ case: 'emoji picker: default' }, async ({ root }) => {
+        for (const from of [emoji(4), category('Food'), EMOJI_SEARCH]) {
+            await play(root, [OPEN, { wait: 100 }, { focus: from }, { key: 'Escape', on: 'focused' }, { wait: 100 }], steps);
+            assert.equal((root.querySelector(EMOJI_PANEL) as HTMLElement).style.display, 'none', from);
+            assert.equal(emojiFocus(root), 'the button', from);
+        }
+        assert.deepEqual(page, [], 'a modal around stays');
+        await play(root, [{ key: 'Escape', on: 'focused' }], steps);
+        assert.deepEqual(page, ['Escape']);
+        await play(root, [OPEN, { wait: 100 }, { key: 'Escape', on: EMOJI_SEARCH, composing: true }, { wait: 100 }], steps);
+        assert.equal((root.querySelector(EMOJI_PANEL) as HTMLElement).style.display, '', "a composition's Escape is its own");
+    });
+    document.removeEventListener('keydown', hear);
+});
+
+test('a field with no caret (an email) hears of its emoji, and the panel shuts', async () => {
     const proto = window.HTMLInputElement.prototype;
     const real = proto.setSelectionRange;
     // As a browser: an email's selection is null, and setting it throws.
@@ -177,24 +209,20 @@ test('Blade stops half-way on a field with no caret (an email): the emoji is put
         if (this.type === 'email') throw new Error('InvalidStateError');
         return (real as any).apply(this, args);
     } as typeof real;
-    // Alpine warns, with the whole element: kept out of the report.
-    const { warn, error } = console;
-    console.warn = console.error = () => {};
     try {
-        await played({ case: 'emoji picker: button for another field', note: 'email', steps: [OPEN, { wait: 100 }, { click: emoji(1) }, { wait: 100 }] }, ({ note, data }) => {
+        await played({ case: 'emoji picker: button for another field', note: 'email', steps: [OPEN, { wait: 100 }, { click: emoji(1) }, { wait: 100 }] }, ({ root, note, data }) => {
             assert.match(note.value, /😀/);
-            assert.deepEqual(heard.filter((item) => item !== '|'), [], 'no input, no emoji-select');
-            assert.equal(data.open, true, 'and the panel stays open');
+            assert.deepEqual(heard.filter((item) => item !== '|'), ['input@note', 'select 😀']);
+            assert.equal(data.open, false);
+            assert.equal(emojiFocus(root), 'the note');
         });
     } finally {
         proto.setSelectionRange = real;
-        Object.assign(console, { warn, error });
     }
-    assert.ok(errors.length > 0, 'its script threw');
-    errors.length = 0;
+    assert.deepEqual(errors, []);
 });
 
-test("Blade's focus is on nothing shown after Escape in the search, or a pick with no field to go to (the components' is back on the button)", async () => {
-    await played({ case: 'emoji picker: default', steps: [OPEN, { wait: 100 }, { key: 'Escape', on: EMOJI_SEARCH }, { wait: 100 }] }, ({ root }) => assert.equal(emojiFocus(root), 'the search, hidden'));
-    await played({ case: 'emoji picker: button', steps: [OPEN, { wait: 100 }, { focus: emoji(1) }, { click: emoji(1) }, { wait: 100 }] }, ({ root }) => assert.equal(emojiFocus(root), 'button 😀, hidden'));
-});
+test('the recent ones, one picked there with the panel left open: the focus stays in it', () =>
+    played({ case: 'emoji picker: button, stays open', recent: JSON.stringify(['🐶', '😀', '❤️']), steps: [OPEN, { wait: 100 }, { click: category('Recent') }, { focus: emoji(3) }, { click: emoji(3) }, { wait: 100 }] }, ({ root }) => {
+        assert.ok(root.querySelector(EMOJI_PANEL)!.contains(document.activeElement));
+    }));

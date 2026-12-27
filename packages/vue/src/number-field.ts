@@ -2,7 +2,7 @@ import { defineComponent, h, onBeforeUnmount, onMounted, ref, useId, watch, type
 import { NUMBER_FIELD_ICONS, numberFieldId, numberFieldMachine, numberFieldSettings } from '../../shared/src/number-field';
 import { filledValue } from '../../shared/src/utils';
 import { useNeuraKit } from './provider';
-import { cx } from './utils';
+import { cx, useFormReset } from './utils';
 
 /**
  * <neura::number-field> in Vue, drawn as its Blade view draws it and run as its Alpine script
@@ -104,6 +104,7 @@ export const NumberField = defineComponent({
         );
         onMounted(() => machine.start());
         onBeforeUnmount(() => machine.stop());
+        useFormReset(input, () => machine.back(props.modelValue ?? props.defaultValue ?? 0));
         watch(
             () => props.modelValue,
             (next) => {
@@ -137,7 +138,7 @@ export const NumberField = defineComponent({
                         ref: direction < 0 ? dec : inc,
                         type: 'button',
                         class: 'nk-num-step',
-                        'aria-label': `${direction < 0 ? 'Decrease' : 'Increase'} ${settings.label}`,
+                        'aria-label': direction < 0 ? kit.value.t('numberDecrease', { label: settings.label }, 'Decrease {label}') : kit.value.t('numberIncrease', { label: settings.label }, 'Increase {label}'),
                         disabled: m.disabled,
                         'aria-disabled': (direction < 0 ? m.atMin() : m.atMax()) ? 'true' : 'false',
                         onPointerdown: (event: PointerEvent) => m.hold(event, direction),

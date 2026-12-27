@@ -1,4 +1,5 @@
 import { componentDefault, radiusValue, roundedClass, shadowClass, type NeuraKitStyleConfig } from '@neura-kit/tokens';
+import { enterMenu, menuTrigger, type Key } from '../../laravel/resources/js/shared/menu-trigger';
 import { cx } from './utils';
 
 /**
@@ -77,9 +78,10 @@ export function submenuModel(props: { position?: string | null; disabled?: boole
 
 /**
  * A dropdown item's classes; `danger` reddens it on hover and focus. Blade knows only soft and
- * danger, and fails on any other variant: here that is soft.
+ * danger, and fails on any other variant: here that is soft. In a form (`tag`), the button takes
+ * the focus.
  */
-export function dropdownItemModel(props: { variant?: string | null; disabled?: boolean }) {
+export function dropdownItemModel(props: { variant?: string | null; disabled?: boolean }, tag?: string) {
     const danger = props.variant === 'danger';
 
     return {
@@ -93,6 +95,9 @@ export function dropdownItemModel(props: { variant?: string | null; disabled?: b
                 (danger
                     ? 'hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 dark:hover:text-red-400 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-500/10 dark:focus:text-red-400'
                     : 'hover:bg-hover focus:bg-hover') + ' cursor-pointer',
+            tag === 'form' &&
+                !props.disabled &&
+                (danger ? 'focus-within:text-red-600 focus-within:bg-red-50 dark:focus-within:bg-red-500/10 dark:focus-within:text-red-400' : 'focus-within:bg-hover'),
         ),
         iconClass: cx('inline-flex shrink-0 mr-2 text-fg-muted', danger && 'group-hover:text-red-500 dark:group-hover:text-red-400'),
     };
@@ -107,7 +112,7 @@ export function contextMenuClass(config: NeuraKitStyleConfig = {}): string {
     const read = (name: string) => componentDefault('context-menu', name, config) as string | null;
 
     return cx(
-        'nk-menu-motion fixed z-50 min-w-[180px] bg-surface-raised backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.08] ring-1 ring-black/[0.02] dark:ring-white/[0.03] p-1 overflow-hidden',
+        'nk-menu-motion fixed z-[9999] min-w-[180px] bg-surface-raised backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.08] ring-1 ring-black/[0.02] dark:ring-white/[0.03] p-1 overflow-hidden',
         roundedClass(read('rounded'), config),
         shadowClass(read('shadow'), config),
     );
@@ -220,15 +225,14 @@ export interface DropdownHost {
 
 /**
  * The dropdown's x-data: toggle on the button, close with Escape or a click outside (the focus
- * back on the button), and close when the focus goes to something else on the page. There
- * the view also takes the focus back to the button, away from what the person just clicked
- * or tabbed to (a Blade bug): here the focus stays where it went.
+ * back on the button: the control it was given, else the element around it), the arrows into the
+ * menu, and close when the focus goes to something else on the page, where it stays.
  */
 export function dropdownController(host: DropdownHost) {
     const close = (focusAfter?: HTMLElement | null) => {
         if (!host.isOpen()) return;
         host.set(false);
-        focusAfter?.focus();
+        if (focusAfter) menuTrigger(focusAfter).focus();
     };
 
     return {
@@ -237,6 +241,11 @@ export function dropdownController(host: DropdownHost) {
             host.set(!host.isOpen());
         },
         close,
+        /** The arrows on the button: into the menu. */
+        enter(event: Key) {
+            const button = host.button();
+            if (button && !host.disabled()) enterMenu(event, button, () => host.panel(), () => host.set(true));
+        },
         /** x-on:focusin.window. */
         focusIn(event: FocusEvent) {
             if (host.disabled() || !host.isOpen()) return;
@@ -261,8 +270,7 @@ export function watchFocus(control: { focusIn(event: FocusEvent): void }): () =>
 
 /**
  * The submenu's x-data: open 50ms after the pointer comes in, close 100ms after it leaves,
- * kept open while it is on the panel. A disabled submenu never opens (the view opens it: a
- * Blade bug).
+ * kept open while it is on the panel. A disabled submenu never opens.
  */
 export function submenuController(host: { set(open: boolean): void; disabled(): boolean }) {
     let opening: ReturnType<typeof setTimeout> | undefined;
@@ -344,8 +352,7 @@ function listen(): void {
 
 /**
  * One context menu: open where the pointer is, closed by a scroll, a resize or a Livewire
- * navigation. `release` takes it off the page with its listeners (the view never does: a
- * Blade bug).
+ * navigation. `release` takes it off the page with its listeners.
  */
 export function contextMenuController(host: ContextMenuHost) {
     listen();
@@ -373,3 +380,6 @@ export function contextMenuController(host: ContextMenuHost) {
 
 /** The kit's own: where a menu opens for a pointer, out of which it grows, and the menu kept in the window. */
 export { keepInWindow, openAtPointer } from '../../laravel/resources/js/features/overlays/pointer-menu';
+
+/** The kit's own: what opens a menu says so and is one Tab stop, and Enter presses an item. */
+export { followTrigger, pressItem } from '../../laravel/resources/js/shared/menu-trigger';

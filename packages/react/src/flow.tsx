@@ -2,6 +2,7 @@ import { forwardRef, memo, useId, useImperativeHandle, useReducer, useRef, useSt
 import { flushSync } from 'react-dom';
 import {
     FLOW_ARROW,
+    FLOW_EMPTY,
     FLOW_EVENTS,
     FLOW_FOREIGN_KEY,
     FLOW_MARKERS,
@@ -417,7 +418,7 @@ export const Flow = forwardRef<FlowHandle, FlowProps>(function Flow(
                         </defs>
                         {/* The script's: it draws the connections in it. */}
                         <g ref={edgeLayer} />
-                        <path className="flow-preview" style={shown(state.isConnecting)} d={state.connectionPreviewPath} fill="none" />
+                        <path className="flow-preview" style={shown(state.isConnecting)} d={state.connectionPreviewPath} fill="none" markerEnd={`url(#${markerId}-on)`} />
                     </svg>
                     <div className="flow-nodes">{live ? state.nodes.map((node) => <FlowNodeBox key={node.id} flow={flow} view={flowNodeView(state, node, words)} words={words} />) : null}</div>
                 </div>
@@ -430,25 +431,35 @@ export const Flow = forwardRef<FlowHandle, FlowProps>(function Flow(
                 ))}
             </div>
             <div className="flow-empty" style={shown(live && !state.nodes.length)}>
+                <span className="flow-empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        {FLOW_EMPTY.steps.map(([x, y]) => (
+                            <rect key={x} x={x} y={y} width="7" height="6" rx="1.75" />
+                        ))}
+                        <path d={FLOW_EMPTY.line} />
+                    </svg>
+                </span>
                 <strong>{words.empty}</strong>
                 <span>{words.start}</span>
             </div>
             <div className={cx('flow-tools', state.toolbarClass)} style={shown(live && state.showToolbar)}>
                 <div className="flow-bar" role="toolbar" aria-label={words.controls}>
-                    <button type="button" className="flow-btn" onClick={() => flow.zoomIn()} title={words.zoomIn}>
-                        <Drawing name="zoomIn" />
-                    </button>
                     <button type="button" className="flow-btn" onClick={() => flow.zoomOut()} title={words.zoomOut}>
                         <Drawing name="zoomOut" />
                     </button>
+                    <button type="button" className="flow-zoom" onClick={() => flow.zoomAtCenter(1)} title={words.actualSize}>
+                        {flowZoom(state)}
+                    </button>
+                    <button type="button" className="flow-btn" onClick={() => flow.zoomIn()} title={words.zoomIn}>
+                        <Drawing name="zoomIn" />
+                    </button>
+                    <span className="flow-sep" aria-hidden="true" />
                     <button type="button" className="flow-btn" onClick={() => flow.fitView()} title={words.fit}>
                         <Drawing name="fit" />
                     </button>
-                    <span className="flow-sep" aria-hidden="true" />
-                    <button type="button" className="flow-btn" onClick={() => flow.deleteSelection()} title={words.removeSelection} disabled={!state.selectedNodeIds.length && !state.selectedEdgeIds.length}>
+                    <button type="button" className="flow-btn is-delete" onClick={() => flow.deleteSelection()} title={words.removeSelection} disabled={!state.selectedNodeIds.length && !state.selectedEdgeIds.length}>
                         <Drawing name="removeSelection" />
                     </button>
-                    <span className="flow-zoom">{flowZoom(state)}</span>
                 </div>
             </div>
             <div className="flow-map" style={shown(live && state.showMinimap && state.nodes.length)} aria-hidden="true">

@@ -174,7 +174,7 @@ export const NavlistItem = forwardRef<HTMLAnchorElement, NavlistItemProps>(funct
                 </span>
                 {phpTruthy(badge) ? (
                     <span aria-hidden="true">
-                        <Badge size="sm" tabIndex={-1} className={NAVLIST_BADGE_CLASS}>
+                        <Badge as="span" size="sm" className={NAVLIST_BADGE_CLASS}>
                             {badge}
                         </Badge>
                     </span>

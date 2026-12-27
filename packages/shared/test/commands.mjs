@@ -104,9 +104,6 @@ export function commandFocus(root) {
 
 /** One state of a component, against Blade's: the markup in live mode, the focus. */
 export function checkCommandState(state, mine, caught) {
-    const blade = bladeRoot(state.html);
-    compare(blade, freeze(mine), { live: true });
-    // Blade never gives the field the focus (a fault, pinned in command-states.test.ts).
-    assert.equal(state.bladeFocus, null);
-    assert.equal(caught.focus, blade.style.display === 'none' ? null : 'field', 'the focus');
+    compare(bladeRoot(state.html), freeze(mine), { live: true });
+    assert.equal(caught.focus, state.focus, 'the focus');
 }

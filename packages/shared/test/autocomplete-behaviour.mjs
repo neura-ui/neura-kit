@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { AUTOCOMPLETE_CLEAR, AUTOCOMPLETE_FIELD, autocompleteOption } from './autocompletes.mjs';
 
 /**
- * The autocomplete where the components leave Blade on purpose (each a fault of its script,
- * which tests/js/parity/autocomplete-states.test.ts shows in Blade), and what the app does to
+ * The autocomplete in a page, the same in React and Vue: what no recorded state holds (for
+ * Blade, tests/js/parity/autocomplete-states.test.ts asserts it), and what the app does to
  * it. `drive` is the package's: mount(props) gives the autocomplete (an app holding its props,
  * `options` its [value, label] pairs: `update` gives new ones), play(el, steps), pause(ms).
  */

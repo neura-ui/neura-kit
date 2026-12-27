@@ -76,6 +76,10 @@ class ManagerTranscriptTest extends TestCase
             'width 30rem' => $open(['width' => '30rem']),
             'width class' => $open(['widthClass' => 'w-[30rem] max-w-full', 'width' => '30rem']),
             'width class alone' => $open(['widthClass' => 'w-[30rem] max-w-full']),
+            'lg, a width class' => $open(['width' => 'lg', 'widthClass' => 'w-[30rem] max-w-full']),
+            'over' => $open(['mode' => 'over']),
+            'over one that pushes' => [['open', 'First'], ['open', 'Second', ['mode' => 'over', 'width' => 'sm']], ['close'], ['close']],
+            'push over one that covers' => [['open', 'First', ['mode' => 'over']], ['open', 'Second', ['mode' => 'push']], ['close'], ['close']],
             'two sides' => [['open', 'First', ['side' => 'left']], ['open', 'Second', ['width' => 'xl']], ['close'], ['close']],
         ];
     }
@@ -117,6 +121,25 @@ class ManagerTranscriptTest extends TestCase
         }
 
         $this->assertSame(json_decode((string) file_get_contents(self::FIXTURE), true), json_decode($json, true), 'The managers answer otherwise: rewrite the fixture (NEURA_KIT_UPDATE_FIXTURES=1).');
+    }
+
+    /** A page drawn before the managers kept what is open and in which order (`opened`) sends nothing of it. */
+    public function test_a_page_drawn_before_the_update_still_goes_back(): void
+    {
+        foreach (['Modal' => [ModalManager::class, ManagedModal::class], 'Sideover' => [SideoverManager::class, ManagedSideover::class]] as $kind => [$manager, $component]) {
+            Livewire::component('managed', $component);
+            config(['livewire.class_namespace' => 'Neura\\Kit\\Tests\\Support']);
+            $page = Livewire::test($manager)
+                ->call("open{$kind}", $component, ['title' => 'First'])
+                ->call("open{$kind}", $component, ['title' => 'Second']);
+            [$first, $second] = $page->get('opened');
+
+            $page->set('opened', [])->call("open{$kind}", $component, ['title' => 'First']);
+            $this->assertSame([$second, $first], $page->get('opened'));
+
+            $page->set('opened', [])->call("close{$kind}")->assertSet('activeComponent', $second)->assertCount('components', 1);
+            $page->call("close{$kind}")->assertSet('activeComponent', null)->assertSet('opened', [])->assertDispatched("close{$kind}");
+        }
     }
 
     /** Livewire's own marks: its ids by the order they come in, no snapshot, no effects, no name or key of its own (Livewire 4), no comments; blank runs as one space. */

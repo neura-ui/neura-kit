@@ -11,10 +11,21 @@
 ])
 
 @php
-    use Illuminate\Support\Str;
+    use Illuminate\Support\Js;
     use Neura\Kit\Support\PackResolver;
     
-    $componentId = 'tree-' . Str::random(8);
+    $listed = function ($items) use (&$listed) {
+        return array_map(
+            fn ($item) => is_array($item) && isset($item['children']) ? [...$item, 'children' => $listed($item['children'])] : $item,
+            neura_list($items),
+        );
+    };
+
+    // The property: the prop (wire-model="files") or wire:model. Only .live sends each move at once.
+    $wireKey = collect($attributes->getAttributes())->keys()->first(fn ($key) => str_starts_with($key, 'wire:model'));
+    $wireModel ??= $wireKey === null ? null : $attributes->get($wireKey);
+    $wireLive = $wireKey !== null && str_contains($wireKey, '.live');
+
     $treeItemRoundedClass = PackResolver::rounded(neura_config('tree', 'rounded'));
     
     // Clean, modern sizes
@@ -76,20 +87,18 @@
 
 <div 
     data-nk-tree
-    id="{{ $componentId }}"
+    data-live="{{ Js::encode(['items' => $listed($items)]) }}"
     x-data="neuraTree({
-        items: {{ json_encode($items) }},
         selectable: {{ $selectable ? 'true' : 'false' }},
         multiSelect: {{ $multiSelect ? 'true' : 'false' }},
         expandAll: {{ $expandAll ? 'true' : 'false' }},
         onlyFolders: {{ $onlyFolders ? 'true' : 'false' }},
         indent: {{ $sizeConfig['indent'] }},
-        wireModel: {{ $wireModel ? "'" . $wireModel . "'" : 'null' }},
+        wireModel: {{ $wireModel ? "'" . $wireModel . "'" : 'null' }},{{ $wireModel ? ' wireLive: '.($wireLive ? 'true' : 'false').',' : '' }}
     })"
-    x-init="init()"
-    {{ $attributes->merge(['class' => 'w-full select-none']) }}
+    {{ $attributes->whereDoesntStartWith('wire:model')->merge(['class' => 'w-full select-none']) }}
     role="tree"
-    aria-label="File tree"
+    aria-label="{{ neura_trans('fileTree', null, 'File tree') }}"
 >
     <template x-for="item in visibleItems" :key="item.id">
         <div 
@@ -157,22 +166,20 @@
                     </template>
                     
                     {{-- File icons based on type --}}
-                    <template x-if="item.type === 'file' || item.type === 'document'">
-                        <template x-if="item.icon === 'image'">
-                            <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                        </template>
-                        <template x-if="item.icon === 'code'">
-                            <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-                            </svg>
-                        </template>
-                        <template x-if="!item.icon || (item.icon !== 'image' && item.icon !== 'code')">
-                            <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-                            </svg>
-                        </template>
+                    <template x-if="fileIcon(item) === 'image'">
+                        <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </template>
+                    <template x-if="fileIcon(item) === 'code'">
+                        <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                        </svg>
+                    </template>
+                    <template x-if="fileIcon(item) === 'file'">
+                        <svg class="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
                     </template>
                 </div>
             @endif

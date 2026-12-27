@@ -9,6 +9,7 @@ import {
     createApp,
     createTextVNode,
     defineComponent,
+    Fragment,
     getCurrentInstance,
     h,
     normalizeClass,
@@ -40,6 +41,8 @@ const byId = new Map<string, Handle>();
 const refused = new WeakSet<Node>();
 /** Those written in a closed modal or a hidden tab, by their id: a script may ask for one before it is drawn. */
 const waiting = new Map<string, HTMLElement>();
+/** The fields inside a component that keep the browser's own `input` and `change` for it. */
+const quieted = new WeakSet<Element>();
 /** Whose content an author's element is. */
 const owners = new WeakMap<Node, Handle>();
 
@@ -174,6 +177,13 @@ function describe(event: Event): Values {
     return values;
 }
 
+/** `oninput="…"` was set before our own listeners: it is heard after them, as the page's others. */
+function last(element: HTMLElement, type: 'input' | 'change'): void {
+    const inline = element[`on${type}`];
+    element[`on${type}`] = null;
+    element[`on${type}`] = inline;
+}
+
 // ---- A component on the page ------------------------------------------------------------
 
 export class Handle {
@@ -186,10 +196,13 @@ export class Handle {
     private readonly slots: Record<string, () => VNode[]> = {};
     private readonly state = shallowReactive<{ props: Values }>({ props: {} });
     private now: unknown;
+    /** What it was written with: a form set back gives it again. */
+    private readonly first: unknown;
     private opened = false;
     /** Drawn, with what it chooses by itself (the first tab) chosen. */
     private settled = false;
     private node: VNode | null = null;
+    private named = false;
 
     constructor(readonly host: HTMLElement, readonly name: string) {
         this.el = host;
@@ -212,6 +225,7 @@ export class Handle {
         if (this.entry.names && takes(this.component, 'icons')) props.icons ??= iconsIn(props);
         this.listen(props);
         this.now = props.modelValue ?? props.defaultValue ?? props.checked ?? props.defaultChecked;
+        this.first = this.now;
         this.opened = props.open === true;
         this.state.props = props;
     }
@@ -321,7 +335,9 @@ export class Handle {
         if (open === this.opened) return;
         this.opened = open;
         this.set({ open });
-        this.send(open ? 'open' : 'close', undefined);
+        const name = open ? 'open' : 'close';
+        // `data-on-open`, `data-on-close`: the function the page named.
+        this.send(name, undefined, this.asked.get(name)?.());
     }
 
     /**
@@ -334,9 +350,16 @@ export class Handle {
         if (!this.settled && /^(input|change)$/.test(name)) return result;
         const waits: unknown[] = [];
         const event = (bubbles: boolean) => Object.assign(new CustomEvent(name, { bubbles, detail }), { waitUntil: (promise: unknown) => void waits.push(promise) });
-        // From the element with the id: a number field gives it to its <input>.
-        const inner = this.host.id && this.el.id !== this.host.id ? this.el.querySelector(`#${CSS.escape(this.host.id)}`) : null;
-        if (this.el !== this.host) (inner ?? this.el).dispatchEvent(event(true));
+        if (this.el !== this.host && !this.entry.sends?.includes(name)) {
+            // The component does not hear what it says itself, its own <input> being the one it says it from:
+            // Vue leaves alone an event older than its listeners. The components around it hear it.
+            const { el } = this;
+            const said = Object.assign(event(true), { _vts: 1 });
+            const out = () => void (said._vts = 0);
+            el.addEventListener(name, out);
+            (this.field ?? el).dispatchEvent(said);
+            el.removeEventListener(name, out);
+        }
         this.host.dispatchEvent(event(false));
 
         return waits.length ? Promise.all([result, ...waits]).then(([first]) => first) : result;
@@ -345,9 +368,29 @@ export class Handle {
     vnode(key?: string | number): VNode {
         const { component, attrs, slots } = this;
         const seen = (vnode: VNode) => this.see(vnode);
-        this.node = h(component as never, { key, ...attrs, ...this.state.props, onVnodeMounted: seen, onVnodeUpdated: seen }, slots);
+        // Taken away with what it is in, it comes back with what it held: a new component begins with its props.
+        const keep = () => void (this.now !== undefined && takes(component, 'modelValue') && (this.state.props.modelValue = this.now));
+        this.node = h(component as never, { key, ...attrs, ...this.state.props, onVnodeMounted: seen, onVnodeUpdated: seen, onVnodeBeforeUnmount: keep }, slots);
 
         return this.node;
+    }
+
+    /** The element with the id, when it is inside: a number field gives it to its <input>. */
+    private get field(): HTMLElement | null {
+        const { id } = this.host;
+
+        return id && this.el.id !== id ? this.el.querySelector(`#${CSS.escape(id)}`) : null;
+    }
+
+    /** The page listens on that field: it hears the component's events there, with their value, not the browser's too. */
+    private quiet(): void {
+        const field = takes(this.component, 'modelValue') && this.el !== this.host ? this.field : null;
+        if (!field || quieted.has(field) || owners.has(field)) return;
+        quieted.add(field);
+        for (const type of ['input', 'change'] as const) {
+            field.addEventListener(type, (event) => event instanceof CustomEvent || event.stopImmediatePropagation());
+            last(field, type);
+        }
     }
 
     /** The component is drawn: its element is the one with the id, the value and the events. */
@@ -355,6 +398,7 @@ export class Handle {
         this.node = vnode;
         if (!this.settled) setTimeout(() => (this.settled = true));
         const element = vnode.el as Node | null;
+        if (element === this.el) this.quiet();
         // A closed modal draws nothing where it is: its events go to the author's element.
         if (!(element instanceof Element) || element === this.el) return;
         this.el = element;
@@ -365,21 +409,33 @@ export class Handle {
         // `onclick="…"` is on the element drawn: once is enough.
         for (const name of Object.keys(this.attrs)) if (/^on/.test(name)) this.host.removeAttribute(name);
 
-        for (const target of [this.host, element]) {
-            if (takes(this.component, 'modelValue') && !(target === element && /^(input|textarea|select|button)$/.test(element.localName))) Object.defineProperty(target, 'value', { configurable: true, get: () => this.value, set: (value) => (this.value = value) });
+        // A select gives it to its button: the page asks that one for the value.
+        const field = id && element.id !== id ? element.querySelector(`button#${CSS.escape(id)}`) : null;
+        for (const target of [this.host, element, field]) {
+            if (target && takes(this.component, 'modelValue') && !(target === element && /^(input|textarea|select|button)$/.test(element.localName))) Object.defineProperty(target, 'value', { configurable: true, get: () => this.value, set: (value) => (this.value = value) });
         }
         if (!this.host.isConnected) for (const type of NATIVE) element.addEventListener(type, (event) => this.pass(event));
         if (this.host instanceof HTMLAnchorElement && !(element instanceof HTMLAnchorElement)) element.removeAttribute('href');
         // The fields inside a component change as it works: only its own events leave it.
         if (takes(this.component, 'modelValue')) {
-            for (const type of ['input', 'change']) {
+            for (const type of ['input', 'change'] as const) {
                 element.addEventListener(type, (event) => {
                     if (event instanceof CustomEvent || !(event.target instanceof Node) || event.target === element) return;
                     for (let at: Node | null = event.target; at && at !== element; at = at.parentNode) if (owners.has(at)) return;
-                    event.stopPropagation();
+                    // The page listens on this same element: stopping the climb alone would let it hear them.
+                    event.stopImmediatePropagation();
                 });
+                // The boxes of a group say theirs themselves: the group says its own, once for a choice.
+                const part = /^(.+)-group$/.exec(this.name)?.[1];
+                if (part) {
+                    element.addEventListener(type, (event) => {
+                        if (event.target !== element && event instanceof CustomEvent && handles.get(event.target as Node)?.name === `${part}-item`) event.stopImmediatePropagation();
+                    });
+                }
+                last(element as HTMLElement, type);
             }
         }
+        this.quiet();
     }
 
     /** A click on the component, told to the element the author wrote: their listener may be on it. */
@@ -408,11 +464,37 @@ export class Handle {
         this.set({ modelValue: value });
     }
 
+    /**
+     * Its form is set back. The browser does it to the fields the component is made of, unknown to it:
+     * they are given back what they had, then the component the value it was written with.
+     */
+    reset(): (() => void) | null {
+        if (!takes(this.component, 'modelValue')) return null;
+        const { el, now } = this;
+        const own = [el, ...el.querySelectorAll('input, textarea, select')].filter((field): field is HTMLInputElement => {
+            for (let at: Node | null = field; at && at !== el; at = at.parentNode) if (owners.has(at) || (at !== field && handles.has(at))) return false;
+
+            return /^(input|textarea|select)$/.test(field.localName);
+        });
+        const held = own.map(({ value, checked }) => ({ value, checked }));
+
+        return () => {
+            own.forEach((field, index) => {
+                if (field.type !== 'file' && field.value !== held[index].value) field.value = held[index].value;
+                if (field.checked !== held[index].checked) field.checked = held[index].checked;
+            });
+            this.value = this.first ?? (Array.isArray(now) ? [] : typeof now === 'string' ? '' : typeof now === 'boolean' ? false : null);
+        };
+    }
+
     get isOpen(): boolean {
         return this.opened;
     }
 
     open(): void {
+        // Open already, a window comes to the front of the others.
+        const el = this.opened && this.host.id ? document.getElementById(this.host.id) : null;
+        if (el?.matches('.nk-window')) el.focus({ preventScroll: true });
         this.turn(true);
     }
 
@@ -443,6 +525,24 @@ export class Handle {
     get canOpen(): boolean {
         return takes(this.component, 'open');
     }
+
+    /** The element written is itself again, for the component to be drawn from it: with its class, that a tooltip took from its button. */
+    rest(): HTMLElement {
+        const { host } = this;
+        this.el = host;
+        this.node = null;
+        this.settled = false;
+        this.named = nameOf(host) === null;
+        if (this.named) host.classList.add(this.name);
+
+        return host;
+    }
+
+    wake(): void {
+        if (this.named) this.host.classList.remove(this.name);
+        this.named = false;
+        if (this.host.id) byId.set(this.host.id, this);
+    }
 }
 
 function handleOf(host: HTMLElement): Handle {
@@ -456,7 +556,15 @@ const Root = defineComponent({
     setup: (props) => () => (props.handle as Handle).vnode(),
 });
 
-const drawnRoots = new Map<Handle, { container: object; element: () => Node | null }>();
+const drawnRoots = new Map<Handle, { container: object; element: () => Node | null; nodes: () => Node[] }>();
+
+/** The nodes a component drew side by side, in order: one, or several when it has no element around them. */
+function side(vnode: VNode): Node[] {
+    if (vnode.component) return side(vnode.component.subTree);
+    const inside = vnode.type === Fragment && Array.isArray(vnode.children) ? vnode.children.flatMap((child) => side(child as VNode)) : [];
+
+    return [vnode.el as Node | null, ...inside, vnode.anchor as Node | null].filter((node): node is Node => node !== null);
+}
 
 /** Draws one component where its element is. */
 function mountOne(host: HTMLElement, parent?: ComponentInternalInstance): void {
@@ -465,6 +573,7 @@ function mountOne(host: HTMLElement, parent?: ComponentInternalInstance): void {
     const spot = document.createComment('');
     host.replaceWith(spot);
     const written = `<${host.localName} class="${host.className}">`;
+    known?.wake();
     let drawn = false;
     let failure: unknown = null;
     const failed = (error: unknown) => {
@@ -492,7 +601,7 @@ function drawAt(host: HTMLElement, spot: Comment, appContext: AppContext): void 
     vnode.appContext = appContext;
     // Vue puts what it draws in a container: here, before the spot, among the page's own elements.
     const container = { insertBefore: (node: Node, before: Node | null) => (before?.parentNode ?? spot.parentNode)!.insertBefore(node, before ?? spot) };
-    drawnRoots.set(handle, { container, element: () => vnode.el as Node | null });
+    drawnRoots.set(handle, { container, element: () => vnode.el as Node | null, nodes: () => side(vnode) });
     render(vnode, container as unknown as HTMLElement);
 }
 
@@ -500,6 +609,9 @@ function letGo(handle: Handle | undefined): void {
     const root = handle && drawnRoots.get(handle);
     if (!root) return;
     drawnRoots.delete(handle);
+    // A page that empties an element detaches its children one by one: Vue goes from the first node to the last by their side.
+    const nodes = root.nodes();
+    if (nodes.length > 1 && !nodes[0].parentNode) document.createDocumentFragment().append(...nodes);
     render(null, root.container as unknown as HTMLElement);
     if (byId.get(handle.host.id) === handle) byId.delete(handle.host.id);
 }
@@ -529,18 +641,60 @@ function top(handle: Handle): Handle {
     return found;
 }
 
+/** The components let go whose element the page may put back, by this element: the one each was written as. */
+const gone = new WeakMap<Node, HTMLElement>();
+let someGone = false;
+
+/** Lets a component go, the element it was written as in its place: put back, alone or with what it is in, it is drawn again. */
+function park(handle: Handle): void {
+    const nodes = drawnRoots.get(handle)!.nodes();
+    const { el } = handle;
+    const place = nodes[0]?.parentNode ? document.createComment('') : null;
+    if (place) nodes[0].parentNode!.insertBefore(place, nodes[0]);
+    letGo(handle);
+    const host = handle.rest();
+    if (place) place.replaceWith(host);
+    else if (nodes.length === 1 && el !== host) {
+        gone.set(el, host);
+        someGone = true;
+    }
+}
+
 /** Takes away the components whose element has left the page. */
 export function sweep(): void {
     for (const [handle, { element }] of drawnRoots) {
         const el = element();
         if (el?.isConnected) continue;
-        let kept = el;
-        while (kept?.parentNode) kept = kept.parentNode;
-        // In a closed modal's content: it comes back with it.
-        const owner = kept && owners.get(kept);
+        // In a closed modal's content, however deep in the author's own elements: it comes back with it.
+        let owner: Handle | undefined;
+        for (let at: Node | null = el; at && !owner; at = at.parentNode) owner = owners.get(at);
         if (owner && drawnRoots.has(top(owner)) && top(owner) !== handle) continue;
-        letGo(handle);
+        park(handle);
     }
+}
+
+/** What the page took away and puts back: the components it had are drawn there again. */
+export function revive(root: Element): void {
+    if (!someGone) return;
+
+    for (const el of [root, ...root.querySelectorAll<HTMLElement>('*')]) {
+        const host = gone.get(el);
+        if (!host) continue;
+        gone.delete(el);
+        // The page may hold on to this element, to take it away again: the component goes in it.
+        if (/^(div|span)$/.test(el.localName)) {
+            for (const name of el.getAttributeNames()) el.removeAttribute(name);
+            (el as HTMLElement).style.display = 'contents';
+            el.replaceChildren(host);
+        } else el.replaceWith(host);
+    }
+}
+
+/** A form is set back: so are its components, once the browser has done its part. */
+export function reset(event: Event): void {
+    const form = event.target as Element;
+    const back = Array.from(form.querySelectorAll('*'), (element) => handles.get(element)).map((handle, index, all) => (handle && all.indexOf(handle) === index ? handle.reset() : null));
+    setTimeout(() => event.defaultPrevented || back.forEach((put) => put?.()));
 }
 
 /** The component of an element, of a selector or of an id. */

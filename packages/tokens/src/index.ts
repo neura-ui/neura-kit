@@ -13,7 +13,7 @@
 
 export * from './generated/index';
 
-export { buttonClasses, buttonColorAndStyle, buttonDefaults } from './resolvers/button';
+export { buttonClasses, buttonColorAndStyle, buttonDefaults, buttonIcon, isButtonStyle } from './resolvers/button';
 export type { ButtonClasses, ButtonDefaults, ButtonProps } from './resolvers/button';
 
 export { linkClasses, linkVariant } from './resolvers/link';

@@ -5,6 +5,7 @@ namespace Neura\Kit\Actions\Editor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 use Neura\Kit\Services\Editor\ImageStorageService;
 use Psr\Log\LoggerInterface;
@@ -99,13 +100,11 @@ class UploadEditorImage
             return;
         }
 
-        $limitMb = min(
-            (int) ini_get('upload_max_filesize') ?: 0,
-            (int) ini_get('post_max_size') ?: 0
-        );
+        // In bytes, whatever unit php.ini counts in.
+        $limit = $file::getMaxFilesize();
 
-        if ($limitMb > 0 && $file->getSize() > $limitMb * 1024 * 1024) {
-            throw new RuntimeException("File size exceeds the PHP limit ({$limitMb}MB)");
+        if ($file->getSize() > $limit) {
+            throw new RuntimeException('File size exceeds the PHP limit ('.Number::fileSize($limit).')');
         }
     }
 

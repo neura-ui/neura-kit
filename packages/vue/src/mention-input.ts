@@ -16,7 +16,7 @@ import {
 import { menuClass } from '../../shared/src/presence';
 import { useMenuPresence } from './presence';
 import { useNeuraKit } from './provider';
-import { cx } from './utils';
+import { cx, useFormReset } from './utils';
 
 /**
  * <neura::mention-input> in Vue, drawn as its Blade view draws it and run as its Alpine script
@@ -148,6 +148,8 @@ export const MentionInput = defineComponent({
             () => JSON.stringify(shape.value),
             () => engine.configure(shape.value),
         );
+        useFormReset(input, () => engine.back(props.modelValue === undefined ? { text: props.defaultValue ?? '', mentions: props.mentions } : undefined));
+
         // The app's text, then its mentions: the text first, as they come together.
         watch(
             [() => props.modelValue, () => JSON.stringify(props.mentions ?? null)],

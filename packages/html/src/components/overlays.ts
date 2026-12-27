@@ -38,6 +38,8 @@ export const Sideover = defineComponent({
     props: {
         open: { type: Boolean, default: false },
         side: { type: String as PropType<'left' | 'right'>, default: 'right' },
+        /** The page pushed aside (push), or the panel over it (over). */
+        mode: { type: String as PropType<'push' | 'over'>, default: undefined },
         width: { type: String, default: undefined },
         widthClass: { type: String, default: undefined },
         closeOnClickAway: { type: Boolean, default: true },
@@ -45,7 +47,7 @@ export const Sideover = defineComponent({
     },
     emits: ['update:open'],
     setup(props, { slots, emit }) {
-        const options = () => ({ side: props.side, width: props.width, widthClass: props.widthClass, closeOnClickAway: props.closeOnClickAway, closeOnEscape: props.closeOnEscape });
+        const options = () => ({ side: props.side, mode: props.mode, width: props.width, widthClass: props.widthClass, closeOnClickAway: props.closeOnClickAway, closeOnEscape: props.closeOnEscape });
 
         return () => h(SideoverManagerProvider, null, () => h(Panel, { open: props.open, options: options(), onClosed: () => emit('update:open', false) }, slots));
     },

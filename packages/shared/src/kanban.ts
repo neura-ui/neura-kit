@@ -5,26 +5,11 @@ import { cx } from './utils';
  * <neura::kanban> (packages/laravel/resources/views/neura/kanban/index.blade.php), for the component packages:
  * what the view works out in PHP, and its inline Alpine, step for step, outside Alpine. Cards
  * and columns are moved by HTML5 drag and drop, cards by two buttons as well; a move is shown
- * at once, told to the status line, and the cards slide to their places.
+ * at once, told to the status line, and the cards slide to their places. A line shows where a
+ * dragged card would land; Alt and the arrows move the one that has the focus.
  *
- * Where the components part from the view, on purpose:
- * - a drag given up (Escape, a drop outside, a column dropped anywhere but on a heading) ends:
- *   the view hears no `dragend`, so the card or the column stays faded, and a card given up
- *   keeps the columns from being moved;
- * - a thing that is not the board's (a file, another board's card) dropped on a column leaves
- *   it as it was: the view keeps it lit;
- * - the focus follows a card moved by its buttons: the view draws it anew and loses the focus;
- * - with `onCardClick`, a card is reached with Tab and opened with Enter: the view hears the
- *   pointer alone;
- * - new columns from the app are drawn, in the middle of a drag too, and a board that starts
- *   empty can be filled: the view reads the app's value once;
- * - what a drag carries out of the page is the title, as text: the view writes
- *   "[object HTMLElement]";
- * - a title is written as it is: the view's `replace()` reads `$&` in it;
- * - initials are whole letters: the view cuts one written on two UTF-16 units in half;
- * - a column's action button goes with its column: the view writes its attributes once, so
- *   once columns are moved it does what the column that was there did;
- * - the action button takes no code in text (`onclick`, `wire:click`): `onColumnAction` hears it.
+ * Where the components part from the view, on purpose: the action button takes no code in text
+ * (`onclick`, `wire:click`), `onColumnAction` hears it.
  */
 
 export type KanbanVariant = 'default' | 'compact' | 'flat' | 'outlined' | 'colorful';
@@ -45,10 +30,22 @@ export interface KanbanCard {
     description?: string | null;
     /** A word in a tag, coloured by the ones the theme knows ("high", "bug"…). */
     badge?: string | number | null;
-    /** Chips: one, or a list. */
+    /** The tag's color whatever its word: danger, warning, success, info or primary. */
+    badgeTone?: string | null;
+    /** A small picture before the title: its address. */
+    logo?: string | null;
+    /** Without a picture, the color of the sign drawn there: a CSS color. */
+    color?: string | null;
+    /** Chips: one, or a list. The same word has the same color on every card. */
     meta?: string | number | Array<string | number> | null;
     footer?: string | null;
     assignee?: string | KanbanAssignee | null;
+    /** Several people, in place of `assignee`: three are named, the others are counted. */
+    assignees?: Array<string | KanbanAssignee> | null;
+    /** Written as it is given. */
+    dueDate?: string | null;
+    /** The due date is past: in red, and said. */
+    overdue?: boolean | null;
     [key: string]: unknown;
 }
 
@@ -69,7 +66,9 @@ export interface KanbanColumn {
     emptyState?: string | null;
     /** A button under the cards. */
     action?: KanbanAction | null;
-    /** Its accent, with the colorful variant: a CSS color. */
+    /** How many cards it should hold at most: written with their count, which turns red beyond it. */
+    limit?: number | null;
+    /** The color of its dot, and of the whole column with the colorful variant: a CSS color. */
     color?: string | null;
     class?: string | null;
     [key: string]: unknown;
@@ -95,9 +94,12 @@ export interface KanbanColumnMove {
 }
 
 export const KANBAN_CLASS = 'nk-kanban';
-export const KANBAN_ACCENT = 'var(--color-primary-500)';
 export const KANBAN_ARROWS = { back: 'M10 3.5 5.5 8 10 12.5', on: 'M6 3.5 10.5 8 6 12.5' } as const;
 export const KANBAN_PLUS = 'M12 4v16m8-8H4';
+/** What moves the card that has the focus, as `aria-keyshortcuts` says it. */
+export const KANBAN_KEYS = 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight';
+/** The people named on a card; the others are a number. */
+const PEOPLE = 3;
 
 const VARIANTS: readonly string[] = ['default', 'compact', 'flat', 'outlined', 'colorful'];
 
@@ -114,13 +116,21 @@ export function kanbanSettings({ variant, emptyState }: KanbanSettingsProps, con
 
     return {
         variant: known,
-        colorful: known === 'colorful',
         rounded: roundedClass(componentDefault('kanban', 'rounded', config) as never, config),
         shadow: shadowClass(componentDefault('kanban', 'shadow', config) as never, config),
         emptyState: emptyState ?? t('noCardsYet'),
         moveTo: t('moveToColumn', undefined, 'Move to {column}'),
-        movedTo: t('cardMovedTo', undefined, '{title} moved to {column}'),
+        movedTo: t('cardMovedTo', undefined, '{title} moved to {column}, {position} of {total}'),
+        overdue: t('overdue', undefined, 'Overdue'),
     };
+}
+
+/** The height a column stops growing at, its cards then scrolling: what the root is given. */
+export function kanbanHeight(maxHeight: string | number | null | undefined): { style: Record<string, string>; scroll: '' | undefined } {
+    if (!maxHeight) return { style: {}, scroll: undefined };
+    const height = String(maxHeight).trim();
+
+    return { style: { '--kb-max': Number.isFinite(Number(height)) ? `${height}px` : height }, scroll: '' };
 }
 
 export type KanbanSettings = ReturnType<typeof kanbanSettings>;
@@ -132,7 +142,7 @@ const given = (value: unknown): string | null => (value ? String(value) : null);
 
 const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
 
-/* ------------------------------------------------------------- the assignee */
+/* --------------------------------------------------------------- the people */
 
 export interface KanbanPerson {
     name: string;
@@ -144,8 +154,18 @@ export interface KanbanPerson {
 /** The first letters as they are read: never half of one written on two UTF-16 units. */
 const letters = (word: string, count: number) => Array.from(word).slice(0, count).join('');
 
-export function kanbanPerson(card: KanbanCard): KanbanPerson | null {
-    const person = card.assignee;
+/** One of five colors, the same for the same words. */
+function toneOf(words: string): string {
+    let tone = 0;
+    for (let i = 0; i < words.length; i++) tone = (tone + words.charCodeAt(i)) % 5;
+
+    return String(tone);
+}
+
+/** The people of a card: `assignees`, or its one `assignee`. */
+const peopleOf = (card: KanbanCard): KanbanPerson[] => (Array.isArray(card.assignees) ? card.assignees : [card.assignee]).map(kanbanPerson).filter((person): person is KanbanPerson => person !== null);
+
+function kanbanPerson(person: KanbanCard['assignee']): KanbanPerson | null {
     if (!person) return null;
     const object = typeof person === 'object' ? person : null;
     const name = object ? text(object.name || object.initials) : text(person);
@@ -157,10 +177,7 @@ export function kanbanPerson(card: KanbanCard): KanbanPerson | null {
     else if (parts.length > 1) initials = letters(parts[0], 1) + letters(parts[1], 1);
     else initials = letters(name.trim(), 2);
 
-    let tone = 0;
-    for (let i = 0; i < name.length; i++) tone = (tone + name.charCodeAt(i)) % 5;
-
-    return { name, initials: initials.toUpperCase(), src: object?.src ? String(object.src) : '', tone: String(tone) };
+    return { name, initials: initials.toUpperCase(), src: object?.src ? String(object.src) : '', tone: toneOf(name) };
 }
 
 /* ------------------------------------------------------------ what is drawn */
@@ -177,18 +194,27 @@ export interface KanbanCardModel {
     badge: string | null;
     badgeTone: string;
     description: string | null;
-    meta: string[] | null;
+    meta: Array<{ text: string; tone: string }> | null;
     footer: string | null;
-    person: KanbanPerson | null;
+    /** The ones named. */
+    people: KanbanPerson[];
+    /** The others: how many, and who. */
+    others: { count: number; names: string } | null;
+    logo: string | null;
+    color: string | null;
+    dueDate: string | null;
+    overdue: boolean;
 }
 
 export interface KanbanColumnModel {
     column: KanbanColumn;
     className: string;
-    color: string;
+    color: string | null;
     title: string;
     description: string | null;
-    count: number;
+    /** "3", or "3/5" with a limit. */
+    count: string;
+    overLimit: boolean;
     cards: KanbanCardModel[];
     emptyState: string;
     action: { label: string; icon: boolean; className: string; attributes: Record<string, unknown> } | null;
@@ -209,8 +235,21 @@ export interface KanbanDragEvent {
     currentTarget: EventTarget | null;
     relatedTarget?: EventTarget | null;
     dataTransfer: DataTransfer | null;
+    clientY: number;
     preventDefault(): void;
     stopPropagation(): void;
+}
+
+/** What it reads of a key. */
+export interface KanbanKeyEvent {
+    key: string;
+    altKey: boolean;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    shiftKey: boolean;
+    target: EventTarget | null;
+    currentTarget: EventTarget | null;
+    preventDefault(): void;
 }
 
 export interface KanbanHost {
@@ -230,10 +269,12 @@ type Drag =
     | { kind: 'card'; card: KanbanCard; key: string; column: number; index: number; from: Element | null }
     | { kind: 'column'; held: KanbanColumn; column: number; from: Element | null };
 
+/** Alt and an arrow: columns and places from the card's own. */
+const STEPS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const json = (value: unknown) => JSON.stringify(value) ?? '';
-/** The lists are the board's own; the cards in them stay the app's objects. */
-const copy = (columns: unknown): KanbanColumn[] => (Array.isArray(columns) ? columns.map((column: KanbanColumn) => ({ ...column, cards: Array.isArray(column?.cards) ? [...column.cards] : column?.cards })) : []);
+/** The lists are the board's own; the cards in them stay the app's objects, and a null among them is no card. */
+const copy = (columns: unknown): KanbanColumn[] => (Array.isArray(columns) ? columns.map((column: KanbanColumn) => ({ ...column, cards: Array.isArray(column?.cards) ? column.cards.filter(Boolean) : column?.cards })) : []);
 const cardsOf = (column: KanbanColumn | undefined): KanbanCard[] => column?.cards ?? [];
 
 export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | undefined) {
@@ -243,6 +284,8 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
         drag: null as Drag | null,
         /** The column a card is held over, and the one whose heading a column is held over. */
         over: null as number | null,
+        /** Where in that column it would land, among the others. */
+        dropAt: null as number | null,
         columnOver: null as number | null,
     };
     const keys = new WeakMap<KanbanCard, string>();
@@ -303,7 +346,31 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
         stopListening();
         state.drag = null;
         state.over = null;
+        state.dropAt = null;
         state.columnOver = null;
+    };
+
+    /** Where a dragged card would land among the others of a column: before the first whose middle is under the pointer, else last. */
+    const placeUnder = (column: number, event: KanbanDragEvent): number => {
+        const drag = state.drag;
+        const others = Array.from((event.currentTarget as Element).querySelectorAll('[data-kb-card]')).filter((_, index) => drag?.kind !== 'card' || drag.column !== column || drag.index !== index);
+        const index = others.findIndex((card) => {
+            const { top, height } = card.getBoundingClientRect();
+            return event.clientY < top + height / 2;
+        });
+        return index < 0 ? others.length : index;
+    };
+
+    /** The line that shows it, on the card after the place or, at the end, on the last. None where the card is already. */
+    const dropLine = (column: number, index: number): string | false => {
+        const { drag, over, dropAt } = state;
+        if (drag?.kind !== 'card' || over !== column || dropAt === null) return false;
+        const own = drag.column === column;
+        if (own && (dropAt === drag.index || index === drag.index)) return false;
+        const count = cardsOf(state.columns[column]).length - (own ? 1 : 0);
+        const place = own && index > drag.index ? index - 1 : index;
+        if (place === dropAt) return 'is-before';
+        return place === count - 1 && dropAt === count && 'is-after';
     };
 
     /** The part of a card that holds the focus, if one does. */
@@ -316,7 +383,7 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
         return to < from ? 'back' : 'on';
     };
 
-    const placeCard = (from: number, fromIndex: number, to: number, insertIndex: number, on: EventTarget | null) => {
+    const placeCard = (from: number, fromIndex: number, to: number, insertIndex: number, on: EventTarget | null, focusCard = false) => {
         const card = cardsOf(state.columns[from])[fromIndex];
         if (!card || !state.columns[to]) {
             release();
@@ -324,13 +391,13 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
             return;
         }
         const before = capture();
-        const part = focusedPart(from, fromIndex, to);
+        const part = focusCard ? 'card' : focusedPart(from, fromIndex, to);
         const columns = state.columns.map((column) => ({ ...column, cards: [...cardsOf(column)] }));
         columns[from].cards.splice(fromIndex, 1);
         const index = Math.max(0, Math.min(insertIndex, columns[to].cards.length));
         columns[to].cards.splice(index, 0, card);
         state.columns = columns;
-        state.status = fill(host.options().movedTo, { title: text(card.title || ''), column: text(columns[to].title || '') });
+        state.status = fill(host.options().movedTo, { title: text(card.title || ''), column: text(columns[to].title || ''), position: String(index + 1), total: String(columns[to].cards.length) });
         release();
         focus = part ? { column: to, index, part } : null;
         host.render();
@@ -422,6 +489,7 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
             const columns = copy(next);
             if (json(columns) !== json(state.columns)) {
                 follow(columns);
+                state.dropAt = null;
                 state.columns = columns;
             }
             host.render();
@@ -458,8 +526,10 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
             event.preventDefault();
             if (!host.options().draggable || state.drag?.kind === 'column') return;
             if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-            if (state.over === column) return;
+            const at = state.drag ? placeUnder(column, event) : null;
+            if (state.over === column && state.dropAt === at) return;
             state.over = column;
+            state.dropAt = at;
             host.render();
         },
 
@@ -468,32 +538,38 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
             if (inside && event.relatedTarget && inside.contains(event.relatedTarget as Node)) return;
             if (state.over === null) return;
             state.over = null;
+            state.dropAt = null;
             host.render();
         },
 
-        /** In a column, off its cards: at the end; in its own, nothing. */
+        /** In a column: where the line is. */
         dropInColumn(column: number, event: KanbanDragEvent) {
             if (!host.options().draggable) return;
             event.preventDefault();
             const drag = state.drag;
-            if (drag?.kind !== 'card' || drag.column === column) return end();
-            placeCard(drag.column, drag.index, column, cardsOf(state.columns[column]).length, event.currentTarget);
-        },
-
-        /** On a card: after it (in its place, when the card comes from above it in the column). */
-        dropOnCard(column: number, index: number, event: KanbanDragEvent) {
-            if (!host.options().draggable) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const drag = state.drag;
-            if (drag?.kind !== 'card' || (drag.column === column && drag.index === index)) return end();
-            placeCard(drag.column, drag.index, column, drag.column === column && drag.index < index ? index : index + 1, event.currentTarget);
+            if (drag?.kind !== 'card') return end();
+            const at = placeUnder(column, event);
+            if (drag.column === column && drag.index === at) return end();
+            placeCard(drag.column, drag.index, column, at, event.currentTarget);
         },
 
         /** The buttons: to the end of the column before or after. */
         moveCard(column: number, index: number, to: number, on: EventTarget | null) {
             if (to < 0 || to >= state.columns.length || to === column) return;
             placeCard(column, index, to, cardsOf(state.columns[to]).length, on);
+        },
+
+        /** Alt and an arrow, on a card or in it: up and down its column, or to the next one. */
+        moveWithKeys(column: number, index: number, event: KanbanKeyEvent) {
+            const step = STEPS[event.key];
+            if (!step || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !host.options().draggable) return;
+            if ((event.target as Element | null)?.closest('input, textarea, select, [contenteditable]')) return;
+
+            // At an edge too: Alt and the left arrow is the browser's way back.
+            event.preventDefault();
+            const [to, at] = [column + step[0], index + step[1]];
+            if (!state.columns[to] || at < 0 || (to === column && at >= cardsOf(state.columns[to]).length)) return;
+            placeCard(column, index, to, at, event.currentTarget, true);
         },
 
         dragColumn(column: number, event: KanbanDragEvent) {
@@ -530,6 +606,7 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
         model(): KanbanColumnModel[] {
             const { rounded, shadow, draggable, draggableColumns, clickable, emptyState, moveTo } = host.options();
             const { columns, drag, over, columnOver } = state;
+            const limited = (column: KanbanColumn) => Number(column.limit) > 0;
             const nameOf = (at: number) => (columns[at] ? fill(moveTo, { column: text(columns[at].title || '') }) : null);
 
             return columns.map((column, at) => {
@@ -545,33 +622,43 @@ export function createKanban(host: KanbanHost, value: KanbanColumn[] | null | un
                         drag?.kind === 'column' && drag.column === at && draggableColumns && 'is-dragging',
                         given(column.class),
                     ),
-                    color: given(column.color) ?? KANBAN_ACCENT,
+                    color: given(column.color),
                     title: text(column.title || ''),
                     description: given(column.description),
-                    count: cardsOf(column).length,
+                    count: `${cardsOf(column).length}${limited(column) ? `/${column.limit}` : ''}`,
+                    overLimit: limited(column) && cardsOf(column).length > Number(column.limit),
                     cards: cardsOf(column).map((card, index) => {
                         const id = cardKey(card);
                         const nth = (seen.get(id) ?? 0) + 1;
                         seen.set(id, nth);
+                        const people = peopleOf(card);
+                        const others = people.slice(PEOPLE);
                         return {
                             card,
                             id,
                             key: nth === 1 ? id : `${id}~${nth}`,
                             className: cx(
                                 'nk-kanban-card',
+                                draggable && 'is-draggable',
+                                clickable && 'is-clickable',
                                 rounded,
                                 shadow,
                                 drag?.kind === 'card' && drag.column === at && drag.index === index && 'is-dragging',
-                                draggable ? 'is-draggable' : clickable && 'is-clickable',
+                                dropLine(at, index),
                             ),
                             title: text(card.title || ''),
                             subtitle: given(card.subtitle),
                             badge: given(card.badge),
-                            badgeTone: String(card.badge || '').toLowerCase(),
+                            badgeTone: String(card.badgeTone || card.badge || '').toLowerCase(),
                             description: given(card.description),
-                            meta: card.meta ? (Array.isArray(card.meta) ? card.meta : [card.meta]).map(text) : null,
+                            meta: card.meta ? (Array.isArray(card.meta) ? card.meta : [card.meta]).map((chip) => ({ text: text(chip), tone: toneOf(String(chip)) })) : null,
                             footer: given(card.footer),
-                            person: kanbanPerson(card),
+                            people: people.slice(0, PEOPLE),
+                            others: others.length ? { count: others.length, names: others.map(({ name }) => name).join(', ') } : null,
+                            logo: given(card.logo),
+                            color: given(card.color),
+                            dueDate: given(card.dueDate),
+                            overdue: Boolean(card.overdue),
                         };
                     }),
                     emptyState: given(column.emptyState) ?? emptyState,
@@ -594,7 +681,7 @@ export type KanbanEngine = ReturnType<typeof createKanban>;
 const RUNS = /^(on|x-|wire:|v-|[@:])/i;
 const writtenOn = new WeakMap<Element, string[]>();
 
-/** The view's `x-init`: each attribute of the action set on its button, but `class` and what runs. */
+/** The view's `writeAttributes()`: each attribute of the action set on its button, but `class` and what runs. */
 export function writeActionAttributes(button: Element | null, attributes: Record<string, unknown>): void {
     if (!button) return;
     // `false` is written where it is a word (aria-expanded), and leaves any other out (disabled).

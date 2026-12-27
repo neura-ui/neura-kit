@@ -299,27 +299,12 @@ export function editorStates(part) {
     return part === 'writing' ? whole.slice(0, half) : whole.slice(half);
 }
 
-/* ------------------------------------------------------------------ the departures */
-
-/** A block's or a word's count the packages put right (editor-states.test.ts pins Blade's). */
-const COUNTS = '.nk-native-statusbar button .font-medium, .nk-wordcount span, .nk-wordcount dd';
+/* ------------------------------------------------------------------ the check */
 
 export function checkEditorState(state, root, caught) {
     const [blade, mine] = [state.parts, parts(root)].map(whole);
-    // What is counted, in the status bar and the word count: held by the behaviour tests.
-    for (const side of [blade, mine]) for (const el of side.querySelectorAll(COUNTS)) if (!el.children.length) el.textContent = 'N';
     // A length of nothing, as a browser writes it back; happy-dom keeps "0".
     for (const side of [blade, mine]) for (const el of side.querySelectorAll('[style]')) el.setAttribute('style', el.getAttribute('style').replace(/\b(left|top|right|bottom|width|height): 0(?=;|$)/g, '$1: 0px'));
-    // A picture not chosen yet has no address: `src=""` asks the page itself for one.
-    assert.equal(mine.querySelector('[src=""]'), null, 'no empty address');
-    for (const el of blade.querySelectorAll('img[src=""]')) el.removeAttribute('src');
-    // Blade writes a JSON document given from the start twice over in the form's field (pinned there).
-    const field = blade.querySelector(':scope > input[type=hidden]');
-    if (/^"\{/.test(field?.getAttribute('value') ?? '')) field.setAttribute('value', JSON.parse(field.getAttribute('value')));
-    // The app's class, which Blade's view drops.
-    const own = state.case === 'editor: menus only, its attributes';
-    assert.equal(mine.classList.contains('mt-4'), own, "the app's class");
-    mine.classList.remove('mt-4');
     compare(blade, mine, { live: true, svg: 'exact', expect: editorSizes(blade.outerHTML) });
     const told = (value) => JSON.parse(named(JSON.stringify(value ?? null)));
     assert.deepEqual(told(caught.heard), state.heard, 'what the app was told');
@@ -338,6 +323,7 @@ const people = [{ id: 1, name: 'Ada Lovelace', email: 'ada@example.com' }, { id:
 const NAMED = 'editor: a name, a document';
 const HELLO = { state: '<p>Hello world.</p>' };
 const DOCUMENT = { state: DOC };
+const WRITTEN = { state: '<p style="margin-top: 10pt">State <span data-chip="choice" data-choice="project" data-value="todo">Not started</span>, <span data-math="x^2"></span> and <a href="https://neura.test">a link</a>.</p>' };
 const REVIEW = { state: REVIEWED, mentions: people, author: { name: 'Ada Lovelace' } };
 
 /** [name, case, config, steps]. The first of a case and its config is the one the others are written from. */
@@ -396,6 +382,14 @@ export const EDITORS = [
     ['a header written', NAMED, { state: '<p>One.</p>', header: 'Head' }, [{ dblclick: '.nk-page-header' }]],
     ['the page setup', NAMED, HELLO, [{ click: '[data-menubar-trigger]' }, { click: '.nk-menubar-list button', text: 'Page setup' }]],
     ['the page set up', NAMED, HELLO, [{ click: '[data-menubar-trigger]' }, { click: '.nk-menubar-list button', text: 'Page setup' }, { fill: '.nk-editor-dialog:has([step="0.25"]) select', value: 'letter' }, { fill: '.nk-editor-dialog [step="0.25"]', value: '2' }, { click: '.nk-editor-dialog:has([step="0.25"]) button', text: 'Apply' }]],
+    ['corrected as typed', NAMED, HELLO, [{ caret: 'world.' }, { type: ' "' }, { type: 'so' }, { type: ' --' }, { type: ' ' }]],
+    ['a choice', NAMED, WRITTEN, [{ press: '[data-chip="choice"]' }]],
+    ['a choice made', NAMED, WRITTEN, [{ press: '[data-chip="choice"]' }, { click: '.nk-chip-choice:nth-of-type(4)' }]],
+    ['a link picked', NAMED, WRITTEN, [{ click: '.nk-page-body a' }]],
+    ['an equation picked', NAMED, WRITTEN, [{ press: '[data-math]' }]],
+    ['an equation written', NAMED, WRITTEN, [{ press: '[data-math]' }, { fill: '.nk-equation-source', value: '\\frac{a}{b}' }, { click: '.nk-equation .nk-editor-btn-primary' }]],
+    ['the menus searched', NAMED, HELLO, [{ caret: 'world' }, { key: '/', alt: true }, { fill: '.nk-menu-search input', value: 'bold' }]],
+    ['ready-made parts', NAMED, HELLO, [{ caret: 'world.' }, { key: 'Enter' }, { type: '/task tr' }, { key: 'Enter' }]],
     ['Escape', NAMED, HELLO, [{ select: 'world' }, { key: 'k', ctrl: true }, { key: 'Escape' }]],
     ['versions', NAMED, HELLO, [{ caret: 'world' }, { type: ' again' }, { key: 'h', ctrl: true, alt: true, shift: true }, { wait: 60 }]],
     ['JSON', 'editor: JSON', null, []],

@@ -1,4 +1,5 @@
 import { onAlpineInit } from '../../runtime/alpine';
+import { TRAP_DELAY, afterShown, inModal } from '../../shared/dialogs';
 import { prefersReducedMotion } from '../../shared/motion-tokens';
 
 /**
@@ -105,10 +106,14 @@ if (typeof window !== 'undefined') {
             disabled: config.disabled ?? false,
             state: 'idle' as Phase,
             open: false,
+            /** In a modal, the menu holds the focus: see shared/dialogs.ts. */
+            held: false,
             text: config.label ?? 'Merge',
             seq: 0,
             glyphs: toGlyphs([...(config.label ?? 'Merge')], 0),
             announcement: '',
+            /** The action swapped in last, if any: the one the main half shows. */
+            swapped: null as SplitAction | null,
             armedUntil: 0,
             resetTimer: null as number | null,
             observer: null as ResizeObserver | null,
@@ -255,13 +260,28 @@ if (typeof window !== 'undefined') {
             openMenu(focus: 'first' | 'last' | false = false): void {
                 if (this.disabled || this.state === 'pending') return;
                 this.open = true;
-                if (focus) this.$nextTick(() => this.focusEdge(focus));
+
+                if (inModal(this.$refs.trigger as HTMLElement | undefined)) {
+                    afterShown(() => {
+                        this.held = this.open;
+                        if (this.held && focus === 'last') setTimeout(() => this.open && this.focusEdge('last'), TRAP_DELAY);
+                    });
+                } else if (focus) this.$nextTick(() => this.focusEdge(focus));
             },
 
             closeMenu(restore = false): void {
                 if (!this.open) return;
                 this.open = false;
+                this.held = false;
                 if (restore) (this.$refs.trigger as HTMLElement | undefined)?.focus();
+            },
+
+            /** Escape shuts the menu; with none open, it is the page's. */
+            onEscape(event: KeyboardEvent): void {
+                if (!this.open) return;
+                event.preventDefault();
+                event.stopPropagation();
+                this.closeMenu(true);
             },
 
             onTriggerKey(event: KeyboardEvent): void {
@@ -297,8 +317,21 @@ if (typeof window !== 'undefined') {
                 await new Promise((resolve) => window.setTimeout(resolve, this.delay));
             },
 
+            phaseOf(action: SplitAction): SplitPhase {
+                return {
+                    pendingLabel: action.pendingLabel || this.basePending,
+                    successLabel: action.successLabel || action.doneLabel || this.baseSuccess,
+                    resetAfter: action.resetAfter ?? this.baseReset,
+                };
+            },
+
             async run(method?: string | null, phase?: SplitPhase | null): Promise<void> {
                 if (this.state === 'pending' || this.disabled) return;
+                // After a swap, the main half runs the action it shows.
+                if (!method && this.swapped?.method) {
+                    phase = this.phaseOf(this.swapped);
+                    method = this.swapped.method;
+                }
                 if (this.resetTimer !== null) window.clearTimeout(this.resetTimer);
                 this.closeMenu(false);
                 this.pendingLabel = phase?.pendingLabel ?? this.basePending;
@@ -335,13 +368,12 @@ if (typeof window !== 'undefined') {
                 if (this.disabled || this.state === 'pending' || action.disabled) return;
                 this.closeMenu(true);
                 if (action.icon) this.setIcon(action.icon);
-                if (action.swap !== false && action.label) this.label = action.label;
+                if (action.swap !== false && action.label) {
+                    this.label = action.label;
+                    this.swapped = action;
+                }
                 if (action.method) {
-                    void this.run(action.method, {
-                        pendingLabel: action.pendingLabel || this.basePending,
-                        successLabel: action.successLabel || action.doneLabel || this.baseSuccess,
-                        resetAfter: action.resetAfter ?? this.baseReset,
-                    });
+                    void this.run(action.method, this.phaseOf(action));
                     return;
                 }
                 if (action.swap !== false && action.label) this.setLabel(action.label);

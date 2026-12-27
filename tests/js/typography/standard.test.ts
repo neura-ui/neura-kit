@@ -11,12 +11,12 @@ import { fileURLToPath } from 'node:url';
 
 const packages = fileURLToPath(new URL('../../../packages/', import.meta.url));
 
-/** Names the document of an editor sets for its own text, which is its author's, not the page's. */
-const DOCUMENT = /(^|,\s*)\.nk-(page|history-sheet|history-legend)\b/;
+/** Names the document of an editor sets for its own text (a page, a cell, a slide), which is its author's, not the page's. */
+const DOCUMENT = /(^|,\s*)\.nk-(page|history-sheet|history-legend|sheets-cell|deck-slide|deck-table)\b/;
 
 function files(folder: string, ending: RegExp): string[] {
     return readdirSync(join(packages, folder), { recursive: true, encoding: 'utf8' })
-        .filter((file) => ending.test(file) && !file.endsWith('kanban/card.blade.php'))
+        .filter((file) => ending.test(file))
         .map((file) => join(folder, file));
 }
 

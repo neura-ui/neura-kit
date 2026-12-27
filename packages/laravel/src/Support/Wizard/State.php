@@ -7,16 +7,16 @@ class State
     /**
      * Normalize a steps array into a predictable shape.
      *
-     * Accepts plain strings (`'Account'`) or arrays keyed by
+     * Accepts an array or a collection of plain strings (`'Account'`) or arrays keyed by
      * `label`, `description` and `icon`, so every variant can render
      * the same structure instead of stringifying objects.
      *
-     * @param  array<int, mixed>  $steps
+     * @param  iterable<int, mixed>|null  $steps
      * @return array<int, array{label: string, description: string|null, icon: string|null}>
      */
-    public static function normalize(array $steps): array
+    public static function normalize(mixed $steps): array
     {
-        return array_values(array_map(function ($step): array {
+        return array_map(function ($step): array {
             if (is_array($step)) {
                 return [
                     'label' => (string) ($step['label'] ?? $step[0] ?? ''),
@@ -30,7 +30,7 @@ class State
                 'description' => null,
                 'icon' => null,
             ];
-        }, $steps));
+        }, neura_list($steps));
     }
 
     /**
@@ -78,5 +78,18 @@ class State
     public static function scope(?string $id, ?string $stepProperty): string
     {
         return $id ?: ($stepProperty ?: 'wizard');
+    }
+
+    /**
+     * A part's step in Alpine when no server holds it: its wizard's (`nkWizard`, the
+     * container's), or its own outside of one.
+     */
+    public static function clientStep(mixed $currentStep): string
+    {
+        $step = (int) ($currentStep ?: 1);
+
+        return "ownStep: {$step}, "
+            .'get step() { return this.nkWizard ? this.nkWizard.step : this.ownStep; }, '
+            .'set step(value) { this.nkWizard ? (this.nkWizard.step = value) : (this.ownStep = value); },';
     }
 }

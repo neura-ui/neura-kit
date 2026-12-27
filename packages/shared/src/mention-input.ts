@@ -416,9 +416,10 @@ export function createMentionInput(config: MentionInputConfig, host: MentionInpu
         input.animate([{ height: `${previous}px` }, { height: `${next}px` }], { duration: 280, easing: EASE });
     }
 
-    function onInput() {
+    function onInput(event?: Event) {
         const input = host.input();
-        if (!input) return;
+        // One sent from the field tells the page of a change already read (the HTML version's).
+        if (!input || event instanceof CustomEvent) return;
         const next = input.value;
         let mentions = reconcileMentions(api.text, next, api.mentions);
         if (pending && next.slice(pending.start, pending.end) === mentionText(pending.kind, pending.label)) {
@@ -730,6 +731,19 @@ export function createMentionInput(config: MentionInputConfig, host: MentionInpu
             const input = host.input();
             if (!input || input.value === next) return;
             input.value = next;
+            paint();
+            resize(false);
+        },
+
+        /** Its form set back: `first`, the text it began with and its mentions, or the app's, written in the field again. */
+        back(first?: { text: unknown; mentions: unknown }) {
+            if (first) {
+                api.text = text(first.text);
+                api.mentions = mentionsIn(api.text, listOf<Mention>(first.mentions));
+            }
+            const input = host.input();
+            if (!input) return;
+            input.value = api.text;
             paint();
             resize(false);
         },

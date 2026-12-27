@@ -82,16 +82,17 @@ export const ThemeSwitcher = forwardRef<HTMLDivElement, ThemeSwitcherProps>(func
     ref,
 ) {
     const drawn = themeSwitcherVariant(variant);
+    const { t } = useNeuraKit();
     // The page's theme drawn on <html> once a switcher is on it, whatever it draws: Blade's
     // `$theme` draws it on every page.
     useEffect(() => themeStore().install(), []);
     if (drawn === 'pullcord') {
-        return <PullCordSwitcher {...rest} ref={ref} className={className} embedded={embedded} settings={pullCordSettings({ ariaLabel: ariaLabel ?? ariaAttribute, noEntrance, gravity, damping, iterations, stretchMax })} />;
+        return <PullCordSwitcher {...rest} ref={ref} className={className} embedded={embedded} settings={pullCordSettings({ ariaLabel: ariaLabel ?? ariaAttribute, noEntrance, gravity, damping, iterations, stretchMax }, t)} />;
     }
 
     return (
         <div {...rest} ref={ref} className={cx(THEME_SWITCHER, className)} data-nk-theme-animation={themeAnimationAttribute(animation)}>
-            <label className="sr-only">Theme</label>
+            <span className="sr-only">{t('theme', {}, 'Theme')}</span>
             <div>{drawn === null ? null : <Variant variant={drawn} icons={{ darkIcon, lightIcon, systemIcon }} iconVariant={iconVariant} />}</div>
         </div>
     );
@@ -168,7 +169,7 @@ function Variant({ variant, icons, iconVariant }: { variant: 'dropdown' | 'stack
 
     return (
         <Dropdown
-            buttonProps={{ className: THEME_TRIGGER, role: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'theme-menu' }}
+            buttonProps={{ className: THEME_TRIGGER, role: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': t('theme', {}, 'Theme') }}
             button={
                 <>
                     {withIcon(dark, THEME_TRIGGER_DARK, 'icon')}

@@ -4,8 +4,8 @@ import { ignore, quietly } from './dom.mjs';
 
 /**
  * What the editor does beside its Blade states, the same for React and Vue: nothing dangerous
- * gets in, by any way; the app's value, its functions and its callbacks; the faults of Blade's
- * page it does not have (editor-states.test.ts pins them); and the end of it all. `drive` mounts
+ * gets in, by any way; the app's value, its functions and its callbacks; what no state holds of
+ * its counts, its zoom and its ruler (Blade's are in editor-states.test.ts); and the end of it all. `drive` mounts
  * the editor with its props (an app holding them; `mountTwo`, two of them in one app), updates them, plays steps on it, gives its
  * handle and unmounts it. The clock is held (editorPage()).
  */
@@ -240,7 +240,7 @@ async function callbacks(drive, window) {
 
     await drive.play(editor.current(), [{ click: '[data-menubar-trigger]' }, { click: '.nk-menubar-list button', text: 'Page setup' }, { fill: '.nk-editor-dialog:has([step="0.25"]) select', value: 'letter' }, { click: '.nk-editor-dialog:has([step="0.25"]) button', text: 'Apply' }]);
     assert.deepEqual(take(), [['onPageSetupChange', { size: 'letter', orientation: 'portrait', margins: { top: 96, right: 96, bottom: 96, left: 96 }, columns: 1 }]]);
-    assert.equal(editor.current().querySelector('.nk-ruler').style.width, '816px', "the ruler follows at once, Blade's one change late");
+    assert.equal(editor.current().querySelector('.nk-ruler').style.width, '816px', "the ruler follows at once");
 
     await drive.play(editor.current(), [{ dblclick: '.nk-page-header' }]);
     await drive.act(() => {
@@ -445,7 +445,7 @@ async function versionsKept(drive) {
     assert.deepEqual(failed.slice(0, 1), ['Offline']);
 }
 
-/* ------------------------------------------------------------------ Blade's faults, not here */
+/* ------------------------------------------------------------------ counts, zoom, ruler, versions */
 
 /** Words are counted by block and line, page joins are no character, a repeated header counts once. */
 async function countsRight(drive) {
@@ -545,6 +545,50 @@ async function readOnly(drive) {
     assert.equal(body(editor.current()), '<p>Hello</p>');
     assert.deepEqual(sent, []);
     await editor.unmount();
+}
+
+/** The ready-made documents: the kit's, the app's own, put in or in place of everything, taken back; nothing runs from one. */
+async function readyMade(drive, window) {
+    const { document } = window;
+    const templates = ['letter', { name: 'Ours', text: 'For us', value: `<h1>Ours</h1>${BAD}` }];
+    const editor = await drive.mount({ defaultValue: '<p>Hello</p>', debounce: 5, templates });
+    const button = () => editor.current().querySelector('.nk-tool[title="Templates"]');
+    const open = async () => {
+        await drive.act(() => button().click());
+        for (let i = 0; i < 100 && !document.querySelector('.nk-gallery'); i++) await drive.pause(10);
+        return document.querySelector('.nk-gallery');
+    };
+    const choose = async (card, label) => {
+        const gallery = await open();
+        await drive.act(() => gallery.querySelectorAll('.nk-gallery-card')[card].click());
+        await drive.act(() => byText(gallery, 'footer button', label).click());
+        await drive.pause(200);
+        assert.equal(document.querySelectorAll('.nk-gallery').length, 0, `${label}: closed`);
+    };
+    await drive.play(editor.current(), [{ caret: 'Hello' }]);
+    const gallery = await open();
+    assert.deepEqual([...gallery.querySelectorAll('.nk-gallery-card b')].map((el) => el.textContent), ['Letter', 'Ours']);
+    for (const el of gallery.querySelectorAll('*')) assert.ok(!['SCRIPT', 'IFRAME'].includes(el.tagName) && ![...el.attributes].some(({ name }) => name.startsWith('on')), `its picture: ${el.outerHTML.slice(0, 80)}`);
+    assert.equal(window.pwned, undefined, 'its picture: nothing ran');
+    await drive.act(() => gallery.dispatchEvent(new window.Event('cancel', { cancelable: true })));
+    await drive.pause(200);
+    assert.equal(body(editor.current()), '<p>Hello</p>', 'left as it was');
+
+    await choose(1, 'Insert here');
+    clean(window, editor.current(), 'put in', 'Hello');
+    assert.match(editor.current().querySelector('.nk-pages').textContent, /Hello.*Ours/s);
+    await drive.act(() => editor.handle().undo());
+    assert.equal(body(editor.current()), '<p>Hello</p>', 'taken back');
+    await choose(1, 'Replace everything');
+    clean(window, editor.current(), 'in place of everything');
+    assert.doesNotMatch(editor.current().querySelector('.nk-pages').textContent, /Hello/);
+    await drive.act(() => editor.handle().undo());
+    assert.equal(body(editor.current()), '<p>Hello</p>', 'and everything back');
+    await editor.unmount();
+
+    const none = await drive.mount({ defaultValue: '<p>Hello</p>', templates: false });
+    assert.equal(none.current().querySelector('.nk-tool[title="Templates"]'), null, 'none offered');
+    await none.unmount();
 }
 
 /** The handle: a ref in React, the exposed methods in Vue. */
@@ -697,6 +741,7 @@ export const CHECKS = {
     'two on a page': twoEditors,
     'props are followed': propsFollowed,
     'read-only': readOnly,
+    'ready-made documents': readyMade,
     'its handle': handle,
     'in French': inFrench,
     'gone, nothing stays': gone,

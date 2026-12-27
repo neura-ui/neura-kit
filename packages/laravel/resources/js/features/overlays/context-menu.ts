@@ -96,6 +96,8 @@ if (typeof document !== 'undefined') {
 /* -------------------------------------------------------------------------- */
 
 function contextMenu() {
+  let cleanup = () => {};
+
   return {
     isOpen: false,
     x: 0,
@@ -121,12 +123,16 @@ function contextMenu() {
       document.addEventListener('livewire:navigated', navigateHandler);
       
       // Cleanup on destroy
-      (this as any).__cleanup = () => {
+      cleanup = () => {
         window.removeEventListener('scroll', scrollHandler, true);
         window.removeEventListener('resize', resizeHandler);
         document.removeEventListener('livewire:navigated', navigateHandler);
         contextMenuManager.unregister(this);
       };
+    },
+
+    destroy() {
+      cleanup();
     },
 
     open(event: MouseEvent) {

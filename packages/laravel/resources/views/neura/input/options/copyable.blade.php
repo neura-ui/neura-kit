@@ -3,13 +3,14 @@
         copied: false,
         async doCopy() {
             try {
-                const input = $el.closest('[data-slot=input-actions]').parentElement.querySelector('input[data-control-id=input]');
-                if (!input?.value) return;
+                const value = $el.closest('[data-slot=input-actions]').parentElement.querySelector('input[data-control-id=input]')?.value;
+                if (!value) return;
 
-                await window.Clipboard.copy(input.value);
+                // copy() answers false when nothing was copied: it does not throw.
+                if (! await window.Clipboard.copy(value)) throw new Error('The text could not be copied');
 
                 // Dispatch event Livewire (optionnel - pour analytics)
-                $dispatch('clipboard:copied', { value: input.value });
+                $dispatch('clipboard:copied', { value });
 
                 this.copied = true;
                 setTimeout(() => this.copied = false, 2000);

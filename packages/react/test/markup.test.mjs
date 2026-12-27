@@ -1,7 +1,7 @@
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { h, kit, render, cleanup, teardown, errors } from './support/dom.mjs';
+import { h, kit, React, render, cleanup, teardown, errors } from './support/dom.mjs';
 import { OVERLAY, bladeRoot, byName, checkSlider, compare, portals } from '../../shared/test/markup.mjs';
 import { KANBAN_OPTIONS } from '../../shared/test/kanban.mjs';
 import { COMPOSER_OPTIONS, TAGS_OPTIONS, calendarOptions, TIME_PICKER_OPTIONS, adapt, autocompleteOptions, colorPickerOptions, EMOJI_OPTIONS, phoneInputOptions, described, grow, navlistOptions, datePickerOptions, recurrenceOptions, EVENT_CALENDAR_OPTIONS } from '../../shared/test/described.mjs';
@@ -14,6 +14,9 @@ import { record } from '../../shared/test/visual.mjs';
 import { menuCases } from './support/menus.mjs';
 import { COMPOSER_CASES, composerElement } from './support/composers.mjs';
 import { shellCases } from './support/shell.mjs';
+import { cornerCases } from './support/float-buttons.mjs';
+import { cornerOptions } from '../../shared/test/corners.mjs';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { actionCases } from './support/actions.mjs';
 import { actionOptions } from '../../shared/test/actions.mjs';
 import { groupCases } from './support/groups.mjs';
@@ -90,6 +93,7 @@ const cases = {
         ),
     },
     'callout: inline, actions': { element: h(kit.Callout, { inline: true, variant: 'info', actions: h('a', { href: '/go' }, 'Go') }, h(kit.CalloutText, null, 'Inline')) },
+    'callout: a button of its own, beside its icon': { element: h(kit.Callout, { variant: 'info', icon: h('svg', null, h('path')), actions: h(kit.Button, { size: 'sm' }, 'Undo') }) },
     'callout: actions, no icon': { element: h(kit.Callout, { actions: h('a', { href: '/go' }, 'Go') }, h(kit.CalloutHeading, null, 'Title')) },
     ...Object.fromEntries(
         ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'odd'].map((variant) => [
@@ -118,6 +122,7 @@ const cases = {
     },
     'stack: a class with no matching prop': { element: h(kit.Stack, { className: 'bg-surface', padding: 'sm' }, 'Body') },
     'grid: class': { element: h(kit.Grid, { cols: '3', className: 'bg-surface p-4' }, 'Body') },
+    'grid: tracks, beside a style of its own': { element: h(kit.Grid, { cols: '[200px_1fr]', style: { color: 'red' } }, 'Body') },
     'col: class': { element: h(kit.Col, { span: '2', className: 'bg-surface' }, 'Body') },
     'form: fields and class': { element: h(kit.Form, { method: 'patch', action: '/profile', className: 'max-w-md' }, h('input', { name: 'email' })) },
     'brand: logo, name, class': { element: h(kit.Brand, { href: '/', logo: '/logo.svg', name: 'Acme', alt: 'Acme', className: 'h-6' }) },
@@ -206,7 +211,7 @@ cases['event calendar: a toolbar, a sidebar'] = {
 };
 // The kanban's x-model and wire:model are its value; the columns are drawn once mounted.
 for (const name of ['kanban: x-model', 'kanban: wire:model']) cases[name] = { element: h(kit.Kanban, { value: [{ title: 'Now', cards: [] }] }), ...KANBAN_OPTIONS };
-cases['kanban: wire:model, no columns'] = { element: h(kit.Kanban, { value: [] }), ...KANBAN_OPTIONS };
+for (const name of ['kanban: wire:model, no columns', 'kanban: wire:model, its own cards, its moves called']) cases[name] = { element: h(kit.Kanban, { value: [] }), ...KANBAN_OPTIONS };
 
 // The composer's named slots.
 for (const name of Object.keys(COMPOSER_CASES)) if (name in cases === false && !byName[name]?.component) cases[name] = { element: composerElement(name), ...COMPOSER_OPTIONS };
@@ -222,7 +227,7 @@ test('every fixture case has a React counterpart', () => {
 const react = ({ class: className, ...props }) => (className === undefined ? props : { ...props, className });
 
 /** The cases PHP describes by props: built from the fixture entry. */
-const COMPONENTS = { alerts: kit.Alert, callout: kit.Callout, 'callout.heading': kit.CalloutHeading, 'callout.link': kit.CalloutLink, 'callout.text': kit.CalloutText, error: kit.ErrorMessage, 'empty-state': kit.EmptyState, skeleton: kit.Skeleton, progress: kit.Progress, avatar: kit.Avatar, 'avatar.group': kit.AvatarGroup, 'icon-stack': kit.IconStack, navbar: kit.Navbar, 'navbar.item': kit.NavbarItem, badge: kit.Badge, heading: kit.Heading, text: kit.Text, description: kit.Description, kbd: kit.Kbd, link: kit.Link, label: kit.Label, field: kit.Field, fieldset: kit.Fieldset, divider: kit.Divider, separator: kit.Separator, spacer: kit.Spacer, container: kit.Container, section: kit.Section, card: kit.Card, box: kit.Box, stack: kit.Stack, grid: kit.Grid, col: kit.Col, form: kit.Form, brand: kit.Brand, bars: kit.Bars, sparkline: kit.Sparkline, 'file-diff': kit.FileDiff, 'image-generation': kit.ImageGeneration, 'thinking-state': kit.ThinkingState, 'web-search': kit.WebSearch, 'todo-list': kit.TodoList, 'json-viewer': kit.JsonViewer, 'activity-rings': kit.ActivityRings, tree: kit.Tree, 'number-field': kit.NumberField, 'time-dial': kit.TimeDial, 'rule-builder': kit.RuleBuilder, 'date-reel': kit.DateReel, 'mention-input': kit.MentionInput, 'theme-switcher': kit.ThemeSwitcher, orb: kit.Orb, preloader: kit.Preloader, 'signature-pad': kit.SignaturePad, composer: kit.Composer, 'image-gallery': kit.ImageGallery, 'color-picker': kit.ColorPicker, 'phone-input': kit.PhoneInput, autocomplete: kit.Autocomplete, 'autocomplete.option': kit.AutocompleteOption, 'tags-input': kit.TagsInput, calendar: kit.Calendar, 'time-picker': kit.TimePicker, 'time-picker.columns': kit.TimePickerColumns, 'contribution-graph': kit.ContributionGraph, tooltip: kit.Tooltip, breadcrumbs: kit.Breadcrumbs, 'breadcrumbs.item': kit.BreadcrumbsItem, 'hover-card': kit.HoverCard, 'hover-card.header': kit.HoverCardHeader, 'hover-card.stats': kit.HoverCardStats, 'hover-card.stat': kit.HoverCardStat, 'hover-card.footer': kit.HoverCardFooter, popup: kit.Popup, popover: kit.Popover, 'popover.trigger': kit.PopoverTrigger, 'popover.overlay': kit.PopoverOverlay, 'dropdown.item': kit.DropdownItem, 'dropdown.group': kit.DropdownGroup, 'dropdown.separator': kit.DropdownSeparator, 'dropdown.submenu': kit.DropdownSubmenu, 'context-menu.item': kit.ContextMenuItem, 'context-menu.group': kit.ContextMenuGroup, 'context-menu.separator': kit.ContextMenuSeparator, input: kit.Input, textarea: kit.Textarea, checkbox: kit.Checkbox, 'checkbox.group': kit.CheckboxGroup, 'radio.group': kit.RadioGroup, 'radio.item': kit.RadioItem, switch: kit.Switch, accordion: kit.Accordion, 'accordion.item': kit.AccordionItem, 'accordion.trigger': kit.AccordionTrigger, 'accordion.content': kit.AccordionContent, 'accordion.item.trigger': kit.AccordionTrigger, 'accordion.item.content': kit.AccordionContent, tabs: kit.Tabs, 'tabs.list': kit.TabsList, 'tabs.trigger': kit.TabsTrigger, 'tabs.content': kit.TabsContent, timeline: kit.Timeline, 'timeline.item': kit.TimelineItem, rating: kit.Rating, otp: kit.Otp, 'otp.input': kit.OtpInput, 'otp.separator': kit.OtpSeparator, navlist: kit.Navlist, 'navlist.item': kit.NavlistItem, 'navlist.group': kit.NavlistGroup, 'navlist.label': kit.NavlistLabel, 'navlist.separator': kit.NavlistSeparator, button: Button, toast: ToastProvider, modal: Modal, 'modal.footer': ModalFooter, spinner: Spinner, 'date-picker': kit.DatePicker, recurrence: kit.Recurrence, select: kit.Select, 'select.option': kit.SelectOption, command: kit.Command, flow: kit.Flow, 'sideover.header': kit.SideoverHeader, 'sideover.body': kit.SideoverBody, 'sideover.footer': kit.SideoverFooter, 'modal-manager': kit.ModalManagerProvider, 'sideover-manager': kit.SideoverManagerProvider, editor: kit.Editor, chart: kit.Chart, map: kit.Map, 'network-map': kit.NetworkMap, dropzone: kit.Dropzone, 'file-manager': kit.FileManager, 'event-calendar': kit.EventCalendar, 'time-grid': kit.TimeGrid, kanban: kit.Kanban, wizard: kit.Wizard, 'wizard.steps': kit.WizardSteps, 'wizard.step': kit.WizardStep, 'wizard.navigation': kit.WizardNavigation, filters: kit.Filters, 'emoji-picker': kit.EmojiPicker };
+const COMPONENTS = { 'simple-table': kit.SimpleTable, 'simple-table.head': kit.SimpleTableHead, 'simple-table.body': kit.SimpleTableBody, 'simple-table.row': kit.SimpleTableRow, 'simple-table.heading': kit.SimpleTableHeading, 'simple-table.cell': kit.SimpleTableCell, alerts: kit.Alert, callout: kit.Callout, 'callout.heading': kit.CalloutHeading, 'callout.link': kit.CalloutLink, 'callout.text': kit.CalloutText, error: kit.ErrorMessage, 'empty-state': kit.EmptyState, skeleton: kit.Skeleton, progress: kit.Progress, avatar: kit.Avatar, 'avatar.group': kit.AvatarGroup, 'icon-stack': kit.IconStack, navbar: kit.Navbar, 'navbar.item': kit.NavbarItem, badge: kit.Badge, heading: kit.Heading, text: kit.Text, description: kit.Description, kbd: kit.Kbd, link: kit.Link, label: kit.Label, field: kit.Field, fieldset: kit.Fieldset, divider: kit.Divider, separator: kit.Separator, spacer: kit.Spacer, container: kit.Container, section: kit.Section, card: kit.Card, box: kit.Box, stack: kit.Stack, grid: kit.Grid, col: kit.Col, form: kit.Form, brand: kit.Brand, bars: kit.Bars, sparkline: kit.Sparkline, 'file-diff': kit.FileDiff, 'image-generation': kit.ImageGeneration, 'thinking-state': kit.ThinkingState, 'web-search': kit.WebSearch, 'todo-list': kit.TodoList, 'json-viewer': kit.JsonViewer, 'activity-rings': kit.ActivityRings, tree: kit.Tree, 'number-field': kit.NumberField, 'time-dial': kit.TimeDial, 'rule-builder': kit.RuleBuilder, 'date-reel': kit.DateReel, 'mention-input': kit.MentionInput, 'theme-switcher': kit.ThemeSwitcher, orb: kit.Orb, preloader: kit.Preloader, 'signature-pad': kit.SignaturePad, composer: kit.Composer, 'image-gallery': kit.ImageGallery, 'color-picker': kit.ColorPicker, 'phone-input': kit.PhoneInput, autocomplete: kit.Autocomplete, 'autocomplete.option': kit.AutocompleteOption, 'tags-input': kit.TagsInput, calendar: kit.Calendar, 'time-picker': kit.TimePicker, 'time-picker.columns': kit.TimePickerColumns, 'contribution-graph': kit.ContributionGraph, tooltip: kit.Tooltip, breadcrumbs: kit.Breadcrumbs, 'breadcrumbs.item': kit.BreadcrumbsItem, 'hover-card': kit.HoverCard, 'hover-card.header': kit.HoverCardHeader, 'hover-card.stats': kit.HoverCardStats, 'hover-card.stat': kit.HoverCardStat, 'hover-card.footer': kit.HoverCardFooter, popup: kit.Popup, popover: kit.Popover, 'popover.trigger': kit.PopoverTrigger, 'popover.overlay': kit.PopoverOverlay, 'dropdown.item': kit.DropdownItem, 'dropdown.group': kit.DropdownGroup, 'dropdown.separator': kit.DropdownSeparator, 'dropdown.submenu': kit.DropdownSubmenu, 'context-menu.item': kit.ContextMenuItem, 'context-menu.group': kit.ContextMenuGroup, 'context-menu.separator': kit.ContextMenuSeparator, input: kit.Input, textarea: kit.Textarea, checkbox: kit.Checkbox, 'checkbox.group': kit.CheckboxGroup, 'radio.group': kit.RadioGroup, 'radio.item': kit.RadioItem, switch: kit.Switch, accordion: kit.Accordion, 'accordion.item': kit.AccordionItem, 'accordion.trigger': kit.AccordionTrigger, 'accordion.content': kit.AccordionContent, 'accordion.item.trigger': kit.AccordionTrigger, 'accordion.item.content': kit.AccordionContent, tabs: kit.Tabs, 'tabs.list': kit.TabsList, 'tabs.trigger': kit.TabsTrigger, 'tabs.content': kit.TabsContent, timeline: kit.Timeline, 'timeline.item': kit.TimelineItem, rating: kit.Rating, otp: kit.Otp, 'otp.input': kit.OtpInput, 'otp.separator': kit.OtpSeparator, navlist: kit.Navlist, 'navlist.item': kit.NavlistItem, 'navlist.group': kit.NavlistGroup, 'navlist.label': kit.NavlistLabel, 'navlist.separator': kit.NavlistSeparator, button: Button, toast: ToastProvider, modal: Modal, 'modal.footer': ModalFooter, spinner: Spinner, 'date-picker': kit.DatePicker, recurrence: kit.Recurrence, select: kit.Select, 'select.option': kit.SelectOption, command: kit.Command, flow: kit.Flow, 'sideover.header': kit.SideoverHeader, 'sideover.body': kit.SideoverBody, 'sideover.footer': kit.SideoverFooter, 'floating-window': kit.FloatingWindow, 'floating-window.header': kit.FloatingWindowHeader, 'floating-window.body': kit.FloatingWindowBody, 'floating-window.footer': kit.FloatingWindowFooter, 'floating-window-manager': kit.FloatingWindowManagerProvider, 'modal-manager': kit.ModalManagerProvider, 'sideover-manager': kit.SideoverManagerProvider, editor: kit.Editor, chart: kit.Chart, map: kit.Map, 'network-map': kit.NetworkMap, dropzone: kit.Dropzone, 'file-manager': kit.FileManager, 'event-calendar': kit.EventCalendar, 'time-grid': kit.TimeGrid, kanban: kit.Kanban, wizard: kit.Wizard, 'wizard.steps': kit.WizardSteps, 'wizard.step': kit.WizardStep, 'wizard.navigation': kit.WizardNavigation, filters: kit.Filters, 'emoji-picker': kit.EmojiPicker };
 const icon = () => h('svg', null, h('path'));
 
 for (const entry of described) {
@@ -245,21 +250,37 @@ for (const [name, { build, options }] of Object.entries(fieldCases(kit, h, stand
 // The toggles draw svg the views inline: compared path for path (the app cases hold
 // navlist icons, drawn from the packages' icon set).
 for (const [name, build] of Object.entries(shellCases(kit, h, stand))) cases[name] = { element: build(), ...navlistOptions({ name, component: 'navlist', props: {} }), ...(name.startsWith('layout: an app') ? {} : { svg: 'exact' }) };
+// The float buttons, the resizable sidebar and the two documents' boxes, before their script fills them.
+for (const [name, build] of Object.entries(cornerCases({ ...kit, Fragment: React.Fragment }, h, stand))) cases[name] = { element: build(), ...cornerOptions(name) };
 // The action buttons, on a page with no $wire.
 for (const [name, build] of Object.entries(actionCases(kit, h, stand))) cases[name] = { element: build(() => undefined), ...actionOptions(name) };
 // The button groups, on a page with no $wire.
 for (const [name, build] of Object.entries(groupCases(kit, h, stand))) cases[name] = { element: build(() => undefined), ...groupOptions(name) };
 
+/** What a server draws of it. */
+function served(element) {
+    const host = document.createElement('div');
+    host.innerHTML = renderToStaticMarkup(element);
+
+    return host;
+}
+
 for (const [name, options] of Object.entries(cases)) {
     if (options.live) continue;
     test(`markup: ${name}`, async () => {
         const blade = bladeRoot(byName[name].html);
-        const { host } = await render(options.element);
+        const { host } = options.served ? { host: served(options.element) } : await render(options.element);
         // `pick`: the part of what React draws that the case's Blade draws alone.
         const react = options.pick ? host.querySelector(options.pick) : host.firstElementChild;
         assert.ok(react, 'React rendered nothing');
         const pairs = compare(blade, react, { ...options, teleported: portals(host) });
 
+        // A case of several elements side by side: each with its own.
+        for (let [there, here] = [blade, react].map((el) => options.roots && el.nextElementSibling); there || here; [there, here] = [there, here].map((el) => el?.nextElementSibling)) {
+            if (there?.localName === 'script') break;
+            assert.ok(there && here, 'as many elements as Blade');
+            compare(there, here, options);
+        }
         if (name.startsWith('slider')) checkSlider(blade, react, pairs);
         record(name, host, pairs);
 

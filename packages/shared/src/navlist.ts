@@ -27,10 +27,9 @@ export interface NavlistItemLook {
 }
 
 /**
- * An item's classes. Where Blade's @aware lets a group's look (card, compact, separated)
- * reach its items, which then lose the navlist's variant, and keeps the config's size from
- * them (its default, md, comes first), the item here takes its own, else its navlist's (its
- * group's, for the size), else the config's. A colour the pack does not know styles the item
+ * An item's classes. It takes its own size and variant, else its navlist's (its group's, for
+ * the size), else the config's: the config's size alone never reaches it in Blade, whose
+ * default, md, comes first. A colour the pack does not know styles the item
  * as neutral (the view leaves it with no colour and no variant).
  */
 export function navlistItemClass({ size, variant, color }: NavlistItemLook, config: NeuraKitStyleConfig = {}) {
@@ -274,7 +273,7 @@ export function navlistActive(href: string | null | undefined, pattern: string |
  * tooltip beside the icon, after the kit's tooltip delay (none within the skip window). The
  * view asks the sidebar's Alpine state; the sidebar marks itself `data-collapsed` from the
  * same state, which is what is read here, on each hover. The tooltip goes once the box is
- * gone (the view's `x-on:destroy` is no event, so its tooltip stays in the page).
+ * gone.
  */
 export function createNavlistTip(box: HTMLElement, label: () => string) {
     let tip: HTMLElement | null = null;

@@ -2,7 +2,6 @@ import { forwardRef, useReducer, useRef, useState, type HTMLAttributes, type Rea
 import {
     COLOR_ACTIONS_CLASS,
     COLOR_CLEAR_CLASS,
-    COLOR_CLEAR_LABEL,
     COLOR_DOT_CLASS,
     COLOR_FOOTER_CLASS,
     COLOR_FOOTER_ROW_CLASS,
@@ -14,12 +13,12 @@ import {
     COLOR_OPTION_CHIP_CLASS,
     COLOR_OPTION_CLASS,
     COLOR_OPTION_TOKEN_CLASS,
-    COLOR_SEARCH_PLACEHOLDER,
     COLOR_SEARCH_ROW_CLASS,
     COLOR_SWATCHES_CLASS,
     COLOR_SWATCH_CLASS,
     COLOR_TOGGLE_CLASS,
     COLOR_TOGGLE_ICON_CLASS,
+    COLOR_WORDS,
     colorPickerSettings,
     colorSwatchKey,
     colorSwatches,
@@ -35,7 +34,7 @@ import { withIcon } from './icon';
 import { OutlineIcon } from './icons';
 import { useMenuPresence } from './presence';
 import { useNeuraKit } from './provider';
-import { mergeRefs, useIsomorphicLayoutEffect } from './utils';
+import { mergeRefs, useFormReset, useIsomorphicLayoutEffect } from './utils';
 
 const HIDDEN = { display: 'none' } as const;
 
@@ -75,7 +74,8 @@ export const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(function
     { value, defaultValue, onChange, name, disabled, label, hint, leftIcon, placeholder, size, rounded, shadow, popupVariant, popupSize, popupAlign, colors, className, ...rest },
     ref,
 ) {
-    const { config } = useNeuraKit();
+    const { config, t } = useNeuraKit();
+    const word = (key: keyof typeof COLOR_WORDS) => t(key, {}, COLOR_WORDS[key]);
     const redraw = useReducer((n: number) => n + 1, 0)[1];
     const settings = colorPickerSettings({ name, disabled, label: label as string | null, hint: hint as string | null, leftIcon, placeholder, size, rounded, shadow, popupVariant, popupSize, popupAlign, colors }, config);
     const now = useRef(settings);
@@ -112,6 +112,8 @@ export const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(function
         };
     }, []);
 
+    useFormReset(field, () => engine.back(controlled ? undefined : (defaultValue ?? null)));
+
     // The app's value, when it changes: as the view's $watch, not on every render.
     const given = useRef(value);
     useIsomorphicLayoutEffect(() => {
@@ -139,7 +141,7 @@ export const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(function
                         <input
                             ref={field}
                             type="text"
-                            placeholder={settings.placeholder}
+                            placeholder={settings.placeholder ?? word('colorExample')}
                             autoComplete="off"
                             data-slot="control"
                             disabled={settings.disabled}
@@ -156,6 +158,8 @@ export const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(function
                             <button
                                 type="button"
                                 className={COLOR_TOGGLE_CLASS}
+                                aria-label={word('chooseColor')}
+                                aria-expanded={state.open}
                                 disabled={settings.disabled}
                                 onClick={(event) => {
                                     stop(event);
@@ -176,7 +180,7 @@ export const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(function
                             <input
                                 type="text"
                                 value={state.query}
-                                placeholder={COLOR_SEARCH_PLACEHOLDER}
+                                placeholder={word('colorSearch')}
                                 autoComplete="off"
                                 className={settings.search}
                                 onChange={(event) => engine.search(event.currentTarget.value)}
@@ -213,7 +217,7 @@ export const ColorPicker = forwardRef<HTMLDivElement, ColorPickerProps>(function
                                 <span className="font-mono">{rgbToString(state.rgb)}</span>
                             </div>
                             <button type="button" className={COLOR_CLEAR_CLASS} onClick={() => engine.clear()}>
-                                {COLOR_CLEAR_LABEL}
+                                {word('clear')}
                             </button>
                         </div>
                     </div>

@@ -30,6 +30,7 @@ stubLayout(window);
 };
 (Element.prototype as any).getAnimations = () => [];
 
+await import('../../../packages/laravel/resources/js/features/overlays/dropdown.ts');
 await import('../../../packages/laravel/resources/js/features/system/toast.ts');
 // The tooltip and the trail, placed by Alpine's own anchor plugin, as on a page.
 await import('../../../packages/laravel/resources/js/features/system/tooltip.ts');

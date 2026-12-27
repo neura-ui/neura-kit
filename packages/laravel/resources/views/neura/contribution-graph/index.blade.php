@@ -20,6 +20,7 @@
 
     $color = $color ?: (neura_config('contribution-graph', 'color') ?: 'green');
     $size = $size ?: (neura_config('contribution-graph', 'size') ?: 'md');
+    [$data, $thresholds] = neura_plain([$data, $thresholds]);
     $thresholds = is_array($thresholds) && $thresholds !== []
         ? array_values($thresholds)
         : (neura_config('contribution-graph', 'thresholds') ?: [1, 3, 6, 10]);

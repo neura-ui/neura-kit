@@ -5,19 +5,29 @@
     'rowId' => null,
     'tdPadding' => 'px-3 py-2',
     'tdWidth' => null,
+    'lead' => false,
 ])
 
 @php
     $isEditable = $column->editable ?? false;
     $editType = $column->editableType ?? 'text';
+    $draft = $isEditable && $editType !== 'boolean' ? (string) ($cellValue ?? '') : '';
+    // A date field shows a day: the time of the value is left out.
+    if ($editType === 'date' && preg_match('/^\d{4}-\d{2}-\d{2}(?=[T ]|$)/', $draft, $day)) {
+        $draft = $day[0];
+    }
 @endphp
 
 <td class="{{ $isEditable ? 'p-0' : $tdPadding }} whitespace-nowrap"
+    @if ($lead) data-lead @endif
     @if($tdWidth) style="width: {{ $tdWidth }}px; min-width: {{ $tdWidth }}px;" @endif
 >
     @if ($isEditable && $editType === 'boolean')
         <div class="{{ $tdPadding }} cursor-pointer select-none hover:bg-hover transition-colors flex items-center justify-between gap-2"
             wire:click="updateField({{ Js::from($rowId) }}, '{{ $column->key }}', {{ $cellValue ? 'false' : 'true' }})"
+            wire:keydown.enter.self.prevent="updateField({{ Js::from($rowId) }}, '{{ $column->key }}', {{ $cellValue ? 'false' : 'true' }})"
+            wire:keydown.space.self.prevent="updateField({{ Js::from($rowId) }}, '{{ $column->key }}', {{ $cellValue ? 'false' : 'true' }})"
+            tabindex="0"
         >
             <x-dynamic-component
                 :component="$column->component"
@@ -34,18 +44,25 @@
     @elseif ($isEditable)
         <div x-data="{
             editing: false,
-            draft: {{ Js::from((string) ($cellValue ?? '')) }},
-            original: {{ Js::from((string) ($cellValue ?? '')) }},
-            save() {
+            draft: {{ Js::from($draft) }},
+            original: {{ Js::from($draft) }},
+            {{-- `byKey`: the field shut from the keyboard, the cell takes the focus back. --}}
+            save(byKey = false) {
+                {{-- A field that shuts is left too: it has been saved, or not, already. --}}
+                if (!this.editing) return;
                 if (this.draft !== this.original) {
                     $wire.updateField({{ Js::from($rowId) }}, '{{ $column->key }}', this.draft);
                     this.original = this.draft;
                 }
-                this.editing = false;
+                this.leave(byKey);
             },
             cancel() {
                 this.draft = this.original;
+                this.leave(true);
+            },
+            leave(byKey) {
                 this.editing = false;
+                if (byKey) this.$nextTick(() => this.$refs.shown?.focus());
             },
             start() {
                 this.editing = true;
@@ -56,7 +73,11 @@
             }
         }">
             <div x-show="!editing"
+                x-ref="shown"
+                tabindex="0"
                 @click="start()"
+                @keydown.enter.self.prevent="start()"
+                @keydown.space.self.prevent="start()"
                 class="{{ $tdPadding }} cursor-text rounded-sm hover:bg-hover transition-colors flex items-center justify-between gap-2"
             >
                 <x-dynamic-component
@@ -77,9 +98,10 @@
                     <select
                         x-ref="editInput"
                         x-model="draft"
-                        @change="save()"
-                        @keydown.escape.prevent="cancel()"
+                        @change="save(true)"
+                        @keydown.escape.prevent.stop="cancel()"
                         @blur="save()"
+                        aria-label="{{ $column->label }}"
                         class="nk-table-editor"
                     >
                         @foreach ($column->editableOptions ?? [] as $optVal => $optLabel)
@@ -90,9 +112,10 @@
                     <textarea
                         x-ref="editInput"
                         x-model="draft"
-                        @keydown.escape.prevent="cancel()"
+                        @keydown.escape.prevent.stop="cancel()"
                         @blur="save()"
                         rows="2"
+                        aria-label="{{ $column->label }}"
                         class="nk-table-editor resize-none"
                     ></textarea>
                 @else
@@ -100,9 +123,10 @@
                         x-ref="editInput"
                         type="{{ $editType === 'number' ? 'number' : ($editType === 'date' ? 'date' : 'text') }}"
                         x-model="draft"
-                        @keydown.enter="save()"
-                        @keydown.escape.prevent="cancel()"
+                        @keydown.enter.prevent="save(true)"
+                        @keydown.escape.prevent.stop="cancel()"
                         @blur="save()"
+                        aria-label="{{ $column->label }}"
                         class="nk-table-editor"
                     />
                 @endif

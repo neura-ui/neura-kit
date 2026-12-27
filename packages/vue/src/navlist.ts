@@ -168,7 +168,7 @@ export const NavlistItem = defineComponent({
                     [
                         icon ? (tipped ? h(TipBox, { label: props.label ?? '' }, () => [icon]) : icon) : null,
                         h('span', { 'aria-hidden': 'true', class: cx(look.text, NAVLIST_TEXT_CLASS) }, props.label),
-                        phpTruthy(props.badge) ? h('span', { 'aria-hidden': 'true' }, [h(Badge, { size: 'sm', tabindex: -1, class: NAVLIST_BADGE_CLASS }, () => String(props.badge))]) : null,
+                        phpTruthy(props.badge) ? h('span', { 'aria-hidden': 'true' }, [h(Badge, { as: 'span', size: 'sm', class: NAVLIST_BADGE_CLASS }, () => String(props.badge))]) : null,
                     ],
                 ),
             ]);

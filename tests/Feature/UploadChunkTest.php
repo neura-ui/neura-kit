@@ -8,6 +8,9 @@ use Neura\Kit\Tests\TestCase;
 
 class UploadChunkTest extends TestCase
 {
+    /** One pixel. */
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -104,6 +107,87 @@ class UploadChunkTest extends TestCase
                 'success' => false,
                 'message' => 'File size exceeds maximum allowed size of 10MB',
             ]);
+    }
+
+    private function sendChunk(string $uuid, int $index, int $total, int $kilobytes, string $name = 'notes.txt')
+    {
+        return $this->postJson('/neura-kit/upload/chunks', [
+            'chunk' => UploadedFile::fake()->createWithContent('blob', str_repeat('a', $kilobytes * 1024)),
+            'chunkIndex' => $index,
+            'totalChunks' => $total,
+            'uuid' => $uuid,
+            'fileName' => $name,
+            'fileSize' => 1,
+        ]);
+    }
+
+    /** @test */
+    public function it_counts_what_it_receives_and_not_the_size_announced()
+    {
+        config(['neura-kit.upload.max_size' => 1]);
+        $uuid = \Illuminate\Support\Str::uuid()->toString();
+
+        $this->sendChunk($uuid, 0, 3, 500)->assertStatus(200);
+        // The same chunk again, after a cut: it is not counted twice.
+        $this->sendChunk($uuid, 0, 3, 500)->assertStatus(200);
+        $this->sendChunk($uuid, 1, 3, 500)->assertStatus(200);
+        $this->sendChunk($uuid, 2, 3, 500)
+            ->assertStatus(413)
+            ->assertJson(['message' => 'File size exceeds maximum allowed size of 1MB']);
+
+        $this->assertFalse(Storage::disk('local')->exists("livewire-tmp/chunks/{$uuid}"));
+        $this->assertFalse(Storage::disk('local')->exists("livewire-tmp/{$uuid}"));
+    }
+
+    /** @test */
+    public function it_refuses_a_chunk_past_the_last()
+    {
+        $this->sendChunk(\Illuminate\Support\Str::uuid()->toString(), 3, 3, 1)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['chunkIndex']);
+    }
+
+    /** @test */
+    public function it_keeps_nothing_of_a_file_whose_type_is_refused_once_whole()
+    {
+        config(['neura-kit.upload.allowed_mimes' => ['image/png']]);
+        $uuid = \Illuminate\Support\Str::uuid()->toString();
+        // The last chunk passes for a PNG; put together, the file does not start as one.
+        $storage = Storage::disk('local');
+        $storage->put("livewire-tmp/chunks/{$uuid}/chunk_0", 'plain words');
+
+        $this->postJson('/neura-kit/upload/chunks', [
+            'chunk' => UploadedFile::fake()->createWithContent('blob', base64_decode(self::PNG)),
+            'chunkIndex' => 1,
+            'totalChunks' => 2,
+            'uuid' => $uuid,
+            'fileName' => 'a.png',
+            'fileSize' => 30,
+            // Not the server's fault: the page sends again what failed with a 500.
+        ])->assertStatus(422)->assertJson(['message' => 'File type is not allowed.']);
+
+        $this->assertFalse($storage->exists("livewire-tmp/{$uuid}"));
+        $this->assertFalse($storage->exists("livewire-tmp/{$uuid}.meta"));
+    }
+
+    /** @test */
+    public function it_reads_the_type_of_the_whole_file_and_not_of_each_chunk()
+    {
+        config(['neura-kit.upload.allowed_mimes' => ['image/png']]);
+        $uuid = \Illuminate\Support\Str::uuid()->toString();
+
+        foreach (str_split(base64_decode(self::PNG), 40) as $index => $chunk) {
+            $this->postJson('/neura-kit/upload/chunks', [
+                'chunk' => UploadedFile::fake()->createWithContent('blob', $chunk),
+                'chunkIndex' => $index,
+                'totalChunks' => 2,
+                'uuid' => $uuid,
+                'fileName' => 'a.png',
+                'fileSize' => 70,
+            ])->assertStatus(200);
+        }
+
+        $this->assertSame(base64_decode(self::PNG), Storage::disk('local')->get("livewire-tmp/{$uuid}"));
     }
 
     /** @test */

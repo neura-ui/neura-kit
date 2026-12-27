@@ -33,7 +33,7 @@
              @contextmenu.prevent="" 
              @keydown.escape.window="close"
              @class([
-                 'nk-menu-motion fixed z-50 min-w-[180px] bg-surface-raised backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.08] ring-1 ring-black/[0.02] dark:ring-white/[0.03] p-1 overflow-hidden',
+                 'nk-menu-motion fixed z-[9999] min-w-[180px] bg-surface-raised backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.08] ring-1 ring-black/[0.02] dark:ring-white/[0.03] p-1 overflow-hidden',
                  $menuRoundedClass,
                  $menuShadowClass,
              ])

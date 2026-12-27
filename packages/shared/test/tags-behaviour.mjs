@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { TAGS_FIELD, tagsSuggestion, tagsTag } from './tags.mjs';
 
 /**
- * The tags input where the components leave Blade on purpose (each a fault of its script,
- * which tests/js/parity/tags-states.test.ts shows in Blade), and what the app does to it.
+ * The tags input in a page, the same in React and Vue: what no recorded state holds (for Blade,
+ * tests/js/parity/tags-states.test.ts asserts it), and what the app does to it.
  * `drive` is the package's: mount(props) gives the tags input (an app holding its props:
  * `update` gives new ones), play(el, steps), pause(ms).
  */

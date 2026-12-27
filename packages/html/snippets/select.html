@@ -13,6 +13,7 @@
     open: false,
     isTyping: false,
     activeIndex: null,
+    pointer: null,
     rested: null,
     activePanel: null,
     anchorWidth: null,
@@ -55,10 +56,24 @@
         };
         window.addEventListener('resize', handleResize);
 
+        // Where the pointer is, as the browser says it, for the options scrolled under it
+        const root = this.$el;
+        const followPointer = (event) => {
+            if (event.isTrusted) this.pointer = [event.clientX, event.clientY];
+        };
+        const pointerEvents = ['mousemove', 'mouseover', 'click'];
+        pointerEvents.forEach((name) => root.addEventListener(name, followPointer, true));
+
+        // The wheel turned: what comes under the pointer is hovered
+        const handleWheel = () => this.rested = null;
+        root.addEventListener('wheel', handleWheel, { passive: true });
+
         // Store cleanup function
         this.__cleanup = () => {
             document.removeEventListener('click', handleClickOutside, true);
             window.removeEventListener('resize', handleResize);
+            pointerEvents.forEach((name) => root.removeEventListener(name, followPointer, true));
+            root.removeEventListener('wheel', handleWheel);
         };
         
         // Initial options build with a small delay to ensure DOM is ready
@@ -70,6 +85,12 @@
 
         // Rebuild when bound state changes (wire:model / x-model via x-modelable)
         this.$watch('state', (next, prev) => {
+            // A PHP list with a gap in its keys (unset, filter) comes as an object
+            if (this.isMultiple && next && typeof next === 'object' && !Array.isArray(next)) {
+                this.state = Object.values(next);
+                return;
+            }
+
             this.rollDir = this.valueDirection(prev, next);
             this.$nextTick(() => {
                 this.rebuildOptions();
@@ -103,17 +124,8 @@
         })(this.__cleanup);
 
         // Filter options based on search
-        this.$watch('search', (val) => {
-            if (val.trim() === '') {
-                this.filteredOptions = this.options;
-            } else {
-                const searchTerm = val.toLowerCase().trim();
-                this.filteredOptions = this.options.filter(option => {
-                    const valueMatch = option.value?.toLowerCase().includes(searchTerm) ?? false;
-                    const labelMatch = option.label?.toLowerCase().includes(searchTerm) ?? false;
-                    return valueMatch || labelMatch;
-                });
-            }
+        this.$watch('search', () => {
+            this.filteredOptions = this.matchingOptions();
         });
     },
 
@@ -121,9 +133,23 @@
         this.__cleanup?.();
     },
 
+    matchingOptions() {
+        const searchTerm = this.search.toLowerCase().trim();
+        if (searchTerm === '') return this.options;
+
+        return this.options.filter(option => {
+            const valueMatch = option.value?.toLowerCase().includes(searchTerm) ?? false;
+            const labelMatch = option.label?.toLowerCase().includes(searchTerm) ?? false;
+            return valueMatch || labelMatch;
+        });
+    },
+
     rebuildOptions() {
+        // Those of a select in one of its panels are not its own
+        const list = this.$refs.optionList;
         const newOptions = Array
-            .from(this.$el.querySelectorAll('[data-slot=option]:not([hidden])'))
+            .from(list?.querySelectorAll('[data-slot=option]:not([hidden])') ?? [])
+            .filter((option) => option.closest('[role=listbox]') === list)
             .map((option) => ({
                 value: option.dataset.value,
                 label: option.dataset.label,
@@ -132,7 +158,7 @@
 
         // Always update and increment version to trigger reactivity
         this.options = newOptions;
-        this.filteredOptions = newOptions;
+        this.filteredOptions = this.matchingOptions();
         this.optionsVersion++; // Force reactivity update
         this.syncValueLabel(this.valueReady);
         this.valueReady = true;
@@ -261,7 +287,7 @@
 
     chipWidth(chip) {
         const probe = chip.cloneNode(true);
-        const anchor = this.$refs.selectTrigger?.querySelector('[data-slot=select-control]') || document.body;
+        const anchor = this.control() || document.body;
         probe.style.position = 'absolute';
         probe.style.left = '-9999px';
         probe.style.top = '0';
@@ -443,12 +469,19 @@
         return String(currentState) === String(value);
     },
 
+    // An option's value as it was given: its data-value is text
+    keepValue(el, value) {
+        el._nkValue = value;
+        return value;
+    },
+
+    givenValue(el) {
+        return '_nkValue' in el ? el._nkValue : el.dataset.value;
+    },
+
     select(value) {
         if (!this.isMultiple) {
-            this.isTyping = false;
-            this.search = '';
-            this.open = false;
-            this.activePanel = null;
+            this.shut();
             this.state = value; // Store the value directly
             return;
         }
@@ -474,6 +507,7 @@
     openPanel(name) {
         if (this.isDisabled) return;
 
+        const held = this.holdsFocus();
         this.open = true;
         this.syncAnchorWidth();
         this.activePanel = name;
@@ -482,41 +516,61 @@
         this.activeIndex = null;
 
         this.$nextTick(() => {
-            const panel = this.$el.querySelector(`[data-panel='${name}']`);
+            const panel = this.$refs.selectPopup?.querySelector(`[data-panel='${name}']`);
             const focusable = panel?.querySelector(
                 'input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([data-slot=select-panel-back])'
             );
-            focusable?.focus({ preventScroll: true });
+            if (focusable) {
+                focusable.focus({ preventScroll: true });
+            } else if (held) {
+                // What had the focus is in the list, which just went
+                (panel?.querySelector('[data-slot=select-panel-back]') ?? this.control())?.focus({ preventScroll: true });
+            }
         });
     },
 
     backPanel() {
+        const held = this.holdsFocus();
         this.activePanel = null;
 
         this.$nextTick(() => {
             if (this.isSearchable) {
                 this.$refs.searchControl?.focus({ preventScroll: true });
+            } else if (held) {
+                this.control()?.focus({ preventScroll: true });
             }
             this.scrollSelectionIntoView();
         });
     },
 
+    control() {
+        return this.$refs.selectTrigger?.querySelector('[data-slot=select-control]');
+    },
+
+    holdsFocus() {
+        return this.$refs.selectPopup?.contains(document.activeElement) ?? false;
+    },
+
+    // An option brought into view: what comes under a pointer that did not move is not hovered
+    showOption(option) {
+        if (!option) return;
+        this.rested = this.pointer;
+        option.element.scrollIntoView({ block: 'nearest' });
+    },
+
     scrollSelectionIntoView() {
-        const selected = this.$el.querySelector('[data-slot=option][data-selected]');
-        selected?.scrollIntoView({ block: 'nearest' });
+        this.showOption(this.options.find((option) => this.isSelected(option.value)));
     },
 
     // Arrow-key navigation that jumps from option to option, skipping
     // any focusable suffix actions inside the rows.
     focusOption(direction, event) {
-        const items = Array
-            .from(this.$el.querySelectorAll('[data-slot=option]'))
-            .filter(el => el.offsetParent !== null);
+        const items = this.options.filter(option => option.element.offsetParent !== null);
 
         if (!items.length) return;
 
         const current = event.target.closest('[data-slot=option]');
-        const index = items.indexOf(current);
+        const index = items.findIndex(option => option.element === current);
 
         let next;
         if (index === -1) {
@@ -525,9 +579,18 @@
             next = items[(index + direction + items.length) % items.length];
         }
 
-        next.focus({ preventScroll: true });
-        next.scrollIntoView({ block: 'nearest' });
-        this.activeIndex = this.getFilteredIndex(next.dataset.value);
+        next.element.focus({ preventScroll: true });
+        this.showOption(next);
+        this.activeIndex = this.getFilteredIndex(next.value);
+    },
+
+    // Enter on an option; a button in its row keeps its own
+    pickFocused(event) {
+        if (event.target.dataset?.slot !== 'option') return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        this.select(this.givenValue(event.target));
     },
 
     // One id an option on the page, whatever the number of selects; none where the search hides it.
@@ -536,8 +599,13 @@
     },
 
     clear() {
+        if (this.isDisabled) return;
+
+        if (this.open) {
+            this.close();
+            this.control()?.focus({ preventScroll: true });
+        }
         this.state = this.isMultiple ? [] : null;
-        this.open = false;
     },
 
     isItemShown(value) {
@@ -556,12 +624,35 @@
         this.$refs.searchControl?.focus();
     },
 
-    close() {
+    // The popup about to go: the focus it holds goes back to the button
+    shut() {
+        if (this.open && this.holdsFocus()) this.control()?.focus({ preventScroll: true });
+
         this.open = false;
         this.search = '';
         this.isTyping = false;
-        this.activeIndex = null;
         this.activePanel = null;
+    },
+
+    close() {
+        this.shut();
+        this.activeIndex = null;
+    },
+
+    // Escape shuts what is open here, not the modal around it
+    handleEscape(event) {
+        if (!this.open) return;
+
+        event.stopPropagation();
+        this.activePanel ? this.backPanel() : this.close();
+    },
+
+    // The icons lie over the button: a press on one is a press on the button
+    pressIcon(target) {
+        if (this.isDisabled || this.control()?.contains(target) || !target.closest('[data-slot=icon]')) return;
+
+        this.control()?.focus({ preventScroll: true });
+        this.toggle();
     },
 
     toggle() {
@@ -602,6 +693,7 @@
             } else {
                 this.activeIndex++;
             }
+            this.scrollToActive();
         }
 
         if (event.key === 'ArrowUp') {
@@ -611,12 +703,13 @@
             } else {
                 this.activeIndex--;
             }
+            this.scrollToActive();
         }
 
         if (event.key === 'Enter' && this.activeIndex !== null) {
             event.preventDefault();
             let option = this.filteredOptions[this.activeIndex];
-            if (option) this.select(option.value);
+            if (option) this.select(this.givenValue(option.element));
         }
 
         if (event.key === 'Home') {
@@ -630,6 +723,10 @@
             this.activeIndex = this.filteredOptions.length - 1;
             return;
         }
+    },
+
+    scrollToActive() {
+        this.$nextTick(() => this.showOption(this.filteredOptions[this.activeIndex]));
     },
 
     getFilteredIndex(value) {
@@ -646,9 +743,10 @@
         return true;
     },
 
+    // The pointer gone from an option it had clicked: the search field takes the focus back
     handleMouseLeave(el) {
-        if (this.isSearchable) {
-            el.blur();
+        if (this.isSearchable && document.activeElement === el) {
+            this.$refs.searchControl?.focus({ preventScroll: true });
         }
     },
 
@@ -697,7 +795,7 @@
 }"
     x-id="['select']"
     x-modelable="state"
-    x-on:keydown.escape="open && (activePanel ? backPanel() : close())"
+    x-on:keydown.escape="handleEscape($event)"
     x-bind:style="'--select-popup-w: ' + (anchorWidth ? anchorWidth + 'px' : '100%')"
     x-bind:class="open ? 'z-50' : ''"
     class="relative [--popup-round:var(--radius-box)] [--popup-padding:--spacing(1)]">
@@ -707,10 +805,11 @@
     
     <div>
         <div class="relative" x-ref="selectAnchor">
-                            <div
+            
+            <div
     x-ref="selectTrigger"
     data-slot="trigger"
-    role="combobox"
+    x-on:click="pressIcon($event.target)"
     class="relative grid place-items-center grid-cols-[40px_1fr_26px_35px] [&amp;&gt;[data-slot=icon]+[data-slot=select-control]]:pl-10 [&amp;:has([data-slot=select-control]+[data-slot=icon])&gt;[data-slot=select-control]]:pr-7 [&amp;:has([data-slot=select-control]+[data-slot=icon]+[data-slot=select-clear])&gt;[data-slot=select-control]]:pr-14"
 >
     
@@ -724,6 +823,7 @@
         type="button"
         aria-haspopup="listbox"
         data-slot="select-control"
+        
         class="border bg-surface truncate text-fg disabled:text-fg-muted disabled:bg-neutral-50 dark:disabled:bg-neutral-900/60 disabled:shadow-none text-start transition-colors duration-fast ease-standard col-span-4 col-start-1 row-start-1 justify-self-stretch disabled:opacity-50 disabled:cursor-not-allowed flex cursor-pointer overflow-hidden whitespace-nowrap focus:ring-offset-0 focus:outline-none h-10 text-sm px-3 py-2 shadow-sm rounded-lg border-neutral-300 dark:border-white/20 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/25 dark:focus:border-primary-400 dark:focus:ring-primary-400/25"
 
         x-bind:aria-activedescendant="isSearchable ? null : optionId(activeIndex)"
@@ -731,7 +831,7 @@
                     
             <span
                 class="nk-select-value truncate block w-full text-fg-muted"
-                x-bind:class="{ 'text-fg': hasSelection, 'text-fg-muted': !hasSelection }"
+                                x-bind:class="{ 'text-fg': hasSelection, 'text-fg-muted': !hasSelection }"
             >
                 <span class="sr-only" x-text="label">Pick a fruit</span>
                 
@@ -744,10 +844,11 @@
             <svg data-slot="icon" class="col-span-1 row-start-1 text-fg-muted [&amp;:has(+[data-slot=select-clear])]:col-start-3 [&amp;:not(:has(+[data-slot=select-clear]))]:col-start-4 size-[1.15rem]!" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M8.25 15L12 18.75L15.75 15M8.25 9L12 5.25L15.75 9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     
     </div>
+
                     </div>
 
         <div
-        class="nk-menu-motion absolute z-50  left-0 p-1.5 min-w-56 max-h-80 overflow-y-auto overscroll-contain bg-surface-raised backdrop-blur-xl rounded-lg border border-edge shadow-sm text-sm text-neutral-950 dark:text-neutral-50 ring-1 ring-black/[0.03] dark:ring-white/[0.04] scrollbar-thin scrollbar-thumb-neutral-200 dark:scrollbar-thumb-neutral-700 scrollbar-track-transparent min-w-0! w-[var(--select-popup-w)]!" x-show="open" x-on:click.away="close()" x-on:keydown.escape.stop="activePanel ? backPanel() : close()" x-anchor.offset.3="$refs.selectAnchor"
+        class="nk-menu-motion absolute z-50  left-0 p-1.5 min-w-56 max-h-80 overflow-y-auto overscroll-contain bg-surface-raised backdrop-blur-xl rounded-lg border border-edge shadow-sm text-sm text-neutral-950 dark:text-neutral-50 ring-1 ring-black/[0.03] dark:ring-white/[0.04] scrollbar-thin scrollbar-thumb-neutral-200 dark:scrollbar-thumb-neutral-700 scrollbar-track-transparent min-w-0! w-[var(--select-popup-w)]!" x-ref="selectPopup" x-show="open" x-on:click.away="close()" x-on:keydown.escape.stop="activePanel ? backPanel() : close()" x-anchor.offset.3="$refs.selectAnchor"
     data-side="bottom"
     data-align="start"
         x-transition:enter="nk-menu-motion"
@@ -769,15 +870,16 @@
     >
         
         <ul
+            x-ref="optionList"
             role="listbox"
-                        x-on:keydown.enter="if ($event.target.dataset?.value !== undefined) { $event.preventDefault(); $event.stopPropagation(); select($event.target.dataset.value); }"
+                        x-on:keydown.enter="pickFocused($event)"
             x-on:keydown.up.prevent.stop="focusOption(-1, $event)"
             x-on:keydown.down.prevent.stop="focusOption(1, $event)"
             class="grid grid-cols-[1fr_auto] gap-y-0.5 gap-x-1.5 overflow-y-auto max-h-60 overscroll-contain scroll-py-1"
         >
-            <li tabindex="0" x-bind:data-value="'apple'" x-bind:data-label="'Apple'"
+            <li tabindex="0" x-bind:data-value="keepValue($el, 'apple')" x-bind:data-label="'Apple'"
     x-show="isItemShown('apple')" x-on:mouseleave="handleMouseLeave($el)"
-            x-on:mouseover="handleMouseEnter('apple', $event) !== false && $focus.focus($el)"
+            x-on:mouseover="handleMouseEnter('apple', $event) !== false && open && setTimeout(() => open && $el.focus())"
         x-bind:id="optionId(getFilteredIndex('apple'))"
     x-on:click="select('apple')"
     x-bind:data-selected="isSelected('apple') ? true : null"
@@ -786,11 +888,7 @@
         'bg-active': isFocused('apple'),
     }"
     role="option" data-slot="option"
-    class="
-        rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center
-        focus:bg-active w-full px-2.5 py-1.5 text-sm
-        self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard
-    ">
+    class="rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center focus:bg-active w-full px-2.5 py-1.5 text-sm self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard">
     <div class="flex items-center gap-1.5 min-w-0">
         
         
@@ -798,9 +896,9 @@
     </div>
 
     </li>
-    <li tabindex="0" x-bind:data-value="'pear'" x-bind:data-label="'Pear'"
+    <li tabindex="0" x-bind:data-value="keepValue($el, 'pear')" x-bind:data-label="'Pear'"
     x-show="isItemShown('pear')" x-on:mouseleave="handleMouseLeave($el)"
-            x-on:mouseover="handleMouseEnter('pear', $event) !== false && $focus.focus($el)"
+            x-on:mouseover="handleMouseEnter('pear', $event) !== false && open && setTimeout(() => open && $el.focus())"
         x-bind:id="optionId(getFilteredIndex('pear'))"
     x-on:click="select('pear')"
     x-bind:data-selected="isSelected('pear') ? true : null"
@@ -809,11 +907,7 @@
         'bg-active': isFocused('pear'),
     }"
     role="option" data-slot="option"
-    class="
-        rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center
-        focus:bg-active w-full px-2.5 py-1.5 text-sm
-        self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard
-    ">
+    class="rounded-[calc(var(--popup-round)-var(--popup-padding))] col-span-full grid grid-cols-subgrid items-center focus:bg-active w-full px-2.5 py-1.5 text-sm self-center cursor-pointer hover:bg-hover transition-colors duration-fast ease-standard">
     <div class="flex items-center gap-1.5 min-w-0">
         
         

@@ -6,16 +6,6 @@ import { cx, own, phpTruthy } from './utils';
  * works out in PHP, and its Alpine script (packages/laravel/resources/js/features/forms/color-picker.ts), step
  * for step, outside Alpine. A field that reads a Tailwind token (red-500), a hex or an rgb(),
  * a swatch beside it, and a palette to pick from; what it holds is a hex.
- *
- * Departures from Blade, each a fault of the view or its script:
- * - a short hex typed stays short in the field (#EF4): Blade writes it out at once (#EEFF44),
- *   so a six-digit hex cannot be typed;
- * - a value given shows when disabled too (Blade's script reads nothing while disabled);
- * - the hidden input holds the value from the start (Blade's is empty until a change);
- * - a color of the palette with no token can be picked (Blade's does nothing);
- * - a change is sent once (Blade's input and change go out twice, its $wire.set too);
- * - the value the app gives is read, and its changes (Blade's x-model is never read);
- * - its listener on the page goes with it (Blade's stays).
  */
 
 export interface ColorSwatch {
@@ -75,9 +65,13 @@ export const TAILWIND_COLORS: ColorSwatch[] = [
     { token: 'pink-50', hex: '#fdf2f8' }, { token: 'pink-100', hex: '#fce7f3' }, { token: 'pink-200', hex: '#fbcfe8' }, { token: 'pink-300', hex: '#f9a8d4' }, { token: 'pink-400', hex: '#f472b6' }, { token: 'pink-500', hex: '#ec4899' }, { token: 'pink-600', hex: '#db2777' }, { token: 'pink-700', hex: '#be185d' }, { token: 'pink-800', hex: '#9d174d' }, { token: 'pink-900', hex: '#831843' },
 ];
 
-export const COLOR_PICKER_PLACEHOLDER = 'tailwind (ex: red-500), hex (ex: #ef4444) ou rgb(239, 68, 68)';
-export const COLOR_SEARCH_PLACEHOLDER = 'Rechercher (token ou hex)…';
-export const COLOR_CLEAR_LABEL = 'Effacer';
+/** Its words, in English where the app has no other (`t()` in the packages, neura_trans() in Blade). */
+export const COLOR_WORDS = {
+    colorExample: 'tailwind (e.g. red-500), hex (e.g. #ef4444) or rgb(239, 68, 68)',
+    colorSearch: 'Search (token or hex)…',
+    chooseColor: 'Choose a colour',
+    clear: 'Clear',
+};
 
 export const COLOR_GRID_CLASS = /*#__PURE__*/ cx(
     'w-full grid isolate',
@@ -160,7 +154,7 @@ export function colorPickerSettings(props: ColorPickerProps, config: NeuraKitSty
         hint: phpTruthy(props.hint) ? props.hint! : null,
         leftIcon: phpTruthy(leftIcon) ? leftIcon : null,
         columns: leftIcon === null ? '1fr 4.5rem' : '2.3rem 1fr 4.5rem',
-        placeholder: props.placeholder ?? COLOR_PICKER_PLACEHOLDER,
+        placeholder: props.placeholder,
         palette: Array.isArray(props.colors) && props.colors.length ? props.colors : TAILWIND_COLORS,
         frame: cx('isolate', 'relative flex items-stretch w-full disabled:shadow-none transition-colors duration-fast ease-standard', rounded),
         control: cx(
@@ -389,8 +383,16 @@ export function createColorPicker(host: ColorPickerHost, options: { palette: () 
         },
         /** The app's value, when it changes (the view's $watch on $wire): its own hex comes back as it is. */
         setValue(value: string | null | undefined) {
-            if (!alive || value === state.hex) return;
+            // A hex half typed is '' to the app: it stays in the field when that comes back.
+            if (!alive || (value ?? '') === (state.hex ?? '')) return;
             apply(value === null || value === undefined ? '' : String(value), false);
+            write();
+            host.render();
+        },
+        /** Its form set back: `first`, the color it began with, or the app's, written in the field again. */
+        back(first?: string | null) {
+            if (!alive) return;
+            if (first !== undefined) apply(first, false);
             write();
             host.render();
         },

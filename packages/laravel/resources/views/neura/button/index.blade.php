@@ -1,5 +1,3 @@
-@aware(['icon', 'iconClasses', 'iconVariant', 'iconAfter'])
-
 @props([
     'text' => null,
     'type' => 'button',
@@ -77,7 +75,8 @@
         ->merge([
             'role' => $as === 'a' && !$attributes->has('href') ? 'button' : null,
             'aria-busy' => $loading ? 'true' : 'false',
-            'aria-disabled' => $attributes->has('disabled') ? 'true' : 'false',
+            // Disabled as the attribute is written: not with false or null.
+            'aria-disabled' => in_array($attributes->get('disabled'), [false, null], true) ? 'false' : 'true',
             'aria-label' => $squared && blank($slot) ? Str::title($icon ?? $iconAfter ?? 'Button') : null,
         ])"
     data-slot="button"

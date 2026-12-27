@@ -54,11 +54,9 @@ class TranslationsInScriptTest extends TestCase
     {
         $this->translate(['Month' => "Vue d'un mois", 'Week' => "Vue d'une semaine", 'Day' => "Vue d'un jour", 'Agenda' => "Liste d'événements"]);
 
-        $data = $this->attribute(Blade::render('<x-neura::event-calendar />'), 'x-data');
-        preg_match('/^\s*viewLabel\(v\).*$/m', $data, $method);
-
-        $this->assertNotEmpty($method, 'The calendar names its views in viewLabel(v).');
-        $labels = $this->strings($method[0]);
+        // The menu a narrow calendar has for its views: their names, by view.
+        $names = $this->strings($this->attribute(Blade::render('<x-neura::event-calendar />'), 'x-text', 'JSON.parse('));
+        $labels = json_decode($names[0], true);
         foreach (["Vue d'un mois", "Vue d'une semaine", "Vue d'un jour", "Liste d'événements"] as $label) {
             $this->assertContains($label, $labels);
         }

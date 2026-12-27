@@ -4,8 +4,8 @@ Neura Kit components for Vue 3.5 and later, with or without Laravel: the markup 
 of the kit's Blade views, held to them by tests.
 
 ```bash
-npm install @neura-kit/vue@next @neura-kit/theme@next
-# or: yarn add @neura-kit/vue@next @neura-kit/theme@next
+npm install @neura-kit/vue @neura-kit/theme
+# or: yarn add @neura-kit/vue @neura-kit/theme
 ```
 
 ```vue
@@ -146,10 +146,14 @@ Inside, `const toast = useToast()` and `<Button @click="toast.success('Saved')">
 - **Modals, sideovers and the spotlight from code:** `ModalManagerProvider` with
   `useModalManager()`, `SideoverManagerProvider` with `useSideoverManager()`, and
   `SpotlightProvider` with `useSpotlight()`.
+- **Floating windows:** `FloatingWindow` (`v-model:open`), moved by its bar and resized by its
+  edges over a page that stays usable. `FloatingWindowManagerProvider` with
+  `useFloatingWindowManager()` opens any component in one, several at once.
 - `Editor`: the word processor, with pages, menus, comments, suggestions and versions. `v-model` in HTML, or a tree with `mode="json"`; a template ref gives its commands (`EditorHandle`).
 - **Chart, map:** `Chart`, seven kinds of chart on a canvas from `{ labels, datasets }`; `Map`, a
   world, a country or its regions from open data, coloured by `values`, with `markers` and
-  `onMapFeatureClick` (`import { Map as WorldMap }` keeps JavaScript's own `Map`).
+  `onMapFeatureClick` (`import { Map as WorldMap }` keeps JavaScript's own `Map`). `territories`
+  brings a country's distant islands beside it.
 - **Network map:** `NetworkMap`, who knows whom: the `team` in the middle, the `groups` around it
   with their people, a line for each of their `links`, a ring for the `strength`. Pressing a
   group shows it alone; `@network-select` says what was pressed.
@@ -160,12 +164,16 @@ Inside, `const toast = useToast()` and `<Button @click="toast.success('Saved')">
 - **Table:** `Table`, drawn from the JSON of Laravel's `TableData`: search, filters, sort,
   pages, ticked rows with bulk actions, row actions, cells edited in place, columns hidden and
   resized; `load` asks for the rows, or `data` and `onRequest` when the app does.
+- **Simple table:** `SimpleTable` (with `SimpleTableHead`, `SimpleTableBody`, `SimpleTableRow`,
+  `SimpleTableHeading` and `SimpleTableCell`), rows written by hand: `density`, `hover`, a
+  `caption` for screen readers, a sideways scroll on a narrow screen.
 - **Event calendar:** `EventCalendar`, the app's events by month, week, day or as a list;
   `@event-click`, `@day-select` and `@slot-select` say what was clicked, `@range-change` which
-  days to load.
+  days to load. With `editable`, events are dragged, stretched, copied and drawn: `@event-move`,
+  `@event-resize`, `@event-copy` and `@event-drop` tell; `details` opens a card about one.
 - **Time grid:** `TimeGrid`, a week of time cells to fill by dragging, with the keys or a
   finger; `v-model` holds `[{ day, start, end }]`.
-- **Kanban and wizard:** `Kanban`, a board of cards to drag; `Wizard`, `WizardSteps`,
+- **Kanban and wizard:** `Kanban`, a board of cards to drag or to move with Alt and the arrows, drawn by your app with its `card` slot; `Wizard`, `WizardSteps`,
   `WizardStep` and `WizardNavigation`, a form in steps, each checked by your own async
   function.
 - **Filters:** `Filters`, a bar of filters by `fields`: each a field, an operator and its values;
