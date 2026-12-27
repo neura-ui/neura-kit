@@ -70,6 +70,11 @@
         "html": "<div class=\"nk-toast\" data-position=\"top-left\" data-edge=\"top\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:false,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
     },
     {
+        "name": "dialog manager",
+        "blade": "<x-neura::dialog-manager />",
+        "html": "<div\n    x-data=\"{\n        dialogs: [],\n        loading: {},\n\n        typeConfig: {\n            info: {\n                iconName: 'information-circle',\n                iconColor: 'text-blue-500 dark:text-blue-400',\n                iconBg: 'bg-blue-100 dark:bg-blue-900/30',\n            },\n            success: {\n                iconName: 'check-circle',\n                iconColor: 'text-green-500 dark:text-green-400',\n                iconBg: 'bg-green-100 dark:bg-green-900/30',\n            },\n            warning: {\n                iconName: 'exclamation-triangle',\n                iconColor: 'text-amber-500 dark:text-amber-400',\n                iconBg: 'bg-amber-100 dark:bg-amber-900/30',\n            },\n            danger: {\n                iconName: 'exclamation-circle',\n                iconColor: 'text-red-500 dark:text-red-400',\n                iconBg: 'bg-red-100 dark:bg-red-900/30',\n            },\n        },\n\n        showDialog(options) {\n            const dialog = {\n                id: Date.now() + Math.random(),\n                type: options.type || 'info',\n                title: options.title || '',\n                message: options.message || '',\n                confirmText: options.confirmText || window.t('confirm'),\n                cancelText: options.cancelText || window.t('cancel'),\n                showCancel: options.showCancel !== false,\n                confirmVariant: options.confirmVariant || (options.type === 'danger' ? 'danger' : 'primary'),\n                wireId: options.wireId || null,\n                onConfirm: options.onConfirm || null,\n                onConfirmParams: options.onConfirmParams || [],\n                onCancel: options.onCancel || null,\n                onCancelParams: options.onCancelParams || [],\n                inputValue: options.inputValue || '',\n                inputPlaceholder: options.inputPlaceholder || '',\n                showInput: options.showInput || false,\n                size: options.size || 'md',\n            };\n\n            this.dialogs.push(dialog);\n            this.loading[dialog.id] = false;\n            document.body.style.overflow = 'hidden';\n\n            return dialog.id;\n        },\n\n        async confirm(id) {\n            const dialog = this.dialogs.find(d => d.id === id);\n            if (!dialog) return;\n\n            // Set loading state\n            this.loading[id] = true;\n\n            try {\n                if (dialog.onConfirm && dialog.wireId) {\n                    const $wire = window.Livewire?.find(dialog.wireId);\n                    if ($wire) {\n                        const params = dialog.showInput \n                            ? [dialog.inputValue, ...dialog.onConfirmParams]\n                            : dialog.onConfirmParams;\n                        \n                        await $wire.call(dialog.onConfirm, ...params);\n                    }\n                }\n\n                window.dispatchEvent(new CustomEvent('dialog-confirmed', {\n                    detail: { id, value: dialog.showInput ? dialog.inputValue : true }\n                }));\n            } catch (e) {\n                console.error('Error executing dialog onConfirm callback:', e);\n            } finally {\n                this.loading[id] = false;\n                this.close(id);\n            }\n        },\n\n        async cancel(id) {\n            const dialog = this.dialogs.find(d => d.id === id);\n            if (!dialog) return;\n\n            try {\n                if (dialog.onCancel && dialog.wireId) {\n                    const $wire = window.Livewire?.find(dialog.wireId);\n                    if ($wire) {\n                        await $wire.call(dialog.onCancel, ...dialog.onCancelParams);\n                    }\n                }\n\n                window.dispatchEvent(new CustomEvent('dialog-cancelled', { detail: { id } }));\n            } catch (e) {\n                console.error('Error executing dialog onCancel callback:', e);\n            } finally {\n                this.close(id);\n            }\n        },\n\n        close(id) {\n            delete this.loading[id];\n            this.dialogs = this.dialogs.filter(d => d.id !== id);\n            if (this.dialogs.length === 0) {\n                document.body.style.overflow = '';\n            }\n        },\n\n        getConfig(type) {\n            return this.typeConfig[type] || this.typeConfig.info;\n        },\n\n        getSizeClass(size) {\n            return {\n                'xs': 'max-w-xs',\n                'sm': 'max-w-sm',\n                'md': 'max-w-md',\n                'lg': 'max-w-lg',\n                'xl': 'max-w-xl',\n            }[size] || 'max-w-md';\n        }\n    }\"\n    x-on:dialog.window=\"showDialog($event.detail)\"\n    class=\"relative z-9999\"\n>\n    <template x-for=\"dialog in dialogs\" :key=\"dialog.id\">\n        <div\n            class=\"fixed inset-0 overflow-y-auto\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0\"\n            x-transition:enter-end=\"opacity-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100\"\n            x-transition:leave-end=\"opacity-0\"\n        >\n            <div\n                class=\"fixed inset-0 bg-surface-overlay\"\n                x-on:click=\"cancel(dialog.id)\"\n            ></div>\n\n            <div class=\"flex min-h-full items-center justify-center p-4\">\n                <div\n                    class=\"relative bg-surface-raised backdrop-blur-xl w-full border border-edge overflow-hidden rounded-lg shadow-sm\"\n                    :class=\"getSizeClass(dialog.size)\"\n                    x-on:click.stop\n                    x-on:keydown.escape.window=\"cancel(dialog.id)\"\n                    x-transition:enter=\"ease-enter duration-standard\"\n                    x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n                    x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n                    x-transition:leave=\"ease-standard duration-fast\"\n                    x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n                    x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n                >\n                    <div class=\"p-6\">\n                        <div class=\"flex items-start gap-4\">\n                            <div\n                                class=\"shrink-0 size-10 rounded-full flex items-center justify-center\"\n                                :class=\"getConfig(dialog.type).iconBg\"\n                            >\n                                <template x-if=\"dialog.type === 'info'\">\n                                    <svg data-slot=\"icon\" class=\"size-5 text-blue-500 dark:text-blue-400\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M11.25 11.25L11.2915 11.2293C11.8646 10.9427 12.5099 11.4603 12.3545 12.082L11.6455 14.918C11.4901 15.5397 12.1354 16.0573 12.7085 15.7707L12.75 15.75M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12ZM12 8.25H12.0075V8.2575H12V8.25Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n                                </template>\n                                <template x-if=\"dialog.type === 'success'\">\n                                    <svg data-slot=\"icon\" class=\"size-5 text-green-500 dark:text-green-400\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M9 12.75L11.25 15L15 9.75M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n                                </template>\n                                <template x-if=\"dialog.type === 'warning'\">\n                                    <svg data-slot=\"icon\" class=\"size-5 text-amber-500 dark:text-amber-400\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M11.9998 9.00006V12.7501M2.69653 16.1257C1.83114 17.6257 2.91371 19.5001 4.64544 19.5001H19.3541C21.0858 19.5001 22.1684 17.6257 21.303 16.1257L13.9487 3.37819C13.0828 1.87736 10.9167 1.87736 10.0509 3.37819L2.69653 16.1257ZM11.9998 15.7501H12.0073V15.7576H11.9998V15.7501Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n                                </template>\n                                <template x-if=\"dialog.type === 'danger'\">\n                                    <svg data-slot=\"icon\" class=\"size-5 text-red-500 dark:text-red-400\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 9V12.75M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12ZM12 15.75H12.0075V15.7575H12V15.75Z\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n                                </template>\n                            </div>\n\n                            <div class=\"flex-1 min-w-0\">\n                                <h3\n                                    class=\"text-lg font-semibold text-fg mb-2\"\n                                    x-text=\"dialog.title\"\n                                ></h3>\n                                <p\n                                    class=\"text-sm text-fg-secondary mb-6\"\n                                    x-show=\"dialog.message\"\n                                    x-text=\"dialog.message\"\n                                ></p>\n\n                                <div x-show=\"dialog.showInput\" class=\"mb-6\">\n                                    <input\n                                        type=\"text\"\n                                        x-model=\"dialog.inputValue\"\n                                        :placeholder=\"dialog.inputPlaceholder\"\n                                        class=\"w-full px-3 py-2 text-sm bg-surface-raised border border-edge-hover text-fg placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-transparent rounded-lg\"\n                                        x-on:keydown.enter=\"confirm(dialog.id)\"\n                                        :disabled=\"loading[dialog.id]\"\n                                    />\n                                </div>\n                            </div>\n                        </div>\n\n                        <div class=\"flex items-center justify-end gap-3\">\n                            <template x-if=\"dialog.showCancel\">\n                                <button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-100 dark:bg-primary-500/10 text-primary-700 [&amp;_svg]:text-primary-700 dark:text-primary-400 dark:[&amp;_svg]:text-primary-400 hover:bg-primary-200 dark:hover:bg-primary-500/15\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\" x-on:click=\"cancel(dialog.id)\" x-bind:disabled=\"loading[dialog.id]\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\"><span x-text=\"dialog.cancelText\"></span></span>\n        </button>\n                            </template>\n\n                            <template x-if=\"dialog.confirmVariant === 'primary'\">\n                                <button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\" x-on:click=\"confirm(dialog.id)\" x-bind:disabled=\"loading[dialog.id]\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\"><span x-show=\"loading[dialog.id]\" class=\"absolute inset-0 flex items-center justify-center\">\n                                        <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>\n\n\n                                    </span>\n                                    <span x-bind:class=\"loading[dialog.id] ? 'opacity-0' : ''\" x-text=\"dialog.confirmText\"></span></span>\n        </button>\n                            </template>\n\n                            <template x-if=\"dialog.confirmVariant === 'danger'\">\n                                <button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-danger-600 text-white [&amp;_svg]:text-white hover:bg-danger-700 dark:hover:bg-danger-500\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\" x-on:click=\"confirm(dialog.id)\" x-bind:disabled=\"loading[dialog.id]\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\"><span x-show=\"loading[dialog.id]\" class=\"absolute inset-0 flex items-center justify-center\">\n                                        <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>\n\n\n                                    </span>\n                                    <span x-bind:class=\"loading[dialog.id] ? 'opacity-0' : ''\" x-text=\"dialog.confirmText\"></span></span>\n        </button>\n                            </template>\n\n                            <template x-if=\"dialog.confirmVariant === 'success'\">\n                                <button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-success-600 text-white [&amp;_svg]:text-white hover:bg-success-700 dark:hover:bg-success-500\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\" x-on:click=\"confirm(dialog.id)\" x-bind:disabled=\"loading[dialog.id]\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\"><span x-show=\"loading[dialog.id]\" class=\"absolute inset-0 flex items-center justify-center\">\n                                        <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>\n\n\n                                    </span>\n                                    <span x-bind:class=\"loading[dialog.id] ? 'opacity-0' : ''\" x-text=\"dialog.confirmText\"></span></span>\n        </button>\n                            </template>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </div>\n    </template>\n</div>"
+    },
+    {
         "name": "spinner: default",
         "blade": "<x-neura::spinner />",
         "html": "<div class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
@@ -113,5 +118,779 @@
         "name": "spinner: label on the left",
         "blade": "<x-neura::spinner variant=\"dots\" label=\"Wait\" label-position=\"left\" />",
         "html": "<div class=\"inline-flex flex-row-reverse items-center gap-2\">\n\n    \n    <div \n         class=\"inline-flex items-center gap-1 text-primary-500 align-middle\" >\n                <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "button: text",
+        "blade": "<x-neura::button>Save</x-neura::button>",
+        "component": "button",
+        "props": {},
+        "slot": "Save",
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Save</span>\n        </button>"
+    },
+    {
+        "name": "button: submit, loading",
+        "blade": "<x-neura::button type=\"submit\" loading>Save</x-neura::button>",
+        "component": "button",
+        "props": {
+            "type": "submit",
+            "loading": true
+        },
+        "slot": "Save",
+        "html": "<button type=\"submit\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" data-slot=\"button\" aria-busy=\"true\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" data-loading=\"true\">\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Save</span>\n        </button>"
+    },
+    {
+        "name": "button: disabled",
+        "blade": "<x-neura::button disabled variant=\"danger\">Delete</x-neura::button>",
+        "component": "button",
+        "props": {
+            "disabled": true,
+            "variant": "danger"
+        },
+        "slot": "Delete",
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-danger-600 text-white [&amp;_svg]:text-white hover:bg-danger-700 dark:hover:bg-danger-500\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"true\" disabled=\"disabled\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Delete</span>\n        </button>"
+    },
+    {
+        "name": "button: link",
+        "blade": "<x-neura::button as=\"a\" href=\"/docs\" target=\"_blank\" variant=\"ghost\">Docs</x-neura::button>",
+        "component": "button",
+        "props": {
+            "as": "a",
+            "href": "/docs",
+            "target": "_blank",
+            "variant": "ghost"
+        },
+        "slot": "Docs",
+        "html": "<a href=\"/docs\" type=\"button\" data-slot=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-none [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-transparent text-primary-600 [&amp;_svg]:text-primary-600 dark:text-primary-400 dark:[&amp;_svg]:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10\" aria-busy=\"false\" aria-disabled=\"false\" target=\"_blank\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Docs</span>\n        </a>"
+    },
+    {
+        "name": "button: link without href",
+        "blade": "<x-neura::button as=\"a\">Open</x-neura::button>",
+        "component": "button",
+        "props": {
+            "as": "a"
+        },
+        "slot": "Open",
+        "html": "<a href=\"\" type=\"button\" data-slot=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-3 py-1.5 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" role=\"button\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Open</span>\n        </a>"
+    },
+    {
+        "name": "button: div",
+        "blade": "<x-neura::button as=\"div\" size=\"lg\">Box</x-neura::button>",
+        "component": "button",
+        "props": {
+            "as": "div",
+            "size": "lg"
+        },
+        "slot": "Box",
+        "html": "<div type=\"button\" data-slot=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 px-5 py-2.5 h-12 text-base bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Box</span>\n        </div>"
+    },
+    {
+        "name": "button: icon",
+        "blade": "<x-neura::button icon=\"check\" variant=\"success\">Done</x-neura::button>",
+        "component": "button",
+        "props": {
+            "icon": "check",
+            "variant": "success"
+        },
+        "slot": "Done",
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm bg-success-600 text-white [&amp;_svg]:text-white hover:bg-success-700 dark:hover:bg-success-500\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n            <svg data-slot=\"left-icon\" class=\"size-4\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.7045 4.15347C17.034 4.4045 17.0976 4.87509 16.8466 5.20457L8.84657 15.7046C8.71541 15.8767 8.51627 15.9838 8.30033 15.9983C8.08439 16.0129 7.87271 15.9334 7.71967 15.7804L3.21967 11.2804C2.92678 10.9875 2.92678 10.5126 3.21967 10.2197C3.51256 9.92682 3.98744 9.92682 4.28033 10.2197L8.17351 14.1129L15.6534 4.29551C15.9045 3.96603 16.3751 3.90243 16.7045 4.15347Z\"/></svg>\n    \n            <span class=\"inline-flex items-center\">Done</span>\n        </button>"
+    },
+    {
+        "name": "button: icon after",
+        "blade": "<x-neura::button icon-after=\"arrow-right\" size=\"xs\">Next</x-neura::button>",
+        "component": "button",
+        "props": {
+            "iconAfter": "arrow-right",
+            "size": "xs"
+        },
+        "slot": "Next",
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 ps-2 pe-1 h-6 text-xs bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n    \n            <span class=\"inline-flex items-center\">Next</span>\n    \n            <svg data-slot=\"right-icon\" class=\"size-4\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2 8C2 7.58579 2.33579 7.25 2.75 7.25L11.4393 7.25L8.21967 4.03033C7.92678 3.73744 7.92678 3.26256 8.21967 2.96967C8.51256 2.67678 8.98744 2.67678 9.28033 2.96967L13.7803 7.46967C14.0732 7.76256 14.0732 8.23744 13.7803 8.53033L9.28033 13.0303C8.98744 13.3232 8.51256 13.3232 8.21967 13.0303C7.92678 12.7374 7.92678 12.2626 8.21967 11.9697L11.4393 8.75L2.75 8.75C2.33579 8.75 2 8.41421 2 8Z\"/></svg>\n        </button>"
+    },
+    {
+        "name": "button: both icons",
+        "blade": "<x-neura::button icon=\"arrow-left\" icon-after=\"arrow-right\" rounded=\"full\">Move</x-neura::button>",
+        "component": "button",
+        "props": {
+            "icon": "arrow-left",
+            "iconAfter": "arrow-right",
+            "rounded": "full"
+        },
+        "slot": "Move",
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-full shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n            <svg data-slot=\"left-icon\" class=\"size-4\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M17 10C17 10.4142 16.6642 10.75 16.25 10.75L5.61208 10.75L9.76983 14.7094C10.0684 14.9965 10.0777 15.4713 9.79062 15.7698C9.50353 16.0684 9.02875 16.0777 8.73017 15.7906L3.23017 10.5406C3.08311 10.3992 3 10.204 3 10C3 9.79599 3.08311 9.60078 3.23017 9.45938L8.73017 4.20938C9.02875 3.92228 9.50353 3.93159 9.79062 4.23017C10.0777 4.52875 10.0684 5.00353 9.76983 5.29063L5.61208 9.25L16.25 9.25C16.6642 9.25 17 9.58579 17 10Z\"/></svg>\n    \n            <span class=\"inline-flex items-center\">Move</span>\n    \n            <svg data-slot=\"right-icon\" class=\"size-4\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M3 10C3 9.58579 3.33579 9.25 3.75 9.25L14.3879 9.25L10.2302 5.29062C9.93159 5.00353 9.92228 4.52875 10.2094 4.23017C10.4965 3.93159 10.9713 3.92228 11.2698 4.20937L16.7698 9.45937C16.9169 9.60078 17 9.79599 17 10C17 10.204 16.9169 10.3992 16.7698 10.5406L11.2698 15.7906C10.9713 16.0777 10.4965 16.0684 10.2094 15.7698C9.92228 15.4713 9.93159 14.9965 10.2302 14.7094L14.3879 10.75L3.75 10.75C3.33579 10.75 3 10.4142 3 10Z\"/></svg>\n        </button>"
+    },
+    {
+        "name": "button: icon only",
+        "blade": "<x-neura::button icon=\"trash\" variant=\"outline\" size=\"xl\" />",
+        "component": "button",
+        "props": {
+            "icon": "trash",
+            "variant": "outline",
+            "size": "xl"
+        },
+        "slot": null,
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 w-14 h-14 text-lg border border-primary-300 dark:border-primary-700 bg-white dark:bg-white/[0.03] text-primary-600 [&amp;_svg]:text-primary-600 dark:text-primary-400 dark:[&amp;_svg]:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\" aria-label=\"Trash\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n            <svg data-slot=\"left-icon\" class=\"size-6\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M14.7404 9L14.3942 18M9.60577 18L9.25962 9M19.2276 5.79057C19.5696 5.84221 19.9104 5.89747 20.25 5.95629M19.2276 5.79057L18.1598 19.6726C18.0696 20.8448 17.0921 21.75 15.9164 21.75H8.08357C6.90786 21.75 5.93037 20.8448 5.8402 19.6726L4.77235 5.79057M19.2276 5.79057C18.0812 5.61744 16.9215 5.48485 15.75 5.39432M3.75 5.95629C4.08957 5.89747 4.43037 5.84221 4.77235 5.79057M4.77235 5.79057C5.91878 5.61744 7.07849 5.48485 8.25 5.39432M15.75 5.39432V4.47819C15.75 3.29882 14.8393 2.31423 13.6606 2.27652C13.1092 2.25889 12.5556 2.25 12 2.25C11.4444 2.25 10.8908 2.25889 10.3394 2.27652C9.16065 2.31423 8.25 3.29882 8.25 4.47819V5.39432M15.75 5.39432C14.5126 5.2987 13.262 5.25 12 5.25C10.738 5.25 9.48744 5.2987 8.25 5.39432\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n        </button>"
+    },
+    {
+        "name": "button: icon classes",
+        "blade": "<x-neura::button icon=\"check\" icon-classes=\"text-yellow-500\">Star</x-neura::button>",
+        "component": "button",
+        "props": {
+            "icon": "check",
+            "iconClasses": "text-yellow-500"
+        },
+        "slot": "Star",
+        "html": "<button type=\"button\" class=\"relative inline-flex items-center font-medium justify-center gap-x-2 whitespace-nowrap transition-all duration-fast ease-standard disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer rounded-lg shadow-sm [&amp;&gt;[data-loading=true]:first-child]:flex [&amp;&gt;[data-loading=true]:first-child~*]:opacity-0 [&amp;_[data-slot=left-icon]]:shrink-0 [&amp;_[data-slot=right-icon]]:shrink-0 ps-2 pe-3 h-8 text-sm bg-primary-900 text-white [&amp;_svg]:text-white dark:bg-primary-100 dark:text-primary-900 dark:[&amp;_svg]:text-primary-900 hover:bg-primary-800 dark:hover:bg-primary-200\" data-slot=\"button\" aria-busy=\"false\" aria-disabled=\"false\">\n            <div class=\"absolute inset-0 hidden items-center justify-center\" >\n                    <div class=\"inline-block size-4 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" data-slot=\"loading-indicator\"\n        >\n    </div>\n\n\n            </div>\n\n            <svg data-slot=\"left-icon\" class=\"text-yellow-500 size-4\" fill=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.7045 4.15347C17.034 4.4045 17.0976 4.87509 16.8466 5.20457L8.84657 15.7046C8.71541 15.8767 8.51627 15.9838 8.30033 15.9983C8.08439 16.0129 7.87271 15.9334 7.71967 15.7804L3.21967 11.2804C2.92678 10.9875 2.92678 10.5126 3.21967 10.2197C3.51256 9.92682 3.98744 9.92682 4.28033 10.2197L8.17351 14.1129L15.6534 4.29551C15.9045 3.96603 16.3751 3.90243 16.7045 4.15347Z\"/></svg>\n    \n            <span class=\"inline-flex items-center\">Star</span>\n        </button>"
+    },
+    {
+        "name": "toast region: top-left",
+        "blade": "<x-neura::toast position=\"top-left\" />",
+        "component": "toast",
+        "props": {
+            "position": "top-left"
+        },
+        "slot": null,
+        "html": "<div class=\"nk-toast\" data-position=\"top-left\" data-edge=\"top\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:false,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
+    },
+    {
+        "name": "toast region: top-right",
+        "blade": "<x-neura::toast position=\"top-right\" />",
+        "component": "toast",
+        "props": {
+            "position": "top-right"
+        },
+        "slot": null,
+        "html": "<div class=\"nk-toast\" data-position=\"top-right\" data-edge=\"top\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:false,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
+    },
+    {
+        "name": "toast region: bottom-left",
+        "blade": "<x-neura::toast position=\"bottom-left\" />",
+        "component": "toast",
+        "props": {
+            "position": "bottom-left"
+        },
+        "slot": null,
+        "html": "<div class=\"nk-toast\" data-position=\"bottom-left\" data-edge=\"bottom\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:true,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
+    },
+    {
+        "name": "toast region: bottom-right",
+        "blade": "<x-neura::toast position=\"bottom-right\" />",
+        "component": "toast",
+        "props": {
+            "position": "bottom-right"
+        },
+        "slot": null,
+        "html": "<div class=\"nk-toast\" data-position=\"bottom-right\" data-edge=\"bottom\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:true,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
+    },
+    {
+        "name": "toast region: unknown position",
+        "blade": "<x-neura::toast position=\"top-center\" />",
+        "component": "toast",
+        "props": {
+            "position": "top-center"
+        },
+        "slot": null,
+        "html": "<div class=\"nk-toast\" data-position=\"bottom-right\" data-edge=\"bottom\" x-data=\"neuraToast({&quot;maxToasts&quot;:5,&quot;fromBottom&quot;:true,&quot;session&quot;:null})\" x-on:notify.window=\"addToast($event.detail)\" x-on:keydown=\"onKey($event)\" role=\"region\" aria-label=\"Notifications\" aria-live=\"polite\" aria-relevant=\"additions text\">\n    <div\n        class=\"nk-toast-pile\"\n        x-ref=\"pile\"\n        x-on:mouseenter=\"expand(true)\"\n        x-on:mouseleave=\"expand(false)\"\n        x-on:focusin=\"expand(true)\"\n        x-on:focusout=\"onFocusOut($event)\"\n    >\n        <template x-for=\"toast in toasts\" :key=\"toast.id\">\n            <article\n    class=\"nk-toast-card rounded-lg shadow-sm\"\n    data-toast\n    tabindex=\"-1\"\n    x-bind:data-id=\"toast.id\"\n    x-bind:data-type=\"toast.type\"\n    x-init=\"mountCard($el)\"\n    x-on:pointerdown=\"down($event, toast.id)\"\n    x-on:pointermove=\"movePointer($event)\"\n    x-on:pointerup=\"up($event)\"\n    x-on:pointercancel=\"up($event)\"\n>\n    <span class=\"sr-only\" x-text=\"labelFor(toast.type) + ': '\"></span>\n    <span class=\"nk-toast-icon\" aria-hidden=\"true\">\n        <svg x-show=\"toast.type === 'info'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'success'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'error'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z\" />\n        </svg>\n        <svg x-show=\"toast.type === 'warning'\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.6\" stroke=\"currentColor\">\n            <path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z\" />\n        </svg>\n    </span>\n    <p class=\"nk-toast-copy\" x-text=\"toast.content\"></p>\n    <button\n        type=\"button\"\n        class=\"nk-toast-close\"\n        x-on:click.stop=\"dismiss(toast.id)\"\n        x-bind:aria-label=\"(window.t ? window.t('closeNotification', { type: labelFor(toast.type).toLowerCase() }) : 'Dismiss')\"\n    >\n        <svg aria-hidden=\"true\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n            <path fill-rule=\"evenodd\" d=\"M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z\" clip-rule=\"evenodd\" />\n        </svg>\n    </button>\n    <div class=\"nk-toast-timer\" x-show=\"toast.showProgress !== false && toast.duration > 0\" aria-hidden=\"true\">\n        <span></span>\n    </div>\n</article>\n        </template>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: xs",
+        "blade": "<x-neura::modal open size=\"xs\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "xs"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-xs border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: sm",
+        "blade": "<x-neura::modal open size=\"sm\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "sm"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-sm border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: md",
+        "blade": "<x-neura::modal open size=\"md\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "md"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-md border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: lg",
+        "blade": "<x-neura::modal open size=\"lg\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "lg"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-lg border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: xl",
+        "blade": "<x-neura::modal open size=\"xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: 2xl",
+        "blade": "<x-neura::modal open size=\"2xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "2xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-2xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: 3xl",
+        "blade": "<x-neura::modal open size=\"3xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "3xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-3xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: 4xl",
+        "blade": "<x-neura::modal open size=\"4xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "4xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-4xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: 5xl",
+        "blade": "<x-neura::modal open size=\"5xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "5xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-5xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: 6xl",
+        "blade": "<x-neura::modal open size=\"6xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "6xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-6xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: 7xl",
+        "blade": "<x-neura::modal open size=\"7xl\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "7xl"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-7xl border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal: full",
+        "blade": "<x-neura::modal open size=\"full\">Body</x-neura::modal>",
+        "component": "modal",
+        "props": {
+            "open": true,
+            "size": "full"
+        },
+        "slot": "Body",
+        "html": "<div\n    x-data=\"{\n                open: true,\n                close() {\n            \n                            this.open = false;\n                    },\n        openModal() {\n                            this.open = true;\n                    }\n    }\"\n    @modal-close.window=\"close()\"\n    @command-close.window=\"close()\"\n    x-show=\"open\"\n    x-on:keydown.escape.window=\" close() \"\n    style=\"display: none; z-index: 100;\"\n    class=\"fixed inset-0 overflow-y-auto\"\n    x-transition:enter=\"ease-enter duration-standard\"\n    x-transition:enter-start=\"opacity-0\"\n    x-transition:enter-end=\"opacity-100\"\n    x-transition:leave=\"ease-standard duration-fast\"\n    x-transition:leave-start=\"opacity-100\"\n    x-transition:leave-end=\"opacity-0\"\n    x-cloak\n>\n    <div\n        class=\"fixed inset-0 bg-surface-overlay\"\n         x-on:click=\"close()\"     ></div>\n\n    <div class=\"flex min-h-full items-center justify-center p-4\">\n        <div\n            x-on:click.stop\n                        class=\"relative bg-surface-raised backdrop-blur-xl w-full max-w-full border border-edge rounded-lg shadow-sm\"\n            x-transition:enter=\"ease-enter duration-standard\"\n            x-transition:enter-start=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n            x-transition:enter-end=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave=\"ease-standard duration-fast\"\n            x-transition:leave-start=\"opacity-100 translate-y-0 sm:scale-100\"\n            x-transition:leave-end=\"opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95\"\n        >\n            Body\n        </div>\n    </div>\n</div>"
+    },
+    {
+        "name": "modal footer: left",
+        "blade": "<x-neura::modal.footer align=\"left\">Footer</x-neura::modal.footer>",
+        "component": "modal.footer",
+        "props": {
+            "align": "left"
+        },
+        "slot": "Footer",
+        "html": "<div class=\"flex items-center gap-3 justify-start px-6 py-2 border-t border-edge\">\n    Footer\n</div>"
+    },
+    {
+        "name": "modal footer: center",
+        "blade": "<x-neura::modal.footer align=\"center\">Footer</x-neura::modal.footer>",
+        "component": "modal.footer",
+        "props": {
+            "align": "center"
+        },
+        "slot": "Footer",
+        "html": "<div class=\"flex items-center gap-3 justify-center px-6 py-2 border-t border-edge\">\n    Footer\n</div>"
+    },
+    {
+        "name": "modal footer: right",
+        "blade": "<x-neura::modal.footer align=\"right\">Footer</x-neura::modal.footer>",
+        "component": "modal.footer",
+        "props": {
+            "align": "right"
+        },
+        "slot": "Footer",
+        "html": "<div class=\"flex items-center gap-3 justify-end px-6 py-2 border-t border-edge\">\n    Footer\n</div>"
+    },
+    {
+        "name": "modal footer: between",
+        "blade": "<x-neura::modal.footer align=\"between\">Footer</x-neura::modal.footer>",
+        "component": "modal.footer",
+        "props": {
+            "align": "between"
+        },
+        "slot": "Footer",
+        "html": "<div class=\"flex items-center gap-3 justify-between px-6 py-2 border-t border-edge\">\n    Footer\n</div>"
+    },
+    {
+        "name": "spinner: size xs",
+        "blade": "<x-neura::spinner size=\"xs\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "xs",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-3 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-xs text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size xs",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"xs\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "xs"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-1 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-1 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-1 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size xs",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"xs\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "xs"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-0.5 h-3 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: size sm",
+        "blade": "<x-neura::spinner size=\"sm\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "sm",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-4 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size sm",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"sm\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "sm"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-1.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-1.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-1.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size sm",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"sm\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "sm"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-1 h-4 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-1 h-4 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-1 h-4 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-1 h-4 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: size md",
+        "blade": "<x-neura::spinner size=\"md\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "md",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size md",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"md\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "md"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-2 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size md",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"md\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "md"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-1.5 h-6 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-1.5 h-6 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-1.5 h-6 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-1.5 h-6 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: size lg",
+        "blade": "<x-neura::spinner size=\"lg\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "lg",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-8 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-base text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size lg",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"lg\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "lg"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-2.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-2.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-2.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size lg",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"lg\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "lg"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-2 h-8 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-2 h-8 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-2 h-8 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-2 h-8 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: size xl",
+        "blade": "<x-neura::spinner size=\"xl\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "xl",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-10 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-lg text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size xl",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-3 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-3 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-3 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size xl",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-2.5 h-10 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-2.5 h-10 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-2.5 h-10 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-2.5 h-10 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: size 2xl",
+        "blade": "<x-neura::spinner size=\"2xl\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "2xl",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-12 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-xl text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size 2xl",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"2xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "2xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-3.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-3.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-3.5 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size 2xl",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"2xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "2xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-3 h-12 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-3 h-12 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-3 h-12 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-3 h-12 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: size 3xl",
+        "blade": "<x-neura::spinner size=\"3xl\" label=\"Wait\" />",
+        "component": "spinner",
+        "props": {
+            "size": "3xl",
+            "label": "Wait"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-16 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-2xl text-primary-500\">Wait</span>\n    </div>"
+    },
+    {
+        "name": "spinner: dots, size 3xl",
+        "blade": "<x-neura::spinner variant=\"dots\" size=\"3xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dots",
+            "size": "3xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-center gap-1 text-primary-500 align-middle\"\n        >\n                <span class=\"size-4 rounded-full bg-current animate-[bounce_1s_ease-in-out_infinite]\"></span>\n        <span class=\"size-4 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.2s_infinite]\"></span>\n        <span class=\"size-4 rounded-full bg-current animate-[bounce_1s_ease-in-out_0.4s_infinite]\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: bars, size 3xl",
+        "blade": "<x-neura::spinner variant=\"bars\" size=\"3xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "bars",
+            "size": "3xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex items-end gap-0.5 text-primary-500 align-middle\"\n        >\n                <span class=\"w-4 h-16 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0s;\"></span>\n        <span class=\"w-4 h-16 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.1s;\"></span>\n        <span class=\"w-4 h-16 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.2s;\"></span>\n        <span class=\"w-4 h-16 bg-current rounded-sm animate-[scaleY_1s_ease-in-out_infinite] origin-bottom\" style=\"animation-delay: 0.3s;\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: primary",
+        "blade": "<x-neura::spinner color=\"primary\" />",
+        "component": "spinner",
+        "props": {
+            "color": "primary"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: secondary",
+        "blade": "<x-neura::spinner color=\"secondary\" />",
+        "component": "spinner",
+        "props": {
+            "color": "secondary"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-neutral-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: success",
+        "blade": "<x-neura::spinner color=\"success\" />",
+        "component": "spinner",
+        "props": {
+            "color": "success"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-green-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: danger",
+        "blade": "<x-neura::spinner color=\"danger\" />",
+        "component": "spinner",
+        "props": {
+            "color": "danger"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-red-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: warning",
+        "blade": "<x-neura::spinner color=\"warning\" />",
+        "component": "spinner",
+        "props": {
+            "color": "warning"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-yellow-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: info",
+        "blade": "<x-neura::spinner color=\"info\" />",
+        "component": "spinner",
+        "props": {
+            "color": "info"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-blue-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: white",
+        "blade": "<x-neura::spinner color=\"white\" />",
+        "component": "spinner",
+        "props": {
+            "color": "white"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-white animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: black",
+        "blade": "<x-neura::spinner color=\"black\" />",
+        "component": "spinner",
+        "props": {
+            "color": "black"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-black dark:text-white animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: current",
+        "blade": "<x-neura::spinner color=\"current\" />",
+        "component": "spinner",
+        "props": {
+            "color": "current"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 text-current animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\"\n        >\n    </div>"
+    },
+    {
+        "name": "spinner: slow",
+        "blade": "<x-neura::spinner variant=\"dual-ring\" speed=\"slow\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dual-ring",
+            "speed": "slow"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 relative shrink-0 align-middle\"\n        >\n        <div class=\"absolute inset-0 rounded-full border-2 border-current border-t-transparent text-primary-500 animate-[spin_1.5s_linear_infinite]\"></div>\n        <div class=\"absolute inset-1 rounded-full border-2 border-current border-b-transparent text-primary-500 animate-[spin_0.8s_linear_infinite_reverse]\"></div>\n    </div>"
+    },
+    {
+        "name": "spinner: normal",
+        "blade": "<x-neura::spinner variant=\"dual-ring\" speed=\"normal\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dual-ring",
+            "speed": "normal"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 relative shrink-0 align-middle\"\n        >\n        <div class=\"absolute inset-0 rounded-full border-2 border-current border-t-transparent text-primary-500 animate-spin\"></div>\n        <div class=\"absolute inset-1 rounded-full border-2 border-current border-b-transparent text-primary-500 animate-[spin_0.8s_linear_infinite_reverse]\"></div>\n    </div>"
+    },
+    {
+        "name": "spinner: fast",
+        "blade": "<x-neura::spinner variant=\"dual-ring\" speed=\"fast\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "dual-ring",
+            "speed": "fast"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-6 relative shrink-0 align-middle\"\n        >\n        <div class=\"absolute inset-0 rounded-full border-2 border-current border-t-transparent text-primary-500 animate-[spin_0.5s_linear_infinite]\"></div>\n        <div class=\"absolute inset-1 rounded-full border-2 border-current border-b-transparent text-primary-500 animate-[spin_0.8s_linear_infinite_reverse]\"></div>\n    </div>"
+    },
+    {
+        "name": "spinner: label top",
+        "blade": "<x-neura::spinner label=\"Saving\" label-position=\"top\" />",
+        "component": "spinner",
+        "props": {
+            "label": "Saving",
+            "labelPosition": "top"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-col items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Saving</span>\n    </div>"
+    },
+    {
+        "name": "spinner: label bottom",
+        "blade": "<x-neura::spinner label=\"Saving\" label-position=\"bottom\" />",
+        "component": "spinner",
+        "props": {
+            "label": "Saving",
+            "labelPosition": "bottom"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-col-reverse items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Saving</span>\n    </div>"
+    },
+    {
+        "name": "spinner: label left",
+        "blade": "<x-neura::spinner label=\"Saving\" label-position=\"left\" />",
+        "component": "spinner",
+        "props": {
+            "label": "Saving",
+            "labelPosition": "left"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row-reverse items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Saving</span>\n    </div>"
+    },
+    {
+        "name": "spinner: label right",
+        "blade": "<x-neura::spinner label=\"Saving\" label-position=\"right\" />",
+        "component": "spinner",
+        "props": {
+            "label": "Saving",
+            "labelPosition": "right"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex flex-row items-center gap-2\">\n\n    \n    <div \n         class=\"inline-block size-6 text-primary-500 animate-spin shrink-0 align-middle rounded-full border-2 border-current border-t-transparent\" >\n    </div>\n\n\n        <span class=\"text-sm text-primary-500\">Saving</span>\n    </div>"
+    },
+    {
+        "name": "spinner: default, size 3xl",
+        "blade": "<x-neura::spinner variant=\"default\" size=\"3xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "default",
+            "size": "3xl"
+        },
+        "slot": null,
+        "html": "<svg class=\"inline-block size-16 text-primary-500 animate-spin shrink-0 align-middle\"\n                xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <circle class=\"opacity-25\" cx=\"12\" cy=\"12\" r=\"10\" stroke=\"currentColor\" stroke-width=\"4\"></circle>\n        <path class=\"opacity-75\" fill=\"currentColor\"\n            d=\"M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z\">\n        </path>\n    </svg>"
+    },
+    {
+        "name": "spinner: pulse, size 3xl",
+        "blade": "<x-neura::spinner variant=\"pulse\" size=\"3xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "pulse",
+            "size": "3xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-flex size-16 text-primary-500 relative shrink-0 align-middle\"\n        >\n        <span class=\"absolute inset-0 rounded-full bg-current opacity-75 animate-ping\"></span>\n        <span class=\"relative block rounded-full bg-current size-16\"></span>\n    </div>"
+    },
+    {
+        "name": "spinner: square, size 3xl",
+        "blade": "<x-neura::spinner variant=\"square\" size=\"3xl\" />",
+        "component": "spinner",
+        "props": {
+            "variant": "square",
+            "size": "3xl"
+        },
+        "slot": null,
+        "html": "<div class=\"inline-block size-16 text-primary-500 shrink-0 align-middle bg-current animate-[spin_1.2s_ease-in-out_infinite] rounded-sm\"\n        >\n    </div>"
     }
 ]

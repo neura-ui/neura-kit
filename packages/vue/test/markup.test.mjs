@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { h, kit, render, cleanup, teardown, errors } from './support/dom.mjs';
 import { OVERLAY, bladeRoot, byName, checkSlider, compare } from '../../shared/test/markup.mjs';
+import { adapt, described } from '../../shared/test/described.mjs';
 
 /** The Vue components against the Blade markup, with the walker the React package uses too. */
 
@@ -36,6 +37,8 @@ const cases = {
         ...OVERLAY,
     },
     'toast region': { render: () => h(C.ToastProvider, { position: 'top-left' }) },
+    // Nothing but a <template> until a dialog opens: live.test.mjs compares it drawn.
+    'dialog manager': { live: true },
     'spinner: default': { render: () => h(Spinner) },
     'spinner: svg, large, success': { render: () => h(Spinner, { variant: 'default', size: 'lg', color: 'success' }) },
     'spinner: dual ring, slow': { render: () => h(Spinner, { variant: 'dual-ring', speed: 'slow', color: 'black' }) },
@@ -48,12 +51,31 @@ const cases = {
 };
 
 test('every fixture case has a Vue counterpart', () => {
-    assert.deepEqual(Object.keys(cases).sort(), Object.keys(byName).sort());
+    assert.deepEqual(Object.keys(cases).sort(), Object.keys(byName).filter((name) => !byName[name].component).sort());
 });
+
 
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 
+/** The cases PHP describes by props: built from the fixture entry. */
+const COMPONENTS = { button: C.Button, toast: C.ToastProvider, modal: C.Modal, 'modal.footer': C.ModalFooter, spinner: C.Spinner };
+const icon = () => h('svg', null, [h('path')]);
+
+for (const entry of described) {
+    if (only && !only.test(entry.name)) continue;
+    test(`markup: ${entry.name}`, async () => {
+        const component = COMPONENTS[entry.component];
+        assert.ok(component, `no Vue component for ${entry.component}`);
+        const { props, options } = adapt(entry, icon);
+        const { host } = await render(() => h(component, props, entry.slot == null ? undefined : () => entry.slot));
+        assert.ok(host.firstElementChild, 'Vue rendered nothing');
+        compare(bladeRoot(entry.html), host.firstElementChild, options);
+        await cleanup();
+    });
+}
+
 for (const [name, options] of Object.entries(cases)) {
+    if (options.live) continue;
     if (only && !only.test(name)) continue;
     test(`markup: ${name}`, async () => {
         const blade = bladeRoot(byName[name].html);
