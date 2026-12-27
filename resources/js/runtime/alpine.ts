@@ -1,10 +1,12 @@
 /**
  * Alpine registration timing.
  *
- * Features normally land before Livewire boots Alpine — the Vite entry is a
- * deferred module in <head>, Livewire calls `Livewire.start()` from a
+ * Features normally land before Alpine starts. With Livewire, the Vite entry
+ * is a deferred module in <head>, Livewire calls `Livewire.start()` from a
  * DOMContentLoaded listener, and deferred modules finish evaluating before
- * that event fires. So the usual path is "queue on alpine:init".
+ * that event fires. Without Livewire, the app calls `Alpine.start()` in
+ * resources/js/app.js, after the kit's module. So the usual path is "queue on
+ * alpine:init".
  *
  * A feature pulled in after an SPA navigation arrives with Alpine already
  * running; those register straight away instead of waiting for an event that
@@ -13,10 +15,21 @@
 
 let alpineStarted = false;
 
+/** Whether Alpine has already walked the page: an `x-data` carries its data stack. */
+export function alpineWalked(): boolean {
+    if (typeof window === 'undefined' || !window.Alpine) return false;
+
+    return Array.from(document.querySelectorAll('[x-data]')).some((el) => '_x_dataStack' in el);
+}
+
 if (typeof document !== 'undefined') {
     document.addEventListener('alpine:init', () => {
         alpineStarted = true;
     });
+
+    // Alpine started before this module ran, so `alpine:init` has been and
+    // gone: register straight away from here on.
+    if (alpineWalked()) alpineStarted = true;
 }
 
 export function onAlpineInit(register: () => void): void {

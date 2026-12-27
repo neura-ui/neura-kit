@@ -11,13 +11,36 @@ class InstallDependenciesCommand extends Command
     protected $description = 'Install missing JavaScript dependencies for Neura Kit';
 
     /**
-     * JavaScript packages the kit needs.
-     *
-     * Empty by design: chart, editor, flow, orb and other media engines are
-     * native (DOM / canvas) and pull in nothing. Chart.js, Tiptap, Editor.js
-     * and lottie-web were listed here until those variants were removed.
+     * Alpine and the plugins the views use, which resources/js/alpine.ts imports.
+     * Livewire brings its own Alpine with them.
      */
-    protected array $dependencies = [];
+    public const ALPINE = [
+        'alpinejs',
+        '@alpinejs/anchor',
+        '@alpinejs/collapse',
+        '@alpinejs/focus',
+        '@alpinejs/intersect',
+        '@alpinejs/persist',
+    ];
+
+    /**
+     * JavaScript packages the app needs for the kit, by name and version.
+     *
+     * Without Livewire, the app starts Alpine itself, so it needs Alpine and its
+     * plugins. Nothing else: chart, editor, flow, orb and other media engines are
+     * native (DOM / canvas) and pull in nothing. Chart.js, Tiptap, Editor.js and
+     * lottie-web were listed here until those variants were removed.
+     *
+     * @return array<string, string>
+     */
+    public static function dependencies(): array
+    {
+        if (class_exists(\Livewire\Livewire::class)) {
+            return [];
+        }
+
+        return array_fill_keys(self::ALPINE, '^3.14.0');
+    }
 
     public function handle(): int
     {
@@ -44,7 +67,7 @@ class InstallDependenciesCommand extends Command
         $missing = [];
         $needsUpdate = [];
 
-        foreach ($this->dependencies as $package => $version) {
+        foreach (static::dependencies() as $package => $version) {
             if (! isset($allDeps[$package])) {
                 $missing[$package] = $version;
             } elseif ($this->requiresUpdate($allDeps[$package], $version)) {

@@ -5,6 +5,7 @@ namespace Neura\Kit\Tests\Feature;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
 use Livewire\LivewireManager;
+use Neura\Kit\Console\InstallDependenciesCommand;
 use Neura\Kit\Tests\Support\LivewireBindingsHost;
 use Neura\Kit\Tests\TestCase;
 use PHPUnit\Framework\Attributes\RequiresMethod;
@@ -49,6 +50,16 @@ class WithoutLivewireTest extends TestCase
         $this->assertStringNotContainsString('@livewire', $html);
         // The modal, sideover and spotlight managers are Livewire components: only with Livewire.
         $this->assertSame(class_exists(\Livewire\Livewire::class), str_contains($html, 'x-data="modalManager()"'));
+    }
+
+    public function test_install_deps_brings_alpine_and_its_plugins_only_without_livewire(): void
+    {
+        $expected = class_exists(Livewire::class)
+            ? []
+            : array_fill_keys(InstallDependenciesCommand::ALPINE, '^3.14.0');
+
+        $this->assertSame($expected, InstallDependenciesCommand::dependencies());
+        $this->assertSame('alpinejs', InstallDependenciesCommand::ALPINE[0]);
     }
 
     #[RequiresMethod(LivewireManager::class, 'component')]
