@@ -1,0 +1,41 @@
+{
+    "name": "@neura-kit/vue",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Neura Kit components for Vue 3, with or without Laravel.",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": false,
+    "files": [
+        "dist",
+        "tailwind.css"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./package.json": "./package.json",
+        "./tailwind.css": {
+            "style": "./tailwind.css",
+            "default": "./tailwind.css"
+        }
+    },
+    "scripts": {
+        "build": "tsup",
+        "typecheck": "tsc --noEmit -p .",
+        "test": "node --test \"test/**/*.test.mjs\""
+    },
+    "dependencies": {
+        "@neura-kit/core": "0.0.0",
+        "@neura-kit/theme": "0.0.0",
+        "@neura-kit/tokens": "0.0.0"
+    },
+    "peerDependencies": {
+        "vue": "^3.5.0"
+    },
+    "devDependencies": {
+        "@happy-dom/global-registrator": "^21.0.4",
+        "vue": "^3.5.47"
+    }
+}

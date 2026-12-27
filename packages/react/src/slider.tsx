@@ -11,9 +11,9 @@ import {
     type ReactNode,
 } from 'react';
 import { slider as core } from '@neura-kit/core';
-import { componentDefault, cssColor, radiusValue, roundedClass, sliderSize } from '@neura-kit/tokens';
 import { useNeuraKit } from './provider';
-import { cx, trimChars } from './utils';
+import { sliderLabels, sliderLook, sliderScale } from '../../shared/src/slider-model';
+import { cx } from './utils';
 
 /**
  * <neura::slider> in React: a value, or a range, on a linear scale or a list of `steps`.
@@ -64,10 +64,6 @@ export interface SliderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onCha
     color?: string;
 }
 
-/** PHP's precision of a number: the decimals sprintf('%.10F') leaves. */
-const decimalsOf = (value: number) => (value.toFixed(10).replace(/0+$/, '').split('.')[1] ?? '').length;
-const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
-
 export function Slider({
     name,
     value,
@@ -105,64 +101,13 @@ export function Slider({
     const bubble = bubbleProp === 'always' || bubbleProp === 'none' ? bubbleProp : 'active';
 
     // What the Blade view works out in PHP before Alpine starts.
-    const steps = Array.isArray(stepsProp) && stepsProp.length ? stepsProp.map(Number).sort((a, b) => a - b) : null;
-    const min = steps ? steps[0] : Number(minProp);
-    const max = steps ? steps[steps.length - 1] : Math.max(Number(maxProp), min);
-    const step = Number(stepProp) > 0 ? Number(stepProp) : 1;
-    const input = !!inputProp && !steps;
-    const precision = decimals !== null && decimals !== undefined
-        ? Math.max(0, Math.trunc(Number(decimals)))
-        : Math.max(...(steps ?? [min, step]).map(decimalsOf));
-    const format = (v: number) => core.format(v, { locale, decimals: precision, prefix, suffix });
-
-    const options = { min, max, step, steps, range, minGap: Number(minGap), live, disabled, locale, decimals: precision, prefix, suffix };
-    const key = JSON.stringify(options);
-    const slider = useMemo(() => core.createSlider(options), [key]);
-
-    const positionOf = (v: number) => {
-        if (steps) {
-            let best = steps[0];
-            for (const s of steps) {
-                const d = Math.abs(s - v);
-                const bd = Math.abs(best - v);
-                if (d < bd || (d === bd && s < best)) best = s;
-            }
-            return steps.length < 2 ? 0 : steps.indexOf(best) / (steps.length - 1);
-        }
-        return max === min ? 0 : (Math.min(Math.max(v, min), max) - min) / (max - min);
-    };
-
-    const markList: Array<{ value: number; label: string | null; at: number }> = [];
-    if (marks === true) {
-        const values = steps ?? ((max - min) / step <= 40
-            ? Array.from({ length: Math.floor((max - min) / step + 1e-9) + 1 }, (_, i) => min + i * step)
-            : []);
-        for (const v of values) markList.push({ value: v, label: values.length <= 12 ? format(v) : null, at: 0 });
-    } else if (Array.isArray(marks)) {
-        for (const mark of marks) markList.push({ value: Number(mark), label: format(Number(mark)), at: 0 });
-    } else if (marks && typeof marks === 'object') {
-        for (const [at, text] of Object.entries(marks)) markList.push({ value: Number(at), label: String(text), at: 0 });
-    }
-    for (const mark of markList) mark.at = round(positionOf(mark.value), 6);
-    const labelled = markList.filter((mark) => mark.label !== null);
-
-    const bars: Array<{ height: number; at: number }> = [];
-    if (Array.isArray(histogram) && histogram.length) {
-        const tallest = Math.max(...histogram.map(Number)) || 1;
-        histogram.forEach((bar, i) => {
-            bars.push({ height: round((Math.max(0, Number(bar)) / tallest) * 100, 2), at: round((i + 0.5) / histogram.length, 6) });
-        });
-    }
-
-    const thumbs = range ? [0, 1] : [0];
-    const thumbLabels: Array<string | null> = range ? [t('sliderMinimum', {}, 'Minimum'), t('sliderMaximum', {}, 'Maximum')] : [null];
-    const sizes = sliderSize(size ?? componentDefault('slider', 'size', config), config);
-    const radius = radiusValue(rounded ?? componentDefault('slider', 'rounded', config), config);
-    const fieldRounded = roundedClass(componentDefault('input', 'rounded', config), config);
-    const tone = cssColor(String(color ?? componentDefault('slider', 'color', config) ?? '') || 'primary');
-    const slotMin = steps ? 0 : min;
-    const slotMax = steps ? steps.length - 1 : max;
-    const slotStep = steps ? 1 : step;
+    const scale = sliderScale({ min: minProp, max: maxProp, step: stepProp, steps: stepsProp, range, minGap, marks, input: inputProp, prefix, suffix, decimals, histogram, live, disabled, locale });
+    const { input, thumbs, bars, slotMin, slotMax, slotStep } = scale;
+    const markList = scale.marks;
+    const labelled = scale.labelled;
+    const slider = useMemo(() => core.createSlider(scale.options), [scale.key]);
+    const look = sliderLook({ size, rounded, color }, config);
+    const names = sliderLabels(range, label, t);
 
     // The state the Alpine slider keeps: the thumbs' values, the one on top, the one held.
     const controlled = value !== undefined;
@@ -276,19 +221,13 @@ export function Slider({
         commit();
     };
 
-    const rootStyle = {
-        '--nk-slider-track': sizes.track,
-        '--nk-slider-thumb': sizes.thumb,
-        '--nk-slider-radius': radius,
-        '--nk-slider-tone': tone,
-        ...style,
-    } as CSSProperties;
+    const rootStyle = { ...look.vars, ...style } as CSSProperties;
     const flag = (on: boolean) => (on ? '' : undefined);
 
     return (
         <div
             {...rest}
-            className={cx('nk-slider', sizes.text, className)}
+            className={cx('nk-slider', look.text, className)}
             style={rootStyle}
             data-slot="slider"
             data-bubble={bubble}
@@ -308,7 +247,7 @@ export function Slider({
                             <div className="nk-slider-fields">
                                 {thumbs.map((thumb) => (
                                     <FieldSlot key={thumb} first={thumb === 0}>
-                                        <span className={cx('nk-slider-field', sizes.field, fieldRounded)}>
+                                        <span className={cx('nk-slider-field', look.field, look.fieldRounded)}>
                                             {prefix !== '' ? (
                                                 <span className="nk-slider-affix" aria-hidden="true">
                                                     {prefix.trim()}
@@ -322,7 +261,7 @@ export function Slider({
                                                 inputMode="decimal"
                                                 autoComplete="off"
                                                 className="nk-slider-number"
-                                                aria-label={`${label ?? ''} ${thumbLabels[thumb] ?? ''}`.trim() || t('sliderValue', {}, 'Value')}
+                                                aria-label={names.field(thumb)}
                                                 defaultValue={String(ends[thumb])}
                                                 onKeyDown={(event) => {
                                                     if (event.key !== 'Enter') return;
@@ -399,13 +338,7 @@ export function Slider({
                                 value={slider.slot(ends, thumb)}
                                 aria-valuetext={slider.text(ends, thumb)}
                                 data-top={flag(slider.top(ends, last, thumb))}
-                                aria-label={
-                                    thumbLabels[thumb] !== null
-                                        ? trimChars(`${label ?? ''} – ${thumbLabels[thumb]}`, ' –')
-                                        : !label
-                                          ? t('sliderValue', {}, 'Value')
-                                          : undefined
-                                }
+                                aria-label={names.thumb(thumb)}
                                 aria-describedby={describedBy}
                                 onChange={(event) => {
                                     const next = set(thumb, slider.fromSlot(Number(event.currentTarget.value)));

@@ -14,7 +14,7 @@ use Neura\Kit\Tests\TestCase;
  * differently, and the React test only reads the config out of it.
  *
  * Changing one of these views on purpose: run with NEURA_KIT_UPDATE_FIXTURES=1 to rewrite
- * the fixture, then bring the React component in line.
+ * the fixture, then bring the React and Vue components in line.
  */
 class MarkupFixturesTest extends TestCase
 {
@@ -38,6 +38,15 @@ class MarkupFixturesTest extends TestCase
             'modal: custom width' => '<x-neura::modal open max-width="42rem"><x-neura::modal.body :padding="false">Body</x-neura::modal.body></x-neura::modal>',
             'dialog' => '<x-neura::dialog open title="Delete?" description="It cannot be undone.">Body</x-neura::dialog>',
             'toast region' => '<x-neura::toast position="top-left" />',
+            'spinner: default' => '<x-neura::spinner />',
+            'spinner: svg, large, success' => '<x-neura::spinner variant="default" size="lg" color="success" />',
+            'spinner: dual ring, slow' => '<x-neura::spinner variant="dual-ring" speed="slow" color="black" />',
+            'spinner: dots' => '<x-neura::spinner variant="dots" size="sm" color="danger" />',
+            'spinner: pulse' => '<x-neura::spinner variant="pulse" size="2xl" />',
+            'spinner: bars' => '<x-neura::spinner variant="bars" size="xs" color="white" />',
+            'spinner: square, fast' => '<x-neura::spinner variant="square" speed="fast" />',
+            'spinner: label on top' => '<x-neura::spinner label="Loading" label-position="top" size="xl" color="info" />',
+            'spinner: label on the left' => '<x-neura::spinner variant="dots" label="Wait" label-position="left" />',
         ];
     }
 

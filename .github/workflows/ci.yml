@@ -82,3 +82,9 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund -w packages/react react@18 react-dom@18
           npm test -w packages/react
+
+      # The oldest Vue the package supports (useId came in 3.5): its suite again, on 3.5.0.
+      - name: Test @neura-kit/vue on Vue 3.5.0
+        run: |
+          npm install --no-save --no-audit --no-fund -w packages/vue vue@3.5.0
+          npm test -w packages/vue

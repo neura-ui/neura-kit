@@ -12,7 +12,7 @@ import {
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { componentDefault, roundedClass, shadowClass } from '@neura-kit/tokens';
+import { dialogPanelClass, modalFooterClass, modalPanel } from '../../shared/src/classes';
 import { Button } from './button';
 import { XMarkIcon } from './icons';
 import { FADE, RISE, transitionClasses, usePresence } from './presence';
@@ -27,24 +27,6 @@ import { cx } from './utils';
  * Rendered into document.body (pass `inline` to keep it in place), with role="dialog"
  * and aria-modal, which the Blade views do not set. Like them, no focus trap.
  */
-
-const WIDTHS: Record<string, string> = {
-    xs: 'max-w-xs',
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
-    '3xl': 'max-w-3xl',
-    '4xl': 'max-w-4xl',
-    '5xl': 'max-w-5xl',
-    '6xl': 'max-w-6xl',
-    '7xl': 'max-w-7xl',
-    full: 'max-w-full',
-};
-
-const own = <T,>(table: Record<string, T>, key: string | undefined | null): T | undefined =>
-    key !== undefined && key !== null && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
 
 const subscribeNothing = () => () => {};
 
@@ -127,26 +109,12 @@ export function Modal({
 
     useEscape(open && closeOnEscape && !persistent, close);
 
-    let widthClass: string;
-    let custom: CSSProperties | undefined;
-    if (maxWidth) {
-        widthClass = own(WIDTHS, maxWidth) ?? '';
-        custom = own(WIDTHS, maxWidth) ? undefined : { maxWidth };
-    } else {
-        widthClass = own(WIDTHS, size) ?? 'max-w-md';
-    }
+    const look = modalPanel(config, size, maxWidth);
+    const custom: CSSProperties | undefined = look.maxWidth ? { maxWidth: look.maxWidth } : undefined;
 
     if (!presence.mounted) return null;
 
-    const panel = cx(
-        'relative bg-surface-raised backdrop-blur-xl w-full',
-        widthClass,
-        'border border-edge',
-        roundedClass(componentDefault('modal', 'rounded', config), config),
-        shadowClass(componentDefault('modal', 'shadow', config), config),
-        transitionClasses(presence.stage, RISE),
-        className,
-    );
+    const panel = cx(look.class, transitionClasses(presence.stage, RISE), className);
 
     return (
         <Layer inline={inline}>
@@ -213,14 +181,12 @@ export function ModalBody({ padding = true, className, ...rest }: ModalBodyProps
     return <div {...rest} className={cx(padding && 'px-6 py-2', className)} />;
 }
 
-const ALIGN: Record<string, string> = { left: 'justify-start', center: 'justify-center', right: 'justify-end', between: 'justify-between' };
-
 export interface ModalFooterProps extends HTMLAttributes<HTMLDivElement> {
     align?: 'left' | 'center' | 'right' | 'between';
 }
 
 export function ModalFooter({ align = 'right', className, ...rest }: ModalFooterProps) {
-    return <div {...rest} className={cx('flex items-center gap-3', own(ALIGN, align) ?? 'justify-end', 'px-6 py-2 border-t border-edge', className)} />;
+    return <div {...rest} className={cx(modalFooterClass(align), className)} />;
 }
 
 export interface UseModal {
@@ -276,13 +242,7 @@ export function Dialog({ open, onClose, title, description, inline, className, c
                         {...rest}
                         role="dialog"
                         aria-modal="true"
-                        className={cx(
-                            'relative bg-surface-raised backdrop-blur-xl max-w-md w-full p-6 border border-edge',
-                            roundedClass(componentDefault('dialog', 'rounded', config), config),
-                            shadowClass(componentDefault('dialog', 'shadow', config), config),
-                            transitionClasses(presence.stage, RISE),
-                            className,
-                        )}
+                        className={cx(dialogPanelClass(config), transitionClasses(presence.stage, RISE), className)}
                         onClick={(event) => event.stopPropagation()}
                     >
                         {title ? <h3 className="text-lg font-semibold text-fg mb-2">{title}</h3> : null}
