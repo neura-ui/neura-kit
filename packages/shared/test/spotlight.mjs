@@ -249,7 +249,11 @@ export function serveSpotlight(window, transcripts, sequence, { latency = 0 } = 
     const call = (method, ...args) => answer(['call', method, ...args]);
     window.NEURA_KIT_SPOTLIGHT = {
         wire: new Proxy({}, { get: (_, name) => (name === 'call' ? call : typeof name === 'string' && name !== 'then' ? (...args) => call(name, ...args) : undefined) }),
-        on: (name, callback) => events.set(name, [...(events.get(name) ?? []), callback]),
+        // As Livewire's own: gives what stops it.
+        on: (name, callback) => {
+            events.set(name, [...(events.get(name) ?? []), callback]);
+            return () => events.set(name, events.get(name).filter((other) => other !== callback));
+        },
     };
     const html = transcripts[sequence === 'nothing registered' ? 'html, nothing' : 'html, everything'].replace(
         /window\.Livewire\.find\('spotlight'\)\.entangle\('(\w+)'\)\.live/g,

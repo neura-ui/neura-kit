@@ -12,7 +12,7 @@ const { dragTo, keyTo, SIDEBAR_WIDTH_KEY } = await import('../../../packages/lar
 // Alpine's own plugin: a value kept in the browser.
 Alpine.magic('persist', () => (value: unknown) => ({ as: () => value }));
 let screen = 'desktop';
-(window as any).matchMedia = (query: string) => ({ matches: query.includes('max-width: 767px') ? screen === 'phone' : false, addEventListener() {} });
+(window as any).matchMedia = (query: string) => ({ matches: query.includes('max-width: 767px') ? screen === 'phone' : false, addEventListener() {}, removeEventListener() {} });
 start();
 after(teardown);
 beforeEach(() => {

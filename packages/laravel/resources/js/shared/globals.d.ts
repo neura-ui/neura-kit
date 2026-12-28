@@ -247,7 +247,8 @@ interface LivewireComponent {
 interface LivewireAPI {
     find(id: string): LivewireComponent | null;
 
-    on(event: string, callback: (...args: any[]) => void): void;
+    /** Gives what stops it. */
+    on(event: string, callback: (...args: any[]) => void): () => void;
 
     hook?(event: string, callback: (...args: any[]) => void): void;
 
