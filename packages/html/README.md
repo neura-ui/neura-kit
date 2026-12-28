@@ -37,9 +37,9 @@ installed package, over HTTP or straight from disk.
 The same files come from a CDN:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0/dist/html.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.0/dist/icons.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@neura-kit/html@4.0.0/dist/neura-kit.global.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.1/dist/html.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@neura-kit/theme@4.0.1/dist/icons.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@neura-kit/html@4.0.1/dist/neura-kit.global.js"></script>
 ```
 
 ## Short classes

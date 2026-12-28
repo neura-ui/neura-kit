@@ -6,7 +6,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.1] - 2026-12-28
+
+A fix release for Livewire apps, above all those that use `wire:navigate`. Nothing to change in an app: update, and build its assets again (`npm run build`). One that published the views of `layout`, `select` or `autocomplete` has to publish them again.
 
 ### Fixed
 - **Pages that follow one another with `wire:navigate`**: the layout and the spotlight, and `select`, `color-picker` and `emoji-picker` where a page has several, no longer keep listening to the window, the document or the screen's width once their page is left
