@@ -69,6 +69,8 @@ export function neuraEmojiPicker({
         categories: EMOJI_CATEGORIES as EmojiCategory[],
         // The picker is writing in its own field: that `input` event is for the page.
         _writing: false,
+        // Named here: Alpine would put it on the page around, where the pickers share it.
+        __cleanup: undefined as (() => void) | undefined,
 
         init() {
             this.recent = loadRecent(recentLimit);
@@ -112,13 +114,13 @@ export function neuraEmojiPicker({
             };
 
             document.addEventListener('click', handleClickOutside, true);
-            (this as any).__cleanup = () => {
+            this.__cleanup = () => {
                 document.removeEventListener('click', handleClickOutside, true);
             };
         },
 
         destroy() {
-            (this as any).__cleanup?.();
+            this.__cleanup?.();
         },
 
         // The app's text; none empties the field.

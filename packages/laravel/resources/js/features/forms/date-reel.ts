@@ -811,7 +811,8 @@ function createEngine(config: DateReelConfig) {
                 const lens = document.createElement('div');
                 lens.className = 'nk-reel-lens';
                 lens.setAttribute('aria-hidden', 'true');
-                root.append(lens, ...reels.map((reel) => reel.el));
+                // In place of what is there: a page Livewire brings back is as it was drawn, reels included.
+                root.replaceChildren(lens, ...reels.map((reel) => reel.el));
                 root.setAttribute('role', 'group');
                 root.setAttribute('aria-label', config.label || phrases.label);
                 paint();

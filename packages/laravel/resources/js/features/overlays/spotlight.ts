@@ -125,6 +125,7 @@ if (typeof window !== 'undefined') {
             aiResponse: initialData.aiResponse || '',
             placeholder: initialData.placeholder || null,
             config: initialData.config || {},
+            _stopListening: undefined as (() => void) | undefined,
 
             init() {
                 // Focus input when opened
@@ -145,10 +146,14 @@ if (typeof window !== 'undefined') {
                 });
 
                 // Livewire event listeners
-                window.Livewire?.on('theme:toggle', () => {
+                this._stopListening = window.Livewire?.on('theme:toggle', () => {
                     const theme = (window as unknown as { Theme?: { toggle: (origin?: unknown) => void } }).Theme;
                     theme?.toggle();
                 });
+            },
+
+            destroy() {
+                this._stopListening?.();
             },
 
             // Helpers

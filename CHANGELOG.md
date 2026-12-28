@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Pages that follow one another with `wire:navigate`**: the layout and the spotlight, and `select`, `color-picker` and `emoji-picker` where a page has several, no longer keep listening to the window, the document or the screen's width once their page is left
+- **`select`, `color-picker`, `emoji-picker`**: one of several taken off the page, by a Livewire update for instance, no longer stops another from closing when the page is pressed
+- **`spotlight`**: the theme command changes the theme once, however many pages were visited with `wire:navigate`
+- **`date-reel`**: its reels are drawn once on a page the back button brings back, no longer twice
+
 ## [4.0.0] - 2026-12-27
 
 The first stable 4.0: what 4.0.0-beta.1 and 4.0.0-beta.2 brought, and what follows. Coming from 3.x, read [Upgrading from 3.x](#upgrading-from-3x) under 4.0.0-beta.1, then Changed and Security below.

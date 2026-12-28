@@ -68,6 +68,7 @@
     valueReady: false,
     rollDir: 1,
     chipCount: 0,
+    __cleanup: null,
     maxVisible: @js(max(1, (int) $maxVisible)),
 
     init() {

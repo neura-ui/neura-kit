@@ -34,6 +34,7 @@
     blurTimer: null,
     rootEl: null,
     hasTyped: false,
+    __cleanup: null,
 
     init() {
         // In a handler of the field, $el is the field and $root its box

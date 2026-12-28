@@ -45,6 +45,8 @@ export function neuraColorPicker({
         hex: null as string | null,
         rgb: null as { r: number; g: number; b: number } | null,
         display: '',
+        // Named here: Alpine would put it on the page around, where the pickers share it.
+        __cleanup: undefined as (() => void) | undefined,
 
         init() {
             // Get initial value from wire:model if available
@@ -107,14 +109,14 @@ export function neuraColorPicker({
             document.addEventListener('click', handleClickOutside, true);
             
             // Cleanup on destroy
-            (this as any).__cleanup = () => {
+            this.__cleanup = () => {
                 document.removeEventListener('click', handleClickOutside, true);
                 stopReset();
             };
         },
 
         destroy() {
-            (this as any).__cleanup?.();
+            this.__cleanup?.();
         },
 
         // The app's color. Its own hex coming back changes nothing: the token, or a hex half typed ('' to the app), stays.

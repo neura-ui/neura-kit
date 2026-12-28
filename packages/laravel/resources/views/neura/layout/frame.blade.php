@@ -21,6 +21,7 @@
         sidebarOpen: false,
         isMobile: false,
         isTablet: false,
+        stopFollowing: null,
 
         toggle() {
             if (this.isMobile) {
@@ -68,8 +69,14 @@
                 }
             });
 
-            window.matchMedia('(max-width: 767px)').addEventListener('change', () => this.updateBreakpoints());
-            window.matchMedia('(min-width: 768px) and (max-width: 1023px)').addEventListener('change', () => this.updateBreakpoints());
+            const screens = ['(max-width: 767px)', '(min-width: 768px) and (max-width: 1023px)'].map((query) => window.matchMedia(query));
+            const follow = () => this.updateBreakpoints();
+            screens.forEach((screen) => screen.addEventListener('change', follow));
+            this.stopFollowing = () => screens.forEach((screen) => screen.removeEventListener('change', follow));
+        },
+
+        destroy() {
+            this.stopFollowing?.();
         }
     }"
     x-on:keydown.escape.window="dismissSidebar()"
