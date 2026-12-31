@@ -64,19 +64,20 @@ export const otpCode = (values: string[]) => values.map((value) => value || '').
 
 /**
  * Goes to a box at once: a frame later, a key that comes sooner would reach the box just
- * left, which is full, and be lost. A box the code has only now reached is still drawn
- * disabled, and would refuse the focus: `opened` opens it here.
+ * left, which is full, and be lost. A box only now opened is still drawn disabled, and
+ * would refuse the focus: it opens here.
  */
-export function otpGo(box: HTMLInputElement | null | undefined, opened = false) {
+export function otpGo(box: HTMLInputElement | null | undefined) {
     if (!box) return;
-    if (opened) box.disabled = false;
+    box.disabled = false;
     box.focus();
     box.select();
 }
 
 /**
- * Selects a box's character once the click that gave it the focus is over, so that the next
- * one typed replaces it; not when the focus has moved on, or a character came, meanwhile.
+ * Selects the character of a box that takes the focus or a click, so that the next one typed
+ * replaces it: once the click is over, as the browser puts the caret down after its event;
+ * not when the focus has moved on, or a character came, meanwhile.
  */
 export function otpSelect(box: HTMLInputElement) {
     const { value } = box;

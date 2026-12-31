@@ -128,11 +128,8 @@
 
         input.value = '';
 
-        const prev = this.inputs[index - 1];
-        if (prev) {
-            prev.focus();
-            prev.select();
-        }
+        // the box before may be disabled, when it was erased first
+        this.focusAndSelect(this.inputs[index - 1]);
 
         if (index !== 0) { // prevent disabling the first input
             input.disabled = true;

@@ -82,14 +82,14 @@ async function sameValueKept(drive) {
     await picker.unmount();
 }
 
-/** A column laid out: 100px high, its options 32px high, 4px apart. */
+/** A column laid out: 100px high, its options 32px high, 4px apart, each at its place in the list of the moment. */
 function layOut(root) {
     for (const column of root.querySelectorAll('[role=listbox]')) {
         Object.defineProperty(column, 'clientHeight', { value: 100, configurable: true });
-        [...column.children].forEach((option, index) => {
-            Object.defineProperty(option, 'offsetTop', { value: index * 36, configurable: true });
+        for (const option of column.children) {
+            Object.defineProperty(option, 'offsetTop', { get: () => [...(option.parentNode?.children ?? [])].indexOf(option) * 36, configurable: true });
             Object.defineProperty(option, 'offsetHeight', { value: 32, configurable: true });
-        });
+        }
     }
 }
 
