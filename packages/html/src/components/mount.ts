@@ -299,7 +299,7 @@ export class Handle {
             props[key] = (...args: unknown[]) => {
                 then?.(args[0]);
 
-                return this.send(name, args.length > 1 ? args : args[0], (given ?? this.asked.get(name))?.(...args));
+                return this.send(name, args.length > 1 ? args : args[0], given ? given(...args) : this.tell(name, ...args));
             };
         };
 
@@ -312,7 +312,7 @@ export class Handle {
                 // One that has no `change` of its own changes each time its value does.
                 if (!emits.includes('change')) {
                     const input = props['onUpdate:modelValue'] as (value: unknown) => unknown;
-                    props['onUpdate:modelValue'] = (value: unknown) => (input(value), this.send('change', value));
+                    props['onUpdate:modelValue'] = (value: unknown) => (input(value), this.send('change', value, this.tell('change', value)));
                 }
             } else if (emit === 'update:open') {
                 props['onUpdate:open'] = (open: boolean) => this.turn(open);
@@ -320,6 +320,8 @@ export class Handle {
             else heard(key, eventName(emit));
         }
         for (const key of Object.keys(component.props ?? {})) {
+            // It says what `change` says already, with the value.
+            if (key === 'onChange' && emits.includes('update:modelValue')) continue;
             // Some components change with these (a card with an onCardClick is a button): only when asked.
             if (!/^on[A-Z]/.test(key) || !(this.entry.tells?.includes(key) || typeof props[key] === 'function' || this.asked.has(eventName(key)))) continue;
             heard(key, eventName(key));
@@ -336,8 +338,17 @@ export class Handle {
         this.opened = open;
         this.set({ open });
         const name = open ? 'open' : 'close';
-        // `data-on-open`, `data-on-close`: the function the page named.
-        this.send(name, undefined, this.asked.get(name)?.());
+        this.send(name, undefined, this.tell(name));
+    }
+
+    /** Choosing its first tab is not a change of the visitor's. */
+    private early(name: string): boolean {
+        return !this.settled && /^(input|change)$/.test(name);
+    }
+
+    /** `data-on-change="save"`: calls the function the page named for an event. */
+    private tell(name: string, ...args: unknown[]): unknown {
+        return this.early(name) ? undefined : this.asked.get(name)?.(...args);
     }
 
     /**
@@ -346,8 +357,7 @@ export class Handle {
      * the component wait, for the ones that do (an action button stays pending).
      */
     private send(name: string, detail: unknown, result?: unknown): unknown {
-        // Choosing its first tab is not a change of the visitor's.
-        if (!this.settled && /^(input|change)$/.test(name)) return result;
+        if (this.early(name)) return result;
         const waits: unknown[] = [];
         const event = (bubbles: boolean) => Object.assign(new CustomEvent(name, { bubbles, detail }), { waitUntil: (promise: unknown) => void waits.push(promise) });
         if (this.el !== this.host && !this.entry.sends?.includes(name)) {

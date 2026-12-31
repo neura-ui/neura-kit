@@ -5,7 +5,8 @@ import { errors, page } from './support.mjs';
 /**
  * What a page hears on the element with the id of a component that holds a value: each change
  * once, as `input` and `change` with the value, wherever the component has put that id (its own
- * element, or the field inside), and so do the elements around it.
+ * element, or the field inside), and so do the elements around it. The functions it names with
+ * `data-on-input` and `data-on-change` are called as often, with the value.
  */
 
 /** Each component, what is done in it, and what it holds then. */
@@ -20,7 +21,11 @@ const FIELDS = {
     'emoji-picker': ['<input class="emoji-picker" id="mood" name="mood">', typed('Hello'), 'Hello'],
     rating: ['<input class="rating" id="stars" name="stars" value="2">', (root) => root.querySelector('[role=slider]').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })), 3],
     'select-menu': ['<select class="select-menu" id="agent" name="agent"><option value="7" selected>Bond</option><option value="8">Eight</option></select>', async () => (await press($('agent')), press([...document.querySelectorAll('[role=option]')].find((one) => /Eight/.test(one.textContent)))), '8'],
+    'date-picker': ['<input class="date-picker" id="start" name="start" value="2026-12-24">', () => press(document.querySelector('[data-date="2026-12-15"]')), '2026-12-15'],
+    'tags-input': ['<input class="tags-input" id="labels" name="labels">', (root) => { typed('new')(root); root.querySelector('input:not([type=hidden])').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }, ['new']],
 };
+/** The same with the functions the page names. */
+const naming = (html) => html.replace(' id="', ' data-on-input="named.input" data-on-change="named.change" id="');
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,16 +40,22 @@ const type = (field, value) => {
     field.dispatchEvent(new window.InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText', data: value.at(-1) }));
     field.dispatchEvent(new window.Event('change', { bubbles: true }));
 };
+/** What the functions named by the page were called with. */
+const called = [];
 let env;
 
 before(async () => {
     env = page();
-    document.body.innerHTML = `<form id="form">${Object.values(FIELDS).map(([html]) => `<div class="room">${html}</div>`).join('')}</form>`;
+    document.body.innerHTML = `<form id="form">${Object.values(FIELDS).map(([html]) => `<div class="room">${naming(html)}</div>`).join('')}</form>
+        <div class="tabs" id="tabs" data-on-input="named.input" data-on-change="named.change"><div class="tab" title="One">1</div><div class="tab" title="Two">2</div></div>`;
+    window.named = { input: (...args) => called.push(['input', ...args]), change: (...args) => called.push(['change', ...args]) };
     window.NeuraKitHTML = await import(new URL('../dist/neura-kit.js', import.meta.url));
     await window.NeuraKit.ready;
     await wait(100);
 });
 after(() => env.close());
+
+test('the functions named are not called for what a component holds at first', () => assert.deepEqual([...called], []));
 
 for (const [name, [html, act, value]] of Object.entries(FIELDS)) {
     test(`${name}: a change is heard once, with its value`, async () => {
@@ -52,13 +63,24 @@ for (const [name, [html, act, value]] of Object.entries(FIELDS)) {
         const heard = [];
         const said = (where) => (event) => heard.length < 40 && heard.push([where, event.type, event.detail]);
         for (const type of ['input', 'change']) for (const [where, at] of [['element', $(id)], ['form', $('form')]]) at.addEventListener(type, said(where));
+        called.length = 0;
         await act([...document.querySelectorAll('.room')][Object.keys(FIELDS).indexOf(name)]);
         await wait(60);
         assert.deepEqual(heard, ['input', 'change'].flatMap((type) => ['element', 'form'].map((where) => [where, type, value])));
+        assert.deepEqual([...called], [['input', value], ['change', value]], 'the functions named too');
         assert.deepEqual(NeuraKit.get(id).value, value);
-        assert.equal(new window.FormData($('form')).get(html.match(/name="([^"]+)"/)[1]), String(value), 'the form sends it');
+        const field = html.match(/name="([^"]+)"/)[1];
+        const sent = new window.FormData($('form'));
+        assert.equal(sent.get(field) ?? sent.get(`${field}[]`), String(value), 'the form sends it');
     });
 }
+
+test('tabs: the one chosen is told to the functions named', async () => {
+    called.length = 0;
+    await press($('tabs').querySelectorAll('[role=tab]')[1]);
+    assert.deepEqual(called.map(([type]) => type), ['input', 'change']);
+    assert.equal(called[1][1], NeuraKit.get('tabs').value);
+});
 
 test('a listener added to the element before it is drawn hears each change once too', async () => {
     const heard = [];

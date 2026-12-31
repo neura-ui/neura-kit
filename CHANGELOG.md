@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **`data-on-change`, in HTML**: the function it names is called for every component that holds a value. `date-picker`, `calendar`, `tabs`, `tags-input`, `select-searchable`, `autocomplete`, `checkbox-group`, `editor` and others sent their `change` event without calling it
+- **`data-on-change` on `number-field`, `emoji-picker`, `filters` and `rule-builder`**: their `change` event is sent once at each change, no longer twice
+- **`data-on-input`, in HTML**: its function is no longer called when the page opens, for the first tab that `tabs` chooses by itself
+
 ## [4.0.1] - 2026-12-28
 
 A fix release for Livewire apps, above all those that use `wire:navigate`. Nothing to change in an app: update, and build its assets again (`npm run build`). One that published the views of `layout`, `select` or `autocomplete` has to publish them again.
