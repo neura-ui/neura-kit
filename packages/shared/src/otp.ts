@@ -63,6 +63,32 @@ export function otpPattern(pattern: string) {
 export const otpCode = (values: string[]) => values.map((value) => value || '').join('');
 
 /**
+ * Goes to a box at once: a frame later, a key that comes sooner would reach the box just
+ * left, which is full, and be lost. A box the code has only now reached is still drawn
+ * disabled, and would refuse the focus: `opened` opens it here.
+ */
+export function otpGo(box: HTMLInputElement | null | undefined, opened = false) {
+    if (!box) return;
+    if (opened) box.disabled = false;
+    box.focus();
+    box.select();
+}
+
+/**
+ * Selects a box's character once the click that gave it the focus is over, so that the next
+ * one typed replaces it; not when the focus has moved on, or a character came, meanwhile.
+ */
+export function otpSelect(box: HTMLInputElement) {
+    const { value } = box;
+    const select = () => {
+        if ((box.getRootNode() as Document | ShadowRoot).activeElement === box && box.value === value) box.select();
+    };
+
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(select);
+    else setTimeout(select, 16);
+}
+
+/**
  * The box the arrows go to, as $focus.within(the group).next() and .prev() find it: the next
  * or the previous box that takes the focus (a disabled one does not), none past the ends.
  */

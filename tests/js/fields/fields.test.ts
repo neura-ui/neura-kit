@@ -229,6 +229,37 @@ test('one-time code: a paste is the script\'s alone', async () => {
     assert.equal(values(otp), '1|2||');
 });
 
+test('one-time code: the focus moves before the next frame, so a key that comes sooner is not lost', async () => {
+    const otp = await draw(blade('otp: default'));
+    const [first, second, third] = boxes(otp);
+    const own = globalThis.requestAnimationFrame;
+    // The page draws no frame: what waits for one never comes.
+    globalThis.requestAnimationFrame = () => 0;
+    try {
+        first.focus();
+        await type(first, '1');
+        assert.ok(document.activeElement === second, 'the next box, typed');
+        await type(second, '2');
+        assert.ok(document.activeElement === third);
+        third.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+        await settle();
+        assert.ok(document.activeElement === second, 'the one before, erased');
+        assert.deepEqual([second.selectionStart, second.selectionEnd], [0, 1], 'its digit selected, for the next one to replace it');
+        assert.equal(values(otp), '1|2||');
+    } finally {
+        globalThis.requestAnimationFrame = own;
+    }
+});
+
+test('one-time code: the whole code a script sets in one box fills the boxes', async () => {
+    const otp = await draw(given('otp: default', 'div', 'wire:model.live="code"'));
+    await type(boxes(otp)[0], '12-34');
+    assert.equal(values(otp), '1|2|3|4');
+    assert.equal(wire.code, '1234');
+    await type(boxes(otp)[0], 'ab');
+    assert.equal(values(otp), '|2|3|4', 'no digit in it: the box is empty');
+});
+
 test('time dial: the value the app sets is the one its form sends', async () => {
     const root = await inApp({ at: 60 }, given('time dial: three cities', 'div', 'x-model="at"'));
     const field = root.querySelector('input[type=hidden]')!;

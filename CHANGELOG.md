@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **One-time code: no digit is lost when the keys come fast**, in every version. The focus moved to the next box a frame after each digit, so a key that came sooner reached the box just left, and was dropped; the same went for Backspace, and for what is typed right after a paste. If you published the views of `otp`, publish them again
+- **One-time code: a whole code that a script sets in one box fills the boxes**, in every version. It emptied the box
+- **`Otp`, in React: a digit typed over the same digit goes on to the next box.** The focus stayed, and the digit after it was lost: typing `123456` over `123956` left `123956`
+
 ## [4.0.2] - 2026-12-31
 
 A fix release for `@neura-kit/html`. Nothing to change in a page, unless it listens to `change` and names a function with `data-on-change` on the same element: both are called now. Laravel, React and Vue are as in 4.0.1.

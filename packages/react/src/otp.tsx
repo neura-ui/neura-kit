@@ -17,7 +17,7 @@ import {
 } from 'react';
 import { useNeuraKit } from './provider';
 import { Separator, type SeparatorProps } from './layout';
-import { OTP_ERROR_CLASS, OTP_GROUP_CLASS, OTP_ROOT_CLASS, OTP_SEPARATOR_CLASS, otpBoxLabel, otpChars, otpCode, otpInputClass, otpOpenBoxes, otpPattern, otpRowClass, otpStep } from '../../shared/src/otp';
+import { OTP_ERROR_CLASS, OTP_GROUP_CLASS, OTP_ROOT_CLASS, OTP_SEPARATOR_CLASS, otpBoxLabel, otpChars, otpCode, otpGo, otpInputClass, otpOpenBoxes, otpPattern, otpRowClass, otpSelect, otpStep } from '../../shared/src/otp';
 import { phpTruthy } from '../../shared/src/utils';
 import { cx, filled } from './utils';
 
@@ -56,7 +56,7 @@ interface OtpBox {
     type: string;
     invalid: boolean;
     ref: (el: HTMLInputElement | null) => void;
-    onChange: (text: string) => void;
+    onInput: (text: string) => void;
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
     onPaste: (event: ClipboardEvent<HTMLInputElement>) => void;
     onFocus: (el: HTMLInputElement) => void;
@@ -74,8 +74,6 @@ function flat(children: ReactNode): ReactNode[] {
     });
     return out;
 }
-
-const frame = (fn: () => void) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 
 export function Otp({
     name,
@@ -134,27 +132,26 @@ export function Otp({
         code.current = joined;
         handler.current?.(joined);
     };
-    const focusAndSelect = (index: number, nextOpen: boolean[]) => {
-        nextOpen[index] = true;
-        frame(() => {
-            const box = boxes.current[index];
-            box?.focus();
-            box?.select();
+    // Characters put in the boxes from `index` on, then the focus in the one after them.
+    const spread = (index: number, chars: string[], nextValues = [...latest.current.values]) => {
+        const nextOpen = [...latest.current.open];
+        const after = index + chars.length;
+        chars.slice(0, count - index).forEach((char, offset) => {
+            nextOpen[index + offset] = true;
+            nextValues[index + offset] = char;
         });
+        if (after < count) nextOpen[after] = true;
+        write(nextValues, nextOpen);
+        if (after < count) otpGo(boxes.current[after], true);
     };
 
     const typed = (index: number, text: string) => {
-        const { values: now, open: reach } = latest.current;
-        const nextValues = [...now];
-        const nextOpen = [...reach];
-        if (!pattern.typed(text)) {
-            nextValues[index] = '';
-            write(nextValues, nextOpen);
-            return;
-        }
-        nextValues[index] = text;
-        if (index + 1 < count) focusAndSelect(index + 1, nextOpen);
-        write(nextValues, nextOpen);
+        const nextValues = [...latest.current.values];
+        nextValues[index] = '';
+        // The whole code in one box: maxLength does not hold a script, such as a password manager's.
+        if (text.length > 1) spread(index, pattern.pasted(text), nextValues);
+        else if (pattern.typed(text)) spread(index, [text], nextValues);
+        else write(nextValues, [...latest.current.open]);
     };
 
     const box = (index: number): OtpBox => ({
@@ -166,7 +163,7 @@ export function Otp({
         ref: (el) => {
             boxes.current[index] = el;
         },
-        onChange: (text) => typed(index, text),
+        onInput: (text) => typed(index, text),
         onKeyDown(event) {
             const key = event.key;
             if (key === 'Enter') {
@@ -178,8 +175,8 @@ export function Otp({
                 nextValues[index] = '';
                 // The first box stays open.
                 if (index !== 0) nextOpen[index] = false;
-                if (index > 0) frame(() => boxes.current[index - 1]?.focus());
                 write(nextValues, nextOpen);
+                if (index > 0) otpGo(boxes.current[index - 1]);
             } else if (key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowLeft' || key === 'ArrowDown') {
                 const to = otpStep(latest.current.open, index, key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1);
                 if (to !== null) setTimeout(() => boxes.current[to]?.focus());
@@ -187,21 +184,10 @@ export function Otp({
         },
         onPaste(event) {
             event.preventDefault();
-            const chars = pattern.pasted(event.clipboardData.getData('text'));
-            const nextValues = [...latest.current.values];
-            const nextOpen = [...latest.current.open];
-            chars.forEach((char, offset) => {
-                const at = index + offset;
-                if (at >= count) return;
-                nextOpen[at] = true;
-                nextValues[at] = char;
-            });
-            const after = index + chars.length;
-            if (after < count) focusAndSelect(after, nextOpen);
-            write(nextValues, nextOpen);
+            spread(index, pattern.pasted(event.clipboardData.getData('text')));
         },
         onFocus(el) {
-            frame(() => el.select());
+            otpSelect(el);
         },
     });
 
@@ -251,7 +237,11 @@ export function OtpInput({ className, ...rest }: OtpInputProps) {
             aria-label={box.label}
             disabled={!box.open}
             value={box.value}
-            onChange={(event) => box.onChange(event.target.value)}
+            // Not onChange, which React keeps to itself when the digit typed is the one already there.
+            onInput={(event) => {
+                rest.onInput?.(event);
+                box.onInput(event.currentTarget.value);
+            }}
             onKeyDown={box.onKeyDown}
             onPaste={box.onPaste}
             onFocus={(event) => box.onFocus(event.currentTarget)}
