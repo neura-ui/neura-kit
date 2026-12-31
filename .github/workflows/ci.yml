@@ -66,9 +66,49 @@ jobs:
       - name: PHPUnit
         run: vendor/bin/phpunit
 
+  # Each part on a machine of its own: one after the other, they took 40 minutes.
   js:
-    name: JS · Node 24
+    name: JS · ${{ matrix.part }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: Kit scripts
+            run: npm test
+
+          # Every package but React and Vue, which have their parts below.
+          - part: Packages and types
+            build: true
+            run: |
+              npm run typecheck:packages
+              for file in packages/*/package.json; do
+                dir=$(dirname "$file")
+                case "$dir" in
+                  packages/react|packages/vue) ;;
+                  *) npm run test --if-present -w "$dir" ;;
+                esac
+              done
+
+          - part: React 19
+            build: true
+            run: npm test -w packages/react
+
+          # The oldest React the package supports.
+          - part: React 18
+            build: true
+            oldest: -w packages/react react@18 react-dom@18
+            run: npm test -w packages/react
+
+          - part: Vue 3
+            build: true
+            run: npm test -w packages/vue
+
+          # The oldest Vue the package supports (useId came in 3.5).
+          - part: Vue 3.5.0
+            build: true
+            oldest: -w packages/vue vue@3.5.0
+            run: npm test -w packages/vue
     steps:
       - uses: actions/checkout@v5
 
@@ -81,26 +121,13 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Existing JS tests
-        run: npm test
-
       - name: Build packages
+        if: matrix.build
         run: npm run build
 
-      - name: Typecheck packages
-        run: npm run typecheck:packages
+      - name: Install the oldest version supported
+        if: matrix.oldest
+        run: npm install --no-save --no-audit --no-fund ${{ matrix.oldest }}
 
-      - name: Test packages
-        run: npm run test:packages
-
-      # The oldest React the package supports: its suite again, on React 18.
-      - name: Test @neura-kit/react on React 18
-        run: |
-          npm install --no-save --no-audit --no-fund -w packages/react react@18 react-dom@18
-          npm test -w packages/react
-
-      # The oldest Vue the package supports (useId came in 3.5): its suite again, on 3.5.0.
-      - name: Test @neura-kit/vue on Vue 3.5.0
-        run: |
-          npm install --no-save --no-audit --no-fund -w packages/vue vue@3.5.0
-          npm test -w packages/vue
+      - name: Test
+        run: ${{ matrix.run }}
