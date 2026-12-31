@@ -26,7 +26,7 @@ interface OtpBox {
     onInput: (event: Event) => void;
     onKeydown: (event: KeyboardEvent) => void;
     onPaste: (event: ClipboardEvent) => void;
-    onFocus: (event: FocusEvent) => void;
+    onFocus: (event: Event) => void;
 }
 
 const BOXES: InjectionKey<(index: number) => OtpBox> = Symbol('neura-otp');
@@ -69,6 +69,8 @@ export const OtpInput = defineComponent({
                 onKeydown: box.onKeydown,
                 onPaste: box.onPaste,
                 onFocus: box.onFocus,
+                // A click on the box that has the focus already: its digit is there to be replaced.
+                onClick: [rest.onClick, box.onFocus].filter(Boolean),
                 class: [otpInputClass(box.invalid, kit.value.config), className],
             });
         };
@@ -151,7 +153,7 @@ export const Otp = defineComponent({
             });
             if (after < count) nextOpen[after] = true;
             write(nextValues, nextOpen);
-            if (after < count) otpGo(boxes[after], true);
+            if (after < count) otpGo(boxes[after]);
         };
         const typed = (index: number, el: HTMLInputElement) => {
             const { value } = el;
@@ -188,8 +190,11 @@ export const Otp = defineComponent({
                     const nextValues = [...values.value];
                     const nextOpen = [...open.value];
                     nextValues[index] = '';
-                    // The first box stays open.
-                    if (index !== 0) nextOpen[index] = false;
+                    // The first box stays open; the one before may be shut, when it was erased first.
+                    if (index !== 0) {
+                        nextOpen[index] = false;
+                        nextOpen[index - 1] = true;
+                    }
                     write(nextValues, nextOpen);
                     if (index > 0) otpGo(boxes[index - 1]);
                 } else if (key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowLeft' || key === 'ArrowDown') {

@@ -35,4 +35,5 @@
     x-on:keydown.up="$focus.within($refs.inputsWrapper).next()"
     x-on:keydown.left="$focus.within($refs.inputsWrapper).prev()"
     x-on:keydown.down="$focus.within($refs.inputsWrapper).prev()"
-    x-on:focus="const value = $el.value; requestAnimationFrame(() => $el.getRootNode().activeElement === $el && $el.value === value && $el.select())" />
+    x-on:focus="const value = $el.value; requestAnimationFrame(() => $el.getRootNode().activeElement === $el && $el.value === value && $el.select())"
+    x-on:click="const value = $el.value; requestAnimationFrame(() => $el.getRootNode().activeElement === $el && $el.value === value && $el.select())" />

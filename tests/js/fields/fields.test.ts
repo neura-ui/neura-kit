@@ -260,6 +260,31 @@ test('one-time code: the whole code a script sets in one box fills the boxes', a
     assert.equal(values(otp), '|2|3|4', 'no digit in it: the box is empty');
 });
 
+test('one-time code: a click selects the digit, and Backspace opens the box before when it was erased first', async () => {
+    wire.code = '1234';
+    const otp = await draw(given('otp: default', 'div', 'wire:model.live="code"'));
+    const [first, second, third, last] = boxes(otp);
+    const erase = async (box: HTMLInputElement) => {
+        box.focus();
+        box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+        await settle();
+    };
+    last.focus();
+    await drawn();
+    last.setSelectionRange(1, 1);
+    last.click();
+    await drawn();
+    assert.deepEqual([last.selectionStart, last.selectionEnd], [0, 1], 'the next digit replaces it');
+
+    await erase(second);
+    assert.ok(document.activeElement === first);
+    await erase(third);
+    assert.ok(document.activeElement === second, 'not lost');
+    assert.equal(values(otp), '1|||4');
+    assert.deepEqual(boxes(otp).map((box) => box.disabled), [false, false, true, false]);
+    assert.equal(wire.code, '14');
+});
+
 test('time dial: the value the app sets is the one its form sends', async () => {
     const root = await inApp({ at: 60 }, given('time dial: three cities', 'div', 'x-model="at"'));
     const field = root.querySelector('input[type=hidden]')!;

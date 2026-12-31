@@ -256,6 +256,40 @@ test('otp: the whole code a script sets in one box fills the boxes', async () =>
     assert.equal(state(host), '_ 8 3 4', 'no digit in it: the box is empty');
 });
 
+test('otp: a click on the box that has the focus already selects its digit', async () => {
+    const { host } = await render(h(Otp, { defaultValue: '1234' }));
+    const last = boxes(host)[3];
+    last.focus();
+    await frame();
+    last.setSelectionRange(1, 1);
+    await click(last);
+    await frame();
+    assert.deepEqual([last.selectionStart, last.selectionEnd], [0, 1], 'the next digit replaces it');
+    await cleanup();
+
+    const clicks = [];
+    const { host: own } = await render(h(Otp, null, h(OtpInput, { onClick: () => clicks.push(1) }), h(OtpInput)));
+    await click(boxes(own)[0]);
+    assert.deepEqual(clicks, [1], "a box's own onClick is called too");
+});
+
+test('otp: Backspace opens the box before when it was erased first, and the focus goes to it', async () => {
+    const seen = [];
+    const { host } = await render(h(Otp, { defaultValue: '1234', onChange: (code) => seen.push(code) }));
+    const [a, b, c] = boxes(host);
+    b.focus();
+    await key(b, 'Backspace');
+    is(document.activeElement, a);
+    c.focus();
+    await key(c, 'Backspace');
+    is(document.activeElement, b, 'not lost');
+    assert.equal(state(host), '1 _ (_) 4');
+    await type(b, '7');
+    is(document.activeElement, c);
+    assert.equal(state(host), '1 7 _ 4');
+    assert.deepEqual(seen, ['134', '14', '174']);
+});
+
 test('otp: the arrows go to the next or the previous open box, never past the ends', async () => {
     const { host } = await render(h(Otp, { defaultValue: '1' }));
     const [a, b] = boxes(host);

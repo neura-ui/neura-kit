@@ -142,7 +142,7 @@ export function Otp({
         });
         if (after < count) nextOpen[after] = true;
         write(nextValues, nextOpen);
-        if (after < count) otpGo(boxes.current[after], true);
+        if (after < count) otpGo(boxes.current[after]);
     };
 
     const typed = (index: number, text: string) => {
@@ -173,8 +173,11 @@ export function Otp({
                 const nextValues = [...latest.current.values];
                 const nextOpen = [...latest.current.open];
                 nextValues[index] = '';
-                // The first box stays open.
-                if (index !== 0) nextOpen[index] = false;
+                // The first box stays open; the one before may be shut, when it was erased first.
+                if (index !== 0) {
+                    nextOpen[index] = false;
+                    nextOpen[index - 1] = true;
+                }
                 write(nextValues, nextOpen);
                 if (index > 0) otpGo(boxes.current[index - 1]);
             } else if (key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowLeft' || key === 'ArrowDown') {
@@ -245,6 +248,11 @@ export function OtpInput({ className, ...rest }: OtpInputProps) {
             onKeyDown={box.onKeyDown}
             onPaste={box.onPaste}
             onFocus={(event) => box.onFocus(event.currentTarget)}
+            // A click on the box that has the focus already: its digit is there to be replaced.
+            onClick={(event) => {
+                rest.onClick?.(event);
+                box.onFocus(event.currentTarget);
+            }}
             className={cx(otpInputClass(box.invalid, config), className)}
         />
     );
