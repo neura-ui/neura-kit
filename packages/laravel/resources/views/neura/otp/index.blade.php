@@ -73,6 +73,13 @@
         const index = parseInt(el.dataset.order);
         const value = el.value;
 
+        // The whole code in one box: maxlength does not hold a script, such as a password manager's
+        if (value.length > 1) {
+            el.value = '';
+            this.spread(value, index);
+            return;
+        }
+
         const regex = new RegExp(`^${this.allowedPattern}$`);
         if (!regex.test(value)) {
             el.value = '';
@@ -88,30 +95,18 @@
         }
     },
     handlePaste(e) {
-        const pasted = e.clipboardData.getData('text');
-
+        this.spread(e.clipboardData.getData('text'), parseInt(e.target.dataset.order));
+    },
+    // the characters in the boxes from startIndex on, then the focus in the one after them
+    spread(text, startIndex) {
         const regex = new RegExp(this.allowedPattern);
 
-        const validChars = Array.from(pasted).filter(char => regex.test(char));
-
-        const startIndex = parseInt(e.target.dataset.order);
+        const validChars = Array.from(text).filter(char => regex.test(char));
 
         validChars.forEach((char, offset) => this.enableAndFill(char, offset + startIndex));
 
-        // Need to focus the input immediately after the last filled one,
-        // but we defer it with $nextTick() to leet the current Js callstack complete,
-        // This ensures all synchronous DOM property updatess (like input.value = char) are applied in the JS engine,
-        // so the focus action sees the correct, updated state.
-        $nextTick(() => {
-            const nextIndex = startIndex + validChars.length;
-            const next = this.inputs[nextIndex];
-
-            if (next) {
-                this.focusAndSelect(next)
-            }
-        });
-
         this.syncState();
+        this.focusAndSelect(this.inputs[startIndex + validChars.length]);
     },
     enableAndFill(char, index) {
         const input = this.inputs[index];
@@ -122,11 +117,10 @@
     },
     focusAndSelect(el) {
         if (!el) return;
+        // at once: a frame later, a key that comes sooner would reach the box just left, and be lost
         el.disabled = false;
-        requestAnimationFrame(() => {
-            el.focus();
-            el.select();
-        });
+        el.focus();
+        el.select();
     },
     handleBackspace(e) {
         const input = e.target;
@@ -134,13 +128,14 @@
 
         input.value = '';
 
-        if (index !== 0) { // prevent disabling the first input
-            input.disabled = true;
-        }
-
         const prev = this.inputs[index - 1];
         if (prev) {
-            requestAnimationFrame(() => prev.focus());
+            prev.focus();
+            prev.select();
+        }
+
+        if (index !== 0) { // prevent disabling the first input
+            input.disabled = true;
         }
 
         e.preventDefault();

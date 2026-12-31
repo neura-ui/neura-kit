@@ -171,7 +171,7 @@ test('otp: a box taking the focus selects its character a frame later, so the ne
     assert.deepEqual([b.selectionStart, b.selectionEnd], [0, 1]);
 });
 
-test('otp: Backspace empties its box, shuts it (not the first) and goes back a frame later', async () => {
+test('otp: Backspace empties its box, shuts it (not the first) and goes back', async () => {
     const seen = [];
     const { host } = await render(h(Otp, { defaultValue: '12', onChange: (code) => seen.push(code) }));
     const [a, b, c] = boxes(host);
@@ -203,6 +203,57 @@ test('otp: a paste fills the boxes from the one pasted in, its other characters 
     await fire(boxes(host)[3], paste(boxes(host)[3], '98765'));
     assert.equal(state(host), '1 2 3 9 8 7', 'as far as the row goes');
     assert.deepEqual(seen, ['1234', '123987'], 'the code too');
+});
+
+/** The page draws no frame while `run` lasts: what waits for one never comes. */
+async function withoutFrames(run) {
+    const own = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => 0;
+    try {
+        await run();
+    } finally {
+        globalThis.requestAnimationFrame = own;
+    }
+}
+
+test('otp: the focus moves before the next frame, so a key that comes sooner is not lost', () =>
+    withoutFrames(async () => {
+        const seen = [];
+        const { host } = await render(h(Otp, { length: 6, onChange: (code) => seen.push(code) }));
+        const [a, b, c, d] = boxes(host);
+        a.focus();
+        await type(a, '1');
+        is(document.activeElement, b, 'the next box, typed');
+        await key(b, 'Backspace');
+        is(document.activeElement, a, 'the one before, erased');
+        await fire(a, paste(a, '123'));
+        is(document.activeElement, d, 'the box after the paste');
+        await key(d, 'Backspace');
+        is(document.activeElement, c);
+        assert.deepEqual([c.selectionStart, c.selectionEnd], [0, 1], 'its digit selected, for the next one to replace it');
+        assert.deepEqual(seen, ['1', '123']);
+        assert.equal(state(host), '1 2 3 (_) (_) (_)');
+    }));
+
+test('otp: a digit typed over itself goes on to the next box', async () => {
+    const { host } = await render(h(Otp, { defaultValue: '12' }));
+    const [a, b] = boxes(host);
+    a.focus();
+    await type(a, '1');
+    is(document.activeElement, b);
+});
+
+test('otp: the whole code a script sets in one box fills the boxes', async () => {
+    const seen = [];
+    const { host } = await render(h(Otp, { onChange: (code) => seen.push(code) }));
+    await type(boxes(host)[0], '12-34');
+    assert.equal(state(host), '1 2 3 4');
+    assert.deepEqual(seen, ['1234'], 'told once');
+    await type(boxes(host)[0], '98');
+    assert.equal(state(host), '9 8 3 4');
+    is(document.activeElement, boxes(host)[2], 'the box after');
+    await type(boxes(host)[0], 'ab');
+    assert.equal(state(host), '_ 8 3 4', 'no digit in it: the box is empty');
 });
 
 test('otp: the arrows go to the next or the previous open box, never past the ends', async () => {

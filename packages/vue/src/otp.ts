@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, inject, onMounted, provide, ref, watch, type InjectionKey, type PropType, type VNode } from 'vue';
-import { OTP_ERROR_CLASS, OTP_GROUP_CLASS, OTP_ROOT_CLASS, OTP_SEPARATOR_CLASS, otpBoxLabel, otpChars, otpCode, otpInputClass, otpOpenBoxes, otpPattern, otpRowClass, otpStep } from '../../shared/src/otp';
+import { OTP_ERROR_CLASS, OTP_GROUP_CLASS, OTP_ROOT_CLASS, OTP_SEPARATOR_CLASS, otpBoxLabel, otpChars, otpCode, otpGo, otpInputClass, otpOpenBoxes, otpPattern, otpRowClass, otpSelect, otpStep } from '../../shared/src/otp';
 import { Separator } from './layout';
 import { useNeuraKit } from './provider';
 import { phpTruthy } from '../../shared/src/utils';
@@ -31,8 +31,6 @@ interface OtpBox {
 
 const BOXES: InjectionKey<(index: number) => OtpBox> = Symbol('neura-otp');
 const INDEX: InjectionKey<{ value: number }> = Symbol('neura-otp-index');
-
-const frame = (fn: () => void) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 
 /** Gives one box of the row its place. */
 const OtpPlace = defineComponent({
@@ -143,25 +141,31 @@ export const Otp = defineComponent({
                 open.value = otpOpenBoxes(chars, chars.length + 1);
             },
         );
-        const focusAndSelect = (index: number, nextOpen: boolean[]) => {
-            nextOpen[index] = true;
-            frame(() => {
-                boxes[index]?.focus();
-                boxes[index]?.select();
+        // Characters put in the boxes from `index` on, then the focus in the one after them.
+        const spread = (index: number, chars: string[], nextValues = [...values.value]) => {
+            const nextOpen = [...open.value];
+            const after = index + chars.length;
+            chars.slice(0, count - index).forEach((char, offset) => {
+                nextOpen[index + offset] = true;
+                nextValues[index + offset] = char;
             });
+            if (after < count) nextOpen[after] = true;
+            write(nextValues, nextOpen);
+            if (after < count) otpGo(boxes[after], true);
         };
         const typed = (index: number, el: HTMLInputElement) => {
+            const { value } = el;
             const nextValues = [...values.value];
-            const nextOpen = [...open.value];
-            if (!pattern.value.typed(el.value)) {
+            nextValues[index] = '';
+            // The whole code in one box: maxlength does not hold a script, such as a password manager's.
+            if (value.length > 1) {
+                spread(index, pattern.value.pasted(value), nextValues);
+            } else if (pattern.value.typed(value)) {
+                spread(index, [value], nextValues);
+            } else {
                 el.value = '';
-                nextValues[index] = '';
-                write(nextValues, nextOpen);
-                return;
+                write(nextValues, [...open.value]);
             }
-            nextValues[index] = el.value;
-            if (index + 1 < count) focusAndSelect(index + 1, nextOpen);
-            write(nextValues, nextOpen);
         };
 
         const box = (index: number): OtpBox => ({
@@ -186,8 +190,8 @@ export const Otp = defineComponent({
                     nextValues[index] = '';
                     // The first box stays open.
                     if (index !== 0) nextOpen[index] = false;
-                    if (index > 0) frame(() => boxes[index - 1]?.focus());
                     write(nextValues, nextOpen);
+                    if (index > 0) otpGo(boxes[index - 1]);
                 } else if (key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowLeft' || key === 'ArrowDown') {
                     const to = otpStep(open.value, index, key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1);
                     if (to !== null) setTimeout(() => boxes[to]?.focus());
@@ -195,22 +199,10 @@ export const Otp = defineComponent({
             },
             onPaste(event) {
                 event.preventDefault();
-                const chars = pattern.value.pasted(event.clipboardData?.getData('text') ?? '');
-                const nextValues = [...values.value];
-                const nextOpen = [...open.value];
-                chars.forEach((char, offset) => {
-                    const at = index + offset;
-                    if (at >= count) return;
-                    nextOpen[at] = true;
-                    nextValues[at] = char;
-                });
-                const after = index + chars.length;
-                if (after < count) focusAndSelect(after, nextOpen);
-                write(nextValues, nextOpen);
+                spread(index, pattern.value.pasted(event.clipboardData?.getData('text') ?? ''));
             },
             onFocus(event) {
-                const el = event.target as HTMLInputElement;
-                frame(() => el.select());
+                otpSelect(event.target as HTMLInputElement);
             },
         });
         provide(BOXES, box);
