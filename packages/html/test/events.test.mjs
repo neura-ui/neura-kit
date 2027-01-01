@@ -19,6 +19,8 @@ const FIELDS = {
     'number-field': ['<input class="number-field" id="amount" name="amount" value="2">', (root) => (typed('12')(root), root.querySelector('input').blur()), 12],
     'phone-input': ['<input class="phone-input" id="phone" name="phone" data-default-country="FR">', typed('0612345678'), '+33612345678'],
     'emoji-picker': ['<input class="emoji-picker" id="mood" name="mood">', typed('Hello'), 'Hello'],
+    otp: ['<input class="otp" id="code" name="code" maxlength="4">', typed('1234'), '1234'],
+    slider: ['<input class="slider" id="volume" name="volume" type="range" value="20">', typed('40'), 40],
     rating: ['<input class="rating" id="stars" name="stars" value="2">', (root) => root.querySelector('[role=slider]').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })), 3],
     'select-menu': ['<select class="select-menu" id="agent" name="agent"><option value="7" selected>Bond</option><option value="8">Eight</option></select>', async () => (await press($('agent')), press([...document.querySelectorAll('[role=option]')].find((one) => /Eight/.test(one.textContent)))), '8'],
     'date-picker': ['<input class="date-picker" id="start" name="start" value="2026-12-24">', () => press(document.querySelector('[data-date="2026-12-15"]')), '2026-12-15'],
