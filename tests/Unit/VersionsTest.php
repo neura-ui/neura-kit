@@ -66,6 +66,18 @@ class VersionsTest extends TestCase
         $this->assertStringContainsString('badge/version-'.str_replace('-', '--', $version).'-', (string) file_get_contents(self::ROOT.'/README.md'));
     }
 
+    public function test_the_readmes_name_the_version_in_the_addresses_of_the_cdn(): void
+    {
+        $version = $this->json('composer.json')['version'];
+
+        foreach (['README.md', 'packages/html/README.md'] as $readme) {
+            preg_match_all('~npm/@neura-kit/[a-z]+@([^/]+)/~', (string) file_get_contents(self::ROOT.'/'.$readme), $matches);
+
+            $this->assertCount(3, $matches[1], $readme);
+            $this->assertSame([$version], array_values(array_unique($matches[1])), $readme);
+        }
+    }
+
     private function json(string $path): array
     {
         return json_decode((string) file_get_contents(self::ROOT.'/'.$path), true, 512, JSON_THROW_ON_ERROR);
