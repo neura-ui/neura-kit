@@ -46,6 +46,23 @@ const quieted = new WeakSet<Element>();
 /** Whose content an author's element is. */
 const owners = new WeakMap<Node, Handle>();
 
+let mark: PropertyKey | undefined;
+/**
+ * What Vue writes on an event it hears, to leave alone one older than a listener. The name is its
+ * own and can change (3.5.49 did): it is read from an event Vue has just heard.
+ */
+function heardMark(): PropertyKey {
+    if (mark !== undefined) return mark;
+    const box = document.createElement('div');
+    render(h('i', { onSaid: () => {} }), box);
+    const said = new CustomEvent('said');
+    const own = new Set(Reflect.ownKeys(said));
+    box.firstChild!.dispatchEvent(said);
+    render(null, box);
+
+    return (mark = Reflect.ownKeys(said).find((key) => !own.has(key)) ?? '_vts');
+}
+
 // ---- What every component gets ----------------------------------------------------------
 
 let context: AppContext | null = null;
@@ -364,8 +381,9 @@ export class Handle {
             // The component does not hear what it says itself, its own <input> being the one it says it from:
             // Vue leaves alone an event older than its listeners. The components around it hear it.
             const { el } = this;
-            const said = Object.assign(event(true), { _vts: 1 });
-            const out = () => void (said._vts = 0);
+            const heard = heardMark();
+            const said = Object.assign(event(true), { [heard]: -1 });
+            const out = () => void Object.assign(said, { [heard]: 0 });
             el.addEventListener(name, out);
             (this.field ?? el).dispatchEvent(said);
             el.removeEventListener(name, out);

@@ -106,13 +106,15 @@ export const CHECKS = {
 
     async 'a remote search is told once, after the last key, and not once gone'(drive) {
         const told = [];
-        const page = await drive.mount({ items: tree(), searchMode: 'remote', searchDelay: 400, ...drive.on('search', (detail) => told.push(detail)) });
-        await drive.play(page.current(), [{ on: SEARCH, type: 's' }, { on: SEARCH, type: 'su' }, { wait: 450 }]);
+        // Far above the time between two keys here: 0.2 s, and twice that on a busy machine.
+        const searchDelay = 1200;
+        const page = await drive.mount({ items: tree(), searchMode: 'remote', searchDelay, ...drive.on('search', (detail) => told.push(detail)) });
+        await drive.play(page.current(), [{ on: SEARCH, type: 's' }, { on: SEARCH, type: 'su' }, { wait: searchDelay + 50 }]);
         assert.deepEqual(told, [{ query: 'su', scope: 'folder', path: [] }]);
         assert.equal(names(page.current()).length, 4, 'the app answers with items');
         await drive.play(page.current(), [{ on: SEARCH, type: 'sun' }]);
         await page.unmount();
-        await drive.wait(450);
+        await drive.wait(searchDelay + 50);
         assert.equal(told.length, 1);
     },
 
